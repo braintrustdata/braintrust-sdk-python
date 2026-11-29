@@ -11352,6 +11352,20 @@
             "properties": {
               "preprocessor": {
                 "$ref": "#/components/schemas/SavedPreprocessorId"
+              },
+              "classification": {
+                "type": "object",
+                "properties": {
+                  "daily_target_usd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Dollars a day to aim for when answering pattern questions on new traces. Sets the sampling rate; not a hard cap"
+                  }
+                },
+                "required": [
+                  "daily_target_usd"
+                ],
+                "description": "Answer pattern questions on new traces as they are logged. Off when unset."
               }
             },
             "description": "Settings of the Patterns automation"
