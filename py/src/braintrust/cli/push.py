@@ -28,9 +28,8 @@ from ._deprecation import add_deprecated_parser
 
 
 _DEPRECATION = (
-    "braintrust push is deprecated. Use bt functions push for functions.\n"
-    "Install bt: https://github.com/braintrustdata/bt#installation\n"
-    "Eval() sandbox registration still requires braintrust push."
+    "braintrust push is deprecated. Use bt functions push.\n"
+    "Install bt: https://github.com/braintrustdata/bt#installation"
 )
 
 

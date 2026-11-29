@@ -47,5 +47,6 @@ def test_deprecated_command_warns_on_stderr(cli, command, replacement, file_exis
     assert warning.startswith(f"Warning: braintrust {command} is deprecated.")
     assert replacement in warning
     assert INSTALL_URL in warning
+    assert warning == f"Warning: braintrust {command} is deprecated. Use {replacement}. Install bt: {INSTALL_URL}"
     assert result.stderr.count("Warning:") == 1
     assert INSTALL_URL not in result.stdout

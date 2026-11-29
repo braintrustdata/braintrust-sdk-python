@@ -28,10 +28,7 @@ from ._deprecation import add_deprecated_parser
 
 
 _DEPRECATION = (
-    "braintrust eval is deprecated. Use bt eval.\n"
-    "Install bt: https://github.com/braintrustdata/bt#installation\n"
-    "In bt eval, --filter matches evaluators, not dataset rows, and --jsonl uses a different schema.\n"
-    "Use BRAINTRUST_API_KEY or bt login instead of --api-key, and --org instead of --org-name."
+    "braintrust eval is deprecated. Use bt eval.\nInstall bt: https://github.com/braintrustdata/bt#installation"
 )
 
 
