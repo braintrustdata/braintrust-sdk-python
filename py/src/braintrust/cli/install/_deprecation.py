@@ -1,7 +1,7 @@
+import sys
 import textwrap
+from argparse import RawDescriptionHelpFormatter
 from functools import wraps
-
-from .._deprecation import add_deprecated_parser as _add_deprecated_parser
 
 
 DEPRECATION = (
@@ -12,8 +12,17 @@ DEPRECATION = (
 
 
 def add_deprecated_parser(subparsers, name, summary, parents, handler):
+    parser = subparsers.add_parser(
+        name,
+        help=f"{summary} (deprecated)",
+        description=f"{summary}.\n\n{DEPRECATION}",
+        formatter_class=RawDescriptionHelpFormatter,
+        parents=parents,
+    )
+
     @wraps(handler)
     def run(args):
+        print("Warning: " + DEPRECATION.replace("\n", " "), file=sys.stderr)
         try:
             return handler(args)
         except ModuleNotFoundError as exc:
@@ -31,4 +40,5 @@ def add_deprecated_parser(subparsers, name, summary, parents, handler):
                 )
             ) from exc
 
-    return _add_deprecated_parser(subparsers, name, summary, parents, run, deprecation=DEPRECATION)
+    parser.set_defaults(func=run)
+    return parser
