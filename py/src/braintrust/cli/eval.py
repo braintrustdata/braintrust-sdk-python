@@ -24,6 +24,15 @@ from ..framework import (
 from ..logger import Dataset
 from ..parameters import RemoteEvalParameters
 from ..util import eprint
+from ._deprecation import add_deprecated_parser
+
+
+_DEPRECATION = (
+    "braintrust eval is deprecated. Use bt eval.\n"
+    "Install bt: https://github.com/braintrustdata/bt#installation\n"
+    "In bt eval, --filter matches evaluators, not dataset rows, and --jsonl uses a different schema.\n"
+    "Use BRAINTRUST_API_KEY or bt login instead of --api-key, and --org instead of --org-name."
+)
 
 
 INCLUDE = [
@@ -326,10 +335,13 @@ def run(args):
 
 
 def build_parser(subparsers, parent_parser):
-    parser = subparsers.add_parser(
+    parser = add_deprecated_parser(
+        subparsers,
         "eval",
-        help="Run evals locally.",
-        parents=[parent_parser],
+        "Run evals locally",
+        [parent_parser],
+        run,
+        deprecation=_DEPRECATION,
     )
 
     parser.add_argument(
@@ -412,5 +424,3 @@ def build_parser(subparsers, parent_parser):
         nargs="*",
         help="A list of files or directories to run. If no files are specified, the current directory is used.",
     )
-
-    parser.set_defaults(func=run)
