@@ -746,21 +746,56 @@ def test_service_tier_requested_and_served(logger_memory_logger):
     assert_service_tiers(second["metadata"], requested="auto", served=_served("default"))
 
 
-@pytest.mark.vcr
-def test_prompt_caching_tokens(logger_memory_logger):
-    from langchain_anthropic import ChatAnthropic
+# gpt-6-luna reports priority requests as served "fast"; gpt-5-mini still reports "priority".
+CACHED_SERVICE_TIER_MODEL = "gpt-5-mini"
 
+
+@pytest.mark.skipif(
+    LANGCHAIN_OPENAI_VERSION < Version("1.0.0"), reason="langchain-openai < 1.0 never renames cache_read by tier"
+)
+@pytest.mark.vcr
+@pytest.mark.parametrize("use_responses_api", [False, True], ids=["chat_completions", "responses"])
+@pytest.mark.parametrize("service_tier", ["flex", "priority"])
+def test_service_tier_prompt_cached_tokens(logger_memory_logger, service_tier, use_responses_api):
+    # When OpenAI serves a call on the flex or priority tier, langchain-openai
+    # reports cache hits as ``{tier}_cache_read`` instead of ``cache_read``.
     test_logger, memory_logger = logger_memory_logger
     assert not memory_logger.pop()
 
     handler = BraintrustCallbackHandler(logger=test_logger)
+    config: RunnableConfig = {"callbacks": [cast(BaseCallbackHandler, handler)]}
+    cache_salt = uuid.uuid4().hex
+    model = ChatOpenAI(
+        model=CACHED_SERVICE_TIER_MODEL,
+        service_tier=service_tier,
+        reasoning_effort="minimal",
+        use_responses_api=use_responses_api,
+    )
+    messages: list[BaseMessage] = [
+        SystemMessage(content=f"{LONG_TEXT_FOR_CACHING * 2}\n\nCache salt: {cache_salt}\n"),
+        HumanMessage(content="What is the first type of testing mentioned in section 1.2?"),
+    ]
 
-    model = ChatAnthropic(model="claude-haiku-5-5")
+    cached_read = 0
+    for _ in range(4):
+        res = model.invoke(messages, config=config, prompt_cache_key=f"bt-langchain-{cache_salt}")
+        assert res.response_metadata.get("service_tier") == service_tier
+        assert res.usage_metadata is not None
+        cached_read = res.usage_metadata.get("input_token_details", {}).get(f"{service_tier}_cache_read", 0)
+        if cached_read > 0:
+            break
 
-    # Anthropic prompt caching requires a minimum of 1024 tokens for Claude Sonnet models.
-    # This static text (~1500 tokens) ensures we meet that threshold consistently.
-    # See: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
-    long_text_for_caching = """
+    assert cached_read > 0, "OpenAI never reported a cache hit; re-record the cassette"
+    llm_span = [span for span in memory_logger.pop() if span["span_attributes"]["type"] == "llm"][-1]
+    assert_service_tiers(llm_span["metadata"], requested=service_tier, served=service_tier)
+    metrics = llm_span["metrics"]
+    assert metrics["prompt_cached_tokens"] == cached_read
+    assert metrics["prompt_tokens"] == res.usage_metadata["input_tokens"]
+    assert metrics["tokens"] == res.usage_metadata["total_tokens"]
+
+
+# ~1500 tokens of static text, enough to clear provider prompt-caching minimums.
+LONG_TEXT_FOR_CACHING = """
 # Comprehensive Guide to Software Testing Methods!
 
 ## Chapter 1: Introduction to Testing
@@ -893,6 +928,23 @@ appropriate tools, teams can catch bugs early, improve code quality, and deliver
 
 Remember: Testing is not just about finding bugs, it's about building confidence in your code.
 """
+
+
+@pytest.mark.vcr
+def test_prompt_caching_tokens(logger_memory_logger):
+    from langchain_anthropic import ChatAnthropic
+
+    test_logger, memory_logger = logger_memory_logger
+    assert not memory_logger.pop()
+
+    handler = BraintrustCallbackHandler(logger=test_logger)
+
+    model = ChatAnthropic(model="claude-haiku-5-5")
+
+    # Anthropic prompt caching requires a minimum of 1024 tokens for Claude Sonnet models.
+    # This static text (~1500 tokens) ensures we meet that threshold consistently.
+    # See: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+    long_text_for_caching = LONG_TEXT_FOR_CACHING
     # Use a unique suffix so the first request always creates a fresh prompt cache entry,
     # rather than reading a stale global cache entry from a previous test run.
     long_text_for_caching *= 4

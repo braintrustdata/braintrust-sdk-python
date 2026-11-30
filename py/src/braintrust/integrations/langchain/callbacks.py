@@ -717,6 +717,20 @@ def _model_and_provider_from_response(response: LLMResult) -> tuple[str | None, 
     return model_name, provider
 
 
+def _cache_read_tokens(input_token_details: dict[str, Any]) -> Any:
+    cache_read = input_token_details.get("cache_read")
+    if cache_read is not None:
+        return cache_read
+    # langchain-openai renames ``cache_read`` to ``{service_tier}_cache_read``
+    # (e.g. ``flex_cache_read``, ``priority_cache_read``) for non-default tiers.
+    tier_cache_reads = [
+        value
+        for key, value in input_token_details.items()
+        if key.endswith("_cache_read") and isinstance(value, int) and not isinstance(value, bool)
+    ]
+    return sum(tier_cache_reads) if tier_cache_reads else None
+
+
 def _get_metrics_from_response(response: LLMResult):
     metrics: dict[str, Any] = {}
 
@@ -750,7 +764,7 @@ def _get_metrics_from_response(response: LLMResult):
         if input_token_details.get("audio") is not None:
             metrics["prompt_audio_tokens"] = input_token_details["audio"]
 
-        cache_read = input_token_details.get("cache_read")
+        cache_read = _cache_read_tokens(input_token_details)
         cache_creation = input_token_details.get("cache_creation")
         cache_creation_5m = input_token_details.get("ephemeral_5m_input_tokens")
         cache_creation_1h = input_token_details.get("ephemeral_1h_input_tokens")
