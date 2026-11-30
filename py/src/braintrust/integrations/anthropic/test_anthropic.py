@@ -12,13 +12,16 @@ import anthropic
 import pytest
 from braintrust import (
     Attachment,
-    complete_anthropic_batch_trace,
-    complete_anthropic_batch_trace_async,
     logger,
-    start_anthropic_batch_trace,
     start_span,
 )
-from braintrust.integrations.anthropic import AnthropicIntegration, wrap_anthropic
+from braintrust.integrations.anthropic import (
+    AnthropicIntegration,
+    complete_anthropic_batch_trace,
+    complete_anthropic_batch_trace_async,
+    start_anthropic_batch_trace,
+    wrap_anthropic,
+)
 from braintrust.integrations.anthropic._utils import _try_to_dict, extract_anthropic_usage
 from braintrust.integrations.anthropic.tracing import TracedMessageStream, _normalize_anthropic_input
 from braintrust.integrations.test_utils import verify_autoinstrument_script

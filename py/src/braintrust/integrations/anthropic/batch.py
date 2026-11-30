@@ -30,8 +30,9 @@ from braintrust.integrations.anthropic.tracing import (
 from braintrust.integrations.utils import _service_tier_metadata
 from braintrust.logger import (
     NOOP_SPAN,
-    _internal_start_span_with_initial_merge,
+    SpanInternalOptions,
     get_span_parent_object,
+    start_span,
     update_span,
 )
 from braintrust.span_identifier_v4 import SpanComponentsV4
@@ -345,14 +346,21 @@ def _start_batch_trace_impl(batch: Any, requests: Any) -> tuple[str, set[str]] |
     if request_counts is not None:
         task_metadata["request_counts"] = request_counts
 
-    task_span = _internal_start_span_with_initial_merge(
-        _BATCH_SPAN_NAME,
+    task_internal: SpanInternalOptions = {
+        "initial_span_write_as_merge": True,
+        "span_id": task_span_id,
+        "instrumentation": _INSTRUMENTATION,
+    }
+    if not parent_components.span_id:
+        task_internal["root_span_id"] = task_root_span_id
+
+    task_span = start_span(
+        name=_BATCH_SPAN_NAME,
         parent=parent_slug,
-        span_id=task_span_id,
-        root_span_id=None if parent_components.span_id else task_root_span_id,
         start_time=start_time,
+        set_current=False,
         type=SpanTypeAttribute.TASK,
-        internal={"instrumentation": _INSTRUMENTATION},
+        internal=task_internal,
         id=task_row_id,
         metadata=task_metadata,
     )
@@ -379,13 +387,17 @@ def _start_batch_trace_impl(batch: Any, requests: Any) -> tuple[str, set[str]] |
         child_metadata["batch_id"] = batch_id
         child_metadata["custom_id"] = custom_id
 
-        _internal_start_span_with_initial_merge(
-            _CHILD_SPAN_NAME,
+        start_span(
+            name=_CHILD_SPAN_NAME,
             parent=task_slug,
-            span_id=child_span_id,
             start_time=start_time,
+            set_current=False,
             type=SpanTypeAttribute.LLM,
-            internal={"instrumentation": _INSTRUMENTATION},
+            internal={
+                "initial_span_write_as_merge": True,
+                "span_id": child_span_id,
+                "instrumentation": _INSTRUMENTATION,
+            },
             id=child_row_id,
             input=child_input,
             metadata=child_metadata,

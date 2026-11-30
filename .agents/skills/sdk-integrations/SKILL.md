@@ -88,6 +88,7 @@ Declarative setup on the `BaseIntegration` subclass: `name`, `import_names`, `pa
 - Instrumentation failures (extraction, normalization) must never raise into the user's call path. But do not wrap `span.log(...)` / `span.set_attributes(...)` in try/except — they are boundary-safe.
 - Treat provider inputs/results/events/headers as untrusted. Don't mutate third-party objects.
 - Only instrument AI-generation-relevant ops (LLM calls, embeddings, tool exec, media gen, agent runs).
+- Explicit provider batch tracing helpers (`start_<provider>_batch_trace`, `complete_<provider>_batch_trace`, etc.) MUST be exported from `braintrust.integrations.<provider>` (not re-exported from top-level `py/src/braintrust/__init__.py`).
 - Do not over-serialize. `span.log` already runs `bt_safe_deep_copy` (pydantic, dataclasses, attachments). Log readable dicts/lists/scalars and materialized attachments; no JSON dumps/loads or recursive conversion in tracing code.
 - Every `llm` span has `metadata.model` and `metadata.provider` (whose pricing applies, not the framework name).
 - Before writing a usage mapper in a framework integration, check the underlying provider's `tracing.py` for a compatible parser. Reuse it when the payload shape matches, and verify reported usage details against the recording. For example, the OpenAI parser maps Responses `cache_write_tokens` to `prompt_cache_creation_tokens`.
