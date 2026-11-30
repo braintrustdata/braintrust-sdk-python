@@ -28,12 +28,11 @@ from .helpers import ANY, assert_matches_object, expected_prompt_chain_spans, fi
 PROJECT_NAME = "langchain-py"
 
 LANGCHAIN_OPENAI_VERSION = Version(importlib.metadata.version("langchain-openai"))
-# Older langchain-openai never surfaces the served tier, so it must be omitted.
-REPORTS_SERVED_TIER = LANGCHAIN_OPENAI_VERSION >= Version("0.3.16")
 
 
 def _served(tier: str) -> str | None:
-    return tier if REPORTS_SERVED_TIER else None
+    # langchain-openai < 0.3.16 never surfaces the served tier, so it must be omitted.
+    return tier if LANGCHAIN_OPENAI_VERSION >= Version("0.3.16") else None
 
 
 @pytest.fixture
@@ -941,14 +940,11 @@ def test_prompt_caching_tokens(logger_memory_logger):
 
     model = ChatAnthropic(model="claude-haiku-5-5")
 
-    # Anthropic prompt caching requires a minimum of 1024 tokens for Claude Sonnet models.
-    # This static text (~1500 tokens) ensures we meet that threshold consistently.
+    # Anthropic prompt caching has a minimum prompt length.
     # See: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
-    long_text_for_caching = LONG_TEXT_FOR_CACHING
-    # Use a unique suffix so the first request always creates a fresh prompt cache entry,
-    # rather than reading a stale global cache entry from a previous test run.
-    long_text_for_caching *= 4
-    long_text_for_caching += f"\n\nCache salt: {uuid.uuid4().hex}\n"
+    # The unique salt makes the first request create a fresh cache entry instead of
+    # reading a stale one from a previous test run.
+    long_text_for_caching = f"{LONG_TEXT_FOR_CACHING * 4}\n\nCache salt: {uuid.uuid4().hex}\n"
 
     messages: list[BaseMessage] = [
         SystemMessage(

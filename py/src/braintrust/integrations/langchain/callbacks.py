@@ -81,9 +81,7 @@ def _provider_from_start(serialized: Mapping[str, Any] | None, metadata: Mapping
     # Chat models report ``ls_provider`` in callback metadata on every
     # langchain-core version; responses only carry ``model_provider`` on 1.x.
     ls_provider = (metadata or {}).get("ls_provider")
-    if isinstance(ls_provider, str) and ls_provider.strip():
-        return ls_provider.strip().lower()
-    return None
+    return ls_provider.lower() if isinstance(ls_provider, str) and ls_provider else None
 
 
 def _error_for_span(error: BaseException) -> str | None:
@@ -718,17 +716,12 @@ def _model_and_provider_from_response(response: LLMResult) -> tuple[str | None, 
 
 
 def _cache_read_tokens(input_token_details: dict[str, Any]) -> Any:
-    cache_read = input_token_details.get("cache_read")
-    if cache_read is not None:
-        return cache_read
     # langchain-openai renames ``cache_read`` to ``{service_tier}_cache_read``
     # (e.g. ``flex_cache_read``, ``priority_cache_read``) for non-default tiers.
-    tier_cache_reads = [
-        value
-        for key, value in input_token_details.items()
-        if key.endswith("_cache_read") and isinstance(value, int) and not isinstance(value, bool)
-    ]
-    return sum(tier_cache_reads) if tier_cache_reads else None
+    return next(
+        (value for key, value in input_token_details.items() if key == "cache_read" or key.endswith("_cache_read")),
+        None,
+    )
 
 
 def _get_metrics_from_response(response: LLMResult):
