@@ -86,6 +86,8 @@ def test_repo_info_handles_repository_path_with_trailing_space(tmp_path, monkeyp
             "user.name=Eval Test",
             "-c",
             "user.email=eval@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
             "commit",
             "--allow-empty",
             "-m",
