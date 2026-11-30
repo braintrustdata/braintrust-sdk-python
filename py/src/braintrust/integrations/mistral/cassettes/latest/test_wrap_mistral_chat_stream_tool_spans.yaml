@@ -17,16 +17,16 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.8.0
+      - mistral-client-python/3.9.0
     method: POST
     uri: https://api.mistral.ai/v1/chat/completions#stream
   response:
     body:
-      string: 'data: {"id":"4a0691cf07634211a8a8c18eef2e4cde","object":"chat.completion.chunk","created":1795445935,"model":"ministral-3b-2512","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+      string: 'data: {"id":"a29d651029c34459a94e6f3b422034b6","object":"chat.completion.chunk","created":1796051688,"model":"ministral-3b-2512","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
 
 
-        data: {"id":"4a0691cf07634211a8a8c18eef2e4cde","object":"chat.completion.chunk","created":1795445935,"model":"ministral-3b-2512","choices":[{"index":0,"delta":{"tool_calls":[{"id":"eziZEMu6v","type":"function","function":{"name":"get_weather","arguments":"{\"city\":
-        \"Paris\"}"},"index":0}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":76,"total_tokens":88,"completion_tokens":12,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":0},"service_tier":"standard"},"p":"abcdefghijklmnopqrs"}
+        data: {"id":"a29d651029c34459a94e6f3b422034b6","object":"chat.completion.chunk","created":1796051688,"model":"ministral-3b-2512","choices":[{"index":0,"delta":{"tool_calls":[{"id":"13DcZ5I7W","type":"function","function":{"name":"get_weather","arguments":"{\"city\":
+        \"Paris\"}"},"index":0}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":76,"total_tokens":88,"completion_tokens":12,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":0},"service_tier":"standard"},"p":"abcdefghijklmnopqr"}
 
 
         data: [DONE]
@@ -41,15 +41,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f108e94abfaa95-YYZ
+      - a62acdcd8eac1693-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 23 Nov 2026 14:58:55 GMT
+      - Mon, 30 Nov 2026 15:14:48 GMT
       mistral-correlation-id:
-      - 01a208ea-ce05-7d16-a65a-4cda52b5a769
+      - 01a22d05-dcae-7d5b-9406-30eda57d925f
       server:
       - cloudflare
       strict-transport-security:
@@ -59,13 +59,13 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '152'
+      - '138'
       x-kong-proxy-latency:
-      - '14'
+      - '29'
       x-kong-request-id:
-      - 01a208ea-ce05-7d16-a65a-4cda52b5a769
+      - 01a22d05-dcae-7d5b-9406-30eda57d925f
       x-kong-upstream-latency:
-      - '157'
+      - '139'
       x-max-retry-attempts-reached:
       - 'false'
       x-ratelimit-limit-req-minute:

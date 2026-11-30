@@ -17,7 +17,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.12.0
+      - Anthropic/Python 2.14.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -27,7 +27,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.12.0
+      - 2.14.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -43,8 +43,10 @@ interactions:
   response:
     body:
       string: '{"type":"error","error":{"type":"not_found_error","message":"model:
-        there-is-no-such-model"},"request_id":"req_011ChL9RKdAoVnWz6kuWwYb8"}'
+        there-is-no-such-model"},"request_id":"req_011ChZLF3hG5rs1kDyb1KMwc"}'
     headers:
+      accept-encoding:
+      - gzip, identity
       anthropic-organization-id:
       - 27796668-7351-40ac-acc4-024aee8995a5
       anthropic-workspace-id:
@@ -52,7 +54,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f16b396cd6961e-YYZ
+      - a62acf18be22ab7e-YYZ
       connection:
       - keep-alive
       content-length:
@@ -62,17 +64,17 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 16:06:02 GMT
+      - Mon, 30 Nov 2026 15:15:41 GMT
       request-id:
-      - req_011ChL9RKdAoVnWz6kuWwYb8
+      - req_011ChZLF3hG5rs1kDyb1KMwc
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=53
+      - x-originResponse;dur=68
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-cfaca0081e6241b895a3aa3d65c79772-68498b4b4c21a47c-01
+      - 00-442c94e99d0ec989fcc30eb07db76cea-130772c22e51cbbe-01
       transfer-encoding:
       - chunked
       vary:

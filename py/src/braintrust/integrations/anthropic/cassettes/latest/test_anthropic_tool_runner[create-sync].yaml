@@ -22,7 +22,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.12.0
+      - Anthropic/Python 2.14.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -34,7 +34,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.12.0
+      - 2.14.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -49,8 +49,10 @@ interactions:
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-haiku-5-5","id":"msg_011ChL9c5eqFK26xDFsQaSbW","type":"message","role":"assistant","content":[{"type":"tool_use","id":"toolu_01DLmxYNWeGnCuj83vbAZ7BL","name":"add","input":{"a":123,"b":456},"caller":{"type":"direct"}}],"container":null,"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":442,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":66,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+      string: '{"model":"claude-haiku-5-5","id":"msg_011ChZLT2eb12mit5V7g6sCD","type":"message","role":"assistant","content":[{"type":"tool_use","id":"toolu_01KtBa9FaFdDnLm7YvAMakXg","name":"add","input":{"a":123,"b":456},"caller":{"type":"direct"}}],"container":null,"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":442,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":66,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
+      accept-encoding:
+      - gzip, identity
       anthropic-organization-id:
       - 27796668-7351-40ac-acc4-024aee8995a5
       anthropic-ratelimit-input-tokens-limit:
@@ -58,31 +60,31 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-11-23T16:08:29Z'
+      - '2026-11-30T15:18:24Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-11-23T16:08:29Z'
+      - '2026-11-30T15:18:24Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-11-23T16:08:28Z'
+      - '2026-11-30T15:18:24Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-11-23T16:08:29Z'
+      - '2026-11-30T15:18:24Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f16ec978e3ab36-YYZ
+      - a62ad3107c3d1f88-YYZ
       connection:
       - keep-alive
       content-length:
@@ -92,17 +94,17 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 16:08:29 GMT
+      - Mon, 30 Nov 2026 15:18:24 GMT
       request-id:
-      - req_011ChL9c5X9szeBvcz9Ur7RG
+      - req_011ChZLT2VR4KcTu3xSBPH48
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=825
+      - x-originResponse;dur=810
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-43737c16f8c12b5172681b01c1daf267-b6b7c8e16a872198-01
+      - 00-21698ba037168a2686c54a1164f0949b-f237ff2985108ea4-01
       transfer-encoding:
       - chunked
       vary:
@@ -113,7 +115,7 @@ interactions:
       code: 200
       message: OK
 - request:
-    body: '{"max_tokens":256,"messages":[{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_01DLmxYNWeGnCuj83vbAZ7BL","content":"579"}]}],"model":"claude-haiku-5-5","thread":{"type":"continue","previous_message_id":"msg_011ChL9c5eqFK26xDFsQaSbW"}}'
+    body: '{"max_tokens":256,"messages":[{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_01KtBa9FaFdDnLm7YvAMakXg","content":"579"}]}],"model":"claude-haiku-5-5","thread":{"type":"continue","previous_message_id":"msg_011ChZLT2eb12mit5V7g6sCD"}}'
     headers:
       accept:
       - application/json
@@ -132,7 +134,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.12.0
+      - Anthropic/Python 2.14.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -144,7 +146,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.12.0
+      - 2.14.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -159,8 +161,10 @@ interactions:
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-haiku-5-5","id":"msg_011ChL9c9YzAeyWiRMFbTyhN","type":"message","role":"assistant","content":[{"type":"text","text":"579"}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":514,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":3,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+      string: '{"model":"claude-haiku-5-5","id":"msg_011ChZLT6jQLDRkuHPdtwSwm","type":"message","role":"assistant","content":[{"type":"text","text":"579"}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":514,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":3,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
+      accept-encoding:
+      - gzip, identity
       anthropic-organization-id:
       - 27796668-7351-40ac-acc4-024aee8995a5
       anthropic-ratelimit-input-tokens-limit:
@@ -168,31 +172,31 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-11-23T16:08:29Z'
+      - '2026-11-30T15:18:25Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-11-23T16:08:29Z'
+      - '2026-11-30T15:18:25Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-11-23T16:08:29Z'
+      - '2026-11-30T15:18:25Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-11-23T16:08:29Z'
+      - '2026-11-30T15:18:25Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f16ecf1854ab36-YYZ
+      - a62ad3167ebe1f88-YYZ
       connection:
       - keep-alive
       content-length:
@@ -202,17 +206,17 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 16:08:29 GMT
+      - Mon, 30 Nov 2026 15:18:25 GMT
       request-id:
-      - req_011ChL9c9QpL5s2rzsQDXir7
+      - req_011ChZLT6birNEuAh1maqBrF
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=349
+      - x-originResponse;dur=557
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-97bc4b002af0c9719ecaa49daf3a8ec1-7dbf9734209f0972-01
+      - 00-9f0723559335cc1c2d29e79520a646e5-1e235d558ce6709a-01
       transfer-encoding:
       - chunked
       vary:

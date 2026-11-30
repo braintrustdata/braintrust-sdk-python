@@ -1,6 +1,6 @@
 interactions:
 - request:
-    body: '{"model":"zai-glm-5-3","name":"braintrust-test-agent-1795445948606","instructions":"You
+    body: '{"model":"zai-glm-5-3","name":"braintrust-test-agent-1796051701970","instructions":"You
       are concise. Keep responses under five words."}'
     headers:
       accept:
@@ -16,12 +16,12 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.8.0
+      - mistral-client-python/3.9.0
     method: POST
     uri: https://api.mistral.ai/v1/agents
   response:
     body:
-      string: '{"instructions":"You are concise. Keep responses under five words.","tools":[],"completion_args":{"stop":null,"presence_penalty":null,"frequency_penalty":null,"temperature":null,"top_p":null,"max_tokens":null,"random_seed":null,"prediction":null,"response_format":null,"tool_choice":"auto","reasoning_effort":null,"watermarking":null},"guardrails":[],"model":"zai-glm-5-3","name":"braintrust-test-agent-1795445948606","description":null,"handoffs":null,"metadata":null,"object":"agent","id":"ag_01a208eb01e8705f97586e615b58f1dc","version":0,"versions":[],"owner_id":"4cf0889c-e6bd-4aba-a664-2e25c0dcd24e","created_at":"2026-11-23T14:59:08.936230Z","updated_at":"2026-11-23T14:59:08.936233Z","deployment_chat":false,"source":"api","version_message":null}'
+      string: '{"instructions":"You are concise. Keep responses under five words.","tools":[],"completion_args":{"stop":null,"presence_penalty":null,"frequency_penalty":null,"temperature":null,"top_p":null,"max_tokens":null,"random_seed":null,"prediction":null,"response_format":null,"tool_choice":"auto","reasoning_effort":null,"watermarking":null},"guardrails":[],"model":"zai-glm-5-3","name":"braintrust-test-agent-1796051701970","description":null,"handoffs":null,"metadata":null,"object":"agent","id":"ag_01a22d06121970cf8ac4bfe5a51c0fb0","version":0,"versions":[],"owner_id":"4cf0889c-e6bd-4aba-a664-2e25c0dcd24e","created_at":"2026-11-30T15:15:02.328954Z","updated_at":"2026-11-30T15:15:02.328956Z","deployment_chat":false,"source":"api","version_message":null}'
     headers:
       access-control-allow-origin:
       - '*'
@@ -30,7 +30,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f1093bb87baaae-YYZ
+      - a62ace227a2339c3-YYZ
       connection:
       - keep-alive
       content-length:
@@ -38,9 +38,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 14:59:09 GMT
+      - Mon, 30 Nov 2026 15:15:02 GMT
       mistral-correlation-id:
-      - 01a208eb-0191-7634-ba66-d21da0b9537e
+      - 01a22d06-11cd-7f9b-b0a3-05bd7bbfc8ec
       server:
       - cloudflare
       strict-transport-security:
@@ -50,18 +50,18 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '123'
+      - '111'
       x-kong-proxy-latency:
       - '25'
       x-kong-request-id:
-      - 01a208eb-0191-7634-ba66-d21da0b9537e
+      - 01a22d06-11cd-7f9b-b0a3-05bd7bbfc8ec
       x-kong-upstream-latency:
-      - '130'
+      - '113'
     status:
       code: 200
       message: OK
 - request:
-    body: '{"messages":[{"content":"What is 8+1? Reply with just the number.","role":"user"}],"agent_id":"ag_01a208eb01e8705f97586e615b58f1dc","max_tokens":256,"stream":false,"top_k":20,"logprobs":true,"top_logprobs":2}'
+    body: '{"messages":[{"content":"What is 8+1? Reply with just the number.","role":"user"}],"agent_id":"ag_01a22d06121970cf8ac4bfe5a51c0fb0","max_tokens":256,"stream":false,"top_k":20,"logprobs":true,"top_logprobs":2}'
     headers:
       accept:
       - application/json
@@ -76,12 +76,12 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.8.0
+      - mistral-client-python/3.9.0
     method: POST
     uri: https://api.mistral.ai/v1/agents/completions
   response:
     body:
-      string: '{"id":"cf02594689334616a18c2ba3637add71","created":1795445949,"model":"zai-glm-5-3","usage":{"prompt_tokens":36,"total_tokens":39,"completion_tokens":3,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"9"},"logprobs":{"content":[{"token":"</think>","logprob":-0.8982168436050415,"bytes":[60,47,116,104,105,110,107,62],"token_id":-1,"top_logprobs":[{"token":"</think>","logprob":-0.8982168436050415,"bytes":[60,47,116,104,105,110,107,62],"token_id":-1},{"token":"8","logprob":-1.2732168436050415,"bytes":[56],"token_id":-1}]},{"token":"9","logprob":-0.0011378012131899595,"bytes":[57],"token_id":-1,"top_logprobs":[{"token":"9","logprob":-0.0011378012131899595,"bytes":[57],"token_id":-1},{"token":"<|user|>","logprob":-7.376137733459473,"bytes":[60,124,117,115,101,114,124,62],"token_id":-1}]},{"token":"<|user|>","logprob":-5.6622808187967166e-05,"bytes":[60,124,117,115,101,114,124,62],"token_id":-1,"top_logprobs":[{"token":"<|user|>","logprob":-5.6622808187967166e-05,"bytes":[60,124,117,115,101,114,124,62],"token_id":-1},{"token":"</think>","logprob":-10.750056266784668,"bytes":[60,47,116,104,105,110,107,62],"token_id":-1}]}]},"prompt_logprobs":null,"response_error":{"format_error":null,"content_validation":["text_but_should_think"],"tool_calls_validation":[],"extra_tags":[]}}]}'
+      string: '{"id":"15bf472ad8ed4624acd4887b3b65bebc","created":1796051703,"model":"zai-glm-5-3","usage":{"prompt_tokens":36,"total_tokens":39,"completion_tokens":3,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":0}},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"9"},"logprobs":{"content":[{"token":"</think>","logprob":-0.9652130603790283,"bytes":[60,47,116,104,105,110,107,62],"token_id":-1,"top_logprobs":[{"token":"</think>","logprob":-0.9652130603790283,"bytes":[60,47,116,104,105,110,107,62],"token_id":-1},{"token":"The","logprob":-1.0902130603790283,"bytes":[84,104,101],"token_id":-1}]},{"token":"9","logprob":-0.004119245335459709,"bytes":[57],"token_id":-1,"top_logprobs":[{"token":"9","logprob":-0.004119245335459709,"bytes":[57],"token_id":-1},{"token":"8","logprob":-6.129119396209717,"bytes":[56],"token_id":-1}]},{"token":"<|user|>","logprob":-0.00015352977789007127,"bytes":[60,124,117,115,101,114,124,62],"token_id":-1,"top_logprobs":[{"token":"<|user|>","logprob":-0.00015352977789007127,"bytes":[60,124,117,115,101,114,124,62],"token_id":-1},{"token":"</think>","logprob":-9.250153541564941,"bytes":[60,47,116,104,105,110,107,62],"token_id":-1}]}]},"prompt_logprobs":null,"response_error":{"format_error":null,"content_validation":["text_but_should_think"],"tool_calls_validation":[],"extra_tags":[]}}]}'
     headers:
       access-control-allow-origin:
       - '*'
@@ -90,17 +90,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f1093d9b3caaae-YYZ
+      - a62ace243b3239c3-YYZ
       connection:
       - keep-alive
       content-length:
-      - '1466'
+      - '1439'
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 14:59:09 GMT
+      - Mon, 30 Nov 2026 15:15:06 GMT
       mistral-correlation-id:
-      - 01a208eb-02c8-7075-81b5-83576915bc1f
+      - 01a22d06-12e2-7d4e-abe0-0dfd37be485f
       server:
       - cloudflare
       strict-transport-security:
@@ -110,13 +110,13 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '305'
+      - '3962'
       x-kong-proxy-latency:
-      - '15'
+      - '32'
       x-kong-request-id:
-      - 01a208eb-02c8-7075-81b5-83576915bc1f
+      - 01a22d06-12e2-7d4e-abe0-0dfd37be485f
       x-kong-upstream-latency:
-      - '306'
+      - '3964'
       x-max-retry-attempts-reached:
       - 'false'
       x-ratelimit-limit-req-minute:
@@ -126,7 +126,7 @@ interactions:
       x-ratelimit-remaining-req-minute:
       - '999'
       x-ratelimit-remaining-tokens-minute:
-      - '31999846'
+      - '31999820'
       x-ratelimit-tokens-query-cost:
       - '39'
     status:
@@ -144,9 +144,9 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.8.0
+      - mistral-client-python/3.9.0
     method: DELETE
-    uri: https://api.mistral.ai/v1/agents/ag_01a208eb01e8705f97586e615b58f1dc
+    uri: https://api.mistral.ai/v1/agents/ag_01a22d06121970cf8ac4bfe5a51c0fb0
   response:
     body:
       string: ''
@@ -158,13 +158,13 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f1094088acaaae-YYZ
+      - a62ace3e0acb39c3-YYZ
       connection:
       - keep-alive
       date:
-      - Mon, 23 Nov 2026 14:59:09 GMT
+      - Mon, 30 Nov 2026 15:15:06 GMT
       mistral-correlation-id:
-      - 01a208eb-049b-7892-8f20-a42b346691f1
+      - 01a22d06-2304-759f-941c-1bc4f1c0bd69
       server:
       - cloudflare
       strict-transport-security:
@@ -172,13 +172,13 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '97'
+      - '96'
       x-kong-proxy-latency:
-      - '19'
+      - '30'
       x-kong-request-id:
-      - 01a208eb-049b-7892-8f20-a42b346691f1
+      - 01a22d06-2304-759f-941c-1bc4f1c0bd69
       x-kong-upstream-latency:
-      - '106'
+      - '97'
     status:
       code: 204
       message: No Content

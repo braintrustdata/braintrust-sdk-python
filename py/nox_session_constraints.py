@@ -56,6 +56,7 @@ CONSTRAINTS = {
         }
     },
     "test_fastmcp_slim": {"versions": {"latest": {"min_python": "3.11"}}},
+    "test_typesafe": {"versions": {"latest": {"min_python": "3.11"}}},  # typesafe-sdk 0.7.6 requires 3.11
 }
 
 

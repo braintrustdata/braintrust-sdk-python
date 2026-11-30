@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.57.0
+      - OpenAI/Python 3.60.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.57.0
+      - 3.60.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -39,17 +39,17 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EnPobfkHTLancwbISIXiZW8K1DdN7\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1795446013,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EpxPTgiyU7NJFSlo5AUHKJlJT8irO\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796051807,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"The image is a light peach-pink color.
-        The document is a PDF containing a color swatch.\",\n        \"refusal\":
-        null,\n        \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
-        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 241,\n    \"completion_tokens\":
-        227,\n    \"total_tokens\": 468,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
-        0,\n      \"audio_tokens\": 0\n    },\n    \"completion_tokens_details\":
-        {\n      \"reasoning_tokens\": 197,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\":
-        0,\n      \"rejected_prediction_tokens\": 0\n    }\n  },\n  \"service_tier\":
+        \"assistant\",\n        \"content\": \"The image is predominantly orange.
+        The document is a PDF.\",\n        \"refusal\": null,\n        \"annotations\":
+        []\n      },\n      \"finish_reason\": \"stop\"\n    }\n  ],\n  \"usage\":
+        {\n    \"prompt_tokens\": 241,\n    \"completion_tokens\": 193,\n    \"total_tokens\":
+        434,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"audio_tokens\":
+        0\n    },\n    \"completion_tokens_details\": {\n      \"reasoning_tokens\":
+        172,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\": 0,\n
+        \     \"rejected_prediction_tokens\": 0\n    }\n  },\n  \"service_tier\":
         \"default\",\n  \"system_fingerprint\": null\n}\n"
     headers:
       access-control-expose-headers:
@@ -61,17 +61,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f10ad1ba9b1185-YYZ
+      - a62ad0b1af6eabc7-YYZ
       connection:
       - keep-alive
       content-length:
-      - '852'
+      - '822'
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 15:00:16 GMT
+      - Mon, 30 Nov 2026 15:16:49 GMT
       openai-processing-ms:
-      - '2807'
+      - '2762'
       openai-version:
       - '2020-10-01'
       server:
@@ -97,7 +97,7 @@ interactions:
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179998452'
+      - '179998455'
       x-ratelimit-reset-input-images:
       - 1ms
       x-ratelimit-reset-requests:
@@ -105,7 +105,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_66626fd4763841ba81922e8e3f4e7e2e
+      - req_9730030a55ac49ce96e691e12566e9b7
     status:
       code: 200
       message: OK

@@ -18,17 +18,17 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.75.0
+      - pydantic-ai/2.77.0
       x-stainless-arch:
-      - x64
+      - arm64
       x-stainless-async:
       - async:asyncio
       x-stainless-lang:
       - python
       x-stainless-os:
-      - Linux
+      - MacOS
       x-stainless-package-version:
-      - 3.59.0
+      - 3.60.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -41,11 +41,11 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EoWPidSjdWdRZfoAa7z4RxHAOwljH\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1795709706,\n  \"model\": \"gpt-4.1-mini-2025-04-14\",\n
+      string: "{\n  \"id\": \"chatcmpl-EpxPtTsIHAv8MtCgCV9dCp6sMJgvk\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796051833,\n  \"model\": \"gpt-4.1-mini-2025-04-14\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": null,\n        \"tool_calls\": [\n          {\n
-        \           \"id\": \"call_fGaDJR5EYRRy4QYRtMgg7xQq\",\n            \"type\":
+        \           \"id\": \"call_7tHZAeYqHcNXBDvyqUpMry56\",\n            \"type\":
         \"function\",\n            \"function\": {\n              \"name\": \"echo\",\n
         \             \"arguments\": \"{\\\"text\\\":\\\"hello\\\"}\"\n            }\n
         \         }\n        ],\n        \"refusal\": null,\n        \"annotations\":
@@ -66,7 +66,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a60a309ccb8bc146-PDX
+      - a62ad1572abefea3-YYZ
       connection:
       - keep-alive
       content-length:
@@ -74,9 +74,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Thu, 26 Nov 2026 16:15:06 GMT
+      - Mon, 30 Nov 2026 15:17:14 GMT
       openai-processing-ms:
-      - '580'
+      - '540'
       openai-version:
       - '2020-10-01'
       server:
@@ -104,14 +104,14 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_9caa34248db54784afe5ecf7667c26d7
+      - req_9cd400bc89eb404eb57dca716bb337fe
     status:
       code: 200
       message: OK
 - request:
     body: '{"model":"gpt-4.1-mini","stream":false,"messages":[{"role":"user","content":"Call
       the echo tool exactly once with text \"hello\", then reply with only the tool
-      result."},{"role":"assistant","content":null,"tool_calls":[{"id":"call_fGaDJR5EYRRy4QYRtMgg7xQq","type":"function","function":{"name":"echo","arguments":"{\"text\":\"hello\"}"}}]},{"role":"tool","tool_call_id":"call_fGaDJR5EYRRy4QYRtMgg7xQq","content":"hello"}],"tool_choice":"auto","tools":[{"type":"function","function":{"name":"echo","description":"Return
+      result."},{"role":"assistant","content":null,"tool_calls":[{"id":"call_7tHZAeYqHcNXBDvyqUpMry56","type":"function","function":{"name":"echo","arguments":"{\"text\":\"hello\"}"}}]},{"role":"tool","tool_call_id":"call_7tHZAeYqHcNXBDvyqUpMry56","content":"hello"}],"tool_choice":"auto","tools":[{"type":"function","function":{"name":"echo","description":"Return
       the supplied text.","parameters":{"additionalProperties":false,"properties":{"text":{"type":"string"}},"required":["text"],"type":"object"},"strict":true}}]}'
     headers:
       accept:
@@ -127,17 +127,17 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.75.0
+      - pydantic-ai/2.77.0
       x-stainless-arch:
-      - x64
+      - arm64
       x-stainless-async:
       - async:asyncio
       x-stainless-lang:
       - python
       x-stainless-os:
-      - Linux
+      - MacOS
       x-stainless-package-version:
-      - 3.59.0
+      - 3.60.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -150,8 +150,8 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EoWPjlVs5XigxRowzyAGU1UWFRWfh\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1795709707,\n  \"model\": \"gpt-4.1-mini-2025-04-14\",\n
+      string: "{\n  \"id\": \"chatcmpl-EpxPunW0ihxWGrLhuRkpLiKIALMgu\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796051834,\n  \"model\": \"gpt-4.1-mini-2025-04-14\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"hello\",\n        \"refusal\": null,\n
         \       \"annotations\": []\n      },\n      \"logprobs\": null,\n      \"finish_reason\":
@@ -171,7 +171,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a60a30a30d35c146-PDX
+      - a62ad15be952fea3-YYZ
       connection:
       - keep-alive
       content-length:
@@ -179,9 +179,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Thu, 26 Nov 2026 16:15:08 GMT
+      - Mon, 30 Nov 2026 15:17:14 GMT
       openai-processing-ms:
-      - '489'
+      - '558'
       openai-version:
       - '2020-10-01'
       server:
@@ -209,7 +209,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_b345d483a04248cda8c425eab00f6794
+      - req_86ac036102cd44af878ffa4ee869e324
     status:
       code: 200
       message: OK

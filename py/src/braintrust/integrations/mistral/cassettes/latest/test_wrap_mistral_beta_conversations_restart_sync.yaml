@@ -15,12 +15,12 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.8.0
+      - mistral-client-python/3.9.0
     method: POST
     uri: https://api.mistral.ai/v1/conversations
   response:
     body:
-      string: '{"object":"conversation.response","conversation_id":"conv_01a208eaf98073b5bd8f799478416040","outputs":[{"object":"entry","type":"message.output","created_at":"2026-11-23T14:59:06.900864Z","completed_at":"2026-11-23T14:59:06.903333Z","model":"ministral-3b-2512","id":"msg_01a208eafa147105a69a90e67e803f44","role":"assistant","content":"10"}],"usage":{"prompt_tokens":16,"completion_tokens":3,"total_tokens":19},"guardrails":null}'
+      string: '{"object":"conversation.response","conversation_id":"conv_01a22d0609af757cbaa00763a71b0d8d","outputs":[{"object":"entry","type":"message.output","created_at":"2026-11-30T15:15:00.273030Z","completed_at":"2026-11-30T15:15:00.274056Z","model":"ministral-3b-2512","id":"msg_01a22d060a307130b5057fed2e84e0d5","role":"assistant","content":"10"}],"usage":{"prompt_tokens":16,"completion_tokens":3,"total_tokens":19},"guardrails":null}'
     headers:
       access-control-allow-origin:
       - '*'
@@ -29,7 +29,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f1092e7da94cc4-YYZ
+      - a62ace15398792b6-YYZ
       connection:
       - keep-alive
       content-length:
@@ -37,9 +37,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 14:59:07 GMT
+      - Mon, 30 Nov 2026 15:15:00 GMT
       mistral-correlation-id:
-      - 01a208ea-f94f-75a2-abb4-426371b00431
+      - 01a22d06-097c-7a55-8d59-1364311b53dd
       server:
       - cloudflare
       strict-transport-security:
@@ -49,22 +49,22 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '222'
+      - '192'
       x-kong-proxy-latency:
-      - '17'
+      - '23'
       x-kong-request-id:
-      - 01a208ea-f94f-75a2-abb4-426371b00431
+      - 01a22d06-097c-7a55-8d59-1364311b53dd
       x-kong-upstream-latency:
-      - '227'
+      - '194'
       x-ratelimit-limit-tokens-minute:
       - '2000000'
       x-ratelimit-remaining-tokens-minute:
-      - '1999722'
+      - '1999699'
     status:
       code: 200
       message: OK
 - request:
-    body: '{"from_entry_id":"msg_01a208eafa147105a69a90e67e803f44","inputs":"What
+    body: '{"from_entry_id":"msg_01a22d060a307130b5057fed2e84e0d5","inputs":"What
       is 6+6? Reply with just the number.","stream":false,"store":true,"handoff_execution":"server"}'
     headers:
       accept:
@@ -80,12 +80,12 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.8.0
+      - mistral-client-python/3.9.0
     method: POST
-    uri: https://api.mistral.ai/v1/conversations/conv_01a208eaf98073b5bd8f799478416040/restart
+    uri: https://api.mistral.ai/v1/conversations/conv_01a22d0609af757cbaa00763a71b0d8d/restart
   response:
     body:
-      string: '{"object":"conversation.response","conversation_id":"conv_01a208eafb7472859e89e5422149a922","outputs":[{"object":"entry","type":"message.output","created_at":"2026-11-23T14:59:07.459770Z","completed_at":"2026-11-23T14:59:07.461284Z","model":"ministral-3b-2512","id":"msg_01a208eafc4371a9835a819823230755","role":"assistant","content":"12"}],"usage":{"prompt_tokens":34,"completion_tokens":3,"total_tokens":37},"guardrails":null}'
+      string: '{"object":"conversation.response","conversation_id":"conv_01a22d060b46762197ea78f6fe76b094","outputs":[{"object":"entry","type":"message.output","created_at":"2026-11-30T15:15:00.718901Z","completed_at":"2026-11-30T15:15:00.720838Z","model":"ministral-3b-2512","id":"msg_01a22d060bee728f8c93f6b737331694","role":"assistant","content":"12"}],"usage":{"prompt_tokens":34,"completion_tokens":3,"total_tokens":37},"guardrails":null}'
     headers:
       access-control-allow-origin:
       - '*'
@@ -94,7 +94,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f109315da74cc4-YYZ
+      - a62ace177ddf92b6-YYZ
       connection:
       - keep-alive
       content-length:
@@ -102,9 +102,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 14:59:07 GMT
+      - Mon, 30 Nov 2026 15:15:00 GMT
       mistral-correlation-id:
-      - 01a208ea-fb22-7a9f-b866-1ddb3e507960
+      - 01a22d06-0ae5-7afb-8f41-74de551a5d26
       server:
       - cloudflare
       strict-transport-security:
@@ -114,17 +114,17 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '312'
+      - '402'
       x-kong-proxy-latency:
-      - '16'
+      - '22'
       x-kong-request-id:
-      - 01a208ea-fb22-7a9f-b866-1ddb3e507960
+      - 01a22d06-0ae5-7afb-8f41-74de551a5d26
       x-kong-upstream-latency:
-      - '317'
+      - '406'
       x-ratelimit-limit-tokens-minute:
       - '2000000'
       x-ratelimit-remaining-tokens-minute:
-      - '1999687'
+      - '1999665'
     status:
       code: 200
       message: OK

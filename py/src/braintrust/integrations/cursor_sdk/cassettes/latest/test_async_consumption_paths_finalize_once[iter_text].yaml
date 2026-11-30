@@ -16,12 +16,12 @@ interactions:
       content-type:
       - application/json
       user-agent:
-      - python-httpx/0.28.1
+      - python-httpx/0.29.0
     method: POST
     uri: http://cursor-sdk-bridge/sdk.v1.SdkAgentService/CreateAgent
   response:
     body:
-      string: '{"agentId":"agent-8823c0eb-a875-4813-ac8b-84e6fc6d7231","model":{"id":"composer-2.5"}}'
+      string: '{"agentId":"agent-1e6a6305-c0a1-4be9-b457-85114ee71855","model":{"id":"composer-2.5"}}'
     headers:
       connection:
       - keep-alive
@@ -30,7 +30,7 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 15:00:58 GMT
+      - Mon, 30 Nov 2026 15:17:46 GMT
       keep-alive:
       - timeout=5
     status:
@@ -38,8 +38,8 @@ interactions:
       message: OK
 - request:
     body: !!binary |
-      AAAAANN7ImFnZW50SWQiOiAiYWdlbnQtODgyM2MwZWItYTg3NS00ODEzLWFjOGItODRlNmZjNmQ3
-      MjMxIiwgIm1lc3NhZ2UiOiB7InRleHQiOiAiUmVwbHkgd2l0aCBleGFjdGx5OiBjdXJzb3IgYXN5
+      AAAAANN7ImFnZW50SWQiOiAiYWdlbnQtMWU2YTYzMDUtYzBhMS00YmU5LWI0NTctODUxMTRlZTcx
+      ODU1IiwgIm1lc3NhZ2UiOiB7InRleHQiOiAiUmVwbHkgd2l0aCBleGFjdGx5OiBjdXJzb3IgYXN5
       bmMgdHJhY2luZyBjb21wbGV0ZSJ9LCAib3B0aW9ucyI6IHsiZW5hYmxlRGVsdGFzIjogdHJ1ZSwg
       ImVuYWJsZVN0ZXBzIjogdHJ1ZSwgImFwaUtleSI6ICI8UkVEQUNURUQ+In19
     headers:
@@ -56,124 +56,126 @@ interactions:
       content-type:
       - application/connect+json
       user-agent:
-      - python-httpx/0.28.1
+      - python-httpx/0.29.0
     method: POST
     uri: http://cursor-sdk-bridge/sdk.v1.SdkAgentService/Send
   response:
     body:
       string: !!binary |
         AAAAAMh7InNka01lc3NhZ2UiOnsidHlwZSI6InN0YXR1cyIsIm1lc3NhZ2UiOnsidHlwZSI6InN0
-        YXR1cyIsImFnZW50X2lkIjoiYWdlbnQtODgyM2MwZWItYTg3NS00ODEzLWFjOGItODRlNmZjNmQ3
-        MjMxIiwicnVuX2lkIjoicnVuLTViMGU0Mjc5LThiN2YtNDY1Ni04MTk4LTQ4MTJlNmY5ZjFlMCIs
-        InN0YXR1cyI6IlJVTk5JTkcifX0sIm9mZnNldCI6IjEifQAAAABseyJvZmZzZXQiOiIyIiwiaW50
-        ZXJhY3Rpb25VcGRhdGUiOnsidHlwZSI6InRoaW5raW5nLWRlbHRhIiwidXBkYXRlIjp7InR5cGUi
-        OiJ0aGlua2luZy1kZWx0YSIsInRleHQiOiJUaGUifX19AAAAAMZ7InNka01lc3NhZ2UiOnsidHlw
-        ZSI6InRoaW5raW5nIiwibWVzc2FnZSI6eyJ0eXBlIjoidGhpbmtpbmciLCJhZ2VudF9pZCI6ImFn
-        ZW50LTg4MjNjMGViLWE4NzUtNDgxMy1hYzhiLTg0ZTZmYzZkNzIzMSIsInJ1bl9pZCI6InJ1bi01
-        YjBlNDI3OS04YjdmLTQ2NTYtODE5OC00ODEyZTZmOWYxZTAiLCJ0ZXh0IjoiVGhlIn19LCJvZmZz
-        ZXQiOiIzIn0AAAAAbnsib2Zmc2V0IjoiNCIsImludGVyYWN0aW9uVXBkYXRlIjp7InR5cGUiOiJ0
-        aGlua2luZy1kZWx0YSIsInVwZGF0ZSI6eyJ0eXBlIjoidGhpbmtpbmctZGVsdGEiLCJ0ZXh0Ijoi
-        IHVzZXIifX19AAAAAMh7InNka01lc3NhZ2UiOnsidHlwZSI6InRoaW5raW5nIiwibWVzc2FnZSI6
-        eyJ0eXBlIjoidGhpbmtpbmciLCJhZ2VudF9pZCI6ImFnZW50LTg4MjNjMGViLWE4NzUtNDgxMy1h
-        YzhiLTg0ZTZmYzZkNzIzMSIsInJ1bl9pZCI6InJ1bi01YjBlNDI3OS04YjdmLTQ2NTYtODE5OC00
-        ODEyZTZmOWYxZTAiLCJ0ZXh0IjoiIHVzZXIifX0sIm9mZnNldCI6IjUifQAAAABkeyJvZmZzZXQi
-        OiI2IiwiaW50ZXJhY3Rpb25VcGRhdGUiOnsidHlwZSI6InRva2VuLWRlbHRhIiwidXBkYXRlIjp7
-        InR5cGUiOiJ0b2tlbi1kZWx0YSIsInRva2VucyI6Mn19fQAAAACreyJvZmZzZXQiOiI3IiwiaW50
-        ZXJhY3Rpb25VcGRhdGUiOnsidHlwZSI6InRoaW5raW5nLWRlbHRhIiwidXBkYXRlIjp7InR5cGUi
-        OiJ0aGlua2luZy1kZWx0YSIsInRleHQiOiIgd2FudHMgbWUgdG8gcmVwbHkgd2l0aCBleGFjdGx5
-        OiBcImN1cnNvciBhc3luYyB0cmFjaW5nIGNvbXBsZXRlXCIifX19AAAAAQV7InNka01lc3NhZ2Ui
-        OnsidHlwZSI6InRoaW5raW5nIiwibWVzc2FnZSI6eyJ0eXBlIjoidGhpbmtpbmciLCJhZ2VudF9p
-        ZCI6ImFnZW50LTg4MjNjMGViLWE4NzUtNDgxMy1hYzhiLTg0ZTZmYzZkNzIzMSIsInJ1bl9pZCI6
-        InJ1bi01YjBlNDI3OS04YjdmLTQ2NTYtODE5OC00ODEyZTZmOWYxZTAiLCJ0ZXh0IjoiIHdhbnRz
-        IG1lIHRvIHJlcGx5IHdpdGggZXhhY3RseTogXCJjdXJzb3IgYXN5bmMgdHJhY2luZyBjb21wbGV0
-        ZVwiIn19LCJvZmZzZXQiOiI4In0AAAAAZXsib2Zmc2V0IjoiOSIsImludGVyYWN0aW9uVXBkYXRl
+        YXR1cyIsImFnZW50X2lkIjoiYWdlbnQtMWU2YTYzMDUtYzBhMS00YmU5LWI0NTctODUxMTRlZTcx
+        ODU1IiwicnVuX2lkIjoicnVuLWY5N2U1ZDNlLTA1OWQtNDkzMC04NzhjLTgxMDViMGUzNjkzMiIs
+        InN0YXR1cyI6IlJVTk5JTkcifX0sIm9mZnNldCI6IjEifQAAAABmeyJvZmZzZXQiOiIyIiwiaW50
+        ZXJhY3Rpb25VcGRhdGUiOnsidHlwZSI6InN0ZXAtc3RhcnRlZCIsInVwZGF0ZSI6eyJ0eXBlIjoi
+        c3RlcC1zdGFydGVkIiwic3RlcElkIjowfX19AAAAAGx7Im9mZnNldCI6IjMiLCJpbnRlcmFjdGlv
+        blVwZGF0ZSI6eyJ0eXBlIjoidGhpbmtpbmctZGVsdGEiLCJ1cGRhdGUiOnsidHlwZSI6InRoaW5r
+        aW5nLWRlbHRhIiwidGV4dCI6IlRoZSJ9fX0AAAAAxnsic2RrTWVzc2FnZSI6eyJ0eXBlIjoidGhp
+        bmtpbmciLCJtZXNzYWdlIjp7InR5cGUiOiJ0aGlua2luZyIsImFnZW50X2lkIjoiYWdlbnQtMWU2
+        YTYzMDUtYzBhMS00YmU5LWI0NTctODUxMTRlZTcxODU1IiwicnVuX2lkIjoicnVuLWY5N2U1ZDNl
+        LTA1OWQtNDkzMC04NzhjLTgxMDViMGUzNjkzMiIsInRleHQiOiJUaGUifX0sIm9mZnNldCI6IjQi
+        fQAAAABueyJvZmZzZXQiOiI1IiwiaW50ZXJhY3Rpb25VcGRhdGUiOnsidHlwZSI6InRoaW5raW5n
+        LWRlbHRhIiwidXBkYXRlIjp7InR5cGUiOiJ0aGlua2luZy1kZWx0YSIsInRleHQiOiIgdXNlciJ9
+        fX0AAAAAyHsic2RrTWVzc2FnZSI6eyJ0eXBlIjoidGhpbmtpbmciLCJtZXNzYWdlIjp7InR5cGUi
+        OiJ0aGlua2luZyIsImFnZW50X2lkIjoiYWdlbnQtMWU2YTYzMDUtYzBhMS00YmU5LWI0NTctODUx
+        MTRlZTcxODU1IiwicnVuX2lkIjoicnVuLWY5N2U1ZDNlLTA1OWQtNDkzMC04NzhjLTgxMDViMGUz
+        NjkzMiIsInRleHQiOiIgdXNlciJ9fSwib2Zmc2V0IjoiNiJ9AAAAAGR7Im9mZnNldCI6IjciLCJp
+        bnRlcmFjdGlvblVwZGF0ZSI6eyJ0eXBlIjoidG9rZW4tZGVsdGEiLCJ1cGRhdGUiOnsidHlwZSI6
+        InRva2VuLWRlbHRhIiwidG9rZW5zIjoyfX19AAAAAKt7Im9mZnNldCI6IjgiLCJpbnRlcmFjdGlv
+        blVwZGF0ZSI6eyJ0eXBlIjoidGhpbmtpbmctZGVsdGEiLCJ1cGRhdGUiOnsidHlwZSI6InRoaW5r
+        aW5nLWRlbHRhIiwidGV4dCI6IiB3YW50cyBtZSB0byByZXBseSB3aXRoIGV4YWN0bHk6IFwiY3Vy
+        c29yIGFzeW5jIHRyYWNpbmcgY29tcGxldGVcIiJ9fX0AAAABBXsic2RrTWVzc2FnZSI6eyJ0eXBl
+        IjoidGhpbmtpbmciLCJtZXNzYWdlIjp7InR5cGUiOiJ0aGlua2luZyIsImFnZW50X2lkIjoiYWdl
+        bnQtMWU2YTYzMDUtYzBhMS00YmU5LWI0NTctODUxMTRlZTcxODU1IiwicnVuX2lkIjoicnVuLWY5
+        N2U1ZDNlLTA1OWQtNDkzMC04NzhjLTgxMDViMGUzNjkzMiIsInRleHQiOiIgd2FudHMgbWUgdG8g
+        cmVwbHkgd2l0aCBleGFjdGx5OiBcImN1cnNvciBhc3luYyB0cmFjaW5nIGNvbXBsZXRlXCIifX0s
+        Im9mZnNldCI6IjkifQAAAABmeyJvZmZzZXQiOiIxMCIsImludGVyYWN0aW9uVXBkYXRlIjp7InR5
+        cGUiOiJ0b2tlbi1kZWx0YSIsInVwZGF0ZSI6eyJ0eXBlIjoidG9rZW4tZGVsdGEiLCJ0b2tlbnMi
+        OjE2fX19AAAAAMx7Im9mZnNldCI6IjExIiwic3RlcCI6eyJ0eXBlIjoidGhpbmtpbmdNZXNzYWdl
+        Iiwic3RlcCI6eyJ0eXBlIjoidGhpbmtpbmdNZXNzYWdlIiwibWVzc2FnZSI6eyJ0ZXh0IjoiVGhl
+        IHVzZXIgd2FudHMgbWUgdG8gcmVwbHkgd2l0aCBleGFjdGx5OiBcImN1cnNvciBhc3luYyB0cmFj
+        aW5nIGNvbXBsZXRlXCIiLCJ0aGlua2luZ0R1cmF0aW9uTXMiOjQxNn19fX0AAAAAgXsib2Zmc2V0
+        IjoiMTIiLCJpbnRlcmFjdGlvblVwZGF0ZSI6eyJ0eXBlIjoidGhpbmtpbmctY29tcGxldGVkIiwi
+        dXBkYXRlIjp7InR5cGUiOiJ0aGlua2luZy1jb21wbGV0ZWQiLCJ0aGlua2luZ0R1cmF0aW9uTXMi
+        OjQxNn19fQAAAADfeyJzZGtNZXNzYWdlIjp7InR5cGUiOiJ0aGlua2luZyIsIm1lc3NhZ2UiOnsi
+        dHlwZSI6InRoaW5raW5nIiwiYWdlbnRfaWQiOiJhZ2VudC0xZTZhNjMwNS1jMGExLTRiZTktYjQ1
+        Ny04NTExNGVlNzE4NTUiLCJydW5faWQiOiJydW4tZjk3ZTVkM2UtMDU5ZC00OTMwLTg3OGMtODEw
+        NWIwZTM2OTMyIiwidGV4dCI6IiIsInRoaW5raW5nX2R1cmF0aW9uX21zIjo0MTZ9fSwib2Zmc2V0
+        IjoiMTMifQAAAABoeyJvZmZzZXQiOiIxNCIsImludGVyYWN0aW9uVXBkYXRlIjp7InR5cGUiOiJ0
+        ZXh0LWRlbHRhIiwidXBkYXRlIjp7InR5cGUiOiJ0ZXh0LWRlbHRhIiwidGV4dCI6ImN1cnNvciJ9
+        fX0AAAABB3sic2RrTWVzc2FnZSI6eyJ0eXBlIjoiYXNzaXN0YW50IiwibWVzc2FnZSI6eyJ0eXBl
+        IjoiYXNzaXN0YW50IiwiYWdlbnRfaWQiOiJhZ2VudC0xZTZhNjMwNS1jMGExLTRiZTktYjQ1Ny04
+        NTExNGVlNzE4NTUiLCJydW5faWQiOiJydW4tZjk3ZTVkM2UtMDU5ZC00OTMwLTg3OGMtODEwNWIw
+        ZTM2OTMyIiwibWVzc2FnZSI6eyJyb2xlIjoiYXNzaXN0YW50IiwiY29udGVudCI6W3sidHlwZSI6
+        InRleHQiLCJ0ZXh0IjoiY3Vyc29yIn1dfX19LCJvZmZzZXQiOiIxNSJ9AAAAAGV7Im9mZnNldCI6
+        IjE2IiwiaW50ZXJhY3Rpb25VcGRhdGUiOnsidHlwZSI6InRva2VuLWRlbHRhIiwidXBkYXRlIjp7
+        InR5cGUiOiJ0b2tlbi1kZWx0YSIsInRva2VucyI6MX19fQAAAABoeyJvZmZzZXQiOiIxNyIsImlu
+        dGVyYWN0aW9uVXBkYXRlIjp7InR5cGUiOiJ0ZXh0LWRlbHRhIiwidXBkYXRlIjp7InR5cGUiOiJ0
+        ZXh0LWRlbHRhIiwidGV4dCI6IiBhc3luYyJ9fX0AAAABB3sic2RrTWVzc2FnZSI6eyJ0eXBlIjoi
+        YXNzaXN0YW50IiwibWVzc2FnZSI6eyJ0eXBlIjoiYXNzaXN0YW50IiwiYWdlbnRfaWQiOiJhZ2Vu
+        dC0xZTZhNjMwNS1jMGExLTRiZTktYjQ1Ny04NTExNGVlNzE4NTUiLCJydW5faWQiOiJydW4tZjk3
+        ZTVkM2UtMDU5ZC00OTMwLTg3OGMtODEwNWIwZTM2OTMyIiwibWVzc2FnZSI6eyJyb2xlIjoiYXNz
+        aXN0YW50IiwiY29udGVudCI6W3sidHlwZSI6InRleHQiLCJ0ZXh0IjoiIGFzeW5jIn1dfX19LCJv
+        ZmZzZXQiOiIxOCJ9AAAAAGV7Im9mZnNldCI6IjE5IiwiaW50ZXJhY3Rpb25VcGRhdGUiOnsidHlw
+        ZSI6InRva2VuLWRlbHRhIiwidXBkYXRlIjp7InR5cGUiOiJ0b2tlbi1kZWx0YSIsInRva2VucyI6
+        Mn19fQAAAABqeyJvZmZzZXQiOiIyMCIsImludGVyYWN0aW9uVXBkYXRlIjp7InR5cGUiOiJ0ZXh0
+        LWRlbHRhIiwidXBkYXRlIjp7InR5cGUiOiJ0ZXh0LWRlbHRhIiwidGV4dCI6IiB0cmFjaW5nIn19
+        fQAAAAEJeyJzZGtNZXNzYWdlIjp7InR5cGUiOiJhc3Npc3RhbnQiLCJtZXNzYWdlIjp7InR5cGUi
+        OiJhc3Npc3RhbnQiLCJhZ2VudF9pZCI6ImFnZW50LTFlNmE2MzA1LWMwYTEtNGJlOS1iNDU3LTg1
+        MTE0ZWU3MTg1NSIsInJ1bl9pZCI6InJ1bi1mOTdlNWQzZS0wNTlkLTQ5MzAtODc4Yy04MTA1YjBl
+        MzY5MzIiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50IjpbeyJ0eXBlIjoi
+        dGV4dCIsInRleHQiOiIgdHJhY2luZyJ9XX19fSwib2Zmc2V0IjoiMjEifQAAAABleyJvZmZzZXQi
+        OiIyMiIsImludGVyYWN0aW9uVXBkYXRlIjp7InR5cGUiOiJ0b2tlbi1kZWx0YSIsInVwZGF0ZSI6
+        eyJ0eXBlIjoidG9rZW4tZGVsdGEiLCJ0b2tlbnMiOjJ9fX0AAAAAa3sib2Zmc2V0IjoiMjMiLCJp
+        bnRlcmFjdGlvblVwZGF0ZSI6eyJ0eXBlIjoidGV4dC1kZWx0YSIsInVwZGF0ZSI6eyJ0eXBlIjoi
+        dGV4dC1kZWx0YSIsInRleHQiOiIgY29tcGxldGUifX19AAAAAQp7InNka01lc3NhZ2UiOnsidHlw
+        ZSI6ImFzc2lzdGFudCIsIm1lc3NhZ2UiOnsidHlwZSI6ImFzc2lzdGFudCIsImFnZW50X2lkIjoi
+        YWdlbnQtMWU2YTYzMDUtYzBhMS00YmU5LWI0NTctODUxMTRlZTcxODU1IiwicnVuX2lkIjoicnVu
+        LWY5N2U1ZDNlLTA1OWQtNDkzMC04NzhjLTgxMDViMGUzNjkzMiIsIm1lc3NhZ2UiOnsicm9sZSI6
+        ImFzc2lzdGFudCIsImNvbnRlbnQiOlt7InR5cGUiOiJ0ZXh0IiwidGV4dCI6IiBjb21wbGV0ZSJ9
+        XX19fSwib2Zmc2V0IjoiMjQifQAAAABleyJvZmZzZXQiOiIyNSIsImludGVyYWN0aW9uVXBkYXRl
         Ijp7InR5cGUiOiJ0b2tlbi1kZWx0YSIsInVwZGF0ZSI6eyJ0eXBlIjoidG9rZW4tZGVsdGEiLCJ0
-        b2tlbnMiOjE2fX19AAAAAMx7Im9mZnNldCI6IjEwIiwic3RlcCI6eyJ0eXBlIjoidGhpbmtpbmdN
-        ZXNzYWdlIiwic3RlcCI6eyJ0eXBlIjoidGhpbmtpbmdNZXNzYWdlIiwibWVzc2FnZSI6eyJ0ZXh0
-        IjoiVGhlIHVzZXIgd2FudHMgbWUgdG8gcmVwbHkgd2l0aCBleGFjdGx5OiBcImN1cnNvciBhc3lu
-        YyB0cmFjaW5nIGNvbXBsZXRlXCIiLCJ0aGlua2luZ0R1cmF0aW9uTXMiOjMxNn19fX0AAAAAgXsi
-        b2Zmc2V0IjoiMTEiLCJpbnRlcmFjdGlvblVwZGF0ZSI6eyJ0eXBlIjoidGhpbmtpbmctY29tcGxl
-        dGVkIiwidXBkYXRlIjp7InR5cGUiOiJ0aGlua2luZy1jb21wbGV0ZWQiLCJ0aGlua2luZ0R1cmF0
-        aW9uTXMiOjMxNn19fQAAAADfeyJzZGtNZXNzYWdlIjp7InR5cGUiOiJ0aGlua2luZyIsIm1lc3Nh
-        Z2UiOnsidHlwZSI6InRoaW5raW5nIiwiYWdlbnRfaWQiOiJhZ2VudC04ODIzYzBlYi1hODc1LTQ4
-        MTMtYWM4Yi04NGU2ZmM2ZDcyMzEiLCJydW5faWQiOiJydW4tNWIwZTQyNzktOGI3Zi00NjU2LTgx
-        OTgtNDgxMmU2ZjlmMWUwIiwidGV4dCI6IiIsInRoaW5raW5nX2R1cmF0aW9uX21zIjozMTZ9fSwi
-        b2Zmc2V0IjoiMTIifQAAAABoeyJvZmZzZXQiOiIxMyIsImludGVyYWN0aW9uVXBkYXRlIjp7InR5
-        cGUiOiJ0ZXh0LWRlbHRhIiwidXBkYXRlIjp7InR5cGUiOiJ0ZXh0LWRlbHRhIiwidGV4dCI6ImN1
-        cnNvciJ9fX0AAAABB3sic2RrTWVzc2FnZSI6eyJ0eXBlIjoiYXNzaXN0YW50IiwibWVzc2FnZSI6
-        eyJ0eXBlIjoiYXNzaXN0YW50IiwiYWdlbnRfaWQiOiJhZ2VudC04ODIzYzBlYi1hODc1LTQ4MTMt
-        YWM4Yi04NGU2ZmM2ZDcyMzEiLCJydW5faWQiOiJydW4tNWIwZTQyNzktOGI3Zi00NjU2LTgxOTgt
-        NDgxMmU2ZjlmMWUwIiwibWVzc2FnZSI6eyJyb2xlIjoiYXNzaXN0YW50IiwiY29udGVudCI6W3si
-        dHlwZSI6InRleHQiLCJ0ZXh0IjoiY3Vyc29yIn1dfX19LCJvZmZzZXQiOiIxNCJ9AAAAAGV7Im9m
-        ZnNldCI6IjE1IiwiaW50ZXJhY3Rpb25VcGRhdGUiOnsidHlwZSI6InRva2VuLWRlbHRhIiwidXBk
-        YXRlIjp7InR5cGUiOiJ0b2tlbi1kZWx0YSIsInRva2VucyI6MX19fQAAAABoeyJvZmZzZXQiOiIx
-        NiIsImludGVyYWN0aW9uVXBkYXRlIjp7InR5cGUiOiJ0ZXh0LWRlbHRhIiwidXBkYXRlIjp7InR5
-        cGUiOiJ0ZXh0LWRlbHRhIiwidGV4dCI6IiBhc3luYyJ9fX0AAAABB3sic2RrTWVzc2FnZSI6eyJ0
-        eXBlIjoiYXNzaXN0YW50IiwibWVzc2FnZSI6eyJ0eXBlIjoiYXNzaXN0YW50IiwiYWdlbnRfaWQi
-        OiJhZ2VudC04ODIzYzBlYi1hODc1LTQ4MTMtYWM4Yi04NGU2ZmM2ZDcyMzEiLCJydW5faWQiOiJy
-        dW4tNWIwZTQyNzktOGI3Zi00NjU2LTgxOTgtNDgxMmU2ZjlmMWUwIiwibWVzc2FnZSI6eyJyb2xl
-        IjoiYXNzaXN0YW50IiwiY29udGVudCI6W3sidHlwZSI6InRleHQiLCJ0ZXh0IjoiIGFzeW5jIn1d
-        fX19LCJvZmZzZXQiOiIxNyJ9AAAAAGV7Im9mZnNldCI6IjE4IiwiaW50ZXJhY3Rpb25VcGRhdGUi
-        OnsidHlwZSI6InRva2VuLWRlbHRhIiwidXBkYXRlIjp7InR5cGUiOiJ0b2tlbi1kZWx0YSIsInRv
-        a2VucyI6Mn19fQAAAABqeyJvZmZzZXQiOiIxOSIsImludGVyYWN0aW9uVXBkYXRlIjp7InR5cGUi
-        OiJ0ZXh0LWRlbHRhIiwidXBkYXRlIjp7InR5cGUiOiJ0ZXh0LWRlbHRhIiwidGV4dCI6IiB0cmFj
-        aW5nIn19fQAAAAEJeyJzZGtNZXNzYWdlIjp7InR5cGUiOiJhc3Npc3RhbnQiLCJtZXNzYWdlIjp7
-        InR5cGUiOiJhc3Npc3RhbnQiLCJhZ2VudF9pZCI6ImFnZW50LTg4MjNjMGViLWE4NzUtNDgxMy1h
-        YzhiLTg0ZTZmYzZkNzIzMSIsInJ1bl9pZCI6InJ1bi01YjBlNDI3OS04YjdmLTQ2NTYtODE5OC00
-        ODEyZTZmOWYxZTAiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50IjpbeyJ0
-        eXBlIjoidGV4dCIsInRleHQiOiIgdHJhY2luZyJ9XX19fSwib2Zmc2V0IjoiMjAifQAAAABleyJv
-        ZmZzZXQiOiIyMSIsImludGVyYWN0aW9uVXBkYXRlIjp7InR5cGUiOiJ0b2tlbi1kZWx0YSIsInVw
-        ZGF0ZSI6eyJ0eXBlIjoidG9rZW4tZGVsdGEiLCJ0b2tlbnMiOjJ9fX0AAAAAa3sib2Zmc2V0Ijoi
-        MjIiLCJpbnRlcmFjdGlvblVwZGF0ZSI6eyJ0eXBlIjoidGV4dC1kZWx0YSIsInVwZGF0ZSI6eyJ0
-        eXBlIjoidGV4dC1kZWx0YSIsInRleHQiOiIgY29tcGxldGUifX19AAAAAQp7InNka01lc3NhZ2Ui
-        OnsidHlwZSI6ImFzc2lzdGFudCIsIm1lc3NhZ2UiOnsidHlwZSI6ImFzc2lzdGFudCIsImFnZW50
-        X2lkIjoiYWdlbnQtODgyM2MwZWItYTg3NS00ODEzLWFjOGItODRlNmZjNmQ3MjMxIiwicnVuX2lk
-        IjoicnVuLTViMGU0Mjc5LThiN2YtNDY1Ni04MTk4LTQ4MTJlNmY5ZjFlMCIsIm1lc3NhZ2UiOnsi
-        cm9sZSI6ImFzc2lzdGFudCIsImNvbnRlbnQiOlt7InR5cGUiOiJ0ZXh0IiwidGV4dCI6IiBjb21w
-        bGV0ZSJ9XX19fSwib2Zmc2V0IjoiMjMifQAAAABleyJvZmZzZXQiOiIyNCIsImludGVyYWN0aW9u
-        VXBkYXRlIjp7InR5cGUiOiJ0b2tlbi1kZWx0YSIsInVwZGF0ZSI6eyJ0eXBlIjoidG9rZW4tZGVs
-        dGEiLCJ0b2tlbnMiOjJ9fX0AAAAAiHsib2Zmc2V0IjoiMjUiLCJzdGVwIjp7InR5cGUiOiJhc3Np
-        c3RhbnRNZXNzYWdlIiwic3RlcCI6eyJ0eXBlIjoiYXNzaXN0YW50TWVzc2FnZSIsIm1lc3NhZ2Ui
-        OnsidGV4dCI6ImN1cnNvciBhc3luYyB0cmFjaW5nIGNvbXBsZXRlIn19fX0AAAABA3sib2Zmc2V0
-        IjoiMjYiLCJpbnRlcmFjdGlvblVwZGF0ZSI6eyJ0eXBlIjoibW9kZWwtY2FsbC1jb21wbGV0ZWQi
-        LCJ1cGRhdGUiOnsidHlwZSI6Im1vZGVsLWNhbGwtY29tcGxldGVkIiwibW9kZWxDYWxsSWQiOiI0
-        NzgwZTUyNC1jYjhhLTQzM2ItYjg1ZS0wYTJhOGQ5NGU2YWQtMC1xemU2IiwidXNhZ2UiOnsiaW5w
-        dXRUb2tlbnMiOjgwNDAsIm91dHB1dFRva2VucyI6MzgsImNhY2hlUmVhZFRva2VucyI6MzY0OCwi
-        Y2FjaGVXcml0ZVRva2VucyI6MH19fX0AAAAAgHsib2Zmc2V0IjoiMjciLCJpbnRlcmFjdGlvblVw
-        ZGF0ZSI6eyJ0eXBlIjoic3RlcC1jb21wbGV0ZWQiLCJ1cGRhdGUiOnsidHlwZSI6InN0ZXAtY29t
-        cGxldGVkIiwic3RlcElkIjoyLCJzdGVwRHVyYXRpb25NcyI6ODgzfX19AAAAALN7Im9mZnNldCI6
-        IjI4IiwiaW50ZXJhY3Rpb25VcGRhdGUiOnsidHlwZSI6InR1cm4tZW5kZWQiLCJ1cGRhdGUiOnsi
-        dHlwZSI6InR1cm4tZW5kZWQiLCJ1c2FnZSI6eyJpbnB1dFRva2VucyI6ODA0MCwib3V0cHV0VG9r
-        ZW5zIjozOCwiY2FjaGVSZWFkVG9rZW5zIjozNjQ4LCJjYWNoZVdyaXRlVG9rZW5zIjowfX19fQAA
-        AAEieyJzZGtNZXNzYWdlIjp7InR5cGUiOiJ1c2FnZSIsIm1lc3NhZ2UiOnsidHlwZSI6InVzYWdl
-        IiwiYWdlbnRfaWQiOiJhZ2VudC04ODIzYzBlYi1hODc1LTQ4MTMtYWM4Yi04NGU2ZmM2ZDcyMzEi
-        LCJydW5faWQiOiJydW4tNWIwZTQyNzktOGI3Zi00NjU2LTgxOTgtNDgxMmU2ZjlmMWUwIiwidXNh
-        Z2UiOnsiaW5wdXRUb2tlbnMiOjgwNDAsIm91dHB1dFRva2VucyI6MzgsImNhY2hlUmVhZFRva2Vu
-        cyI6MzY0OCwiY2FjaGVXcml0ZVRva2VucyI6MCwidG90YWxUb2tlbnMiOjgwNzh9fX0sIm9mZnNl
-        dCI6IjI5In0AAAAAynsic2RrTWVzc2FnZSI6eyJ0eXBlIjoic3RhdHVzIiwibWVzc2FnZSI6eyJ0
-        eXBlIjoic3RhdHVzIiwiYWdlbnRfaWQiOiJhZ2VudC04ODIzYzBlYi1hODc1LTQ4MTMtYWM4Yi04
-        NGU2ZmM2ZDcyMzEiLCJydW5faWQiOiJydW4tNWIwZTQyNzktOGI3Zi00NjU2LTgxOTgtNDgxMmU2
-        ZjlmMWUwIiwic3RhdHVzIjoiRklOSVNIRUQifX0sIm9mZnNldCI6IjMwIn0AAAACLnsicmVzdWx0
-        Ijp7ImFnZW50SWQiOiJhZ2VudC04ODIzYzBlYi1hODc1LTQ4MTMtYWM4Yi04NGU2ZmM2ZDcyMzEi
-        LCJydW5JZCI6InJ1bi01YjBlNDI3OS04YjdmLTQ2NTYtODE5OC00ODEyZTZmOWYxZTAiLCJzdGF0
-        dXMiOiJSVU5fTElGRUNZQ0xFX1NUQVRVU19GSU5JU0hFRCIsInJlc3VsdCI6eyJydW5JZCI6InJ1
-        bi01YjBlNDI3OS04YjdmLTQ2NTYtODE5OC00ODEyZTZmOWYxZTAiLCJhZ2VudElkIjoiYWdlbnQt
-        ODgyM2MwZWItYTg3NS00ODEzLWFjOGItODRlNmZjNmQ3MjMxIiwic3RhdHVzIjoiUlVOX0xJRkVD
-        WUNMRV9TVEFUVVNfRklOSVNIRUQiLCJyZXN1bHQiOiJjdXJzb3IgYXN5bmMgdHJhY2luZyBjb21w
-        bGV0ZSIsIm1vZGVsIjp7ImlkIjoiY29tcG9zZXItMi41In0sImR1cmF0aW9uTXMiOiI0MjM1Iiwi
-        Y3JlYXRlZEF0IjoiMjAyNi0xMS0yM1QxNTowMDo1OC4xODVaIiwidXNhZ2UiOnsiaW5wdXRUb2tl
-        bnMiOiI4MDQwIiwib3V0cHV0VG9rZW5zIjoiMzgiLCJjYWNoZVJlYWRUb2tlbnMiOiIzNjQ4Iiwi
-        dG90YWxUb2tlbnMiOiI4MDc4In19fSwib2Zmc2V0IjoiMzEifQAAAACCeyJkb25lIjp7ImFnZW50
-        SWQiOiJhZ2VudC04ODIzYzBlYi1hODc1LTQ4MTMtYWM4Yi04NGU2ZmM2ZDcyMzEiLCJydW5JZCI6
-        InJ1bi01YjBlNDI3OS04YjdmLTQ2NTYtODE5OC00ODEyZTZmOWYxZTAifSwib2Zmc2V0IjoiMzIi
-        fQIAAAACe30=
+        b2tlbnMiOjJ9fX0AAAAAiHsib2Zmc2V0IjoiMjYiLCJzdGVwIjp7InR5cGUiOiJhc3Npc3RhbnRN
+        ZXNzYWdlIiwic3RlcCI6eyJ0eXBlIjoiYXNzaXN0YW50TWVzc2FnZSIsIm1lc3NhZ2UiOnsidGV4
+        dCI6ImN1cnNvciBhc3luYyB0cmFjaW5nIGNvbXBsZXRlIn19fX0AAAABA3sib2Zmc2V0IjoiMjci
+        LCJpbnRlcmFjdGlvblVwZGF0ZSI6eyJ0eXBlIjoibW9kZWwtY2FsbC1jb21wbGV0ZWQiLCJ1cGRh
+        dGUiOnsidHlwZSI6Im1vZGVsLWNhbGwtY29tcGxldGVkIiwibW9kZWxDYWxsSWQiOiJmNzhkMGU4
+        ZS04YWVlLTRhNmYtYjkxNy1jOGYxMWViMjIwMjYtMC0zYzVtIiwidXNhZ2UiOnsiaW5wdXRUb2tl
+        bnMiOjgzNjksIm91dHB1dFRva2VucyI6NDUsImNhY2hlUmVhZFRva2VucyI6MzkwNCwiY2FjaGVX
+        cml0ZVRva2VucyI6MH19fX0AAAAAgHsib2Zmc2V0IjoiMjgiLCJpbnRlcmFjdGlvblVwZGF0ZSI6
+        eyJ0eXBlIjoic3RlcC1jb21wbGV0ZWQiLCJ1cGRhdGUiOnsidHlwZSI6InN0ZXAtY29tcGxldGVk
+        Iiwic3RlcElkIjowLCJzdGVwRHVyYXRpb25NcyI6NDI2fX19AAAAALN7Im9mZnNldCI6IjI5Iiwi
+        aW50ZXJhY3Rpb25VcGRhdGUiOnsidHlwZSI6InR1cm4tZW5kZWQiLCJ1cGRhdGUiOnsidHlwZSI6
+        InR1cm4tZW5kZWQiLCJ1c2FnZSI6eyJpbnB1dFRva2VucyI6ODM2OSwib3V0cHV0VG9rZW5zIjo0
+        NSwiY2FjaGVSZWFkVG9rZW5zIjozOTA0LCJjYWNoZVdyaXRlVG9rZW5zIjowfX19fQAAAAEieyJz
+        ZGtNZXNzYWdlIjp7InR5cGUiOiJ1c2FnZSIsIm1lc3NhZ2UiOnsidHlwZSI6InVzYWdlIiwiYWdl
+        bnRfaWQiOiJhZ2VudC0xZTZhNjMwNS1jMGExLTRiZTktYjQ1Ny04NTExNGVlNzE4NTUiLCJydW5f
+        aWQiOiJydW4tZjk3ZTVkM2UtMDU5ZC00OTMwLTg3OGMtODEwNWIwZTM2OTMyIiwidXNhZ2UiOnsi
+        aW5wdXRUb2tlbnMiOjgzNjksIm91dHB1dFRva2VucyI6NDUsImNhY2hlUmVhZFRva2VucyI6Mzkw
+        NCwiY2FjaGVXcml0ZVRva2VucyI6MCwidG90YWxUb2tlbnMiOjg0MTR9fX0sIm9mZnNldCI6IjMw
+        In0AAAAAynsic2RrTWVzc2FnZSI6eyJ0eXBlIjoic3RhdHVzIiwibWVzc2FnZSI6eyJ0eXBlIjoi
+        c3RhdHVzIiwiYWdlbnRfaWQiOiJhZ2VudC0xZTZhNjMwNS1jMGExLTRiZTktYjQ1Ny04NTExNGVl
+        NzE4NTUiLCJydW5faWQiOiJydW4tZjk3ZTVkM2UtMDU5ZC00OTMwLTg3OGMtODEwNWIwZTM2OTMy
+        Iiwic3RhdHVzIjoiRklOSVNIRUQifX0sIm9mZnNldCI6IjMxIn0AAAACYXsicmVzdWx0Ijp7ImFn
+        ZW50SWQiOiJhZ2VudC0xZTZhNjMwNS1jMGExLTRiZTktYjQ1Ny04NTExNGVlNzE4NTUiLCJydW5J
+        ZCI6InJ1bi1mOTdlNWQzZS0wNTlkLTQ5MzAtODc4Yy04MTA1YjBlMzY5MzIiLCJzdGF0dXMiOiJS
+        VU5fTElGRUNZQ0xFX1NUQVRVU19GSU5JU0hFRCIsInJlc3VsdCI6eyJydW5JZCI6InJ1bi1mOTdl
+        NWQzZS0wNTlkLTQ5MzAtODc4Yy04MTA1YjBlMzY5MzIiLCJhZ2VudElkIjoiYWdlbnQtMWU2YTYz
+        MDUtYzBhMS00YmU5LWI0NTctODUxMTRlZTcxODU1Iiwic3RhdHVzIjoiUlVOX0xJRkVDWUNMRV9T
+        VEFUVVNfRklOSVNIRUQiLCJyZXN1bHQiOiJjdXJzb3IgYXN5bmMgdHJhY2luZyBjb21wbGV0ZSIs
+        Im1vZGVsIjp7ImlkIjoiY29tcG9zZXItMi41In0sImR1cmF0aW9uTXMiOiIyNTU5IiwiY3JlYXRl
+        ZEF0IjoiMjAyNi0xMS0zMFQxNToxNzo0Ni4xODhaIiwidXNhZ2UiOnsiaW5wdXRUb2tlbnMiOiI4
+        MzY5Iiwib3V0cHV0VG9rZW5zIjoiNDUiLCJjYWNoZVJlYWRUb2tlbnMiOiIzOTA0IiwidG90YWxU
+        b2tlbnMiOiI4NDE0In0sInJlcXVlc3RJZCI6ImY3OGQwZThlLThhZWUtNGE2Zi1iOTE3LWM4ZjEx
+        ZWIyMjAyNiJ9fSwib2Zmc2V0IjoiMzIifQAAAACCeyJkb25lIjp7ImFnZW50SWQiOiJhZ2VudC0x
+        ZTZhNjMwNS1jMGExLTRiZTktYjQ1Ny04NTExNGVlNzE4NTUiLCJydW5JZCI6InJ1bi1mOTdlNWQz
+        ZS0wNTlkLTQ5MzAtODc4Yy04MTA1YjBlMzY5MzIifSwib2Zmc2V0IjoiMzMifQIAAAACe30=
     headers:
       connection:
       - keep-alive
       content-type:
       - application/connect+json
       date:
-      - Mon, 23 Nov 2026 15:00:59 GMT
+      - Mon, 30 Nov 2026 15:17:47 GMT
       keep-alive:
       - timeout=5
       transfer-encoding:
@@ -182,7 +184,7 @@ interactions:
       code: 200
       message: OK
 - request:
-    body: '{"agentId": "agent-8823c0eb-a875-4813-ac8b-84e6fc6d7231"}'
+    body: '{"agentId": "agent-1e6a6305-c0a1-4be9-b457-85114ee71855"}'
     headers:
       accept:
       - application/json
@@ -197,7 +199,7 @@ interactions:
       content-type:
       - application/json
       user-agent:
-      - python-httpx/0.28.1
+      - python-httpx/0.29.0
     method: POST
     uri: http://cursor-sdk-bridge/sdk.v1.SdkAgentService/CloseAgent
   response:
@@ -211,7 +213,7 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 15:01:02 GMT
+      - Mon, 30 Nov 2026 15:17:49 GMT
       keep-alive:
       - timeout=5
     status:

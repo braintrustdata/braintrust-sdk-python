@@ -15,7 +15,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - AsyncOpenAI/Python 3.57.0
+      - AsyncOpenAI/Python 3.60.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -25,7 +25,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.57.0
+      - 3.60.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -38,13 +38,13 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EnPoYTIAGGHz4C8TBNVxT1GL7zvA0\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1795446010,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EpxPQTaJDhGhHWmUsdNSMTAwvzHkb\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796051804,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"Hi! \U0001F44B\",\n        \"refusal\":
-        null,\n        \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
-        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 9,\n    \"completion_tokens\":
-        7,\n    \"total_tokens\": 16,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
+        \"assistant\",\n        \"content\": \"Hi asynchronously! \U0001F44B\",\n
+        \       \"refusal\": null,\n        \"annotations\": []\n      },\n      \"finish_reason\":
+        \"stop\"\n    }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 9,\n    \"completion_tokens\":
+        8,\n    \"total_tokens\": 17,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
         0,\n      \"cache_write_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n
         \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\":
         0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
@@ -60,17 +60,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f10ab9ca7eab00-YYZ
+      - a62ad09dff82ac18-YYZ
       connection:
       - keep-alive
       content-length:
-      - '797'
+      - '812'
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 15:00:10 GMT
+      - Mon, 30 Nov 2026 15:16:44 GMT
       openai-processing-ms:
-      - '956'
+      - '837'
       openai-version:
       - '2020-10-01'
       server:
@@ -92,13 +92,13 @@ interactions:
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179999994'
+      - '179999997'
       x-ratelimit-reset-requests:
       - 2ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_9c89454e34274550a1bdd2c9178afb2f
+      - req_0f2c9e9ed47742428c2545251a547849
     status:
       code: 200
       message: OK
