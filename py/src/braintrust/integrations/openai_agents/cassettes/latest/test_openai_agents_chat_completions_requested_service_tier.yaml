@@ -2,7 +2,7 @@ interactions:
 - request:
     body: '{"model":"gpt-6-luna","service_tier":"auto","messages":[{"content":"You
       are a helpful assistant. Be very concise.","role":"system"},{"role":"user","content":"What
-      is 2+2? Just the number."}],"prompt_cache_key":"agents-sdk:run:7777b713e76b426aba2cc73ed768b602","reasoning_effort":"none","store":true,"tool_choice":"none","tools":[{"type":"function","function":{"name":"double","description":"Double
+      is 2+2? Just the number."}],"prompt_cache_key":"agents-sdk:run:0de6395118714e9d8a8ff3e095c65e4e","reasoning_effort":"none","store":true,"tool_choice":"none","tools":[{"type":"function","function":{"name":"double","description":"Double
       an integer.","parameters":{"properties":{"value":{"title":"Value","type":"integer"}},"required":["value"],"title":"double_args","type":"object","additionalProperties":false},"strict":true}}]}'
     headers:
       accept:
@@ -18,7 +18,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - Agents/Python 0.25.0
+      - Agents/Python 0.26.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -28,7 +28,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.57.0
+      - 3.60.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -41,8 +41,8 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EnWxaCigo922TOoPcOmGKeYtAzYk7\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1795473478,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EpxNcwLSK940iJMHTZW5botIBzUel\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796051692,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"4\",\n        \"refusal\": null,\n
         \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
@@ -63,7 +63,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f3a95189ca880c-YYZ
+      - a62acde52ce7003b-YYZ
       connection:
       - keep-alive
       content-length:
@@ -71,9 +71,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 22:37:58 GMT
+      - Mon, 30 Nov 2026 15:14:53 GMT
       openai-processing-ms:
-      - '463'
+      - '887'
       openai-version:
       - '2020-10-01'
       server:
@@ -101,7 +101,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_8ca74ba6c5e040bc87b1fe663f3fa7f9
+      - req_37fce571591d473e97c7a98b72902efc
     status:
       code: 200
       message: OK

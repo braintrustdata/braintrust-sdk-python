@@ -20,7 +20,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.12.0
+      - Anthropic/Python 2.14.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -30,7 +30,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.12.0
+      - 2.14.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -45,12 +45,15 @@ interactions:
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-opus-5-5","id":"msg_011ChL9N79jnLdBj3p2RQ9vQ","type":"message","role":"assistant","content":[{"type":"compaction","content":"The
+      string: '{"model":"claude-opus-5-5","id":"msg_011ChZLBQeyD2rmpNLadW9qP","type":"message","role":"assistant","content":[{"type":"compaction","content":"The
         user asked for a summary of the sentence \"compaction captures request metadata.\"
-        No answer has been given yet, so this task is still open.\n\nA possible answer:
-        \"Compaction records the details of a request.\" The sentence is already very
-        short, so the best summary is a light rephrasing rather than a further shortening.","signature":"CAISjgkKHggUGALyARdjb21wYWN0aW9uX3NpZ25hdHVyZV92MRIMN+2z8VO/qkWPfqegGgws2xDVq9kMLjVkDlQiMHsiC068Vqw2hH7TcV470XtGWiK3LvtRkuBitiJKRtlV0ykIwiDoicRKdRIUdeIY7CqdCOBB7TYzFmDW1daO5yzXeloJNCswlFClF1RaP4wGTpfkpRKm206pi6S7r2oHRKyIkwib9mdoDd9Lrqk0nLuId4sQzPR2nFlAsqIKFP7L4AwGWsDCttvV0PiLtUENe01lUkp5EnRluDkF7xNM76SD9p4lyEaeDQts+Os+XiiAiRoeqD8Tw8vSEamRDEiswg3a6bJMGLwRTAZpjh0n8n795s+p16vHWqMo+Mo/8hSodz9KGf1mmTXOK+DLDxb9HplODz60BAc2D25mERjUVKu3SGkr4OgiDdcIXO1TKM6RIHJE3afMPrBe7Ww7y3kFOk9911HSOe4HiJNIJv87zJ6ZQHV3uXwFJEy9WJXGhJ96iMez6SsKdRA/5uGg0psfguZdqYK5avdvodJKaIPBO3HekOpVVRyPkR4yo+oP5Nzv68IwNBdTFte+fYMQxjo8O/9cjug5HIOjpZA4uMlNtnVKKNeTTmlnAMGB/y/5WNKCrunSGLJeZTMNZzXffI5lokhGphm+/ofmbv0GJh4b09VUrnCOiwr9u+EqF19RIxsLfqC9R8cVCCKAl9Zz1Nm/DdfpwaN2Q6QcV6PaWw8Tt6VrFOxEATjtO7iVXxD2RGC5CUnTkJuTRoDRBvGIDrx3M9jUoiV5cbb9iYFfCe0bzBHWu9s36qC51NhQ+cYa9fAuzSqrTD6IVB7J+hGsLrzoHeRn2LrhQPVUhCzgNwr3WxNq6//rWiN2DqQtHUwKSF/kXpOLjnNVsRqoXxgitNORtrftss+jT9ues+SxsO3ADWpDoFRPLziZfg+JSlyFSgxJbvww12ubX/VDOjeGQWlICCTz1P7EG8b0KEDLwGoHtL3zwDd8NW08ZY8ENzCXTBCJQP9eZlFqJ3bmVVZ0nnZJGpq1hM2Dn36SRfoJpCKq2E/abeZAYKlFOXayGCdTJroUXKzYZ6QLHIYAqireWA07nXcJqx3Q8HmCossD/UCH0a2bG8UiEydLwJ4UjN8bMAYpWehK/n+O6xv5gkqrz+e7/sGmw+SxywwzDlqHP8gMTY3rKiBO8IMN6GdhzUzO2T/LitvvXnJPiG7g9ot8LA5nRfto6K5FXbD7bRKXU7qm3WK3RgF9JK+akPqnvurTT2LN2nwB88FVC4iVr6pYkPkervVIFzl1nrEPLUXp6iERq7MXzsJ+AJt6GztaWWICLJ3acULP9iIgK86wf/SQH2fagC5f70eYNwlhRTvrHXvsiqflvjENit0j5Un29N7aV0Of1/pyF1bOden93p5TKYGd+3fbYb7UjigygJsxDz+yiHvRdW1MjPFER1xy4/CgrzNhHDyFbrly9kX/Hr10nX2wQAKrKLSxOwePHPe2+eVsTBHkAavrdrELuCZ7z+IPEHRuPfz7VuKzkKF51NGUR/52sxgL"}],"container":null,"stop_reason":"compaction","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"iterations":[{"input_tokens":85,"output_tokens":363,"cache_read_input_tokens":0,"cache_creation_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"type":"compaction"}],"output_tokens":0,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+        That request has not been answered yet. A suitable response would be: \"Compaction
+        records details about requests.\" The user then asked for this transcript
+        to be summarized in summary tags to carry the task into the next context window.
+        No other context, files, or tools are involved.","signature":"CAISjgkKHggUGALyARdjb21wYWN0aW9uX3NpZ25hdHVyZV92MRIME9Az9E7SjCB/LNMzGgy+ylek3wWHfFvKZqsiMG5mJBJpbUyUHdsPI8uia2qRgENPG6ToTOxRkSq5ObYcFr8U/7DGgkwAoZRYp79EoSqdCASneLzh7bQ8eybWNXfqDSrxl4kaiXIEth6AwGgTK2/QvZsu+nclTxJFM5wrPfMZHQwP4radpX9sTFyBHAIh5/U51mNFObqvLm/GrHy8ZLmhLrcSMGuLwwXk5iLZpFJp9Iv11xBTiv2tjrBmpY5Eeh5TzgIMk9BcrWIR2n9bWPeOOqMlPN513Qa5chakJn5PVdNYN3e0gvMXEP13lInOt4+4Tu160GyIPT46qle+U3IDEKAHfzgIoJG4TqhAPHHTPrIhIgJ8rUGGNyATuZatYh32tERRoGwll75svWsDpuh1wDEZbXTiZ1pTpdH9e9s1DeNK94W2wlQpPxmLCBSiMPWJAjb3UPfNuOgJrwBw3XcDkWmkVsgLt+7qdSCCrmbIVmupBsNunmDTBWOivPdp9BnGD7uCCn0sumRdW1wOsXPTd7UaXwVBJYw6JC3brw+wi8kQ5ZrkpEnFuZOahGePzhkny2BJBVkTVq13VRX2ANych9CR/DfnMARbBTnpRy+knMKulxVF7TZnOFCApSdsJJlqM4NdcIxFPE7/waf8rgT0RQIJmXuWScEEDekYVe+Srze20uHEGI+W22aVyKWp5oNo2VKPeSFKcKLgLXJMSQNeli6dx/0Vpsz+/aJoquMp4d07hRETpEr/Q3KxZj9q6Jl15tBW/rI5QDi82hJ2viOvdxAsdFx97lXilOXNvd1gwlMc7soLxU1eTD4LsP0RQ+xrFfb2Q4/p2NV/p4ZqpTgVuPV41HEto8E6rqHMd5eBpjYxtsFUyDUd/RpZGgPEHGaPLh/R77gbXL7jroNqNFLrk75NOn5fCN5cRdr652koXXsMLHQvvG9v1ig58VVDzyUKlc3joWJL3Vog3+Fup9eIOYTwYqEDmuts/7QZT3N9iiyeSSvkqWhR+oIh412E7aFGmMAyG/UsLy0izeigq5wphd9kXVaPZoOn80pi/pYyIPoUsaw8vOIudunJy9sjNw1UjSLTx4E4dXh+9Py5hgxyz6dlz+rGWThaIPJMaPJv66BNPJ/vxV9setRpixKYPNPrdKl2WnL0RPjGVPnGB8195ewixNbBTaoQdd5YNN+CwGlRGBXt1KcJKrcPDp7T8SL0jsCBZhYXuGsTA07nRdB1dF+To+MD2u0YqY8dxxXFfToNySmBbnf+pkuKMsGZ8LaeNK+t7D2VK6tCzmZNJtuRSsAUDGfm9W1FjaAaqb7O8HOK1yIbFVNdTKjOoPo6FydquFtmaU7ONfI4abP4eCC5fy4x1c8J44Qz5FSyBlRhyWCcM+CO253xUIuEpRDSF4McNDAqMhzKVkLUxwH9Lwg8Evp3hafYvbdOyMokkv7aqKrQyPVLss5zdPNLh+1Frbcva+P36+ukted9ZTXPFNb5wutQCRTj7gRiqZAfIxgL"}],"container":null,"stop_reason":"compaction","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"iterations":[{"input_tokens":85,"output_tokens":492,"cache_read_input_tokens":0,"cache_creation_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"type":"compaction"}],"output_tokens":0,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
+      accept-encoding:
+      - gzip, identity
       anthropic-organization-id:
       - 27796668-7351-40ac-acc4-024aee8995a5
       anthropic-ratelimit-input-tokens-limit:
@@ -58,51 +61,51 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-11-23T16:05:23Z'
+      - '2026-11-30T15:14:58Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-11-23T16:05:23Z'
+      - '2026-11-30T15:14:58Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-11-23T16:05:18Z'
+      - '2026-11-30T15:14:52Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-11-23T16:05:23Z'
+      - '2026-11-30T15:14:58Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f16a28ad89aaee-YYZ
+      - a62acde3ffcb36fe-YYZ
       connection:
       - keep-alive
       content-length:
-      - '2624'
+      - '2669'
       content-security-policy:
       - default-src 'none'; frame-ancestors 'none'
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 16:05:23 GMT
+      - Mon, 30 Nov 2026 15:14:58 GMT
       request-id:
-      - req_011ChL9N71oYYJMXUTnrfMu8
+      - req_011ChZLBQVJrVZGhS8ZMyTsY
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=4646
+      - x-originResponse;dur=5889
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-6c82f08895d756524fb3d6a418e40053-ccf290ccb53a7a9d-01
+      - 00-d1ffdfdf71a2c5a618136665c826be07-0b22a39f8f049fd1-01
       transfer-encoding:
       - chunked
       vary:

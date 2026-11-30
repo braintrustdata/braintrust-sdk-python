@@ -243,7 +243,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.12.0
+      - Anthropic/Python 2.14.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -253,7 +253,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.12.0
+      - 2.14.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -268,8 +268,10 @@ interactions:
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-haiku-5-5","id":"msg_011ChL9QaxsuZxxWbLJvZJXA","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"","signature":"CAQSpAUKEAgUGAI4AUIIdGhpbmtpbmcSDMj4pDpgSKuGchcjZBoMiUtPq8bpy/RPVf3wIjBgJ7n+E9ebP0BeIXESLHqXbyzthSSnkcDAk7P9gl48Y8jCXcOOI5Es/IgorvmJUt8qwQQw9Gl6deOQTR6Uin8ypxlDza452WkyeIL9SEXwwVOhXoaZvdvnRw5k+KNvo68NCqKDwxqywDrWS0sCr1qBVUDO0WSGCIlhM/r9w19fN3aHksOEyv6x/9OZT1bZIf/zZYscT5PCk/Ud05ujIpY4rwhfvj9UtARrIPCYrrX3wjwtRz1m86mNHhOC0aINrTyzIVVTUvHucqxYlzo2sMXzVOeumNMnEbEIB4Y4cclcrTr6Oc0wx7OOvuL16gLCSabLNmEkOX/jZohnCaTzdXGP7hssTrU7t0lb761kCHdzzIF9i7daDFwlwgmGTJrZ3696PRwQrLDfjzLs+2Fjw6JVMk+bIEvFxCo9sbcoU++o3MghZtY6aenfpPYxpojxhpBFTZ1j93797x1OzKFcE8vEa3EeY/dTnQbZthQEOHrnYC96R34QUxQjMwUN7NfjnUM/qAw5kWinjf3a296kWonF4zcFFO3yE8ZQlEQrEuOFHCc7+L0rRg13Uy5Admmd5p+YhZaA7jolOtZHnkvsdgmyiwTofSdRZkZmUZu6r5OB6cNCArmocN6/q0/Jp4DGAjeiXfR6HwbT8QLLInGwCGsDGDoQUFMKxVM2lrfMLOVBwa0EwmTrUb9Vo/ppV6CNB3malTqiS9BkK5QbN7T7bPMoFFqPKRc2SuYyLgxMGr8GCfomfQiYHJFxp7AGv8f/N2uUGs12QxYrz8bS8aM2HWMsTKVdo93YETU+D6CLibDbTd6cgr5xdzBKoL2Hiiw61yadQkgrGAE="}],"container":null,"stop_reason":"max_tokens","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":14,"cache_creation_input_tokens":0,"cache_read_input_tokens":6302,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":16,"output_tokens_details":{"thinking_tokens":16},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+      string: '{"model":"claude-haiku-5-5","id":"msg_011ChZLEGccLR8JwECBbZ8SM","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"","signature":"CAQSpAUKEAgUGAI4AUIIdGhpbmtpbmcSDJdPsVclsseua41KuhoMhZURCqieZ9iZOgpKIjDyY0HPb8Z24485wsB9FbVPRf35ISFphP5OgJs35GxMr3uDM/Ommb6ijaIj2tmfB4QqwQQ/if6qE2+O+/vAiUWvAALs/gIZ1DYP1lNxiOJI1IctfHyBu+LQg2eBCks8oi/nqCsNQ3iSE8NUYtSzjOG3pY3/MvKmRBFgfTIOalKLUZeuw46U4RGlTf4O/h6JaxqnLP6Unl6QxfSDUxQ7BBw8J/2l5gwfWnZFNZg21kZaaYT4D1p/MSb6w3AHsyPyOqlcWwpHV6Ay2BboUta2EE1xwEbyjKEp/wyNR9jz+qTiHI8sGOUguJlrpgjKTZ6aDNrwN0PuucAhXctQoYgLwbYdVHfFYzyHKUfnLto8Xl+7VyrgcggA9Np2xecnr0FPP65O3vc7Siqj6kkM+IaNSCW6evhW8LaLjwYi8Jwe2UNEq9TiJxicpZ15DH0plCehUlbtCKCq/rGSk5b5/WHhecE2Qrnr8FJ1hPJSVNXigWWd/VoX4RQyHWn/R9rtCYmcJDxOUCBdNn2C22lBd7KKUnEI/bRevzxRt52r7MJNiYR5caA00Sm/3jQzejWPYgdOQiq3zykZwigtJZnklVBrbW/jpl+V16e6amgVno2/qjGvp6ASEE1YiY/n8ZAaKU4x0iOI+Ic5BRyHnTj61g7BOzR4hdMWToikadnzZGJhCYZPS8vE7HJ1qUmtKk1uph2JzsYIKTV+X/564w4NbeHV2wnZShNUPxOT1WR042ZZRpk6bTAImXU8LPYEVom4v6hrxFmKyIQQHcvobvfvyI4rHViBTwr5i6Nqi38R8aOxvDmpezQCcVmyN9N1DHcQxSF79J5Tal0xGAE="}],"container":null,"stop_reason":"max_tokens","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":14,"cache_creation_input_tokens":0,"cache_read_input_tokens":6302,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":16,"output_tokens_details":{"thinking_tokens":16},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
+      accept-encoding:
+      - gzip, identity
       anthropic-organization-id:
       - 27796668-7351-40ac-acc4-024aee8995a5
       anthropic-ratelimit-input-tokens-limit:
@@ -277,31 +279,31 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-11-23T16:05:52Z'
+      - '2026-11-30T15:15:31Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-11-23T16:05:53Z'
+      - '2026-11-30T15:15:31Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-11-23T16:05:52Z'
+      - '2026-11-30T15:15:31Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-11-23T16:05:52Z'
+      - '2026-11-30T15:15:31Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f16afaea6236da-YYZ
+      - a62aced6ab2eab51-YYZ
       connection:
       - keep-alive
       content-length:
@@ -311,17 +313,17 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 16:05:53 GMT
+      - Mon, 30 Nov 2026 15:15:31 GMT
       request-id:
-      - req_011ChL9QarBSBLhDtvow4Yp3
+      - req_011ChZLEGUfxgAY5m6EcUNVn
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=580
+      - x-originResponse;dur=422
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-572e64c8140ff00ae739300acd69a7c7-03e7f70f0c360956-01
+      - 00-4acad3e276e20309428a32897a7d37e6-308a3bc01f203b1c-01
       transfer-encoding:
       - chunked
       vary:
@@ -333,7 +335,7 @@ interactions:
       message: OK
 - request:
     body: '{"max_tokens":16,"messages":[{"role":"user","content":"Summarize section
-      1."}],"model":"claude-haiku-5-5","diagnostics":{"previous_message_id":"msg_011ChL9QaxsuZxxWbLJvZJXA"},"system":[{"type":"text","text":"Changed
+      1."}],"model":"claude-haiku-5-5","diagnostics":{"previous_message_id":"msg_011ChZLEGccLR8JwECBbZ8SM"},"system":[{"type":"text","text":"Changed
       geography fact 0: Paris is the capital of France.\nCached geography fact 1:
       Paris is the capital of France.\nCached geography fact 2: Paris is the capital
       of France.\nCached geography fact 3: Paris is the capital of France.\nCached
@@ -575,7 +577,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.12.0
+      - Anthropic/Python 2.14.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -585,7 +587,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.12.0
+      - 2.14.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -600,8 +602,10 @@ interactions:
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-haiku-5-5","id":"msg_011ChL9QdoXbBb4W7SdXpJxq","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"","signature":"CAQSpQUKEAgUGAI4AUIIdGhpbmtpbmcSDMXkKg178ExlYJh6txoM0/L4Hrzs1ekCVOs1IjB6C2vy0/UQF91ovizQquGCfiM/7mfnwO5dK0uN+uW5GiN3w6h/OSne8XWqi6+25coqwgRKvFTY6b+BgF59Qv/5vf1kqsyUpR8G9u9h7u01IEzkIWis9vvlbQOQG+4UT4FPcH9biSSTyJKrAZwy3DU64Ak9bV1DOqDx1xOpLKWzgST8l5lwCZaOeAQWwe0Edc8/x07/PTm6WsoPqqrW7UZFplBAbEH79nviO49S9OEQiGPiGUSUo7TMbtqpwOsk20mVw0tIqyi9yDVnktV5F+ZaVDCdLRCxHjA/jbn8TQvf7OmPl6y6eWk8zXWRjOZA9D9CflHDTv53T4JSD9j4YmKRIwy+Sho4Gx6AE9OT4AtkArid0G8/a+UuOx0mMsZ1GBsHmCKEuCNxgzDDXdMEQ3Rm5mqYVBq6Y9W22ztS5oSrCcFFKmS+J95+9nnxml6/I4JKfqGQwqRySVL1S8o4EpFG2YNG3tfjUhYpF0Cl8bzO8TUWE4SFFD5uXiGLqMS0zk5Ym/0dIcYZINq+I8X44PqTGPGmUgXUwYi3zDwkQrYcV1l9H3YNivddcua/BYrbhkf40SObTJM/u6yZBfbnSTmMqC7mw9Sp1oCWgXqSNUTySP9RBt+l3jfeRHwvAPdBW+RvBFq2AJXm5Qz9eQvHZjalmz1ZuKtG3vw+GpCmeMOfW9bu3Z04zSfdQ0WovuWMqSObwPqfs7Q4az9ELDcHEEFAfS6l9l8/cpem2bl0eeE6t6P3OSlLFChdoXYy1SF4nyL4V9Wz8WFjT7p92jC/P4+trOY/il7Mj+Lw35Ke6FRBJLW9q0cGTSg2Jv7ocNrkmpT1EjPGPRgB"}],"container":null,"stop_reason":"max_tokens","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":14,"cache_creation_input_tokens":6302,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":6302,"ephemeral_1h_input_tokens":0},"output_tokens":16,"output_tokens_details":{"thinking_tokens":16},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":{"cache_miss_reason":{"type":"system_changed","cache_missed_input_tokens":5886}}}'
+      string: '{"model":"claude-haiku-5-5","id":"msg_011ChZLEJeQUZires7nvBaqN","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"","signature":"CAQSoQUKEAgUGAI4AUIIdGhpbmtpbmcSDGIfT8EIGM4zJKclaxoM7la8wIa3vxmgQN0EIjCHbq64a4QtU0rZBG+jcDwSeGgL09lRPYXruFI7bTD9+AmHYHpM6OiekS2KToO86B8qvgSVRO0qZK3ETX95Jxfp9BlHSS5r/ZPfRXEo1BCis5Sh7Sw6WgWuC+ageVjHhpK3SIl+E4fbnmEtKlTZUog2o9T7KoN2LUDeJf3C7uir2PR4G2gIXgu2Wq7lUiB0JoG3iY9jPjhxNpoFm8R+VQT9hd7ZlcoCJccYSHxS2msCLPFpXXcU5o+pTDwDyOe74Ljne0/4M63iDIfcHVPI+ghs6bVo9N07mU12kDUSWHcuKZbMdMGTJTAijsA0VWYCJDBfk5SEfwuhBPGrBl+jN0M927eGylNmuMxzLxS1RruMh7EqVuIgUrkV7N98/k7R2jRT/tNf4fOXYRJioggpU0rBz6GByZdQbORAg3GO0Q06aJjru4iNspKpypmnTnoGTU7txzeu9Zce1YzidLcZvw2ht6fLI8Jboy4cH4wc5DcTCKHWQdcgZJey3n5aeadAbsIngF2jWN9r6kR9sYz2Nt7m+4XAGLa1yhUBg5UhW5jHY8Z/9Vjf5genbh435XktRmilSgR/9S/Dps5pnyajQtfIu+s+EJ5PSwcjKfxu3qRzUtNAroQISkNjRk+l3HBxVhmYEFV86v/LwETS1bM2mzyVazaQCVip90OnQoQnvihJVNUrhLnvBIonu8n/vAvTZ0zRzbDuo3GkCg4gn5cXKpgNcnEmeDx1XcENf9aHjqNjdByWmZZHL4XNqJkcw1lIIdj6BRS4zxTQ8kV71FEDQpO9+LkUw/mRA9wumd0bbKPUeRjUxTCRpDeLDoRRcxd1NN2VGAE="}],"container":null,"stop_reason":"max_tokens","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":14,"cache_creation_input_tokens":6302,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":6302,"ephemeral_1h_input_tokens":0},"output_tokens":16,"output_tokens_details":{"thinking_tokens":16},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":{"cache_miss_reason":{"type":"system_changed","cache_missed_input_tokens":5886}}}'
     headers:
+      accept-encoding:
+      - gzip, identity
       anthropic-organization-id:
       - 27796668-7351-40ac-acc4-024aee8995a5
       anthropic-ratelimit-input-tokens-limit:
@@ -609,51 +613,51 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '9997000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-11-23T16:05:53Z'
+      - '2026-11-30T15:15:32Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-11-23T16:05:53Z'
+      - '2026-11-30T15:15:32Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-11-23T16:05:53Z'
+      - '2026-11-30T15:15:31Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '11997000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-11-23T16:05:53Z'
+      - '2026-11-30T15:15:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f16afeedc636da-YYZ
+      - a62aced99daaab51-YYZ
       connection:
       - keep-alive
       content-length:
-      - '1562'
+      - '1558'
       content-security-policy:
       - default-src 'none'; frame-ancestors 'none'
       content-type:
       - application/json
       date:
-      - Mon, 23 Nov 2026 16:05:53 GMT
+      - Mon, 30 Nov 2026 15:15:32 GMT
       request-id:
-      - req_011ChL9QdfqyrMjTbi2ZAV6h
+      - req_011ChZLEJVyTnBNYdHHUUxeJ
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=725
+      - x-originResponse;dur=857
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-d431af27c87253c98a1e25175e1cad4a-ace1b8255f4a9f6f-01
+      - 00-412154b0dce51d8effee9873e1aabc70-1dbde0b02da74b60-01
       transfer-encoding:
       - chunked
       vary:
@@ -665,7 +669,7 @@ interactions:
       message: OK
 - request:
     body: '{"max_tokens":16,"messages":[{"role":"user","content":"Summarize section
-      1."}],"model":"claude-haiku-5-5","diagnostics":{"previous_message_id":"msg_011ChL9QdoXbBb4W7SdXpJxq"},"system":[{"type":"text","text":"Cached
+      1."}],"model":"claude-haiku-5-5","diagnostics":{"previous_message_id":"msg_011ChZLEJeQUZires7nvBaqN"},"system":[{"type":"text","text":"Cached
       geography fact 0: Paris is the capital of France.\nCached geography fact 1:
       Paris is the capital of France.\nCached geography fact 2: Paris is the capital
       of France.\nCached geography fact 3: Paris is the capital of France.\nCached
@@ -907,7 +911,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.12.0
+      - Anthropic/Python 2.14.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -919,7 +923,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.12.0
+      - 2.14.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -938,12 +942,13 @@ interactions:
     body:
       string: 'event: message_start
 
-        data: {"type":"message_start","message":{"model":"claude-haiku-5-5","id":"msg_011ChL9Qh7xGBcg6iU2AXXXr","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":14,"cache_creation_input_tokens":0,"cache_read_input_tokens":6302,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":6,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":{"cache_miss_reason":{"type":"system_changed","cache_missed_input_tokens":5886}}}             }
+        data: {"type":"message_start","message":{"model":"claude-haiku-5-5","id":"msg_011ChZLENYJmGze86Q23fcGN","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":14,"cache_creation_input_tokens":0,"cache_read_input_tokens":6302,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":4,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":{"cache_miss_reason":{"type":"system_changed","cache_missed_input_tokens":5886}}}
+        }
 
 
         event: content_block_start
 
-        data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}        }
+        data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}         }
 
 
         event: ping
@@ -953,22 +958,23 @@ interactions:
 
         event: content_block_delta
 
-        data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}              }
+        data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}               }
 
 
         event: content_block_delta
 
-        data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"CAQSpAUKEAgUGAI4AUIIdGhpbmtpbmcSDNzCtbJhKSApCY4y8xoMWMNX8a0gP4shoZcmIjBLT9+9ji7X+0mH+5nlOEdvg9VwbgsJ5h5LavMZ6us2BWTwwcEx3G+Zk9jPvEGrjWcqwQSayMscvmmDTJNpfpFIavc5+Q/gpfq7422I1HHkY+aqr4AUDc20qrRrS3YqTGYLnWyX263wKuBxRaV7rrNk7uWvQFdApkKrmKtjzAjz7O+yTdvdOp5ROHAlXKxTfq1E5FaPwCs03VOl1KeajrVuy9aPM9K7RhC+t/QyAs8bCFq0Y5oiIglAneMz4nsu+92nSTjwnuekM1tRMvXvTC7mqpbb6vtd0lqw+t5Kj55fPAu26kHrpSKUZiwFrEnD2azmbtaKCemEJezqNDhobohKaqDjyi+D00zrv/kEIuZuDmYGQfKCb+eUk8HlDkqa61U0Hs37Di2Pbd7E0Ef39VQ0UPehoyhpPsoL7Vw+T1VnAJeaUC+mwuL0SNdu3YBVsDwYaA0wg8UD24985mPEsTDdFWQo/dcRIj/dO8FE9HCsrr/ZebI0jaVu6B2BtuKqc+rHQyCuohDU8zw08yGHta8MQe0E1/McGRwkv8TaMmBsT4BzVRChD9gxLe/NZ+RD7Ylyu3w4F7Fa7tJ2xCp7y1GvDsiNeOKRBpt2vXP9tly/gR8rVDBwEds4gnWomIk88X+G2HPdCXWZ4vBu2dmo6h4KqNeVWylBsetzRl3OL0Ka9SwbnhRCDVjvhWnt2ZcwIOwyn71diG6qTfjxx0khwjKiHSvFaEq8pW3S9x7AWI3rafT9rXwLcLCV/Zr3Dq2NpXR+S37MGYNunZtfYGvdM6qV7qTzZ/aGY+mN8LtWV8d3tVceYLvuXRWLs+sDIKqN2G8OAWNxGAE="}         }
+        data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"CAQSpQUKEAgUGAI4AUIIdGhpbmtpbmcSDNVGd1q/9Fe/Br4vJBoMRufWCjU+xOM4lhXAIjDb/y/NmZp3xZ9gh87YXkNTzE6urFeKQxEV/sy1+YLITk/4wOLapxFiBG4xwLOEQJcqwgQvvPJkZ9f/y11oTsGWuY1PWF7sts00buXuBUQi0+hMA1lZ9CyAtrclrTsVvpjzEBzkfCXMCvyc0uomkwLaAppT6tT0oXLxYA/hHlUAyAB2PO6WDIXc4h78EO9TilNUeJNkiJLsxGQq2nmlYW8f0aai5nAFT++6HKxO9wdl6DyOE7rqLog50m3Or0HQ4JCzerAWbtIhqew2aD54vL0/OEtfW51y6fLxmdh5hy7zHDjadtImRkQXAUFzO17X635gjqwlDgk4+lRYUe2LaVRiQSE8WiBAC2ZegnrNKZ+4hZ7oewx2cn3PAm7/3+ZRE0Gg8oFfv+cLKENe03cKWosLxPEi01whJp2vd2gIHPi05iSdiNVh6dPFni5PqcmrVOPb3UC8ssxt+qoMpZQYxa5UUOoC361LwN/rb9+/2fCMuAMaL1Jl3PNQV0NW0+PAhjHgGdhljI4L7BR68LHzKG+jck5up5lX7VlCg+h2I+hAKAlKBTU8bmWpWLyVMker0imsr+E5WH/88ibMX9OBoaZCnw3kpqXr1I5ck3UZkelFTGxHhQvWk/VBClJIJwXzvi1c6j6sIlTgnXrFPy1Egz0g8wBPYTGeVbvPwupObkdvYGFKGmcNnTHeQtV2oEe4AKk87kHlprYxJX3XH/tAovQY/48QrlAo0ziIouFqoIMu3WnPi7kZtyR6XuLh6535eOyMti2rUEeOOrOUCP5PxdQFqKMIhas/LjRX+21qKXQxWUKSQmSj315gZbflhM2wbBQpIYm9QBgB"}        }
 
 
         event: content_block_stop
 
-        data: {"type":"content_block_stop","index":0               }
+        data: {"type":"content_block_stop","index":0     }
 
 
         event: message_delta
 
-        data: {"type":"message_delta","delta":{"stop_reason":"max_tokens","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":14,"cache_creation_input_tokens":0,"cache_read_input_tokens":6302,"output_tokens":16,"output_tokens_details":{"thinking_tokens":16}}     }
+        data: {"type":"message_delta","delta":{"stop_reason":"max_tokens","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":14,"cache_creation_input_tokens":0,"cache_read_input_tokens":6302,"output_tokens":16,"output_tokens_details":{"thinking_tokens":16}}
+        }
 
 
         event: message_stop
@@ -978,6 +984,8 @@ interactions:
 
         '
     headers:
+      accept-encoding:
+      - gzip, identity
       anthropic-organization-id:
       - 27796668-7351-40ac-acc4-024aee8995a5
       anthropic-ratelimit-input-tokens-limit:
@@ -985,25 +993,25 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '9996000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-11-23T16:05:54Z'
+      - '2026-11-30T15:15:32Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-11-23T16:05:53Z'
+      - '2026-11-30T15:15:32Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-11-23T16:05:53Z'
+      - '2026-11-30T15:15:32Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '11996000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-11-23T16:05:53Z'
+      - '2026-11-30T15:15:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cache-control:
@@ -1011,27 +1019,27 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f16b03da2036da-YYZ
+      - a62acedf49d4ab51-YYZ
       connection:
       - keep-alive
       content-length:
-      - '2437'
+      - '2412'
       content-security-policy:
       - default-src 'none'; frame-ancestors 'none'
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 23 Nov 2026 16:05:54 GMT
+      - Mon, 30 Nov 2026 15:15:32 GMT
       request-id:
-      - req_011ChL9QgzmQzvdHkQHd2sNy
+      - req_011ChZLENPNfnSfMSdyCLUKy
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=90
+      - x-originResponse;dur=82
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-f217b34f2b209ccaab0ae9d696bf3d6f-a1b89e3549d88dab-01
+      - 00-577f4e2993534cdc579586716abeb79e-e24a0345d95cb15a-01
       transfer-encoding:
       - chunked
       vary:

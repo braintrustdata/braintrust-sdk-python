@@ -823,6 +823,7 @@ TYPESAFE_VERSIONS = _get_matrix_versions("typesafe-sdk")
 @nox.parametrize("version", TYPESAFE_VERSIONS, ids=TYPESAFE_VERSIONS)
 def test_typesafe(session, version):
     """Test the TypeSafe SDK integration."""
+    _skip_if_incompatible(session)
     _install_test_deps(session)
     _install_matrix_dep(session, "typesafe-sdk", version)
     _run_tests(session, f"{INTEGRATION_DIR}/typesafe/test_typesafe.py", version=version)
@@ -1040,6 +1041,9 @@ def pylint(session):
         "pipecat-ai": (3, 11),
         "pydantic-ai-integration": (3, 11),
         "transformers": (3, 11),
+        # typesafe-sdk 0.7.6 requires Python 3.11, and its tests use APIs older
+        # pins lack, so the integration is not linted on 3.10.
+        "typesafe-sdk": (3, 11),
     }
     # Latest pins that cannot install on newer Pythons yet (see the matching
     # caps in nox_session_constraints.py), and the integration whose files
@@ -1075,6 +1079,8 @@ def pylint(session):
                 # pydantic-ai-slim is not installed on Python 3.10, so pylint
                 # cannot resolve imports in this integration or its example.
                 unlintable_integrations.add("pydantic_ai")
+            elif package == "typesafe-sdk":
+                unlintable_integrations.add("typesafe")
             continue
         max_python, integration = maximum_python_exclusive.get(package, (None, None))
         if max_python and sys.version_info[:2] >= max_python:

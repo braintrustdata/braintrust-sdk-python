@@ -237,6 +237,12 @@ def _temporary_agent(client, *, model=AGENT_MODEL):
         manager.delete(agent_id=agent_id)
 
 
+def _cached_tokens(usage):
+    # mistralai < 3.9 returns prompt_tokens_details as a dict; 3.9 types it as PromptTokensDetails.
+    details = usage.prompt_tokens_details
+    return details["cached_tokens"] if isinstance(details, dict) else details.cached_tokens
+
+
 @pytest.mark.vcr
 def test_wrap_mistral_chat_complete_sync(memory_logger):
     assert not memory_logger.pop()
@@ -254,7 +260,7 @@ def test_wrap_mistral_chat_complete_sync(memory_logger):
     end = time.time()
 
     assert "4" in str(response.choices[0].message.content)
-    assert response.usage.prompt_tokens_details["cached_tokens"] == 0
+    assert _cached_tokens(response.usage) == 0
 
     spans = memory_logger.pop()
     assert len(spans) == 1
@@ -579,7 +585,7 @@ def test_wrap_mistral_agents_stream_tool_spans(memory_logger):
     assert chunks
     usage = next(chunk.data.usage for chunk in reversed(chunks) if getattr(chunk.data, "usage", None) is not None)
     # The live cache hit varies between recordings; check the streamed value is propagated.
-    cached_tokens = usage.prompt_tokens_details["cached_tokens"]
+    cached_tokens = _cached_tokens(usage)
     assert isinstance(cached_tokens, int)
 
     spans = memory_logger.pop()

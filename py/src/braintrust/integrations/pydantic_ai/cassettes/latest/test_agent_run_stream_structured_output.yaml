@@ -17,7 +17,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.71.0
+      - pydantic-ai/2.77.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -27,7 +27,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.57.0
+      - 3.60.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -42,97 +42,97 @@ interactions:
     body:
       string: 'event: response.created
 
-        data: {"type":"response.created","sequence_number":0,"response":{"input_transformations":[],"id":"resp_040d17901c0907c6016b0454c6749c87d2afbb84515f4898f1","object":"response","created_at":1795445958,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"final_result","description":"The
+        data: {"type":"response.created","sequence_number":0,"response":{"input_transformations":[],"id":"resp_08b9a4d66848dc2f016b0d93348e7887d2ab868e0f91e98950","object":"response","created_at":1796051764,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"final_result","description":"The
         final response which ends this conversation","parameters":{"properties":{"name":{"type":"string"},"price":{"type":"number"}},"required":["name","price"],"type":"object","additionalProperties":false},"output_schema":null,"strict":true}],"tool_choice":"required","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":200,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
 
 
         event: response.in_progress
 
-        data: {"type":"response.in_progress","sequence_number":1,"response":{"input_transformations":[],"id":"resp_040d17901c0907c6016b0454c6749c87d2afbb84515f4898f1","object":"response","created_at":1795445958,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"final_result","description":"The
+        data: {"type":"response.in_progress","sequence_number":1,"response":{"input_transformations":[],"id":"resp_08b9a4d66848dc2f016b0d93348e7887d2ab868e0f91e98950","object":"response","created_at":1796051764,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"final_result","description":"The
         final response which ends this conversation","parameters":{"properties":{"name":{"type":"string"},"price":{"type":"number"}},"required":["name","price"],"type":"object","additionalProperties":false},"output_schema":null,"strict":true}],"tool_choice":"required","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":200,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
 
 
         event: response.output_item.added
 
-        data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"function_call","id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","call_id":"call_fff97999806044db90c1fe730a52bf4a","name":"final_result","arguments":"","status":"in_progress"}}
+        data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"function_call","id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","call_id":"call_11644b29d39544f89b3df4f8af6e84a5","name":"final_result","arguments":"","status":"in_progress"}}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":3,"item_id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","output_index":0,"delta":"{\"","obfuscation":"690egvg4SIp78r"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":3,"item_id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","output_index":0,"delta":"{\"","obfuscation":"iMA3gVHFrcrme4"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":4,"item_id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","output_index":0,"delta":"name","obfuscation":"cbHerZeeP4rA"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":4,"item_id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","output_index":0,"delta":"name","obfuscation":"VeqzGm4hiwxj"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":5,"item_id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","output_index":0,"delta":"\":\"","obfuscation":"j9kwgwu86jucH"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":5,"item_id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","output_index":0,"delta":"\":\"","obfuscation":"3i2pU3WMcaVfX"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":6,"item_id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","output_index":0,"delta":"Wireless","obfuscation":"UumfiImO"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":6,"item_id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","output_index":0,"delta":"Wireless","obfuscation":"dDzuOFDM"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":7,"item_id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","output_index":0,"delta":"
-        Mouse","obfuscation":"JzdO0FI7Zu"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":7,"item_id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","output_index":0,"delta":"
+        Mouse","obfuscation":"NJOTJNI59i"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":8,"item_id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","output_index":0,"delta":"\",\"","obfuscation":"F7nmLijzMgF4t"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":8,"item_id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","output_index":0,"delta":"\",\"","obfuscation":"LPoH49VaJTSyp"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":9,"item_id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","output_index":0,"delta":"price","obfuscation":"K19AeGQFXPI"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":9,"item_id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","output_index":0,"delta":"price","obfuscation":"Yml1u0uhOLG"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":10,"item_id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","output_index":0,"delta":"\":","obfuscation":"6n9lDNopiv0zMm"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":10,"item_id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","output_index":0,"delta":"\":","obfuscation":"TGjcsTaLIjQvWj"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":11,"item_id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","output_index":0,"delta":"29","obfuscation":"gYCM3etgoNcEgi"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":11,"item_id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","output_index":0,"delta":"29","obfuscation":"MZ3YAIfwEIAALt"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":12,"item_id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","output_index":0,"delta":".","obfuscation":"eUckGQQQA1p18Y5"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":12,"item_id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","output_index":0,"delta":".","obfuscation":"QmGaw8Qn9OqEHPv"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":13,"item_id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","output_index":0,"delta":"99","obfuscation":"GYCvEVDsvo34bg"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":13,"item_id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","output_index":0,"delta":"99","obfuscation":"kYU6dif8MUonYo"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":14,"item_id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","output_index":0,"delta":"}","obfuscation":"f6bVJ2pobbdgEdH"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":14,"item_id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","output_index":0,"delta":"}","obfuscation":"Z7be3CTdPnT8XeP"}
 
 
         event: response.function_call_arguments.done
 
-        data: {"type":"response.function_call_arguments.done","sequence_number":15,"item_id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","output_index":0,"arguments":"{\"name\":\"Wireless
+        data: {"type":"response.function_call_arguments.done","sequence_number":15,"item_id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","output_index":0,"arguments":"{\"name\":\"Wireless
         Mouse\",\"price\":29.99}"}
 
 
         event: response.output_item.done
 
-        data: {"type":"response.output_item.done","sequence_number":16,"output_index":0,"item":{"type":"function_call","id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","call_id":"call_fff97999806044db90c1fe730a52bf4a","name":"final_result","arguments":"{\"name\":\"Wireless
+        data: {"type":"response.output_item.done","sequence_number":16,"output_index":0,"item":{"type":"function_call","id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","call_id":"call_11644b29d39544f89b3df4f8af6e84a5","name":"final_result","arguments":"{\"name\":\"Wireless
         Mouse\",\"price\":29.99}","status":"completed"}}
 
 
         event: response.completed
 
-        data: {"type":"response.completed","sequence_number":17,"response":{"input_transformations":[],"id":"resp_040d17901c0907c6016b0454c6749c87d2afbb84515f4898f1","object":"response","created_at":1795445958,"completed_at":1795445958,"status":"completed","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[{"type":"function_call","id":"fc_040d17901c0907c6016b0454c6dc7087d298bf649918d77512","call_id":"call_fff97999806044db90c1fe730a52bf4a","name":"final_result","arguments":"{\"name\":\"Wireless
+        data: {"type":"response.completed","sequence_number":17,"response":{"input_transformations":[],"id":"resp_08b9a4d66848dc2f016b0d93348e7887d2ab868e0f91e98950","object":"response","created_at":1796051764,"completed_at":1796051765,"status":"completed","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[{"type":"function_call","id":"fc_08b9a4d66848dc2f016b0d93356fe887d2b861ab3a88be0b17","call_id":"call_11644b29d39544f89b3df4f8af6e84a5","name":"final_result","arguments":"{\"name\":\"Wireless
         Mouse\",\"price\":29.99}","status":"completed"}],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"final_result","description":"The
         final response which ends this conversation","parameters":{"properties":{"name":{"type":"string"},"price":{"type":"number"}},"required":["name","price"],"type":"object","additionalProperties":false},"output_schema":null,"strict":true}],"tool_choice":"required","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":{"input_tokens":59,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"cache_write_tokens_details":{"ttl_30m_tokens":0,"ttl_12h_tokens":0}},"output_tokens":25,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":84},"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":200,"max_tool_calls":null,"service_tier":"default","truncation":"disabled","image":{"context_compression":"disabled"}}}
 
@@ -150,15 +150,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5f10977ce6364a6-YYZ
+      - a62acfa81f1e003b-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream
       date:
-      - Mon, 23 Nov 2026 14:59:18 GMT
+      - Mon, 30 Nov 2026 15:16:04 GMT
       openai-processing-ms:
-      - '203'
+      - '332'
       openai-version:
       - '2020-10-01'
       server:
@@ -176,13 +176,13 @@ interactions:
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179999292'
+      - '179999295'
       x-ratelimit-reset-requests:
       - 2ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_a3444fd6edcf4787accaebc21475d1c4
+      - req_e045c13c94584042a5d6a114120ad8c5
     status:
       code: 200
       message: OK

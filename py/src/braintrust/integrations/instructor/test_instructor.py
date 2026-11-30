@@ -39,14 +39,11 @@ class Person(BaseModel):
     age: int = Field(..., description="The person's age")
 
 
-class ShoutedPerson(BaseModel):
-    """A ``Person`` whose name must be upper-case.
-
-    The field description deliberately does not mention the rule, so a live
-    model answers "Ada" first, fails validation, and fixes it on the retry
-    once Instructor feeds the validation error back.
-    """
-
+# A ``Person`` whose name must be upper-case. Instructor sends the class name
+# and docstring as the tool schema, so neither may hint at the rule: a live
+# model then answers "Ada" first, fails validation, and fixes it on the retry
+# once Instructor feeds the validation error back.
+class ExtractedPerson(BaseModel):
     name: str = Field(..., description="The person's name")
     age: int = Field(..., description="The person's age")
 
@@ -155,7 +152,7 @@ class TestInstructorOpenAISpans:
     def test_instructor_openai_retries_then_succeeds(self, setup_logger, memory_logger):
         """First LLM call fails validation; instructor retries and succeeds.
 
-        The validator on ``ShoutedPerson`` rejects the model's natural
+        The validator on ``ExtractedPerson`` rejects the model's natural
         mixed-case "Ada", so a live run takes exactly one retry. Expect
         exactly: 1 task parent + 2 llm children. Parent records
         retry_count=1 and one validation_errors entry. Token totals across
@@ -170,7 +167,7 @@ class TestInstructorOpenAISpans:
         result = patched.chat.completions.create(
             model=TEST_MODEL,
             **MODEL_OPTIONS,
-            response_model=ShoutedPerson,
+            response_model=ExtractedPerson,
             max_retries=3,
             messages=[{"role": "user", "content": "Extract Ada, age 30."}],
         )
@@ -186,7 +183,7 @@ class TestInstructorOpenAISpans:
         meta = parent.get("metadata", {})
         assert meta.get("model") == TEST_MODEL
         assert meta.get("provider") == "openai"
-        assert meta.get("response_model") == "ShoutedPerson"
+        assert meta.get("response_model") == "ExtractedPerson"
         assert meta.get("mode") == "TOOLS"
         assert meta.get("max_retries") == 3
         assert meta.get("retry_count") == 1, f"Expected retry_count=1, got {meta.get('retry_count')}"

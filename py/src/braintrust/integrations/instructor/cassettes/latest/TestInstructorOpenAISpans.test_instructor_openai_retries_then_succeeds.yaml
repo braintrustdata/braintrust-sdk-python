@@ -1,9 +1,8 @@
 interactions:
 - request:
-    body: '{"messages":[{"role":"user","content":"Extract Ada, age 30."}],"model":"gpt-6-luna","reasoning_effort":"none","tool_choice":{"type":"function","function":{"name":"ShoutedPerson"}},"tools":[{"type":"function","function":{"name":"ShoutedPerson","description":"A
-      ``Person`` whose name must be upper-case.\n\nThe field description deliberately
-      does not mention the rule, so a live\nmodel answers \"Ada\" first, fails validation,
-      and fixes it on the retry\nonce Instructor feeds the validation error back.","parameters":{"properties":{"name":{"description":"The
+    body: '{"model":"gpt-6-luna","messages":[{"role":"user","content":"Extract Ada,
+      age 30."}],"reasoning_effort":"none","tool_choice":{"type":"function","function":{"name":"ExtractedPerson"}},"tools":[{"type":"function","function":{"name":"ExtractedPerson","description":"Correctly
+      extracted `ExtractedPerson` with all the required parameters with correct types","parameters":{"properties":{"name":{"description":"The
       person''s name","title":"Name","type":"string"},"age":{"description":"The person''s
       age","title":"Age","type":"integer"}},"required":["age","name"],"type":"object"}}}]}'
     headers:
@@ -14,13 +13,13 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '723'
+      - '574'
       content-type:
       - application/json
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.3.0
+      - OpenAI/Python 3.60.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -30,7 +29,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.3.0
+      - 3.60.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -43,17 +42,17 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EiiJyuP1pdUijcmWzLIu6ALDmxEO4\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794325510,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EpxSqgE7CJVxxiU89Q6fjn0dRlVPQ\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796052016,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": null,\n        \"tool_calls\": [\n          {\n
-        \           \"id\": \"call_DUgK2ngjGJF2HCrcoPuiPMq3\",\n            \"type\":
-        \"function\",\n            \"function\": {\n              \"name\": \"ShoutedPerson\",\n
+        \           \"id\": \"call_E4wdk040nALWg0wmxZhIE9H2\",\n            \"type\":
+        \"function\",\n            \"function\": {\n              \"name\": \"ExtractedPerson\",\n
         \             \"arguments\": \"{\\\"name\\\":\\\"Ada\\\",\\\"age\\\":30}\"\n
         \           }\n          }\n        ],\n        \"refusal\": null,\n        \"annotations\":
         []\n      },\n      \"finish_reason\": \"tool_calls\"\n    }\n  ],\n  \"usage\":
-        {\n    \"prompt_tokens\": 197,\n    \"completion_tokens\": 22,\n    \"total_tokens\":
-        219,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"cache_write_tokens\":
+        {\n    \"prompt_tokens\": 162,\n    \"completion_tokens\": 22,\n    \"total_tokens\":
+        184,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"cache_write_tokens\":
         0,\n      \"audio_tokens\": 0\n    },\n    \"completion_tokens_details\":
         {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\":
         0,\n      \"rejected_prediction_tokens\": 0\n    }\n  },\n  \"service_tier\":
@@ -68,17 +67,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5862ec7082fabb8-YYZ
+      - a62ad5cf6ab2aca0-YYZ
       connection:
       - keep-alive
       content-length:
-      - '1081'
+      - '1083'
       content-type:
       - application/json
       date:
-      - Tue, 10 Nov 2026 15:45:11 GMT
+      - Mon, 30 Nov 2026 15:20:18 GMT
       openai-processing-ms:
-      - '1096'
+      - '1882'
       openai-version:
       - '2020-10-01'
       server:
@@ -87,6 +86,8 @@ interactions:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
       - chunked
+      vary:
+      - Origin
       x-content-type-options:
       - nosniff
       x-openai-proxy-wasm:
@@ -98,25 +99,24 @@ interactions:
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179999991'
+      - '179999994'
       x-ratelimit-reset-requests:
       - 2ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_de163fadc03c49d7818d31e3de2b7cb1
+      - req_8b507f997a714d79aaed422a634ddc45
     status:
       code: 200
       message: OK
 - request:
-    body: '{"messages":[{"role":"user","content":"Extract Ada, age 30."},{"role":"assistant","content":"","tool_calls":[{"id":"call_DUgK2ngjGJF2HCrcoPuiPMq3","function":{"arguments":"{\"name\":\"Ada\",\"age\":30}","name":"ShoutedPerson"},"type":"function"}]},{"role":"tool","tool_call_id":"call_DUgK2ngjGJF2HCrcoPuiPMq3","name":"ShoutedPerson","content":"Validation
-      Error found:\n1 validation error for ShoutedPerson\nname\n  Value error, name
+    body: '{"model":"gpt-6-luna","messages":[{"role":"user","content":"Extract Ada,
+      age 30."},{"role":"assistant","content":"","tool_calls":[{"id":"call_E4wdk040nALWg0wmxZhIE9H2","function":{"arguments":"{\"name\":\"Ada\",\"age\":30}","name":"ExtractedPerson"},"type":"function"}]},{"role":"tool","tool_call_id":"call_E4wdk040nALWg0wmxZhIE9H2","name":"ExtractedPerson","content":"Validation
+      Error found:\n1 validation error for ExtractedPerson\nname\n  Value error, name
       must be written in ALL UPPER-CASE letters [type=value_error, input_value=''Ada'',
       input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error\nRecall
-      the function correctly, fix the errors"}],"model":"gpt-6-luna","reasoning_effort":"none","tool_choice":{"type":"function","function":{"name":"ShoutedPerson"}},"tools":[{"type":"function","function":{"name":"ShoutedPerson","description":"A
-      ``Person`` whose name must be upper-case.\n\nThe field description deliberately
-      does not mention the rule, so a live\nmodel answers \"Ada\" first, fails validation,
-      and fixes it on the retry\nonce Instructor feeds the validation error back.","parameters":{"properties":{"name":{"description":"The
+      the function correctly, fix the errors"}],"reasoning_effort":"none","tool_choice":{"type":"function","function":{"name":"ExtractedPerson"}},"tools":[{"type":"function","function":{"name":"ExtractedPerson","description":"Correctly
+      extracted `ExtractedPerson` with all the required parameters with correct types","parameters":{"properties":{"name":{"description":"The
       person''s name","title":"Name","type":"string"},"age":{"description":"The person''s
       age","title":"Age","type":"integer"}},"required":["age","name"],"type":"object"}}}]}'
     headers:
@@ -127,13 +127,13 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '1321'
+      - '1178'
       content-type:
       - application/json
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.3.0
+      - OpenAI/Python 3.60.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -143,7 +143,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.3.0
+      - 3.60.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -156,17 +156,17 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EiiJzQaZyjojWZSO4ROyPZxEzDipd\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794325511,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EpxStQdhUI4KFKfOmoTZhGlqp1SNK\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796052019,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": null,\n        \"tool_calls\": [\n          {\n
-        \           \"id\": \"call_g4u2JCNK7ySXuplnhNCPFSLa\",\n            \"type\":
-        \"function\",\n            \"function\": {\n              \"name\": \"ShoutedPerson\",\n
+        \           \"id\": \"call_5db5qYyYsrOO8g55kM0Edqke\",\n            \"type\":
+        \"function\",\n            \"function\": {\n              \"name\": \"ExtractedPerson\",\n
         \             \"arguments\": \"{\\\"name\\\":\\\"ADA\\\",\\\"age\\\":30}\"\n
         \           }\n          }\n        ],\n        \"refusal\": null,\n        \"annotations\":
         []\n      },\n      \"finish_reason\": \"tool_calls\"\n    }\n  ],\n  \"usage\":
-        {\n    \"prompt_tokens\": 302,\n    \"completion_tokens\": 22,\n    \"total_tokens\":
-        324,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"cache_write_tokens\":
+        {\n    \"prompt_tokens\": 267,\n    \"completion_tokens\": 22,\n    \"total_tokens\":
+        289,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"cache_write_tokens\":
         0,\n      \"audio_tokens\": 0\n    },\n    \"completion_tokens_details\":
         {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\":
         0,\n      \"rejected_prediction_tokens\": 0\n    }\n  },\n  \"service_tier\":
@@ -181,17 +181,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5862ececabbabb8-YYZ
+      - a62ad5dc9dabaca0-YYZ
       connection:
       - keep-alive
       content-length:
-      - '1081'
+      - '1083'
       content-type:
       - application/json
       date:
-      - Tue, 10 Nov 2026 15:45:13 GMT
+      - Mon, 30 Nov 2026 15:20:20 GMT
       openai-processing-ms:
-      - '1506'
+      - '1926'
       openai-version:
       - '2020-10-01'
       server:
@@ -200,6 +200,8 @@ interactions:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
       - chunked
+      vary:
+      - Origin
       x-content-type-options:
       - nosniff
       x-openai-proxy-wasm:
@@ -217,7 +219,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_d6660353eb7544818619d6bd77a874ad
+      - req_c3b92b95a9df437f80fffe81d414bc63
     status:
       code: 200
       message: OK
