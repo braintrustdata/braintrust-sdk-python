@@ -98,8 +98,6 @@ dependencies = [
 requires-dist = [
     { name = "av", marker = "python_full_version >= '3.12' and extra == 'all'", specifier = "==19.0.2" },
     { name = "av", marker = "python_full_version >= '3.12' and extra == 'audio'", specifier = "==19.0.2" },
-    { name = "boto3", marker = "extra == 'all'" },
-    { name = "boto3", marker = "extra == 'cli'" },
     { name = "certifi", specifier = ">=2026.10.19" },
     { name = "chevron" },
     { name = "exceptiongroup", specifier = ">=1.2.0" },
@@ -162,7 +160,6 @@ lint = [
     { name = "autogen-agentchat" },
     { name = "autogen-ext", extras = ["openai"] },
     { name = "av", marker = "python_full_version >= '3.12'" },
-    { name = "boto3" },
     { name = "braintrust-core" },
     { name = "claude-agent-sdk" },
     { name = "cohere" },
@@ -231,7 +228,6 @@ test-btx = [
     { name = "vcrpy", specifier = ">=8.5.0" },
 ]
 test-cli = [
-    { name = "boto3" },
     { name = "httpx", specifier = "==0.28.1" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-asyncio", specifier = "==1.3.0" },
