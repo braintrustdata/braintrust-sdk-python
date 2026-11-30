@@ -1,6 +1,7 @@
 # pyright: reportTypedDictNotRequiredAccess=none
 import base64
 import contextlib
+import importlib.metadata
 import time
 import uuid
 from pathlib import Path
@@ -18,12 +19,21 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableConfig, RunnableSerializable
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
+from packaging.version import Version
 from pydantic import BaseModel, Field
 
 from .helpers import ANY, assert_matches_object, expected_prompt_chain_spans, find_spans_by_attributes
 
 
 PROJECT_NAME = "langchain-py"
+
+LANGCHAIN_OPENAI_VERSION = Version(importlib.metadata.version("langchain-openai"))
+# Older langchain-openai never surfaces the served tier, so it must be omitted.
+REPORTS_SERVED_TIER = LANGCHAIN_OPENAI_VERSION >= Version("0.3.16")
+
+
+def _served(tier: str) -> str | None:
+    return tier if REPORTS_SERVED_TIER else None
 
 
 @pytest.fixture
@@ -82,7 +92,7 @@ def test_llm_calls(logger_memory_logger):
 
     # No tier requested; OpenAI reports the tier that served the call.
     llm_span = next(span for span in spans if span["span_attributes"]["type"] == "llm")
-    assert_service_tiers(llm_span["metadata"], served="default")
+    assert_service_tiers(llm_span["metadata"], served=_served("default"))
 
 
 @pytest.mark.vcr
@@ -712,7 +722,7 @@ async def test_streaming_ttft(logger_memory_logger, is_async, count_to, max_comp
     if is_async:
         assert llm_span["metrics"]["total_tokens"] > 0
     # Only the finish-reason chunk carries the served tier.
-    assert_service_tiers(llm_span["metadata"], served="default")
+    assert_service_tiers(llm_span["metadata"], served=_served("default"))
 
 
 SERVICE_TIER_MODEL = "gpt-6-luna"
@@ -732,8 +742,8 @@ def test_service_tier_requested_and_served(logger_memory_logger):
     model.invoke("Reply with the word ok.", config=config, service_tier="auto")
 
     first, second = [span for span in memory_logger.pop() if span["span_attributes"]["type"] == "llm"]
-    assert_service_tiers(first["metadata"], requested="flex", served="flex")
-    assert_service_tiers(second["metadata"], requested="auto", served="default")
+    assert_service_tiers(first["metadata"], requested="flex", served=_served("flex"))
+    assert_service_tiers(second["metadata"], requested="auto", served=_served("default"))
 
 
 @pytest.mark.vcr
