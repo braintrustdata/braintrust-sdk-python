@@ -24,6 +24,13 @@ from ..framework2 import ProjectIdCache, global_
 from ..generated_types import IfExists
 from ..parameters import serialize_remote_eval_parameters_container
 from ..util import add_azure_blob_headers
+from ._deprecation import add_deprecated_parser
+
+
+_DEPRECATION = (
+    "braintrust push is deprecated. Use bt functions push.\n"
+    "Install bt: https://github.com/braintrustdata/bt#installation"
+)
 
 
 def _pkg_install_arg(pkg) -> str | None:
@@ -418,10 +425,13 @@ def run(args):
 
 def build_parser(subparsers, parent_parser):
     """Adds the parser for the push subcommand."""
-    parser = subparsers.add_parser(
+    parser = add_deprecated_parser(
+        subparsers,
         "push",
-        help="Push code to Braintrust",
-        parents=[parent_parser],
+        "Push code to Braintrust",
+        [parent_parser],
+        run,
+        deprecation=_DEPRECATION,
     )
     parser.add_argument(
         "--api-key",
@@ -447,4 +457,3 @@ def build_parser(subparsers, parent_parser):
         help="File to push.",
     )
     parser.add_argument("--requirements", help="The requirements file to bundle dependencies from.")
-    parser.set_defaults(func=run)
