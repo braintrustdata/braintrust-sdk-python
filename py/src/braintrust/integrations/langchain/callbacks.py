@@ -739,6 +739,10 @@ def _get_metrics_from_response(response: LLMResult):
             metrics["prompt_audio_tokens"] = input_token_details["audio"]
 
         cache_read = input_token_details.get("cache_read")
+        if cache_read is None:
+            cache_read = input_token_details.get("priority_cache_read")
+        if cache_read is None:
+            cache_read = input_token_details.get("flex_cache_read")
         cache_creation = input_token_details.get("cache_creation")
         cache_creation_5m = input_token_details.get("ephemeral_5m_input_tokens")
         cache_creation_1h = input_token_details.get("ephemeral_1h_input_tokens")

@@ -14,6 +14,7 @@ from braintrust.logger import NOOP_SPAN, current_span, flush
 from braintrust.test_helpers import init_test_logger
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.outputs import ChatGeneration, LLMResult
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableConfig, RunnableSerializable
 from langchain_core.tools import tool
@@ -734,6 +735,38 @@ def test_service_tier_requested_and_served(logger_memory_logger):
     first, second = [span for span in memory_logger.pop() if span["span_attributes"]["type"] == "llm"]
     assert_service_tiers(first["metadata"], requested="flex", served="flex")
     assert_service_tiers(second["metadata"], requested="auto", served="default")
+    assert first["metrics"]["prompt_cached_tokens"] == 0
+
+
+@pytest.mark.parametrize(
+    ("input_token_details", "expected_cached_tokens"),
+    [
+        ({"cache_read": 1024}, 1024),
+        ({"priority_cache_read": 1024}, 1024),
+        ({"flex_cache_read": 1024}, 1024),
+        ({"cache_read": 0, "priority_cache_read": 1024}, 0),
+    ],
+)
+def test_cache_read_metrics(logger_memory_logger, input_token_details, expected_cached_tokens):
+    test_logger, memory_logger = logger_memory_logger
+    handler = BraintrustCallbackHandler(logger=test_logger)
+    run_id = uuid.uuid4()
+    handler.on_chat_model_start({}, [[HumanMessage(content="Synthetic cache fixture")]], run_id=run_id)
+    message = AIMessage(
+        content="Synthetic response",
+        usage_metadata={
+            "input_tokens": 1536,
+            "output_tokens": 128,
+            "total_tokens": 1664,
+            "input_token_details": input_token_details,
+        },
+    )
+    handler.on_llm_end(LLMResult(generations=[[ChatGeneration(message=message)]]), run_id=run_id)
+
+    [span] = memory_logger.pop()
+    assert span["metrics"]["prompt_cached_tokens"] == expected_cached_tokens
+    assert span["metrics"]["prompt_tokens"] == 1536
+    assert span["metrics"]["total_tokens"] == 1664
 
 
 @pytest.mark.vcr
