@@ -61,11 +61,12 @@ def _is_dirty(repo_path):
 @_cache(1)
 def _current_repo():
     try:
-        return _git_output(["rev-parse", "--show-toplevel"]).strip()
+        # _git_output removes the terminating newline without changing the path.
+        return _git_output(["rev-parse", "--show-toplevel"])
     except (OSError, subprocess.CalledProcessError):
         try:
             if _git_output(["rev-parse", "--is-bare-repository"]).strip() == "true":
-                return _git_output(["rev-parse", "--absolute-git-dir"]).strip()
+                return _git_output(["rev-parse", "--absolute-git-dir"])
         except (OSError, subprocess.CalledProcessError):
             pass
         return None
