@@ -3726,8 +3726,19 @@ class WindowedAutomationConfigLoop(TypedDict):
     """
 
 
+class WindowedAutomationConfigPatternsClassification(TypedDict):
+    daily_target_usd: float
+    """
+    Dollars a day to aim for when answering pattern questions on new traces. Sets the sampling rate; not a hard cap
+    """
+
+
 class WindowedAutomationConfigPatterns(TypedDict):
     preprocessor: NotRequired[SavedPreprocessorId | None]
+    classification: NotRequired[WindowedAutomationConfigPatternsClassification | None]
+    """
+    Answer pattern questions on new traces as they are logged. Off when unset.
+    """
 
 
 class WindowedAutomationConfigActionsHeaders(TypedDict):
