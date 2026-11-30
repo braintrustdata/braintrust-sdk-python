@@ -1,6 +1,7 @@
 # pyright: reportTypedDictNotRequiredAccess=none
 import base64
 import contextlib
+import importlib.metadata
 import time
 import uuid
 from pathlib import Path
@@ -18,12 +19,20 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableConfig, RunnableSerializable
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
+from packaging.version import Version
 from pydantic import BaseModel, Field
 
 from .helpers import ANY, assert_matches_object, expected_prompt_chain_spans, find_spans_by_attributes
 
 
 PROJECT_NAME = "langchain-py"
+
+LANGCHAIN_OPENAI_VERSION = Version(importlib.metadata.version("langchain-openai"))
+
+
+def _served(tier: str) -> str | None:
+    # langchain-openai < 0.3.16 never surfaces the served tier, so it must be omitted.
+    return tier if LANGCHAIN_OPENAI_VERSION >= Version("0.3.16") else None
 
 
 @pytest.fixture
@@ -82,7 +91,7 @@ def test_llm_calls(logger_memory_logger):
 
     # No tier requested; OpenAI reports the tier that served the call.
     llm_span = next(span for span in spans if span["span_attributes"]["type"] == "llm")
-    assert_service_tiers(llm_span["metadata"], served="default")
+    assert_service_tiers(llm_span["metadata"], served=_served("default"))
 
 
 @pytest.mark.vcr
@@ -712,7 +721,7 @@ async def test_streaming_ttft(logger_memory_logger, is_async, count_to, max_comp
     if is_async:
         assert llm_span["metrics"]["total_tokens"] > 0
     # Only the finish-reason chunk carries the served tier.
-    assert_service_tiers(llm_span["metadata"], served="default")
+    assert_service_tiers(llm_span["metadata"], served=_served("default"))
 
 
 SERVICE_TIER_MODEL = "gpt-6-luna"
@@ -732,25 +741,60 @@ def test_service_tier_requested_and_served(logger_memory_logger):
     model.invoke("Reply with the word ok.", config=config, service_tier="auto")
 
     first, second = [span for span in memory_logger.pop() if span["span_attributes"]["type"] == "llm"]
-    assert_service_tiers(first["metadata"], requested="flex", served="flex")
-    assert_service_tiers(second["metadata"], requested="auto", served="default")
+    assert_service_tiers(first["metadata"], requested="flex", served=_served("flex"))
+    assert_service_tiers(second["metadata"], requested="auto", served=_served("default"))
 
 
+# gpt-6-luna reports priority requests as served "fast"; gpt-5-mini still reports "priority".
+CACHED_SERVICE_TIER_MODEL = "gpt-5-mini"
+
+
+@pytest.mark.skipif(
+    LANGCHAIN_OPENAI_VERSION < Version("1.0.0"), reason="langchain-openai < 1.0 never renames cache_read by tier"
+)
 @pytest.mark.vcr
-def test_prompt_caching_tokens(logger_memory_logger):
-    from langchain_anthropic import ChatAnthropic
-
+@pytest.mark.parametrize("use_responses_api", [False, True], ids=["chat_completions", "responses"])
+@pytest.mark.parametrize("service_tier", ["flex", "priority"])
+def test_service_tier_prompt_cached_tokens(logger_memory_logger, service_tier, use_responses_api):
+    # When OpenAI serves a call on the flex or priority tier, langchain-openai
+    # reports cache hits as ``{tier}_cache_read`` instead of ``cache_read``.
     test_logger, memory_logger = logger_memory_logger
     assert not memory_logger.pop()
 
     handler = BraintrustCallbackHandler(logger=test_logger)
+    config: RunnableConfig = {"callbacks": [cast(BaseCallbackHandler, handler)]}
+    cache_salt = uuid.uuid4().hex
+    model = ChatOpenAI(
+        model=CACHED_SERVICE_TIER_MODEL,
+        service_tier=service_tier,
+        reasoning_effort="minimal",
+        use_responses_api=use_responses_api,
+    )
+    messages: list[BaseMessage] = [
+        SystemMessage(content=f"{LONG_TEXT_FOR_CACHING * 2}\n\nCache salt: {cache_salt}\n"),
+        HumanMessage(content="What is the first type of testing mentioned in section 1.2?"),
+    ]
 
-    model = ChatAnthropic(model="claude-haiku-5-5")
+    cached_read = 0
+    for _ in range(4):
+        res = model.invoke(messages, config=config, prompt_cache_key=f"bt-langchain-{cache_salt}")
+        assert res.response_metadata.get("service_tier") == service_tier
+        assert res.usage_metadata is not None
+        cached_read = res.usage_metadata.get("input_token_details", {}).get(f"{service_tier}_cache_read", 0)
+        if cached_read > 0:
+            break
 
-    # Anthropic prompt caching requires a minimum of 1024 tokens for Claude Sonnet models.
-    # This static text (~1500 tokens) ensures we meet that threshold consistently.
-    # See: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
-    long_text_for_caching = """
+    assert cached_read > 0, "OpenAI never reported a cache hit; re-record the cassette"
+    llm_span = [span for span in memory_logger.pop() if span["span_attributes"]["type"] == "llm"][-1]
+    assert_service_tiers(llm_span["metadata"], requested=service_tier, served=service_tier)
+    metrics = llm_span["metrics"]
+    assert metrics["prompt_cached_tokens"] == cached_read
+    assert metrics["prompt_tokens"] == res.usage_metadata["input_tokens"]
+    assert metrics["tokens"] == res.usage_metadata["total_tokens"]
+
+
+# ~1500 tokens of static text, enough to clear provider prompt-caching minimums.
+LONG_TEXT_FOR_CACHING = """
 # Comprehensive Guide to Software Testing Methods!
 
 ## Chapter 1: Introduction to Testing
@@ -883,10 +927,24 @@ appropriate tools, teams can catch bugs early, improve code quality, and deliver
 
 Remember: Testing is not just about finding bugs, it's about building confidence in your code.
 """
-    # Use a unique suffix so the first request always creates a fresh prompt cache entry,
-    # rather than reading a stale global cache entry from a previous test run.
-    long_text_for_caching *= 4
-    long_text_for_caching += f"\n\nCache salt: {uuid.uuid4().hex}\n"
+
+
+@pytest.mark.vcr
+def test_prompt_caching_tokens(logger_memory_logger):
+    from langchain_anthropic import ChatAnthropic
+
+    test_logger, memory_logger = logger_memory_logger
+    assert not memory_logger.pop()
+
+    handler = BraintrustCallbackHandler(logger=test_logger)
+
+    model = ChatAnthropic(model="claude-haiku-5-5")
+
+    # Anthropic prompt caching has a minimum prompt length.
+    # See: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+    # The unique salt makes the first request create a fresh cache entry instead of
+    # reading a stale one from a previous test run.
+    long_text_for_caching = f"{LONG_TEXT_FOR_CACHING * 4}\n\nCache salt: {uuid.uuid4().hex}\n"
 
     messages: list[BaseMessage] = [
         SystemMessage(

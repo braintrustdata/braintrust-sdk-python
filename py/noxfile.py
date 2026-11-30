@@ -751,9 +751,9 @@ LANGCHAIN_VERSIONS = _get_matrix_versions("langchain-core")
 @nox.parametrize("version", LANGCHAIN_VERSIONS, ids=LANGCHAIN_VERSIONS)
 def test_langchain(session, version):
     _skip_if_incompatible(session)
-    _install_test_deps(session)
+    group = "test-langchain-0-3" if version == "0.3.28" else "test-langchain"
+    _install_test_deps(session, group)
     _install_matrix_dep(session, "langchain-core", version)
-    _install_group_locked(session, "test-langchain")
     _run_tests(
         session,
         [

@@ -74,6 +74,16 @@ def _provider_from_serialized(serialized: Mapping[str, Any] | None) -> str | Non
     return None
 
 
+def _provider_from_start(serialized: Mapping[str, Any] | None, metadata: Mapping[str, Any] | None) -> str | None:
+    provider = _provider_from_serialized(serialized)
+    if provider:
+        return provider
+    # Chat models report ``ls_provider`` in callback metadata on every
+    # langchain-core version; responses only carry ``model_provider`` on 1.x.
+    ls_provider = (metadata or {}).get("ls_provider")
+    return ls_provider.lower() if isinstance(ls_provider, str) and ls_provider else None
+
+
 def _error_for_span(error: BaseException) -> str | None:
     """``GeneratorExit`` means the consumer stopped a stream early, which is not a failure."""
     if isinstance(error, GeneratorExit):
@@ -435,7 +445,7 @@ class BraintrustCallbackHandler(BaseCallbackHandler):
         self._streamed_service_tiers.pop(run_id, None)
 
         span_metadata: dict[str, Any] = {"metadata": metadata or {}}
-        provider = _provider_from_serialized(serialized)
+        provider = _provider_from_start(serialized, metadata)
         if provider:
             span_metadata["provider"] = provider
         span_metadata.update(_requested_service_tier(kwargs.get("invocation_params")))
@@ -467,7 +477,7 @@ class BraintrustCallbackHandler(BaseCallbackHandler):
         self._streamed_service_tiers.pop(run_id, None)
 
         remaining_params, tools, tool_choice = _split_tools(invocation_params)
-        provider = _provider_from_serialized(serialized)
+        provider = _provider_from_start(serialized, metadata)
 
         span_metadata: dict[str, Any] = {
             "invocation_params": remaining_params,
@@ -705,6 +715,15 @@ def _model_and_provider_from_response(response: LLMResult) -> tuple[str | None, 
     return model_name, provider
 
 
+def _cache_read_tokens(input_token_details: dict[str, Any]) -> Any:
+    # langchain-openai renames ``cache_read`` to ``{service_tier}_cache_read``
+    # (e.g. ``flex_cache_read``, ``priority_cache_read``) for non-default tiers.
+    return next(
+        (value for key, value in input_token_details.items() if key == "cache_read" or key.endswith("_cache_read")),
+        None,
+    )
+
+
 def _get_metrics_from_response(response: LLMResult):
     metrics: dict[str, Any] = {}
 
@@ -738,7 +757,7 @@ def _get_metrics_from_response(response: LLMResult):
         if input_token_details.get("audio") is not None:
             metrics["prompt_audio_tokens"] = input_token_details["audio"]
 
-        cache_read = input_token_details.get("cache_read")
+        cache_read = _cache_read_tokens(input_token_details)
         cache_creation = input_token_details.get("cache_creation")
         cache_creation_5m = input_token_details.get("ephemeral_5m_input_tokens")
         cache_creation_1h = input_token_details.get("ephemeral_1h_input_tokens")

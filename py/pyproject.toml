@@ -211,6 +211,16 @@ test-langchain = [
     "langgraph==1.1.6",
 ]
 
+# Newest companions that still accept langchain-core 0.3.28; the test-langchain
+# pins require langchain-core 1.x and would upgrade it.
+test-langchain-0-3 = [
+    {include-group = "test"},
+    "langchain-core==0.3.28",
+    "langchain-openai==0.2.14",
+    "langchain-anthropic==0.3.1",
+    "langgraph==0.5.4",
+]
+
 test-mcp-interop = [
     "opentelemetry-instrumentation-mcp==0.62.4",
     "langchain-mcp-adapters==0.3.2",
@@ -431,6 +441,7 @@ conflicts = [
         {group = "test-agentscope"},
         {group = "test-strands"},
         {group = "test-langchain"},
+        {group = "test-langchain-0-3"},
         {group = "test-deepagents"},
         {group = "test-llamaindex"},
         {group = "test-llamaindex-0-13"},
@@ -443,6 +454,11 @@ conflicts = [
     [
         {group = "test-llamaindex"},
         {group = "test-llamaindex-0-13"},
+    ],
+    # langchain-core 0.3.x vs langchain-mcp-adapters' langchain-core 1.x.
+    [
+        {group = "test-langchain-0-3"},
+        {group = "test-mcp-interop"},
     ],
     # mcp 1.x constraints for old provider versions vs litellm's mcp 2.x.
     [

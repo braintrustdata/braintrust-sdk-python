@@ -1,0 +1,493 @@
+interactions:
+- request:
+    body: '{"input":[{"content":"\n# Comprehensive Guide to Software Testing Methods!\n\n##
+      Chapter 1: Introduction to Testing\n\nSoftware testing is a critical component
+      of the software development lifecycle. It ensures that applications\nfunction
+      correctly, meet requirements, and provide a positive user experience. This guide
+      covers various\ntesting methodologies, best practices, and tools used in modern
+      software development.\n\n### 1.1 The Importance of Testing\n\nTesting helps
+      identify defects early in the development process, reducing the cost of fixing
+      issues later.\nStudies have shown that the cost of fixing a bug increases exponentially
+      as it progresses through the\ndevelopment lifecycle. A bug found during requirements
+      gathering might cost $1 to fix, while the same bug\nfound in production could
+      cost $100 or more.\n\n### 1.2 Types of Testing\n\nThere are many types of testing,
+      including:\n- Unit Testing: Testing individual components or functions in isolation\n-
+      Integration Testing: Testing how components work together\n- End-to-End Testing:
+      Testing the entire application flow\n- Performance Testing: Testing application
+      speed and scalability\n- Security Testing: Testing for vulnerabilities and security
+      issues\n- Usability Testing: Testing user experience and interface design\n\n##
+      Chapter 2: Unit Testing Best Practices\n\nUnit testing focuses on testing the
+      smallest testable parts of an application. Here are some best practices:\n\n###
+      2.1 Write Tests First (TDD)\n\nTest-Driven Development (TDD) is a methodology
+      where tests are written before the actual code. The process\nfollows a simple
+      cycle: Red (write a failing test), Green (write code to pass the test), Refactor
+      (improve\nthe code while keeping tests passing).\n\n### 2.2 Keep Tests Independent\n\nEach
+      test should be independent of others. Tests should not rely on the state created
+      by previous tests.\nThis ensures that tests can be run in any order and that
+      failures are isolated and easy to debug.\n\n### 2.3 Use Meaningful Names\n\nTest
+      names should clearly describe what is being tested and what the expected outcome
+      is. A good test name\nmight be \"test_user_registration_with_valid_email_succeeds\"
+      rather than just \"test_registration\".\n\n### 2.4 Test Edge Cases\n\nDon''t
+      just test the happy path. Consider edge cases like:\n- Empty inputs\n- Null
+      or undefined values\n- Very large inputs\n- Invalid formats\n- Boundary conditions\n\n##
+      Chapter 3: Integration Testing\n\nIntegration testing verifies that different
+      modules or services work together correctly.\n\n### 3.1 Database Integration\n\nWhen
+      testing database interactions, consider using:\n- Test databases separate from
+      production\n- Database transactions that roll back after each test\n- Mock data
+      that represents realistic scenarios\n\n### 3.2 API Integration\n\nAPI integration
+      tests should verify:\n- Correct HTTP status codes\n- Response format and schema\n-
+      Error handling\n- Authentication and authorization\n\n## Chapter 4: Performance
+      Testing\n\nPerformance testing ensures your application can handle expected
+      load and scale appropriately.\n\n### 4.1 Load Testing\n\nLoad testing simulates
+      multiple users accessing the application simultaneously. Key metrics include:\n-
+      Response time under load\n- Throughput (requests per second)\n- Error rates\n-
+      Resource utilization (CPU, memory, network)\n\n### 4.2 Stress Testing\n\nStress
+      testing pushes the application beyond normal operational capacity to find breaking
+      points and\nunderstand how the system fails gracefully.\n\n## Chapter 5: Continuous
+      Integration and Testing\n\nModern development practices integrate testing into
+      the CI/CD pipeline.\n\n### 5.1 Automated Test Runs\n\nTests should run automatically
+      on every code change. This includes:\n- Running unit tests on every commit\n-
+      Running integration tests on pull requests\n- Running end-to-end tests before
+      deployment\n\n### 5.2 Test Coverage\n\nTest coverage metrics help identify untested
+      code. While 100% coverage isn''t always practical or necessary,\nmaintaining
+      good coverage helps ensure code quality. Focus on critical paths and business
+      logic.\n\n## Chapter 6: Testing Tools and Frameworks\n\nMany tools exist to
+      support testing efforts:\n\n### 6.1 Python Testing\n- pytest: Feature-rich testing
+      framework\n- unittest: Built-in Python testing module\n- mock: Library for mocking
+      objects\n\n### 6.2 JavaScript Testing\n- Jest: Popular testing framework\n-
+      Mocha: Flexible testing framework\n- Cypress: End-to-end testing tool\n\n###
+      6.3 Other Tools\n- Selenium: Browser automation\n- JMeter: Performance testing\n-
+      Postman: API testing\n\n## Conclusion\n\nEffective testing is essential for
+      delivering high-quality software. By following best practices and using\nappropriate
+      tools, teams can catch bugs early, improve code quality, and deliver better
+      products to users.\n\nRemember: Testing is not just about finding bugs, it''s
+      about building confidence in your code.\n\n# Comprehensive Guide to Software
+      Testing Methods!\n\n## Chapter 1: Introduction to Testing\n\nSoftware testing
+      is a critical component of the software development lifecycle. It ensures that
+      applications\nfunction correctly, meet requirements, and provide a positive
+      user experience. This guide covers various\ntesting methodologies, best practices,
+      and tools used in modern software development.\n\n### 1.1 The Importance of
+      Testing\n\nTesting helps identify defects early in the development process,
+      reducing the cost of fixing issues later.\nStudies have shown that the cost
+      of fixing a bug increases exponentially as it progresses through the\ndevelopment
+      lifecycle. A bug found during requirements gathering might cost $1 to fix, while
+      the same bug\nfound in production could cost $100 or more.\n\n### 1.2 Types
+      of Testing\n\nThere are many types of testing, including:\n- Unit Testing: Testing
+      individual components or functions in isolation\n- Integration Testing: Testing
+      how components work together\n- End-to-End Testing: Testing the entire application
+      flow\n- Performance Testing: Testing application speed and scalability\n- Security
+      Testing: Testing for vulnerabilities and security issues\n- Usability Testing:
+      Testing user experience and interface design\n\n## Chapter 2: Unit Testing Best
+      Practices\n\nUnit testing focuses on testing the smallest testable parts of
+      an application. Here are some best practices:\n\n### 2.1 Write Tests First (TDD)\n\nTest-Driven
+      Development (TDD) is a methodology where tests are written before the actual
+      code. The process\nfollows a simple cycle: Red (write a failing test), Green
+      (write code to pass the test), Refactor (improve\nthe code while keeping tests
+      passing).\n\n### 2.2 Keep Tests Independent\n\nEach test should be independent
+      of others. Tests should not rely on the state created by previous tests.\nThis
+      ensures that tests can be run in any order and that failures are isolated and
+      easy to debug.\n\n### 2.3 Use Meaningful Names\n\nTest names should clearly
+      describe what is being tested and what the expected outcome is. A good test
+      name\nmight be \"test_user_registration_with_valid_email_succeeds\" rather than
+      just \"test_registration\".\n\n### 2.4 Test Edge Cases\n\nDon''t just test the
+      happy path. Consider edge cases like:\n- Empty inputs\n- Null or undefined values\n-
+      Very large inputs\n- Invalid formats\n- Boundary conditions\n\n## Chapter 3:
+      Integration Testing\n\nIntegration testing verifies that different modules or
+      services work together correctly.\n\n### 3.1 Database Integration\n\nWhen testing
+      database interactions, consider using:\n- Test databases separate from production\n-
+      Database transactions that roll back after each test\n- Mock data that represents
+      realistic scenarios\n\n### 3.2 API Integration\n\nAPI integration tests should
+      verify:\n- Correct HTTP status codes\n- Response format and schema\n- Error
+      handling\n- Authentication and authorization\n\n## Chapter 4: Performance Testing\n\nPerformance
+      testing ensures your application can handle expected load and scale appropriately.\n\n###
+      4.1 Load Testing\n\nLoad testing simulates multiple users accessing the application
+      simultaneously. Key metrics include:\n- Response time under load\n- Throughput
+      (requests per second)\n- Error rates\n- Resource utilization (CPU, memory, network)\n\n###
+      4.2 Stress Testing\n\nStress testing pushes the application beyond normal operational
+      capacity to find breaking points and\nunderstand how the system fails gracefully.\n\n##
+      Chapter 5: Continuous Integration and Testing\n\nModern development practices
+      integrate testing into the CI/CD pipeline.\n\n### 5.1 Automated Test Runs\n\nTests
+      should run automatically on every code change. This includes:\n- Running unit
+      tests on every commit\n- Running integration tests on pull requests\n- Running
+      end-to-end tests before deployment\n\n### 5.2 Test Coverage\n\nTest coverage
+      metrics help identify untested code. While 100% coverage isn''t always practical
+      or necessary,\nmaintaining good coverage helps ensure code quality. Focus on
+      critical paths and business logic.\n\n## Chapter 6: Testing Tools and Frameworks\n\nMany
+      tools exist to support testing efforts:\n\n### 6.1 Python Testing\n- pytest:
+      Feature-rich testing framework\n- unittest: Built-in Python testing module\n-
+      mock: Library for mocking objects\n\n### 6.2 JavaScript Testing\n- Jest: Popular
+      testing framework\n- Mocha: Flexible testing framework\n- Cypress: End-to-end
+      testing tool\n\n### 6.3 Other Tools\n- Selenium: Browser automation\n- JMeter:
+      Performance testing\n- Postman: API testing\n\n## Conclusion\n\nEffective testing
+      is essential for delivering high-quality software. By following best practices
+      and using\nappropriate tools, teams can catch bugs early, improve code quality,
+      and deliver better products to users.\n\nRemember: Testing is not just about
+      finding bugs, it''s about building confidence in your code.\n\n\nCache salt:
+      d2660ed44bee4368a84fca16250cdf4f\n","role":"system","type":"message"},{"content":"What
+      is the first type of testing mentioned in section 1.2?","role":"user","type":"message"}],"model":"gpt-5-mini","prompt_cache_key":"bt-langchain-d2660ed44bee4368a84fca16250cdf4f","reasoning":{"effort":"minimal"},"service_tier":"flex","stream":false}'
+    headers:
+      accept:
+      - application/json
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      content-length:
+      - '10230'
+      content-type:
+      - application/json
+      host:
+      - api.openai.com
+      user-agent:
+      - OpenAI/Python 2.32.0
+      x-stainless-arch:
+      - arm64
+      x-stainless-async:
+      - 'false'
+      x-stainless-lang:
+      - python
+      x-stainless-os:
+      - MacOS
+      x-stainless-package-version:
+      - 2.32.0
+      x-stainless-raw-response:
+      - 'true'
+      x-stainless-retry-count:
+      - '0'
+      x-stainless-runtime:
+      - CPython
+      x-stainless-runtime-version:
+      - 3.14.7
+    method: POST
+    uri: https://api.openai.com/v1/responses
+  response:
+    body:
+      string: "{\n  \"id\": \"resp_041a33a5c340e8a9016b0d904f1cb487d2bf777de0d1398cde\",\n
+        \ \"object\": \"response\",\n  \"created_at\": 1796051023,\n  \"status\":
+        \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796051023,\n  \"error\":
+        null,\n  \"frequency_penalty\": 0.0,\n  \"image\": {\n    \"context_compression\":
+        \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\":
+        [],\n  \"instructions\": null,\n  \"max_output_tokens\": null,\n  \"max_tool_calls\":
+        null,\n  \"model\": \"gpt-5-mini-2025-08-07\",\n  \"moderation\": null,\n
+        \ \"output\": [\n    {\n      \"id\": \"rs_041a33a5c340e8a9016b0d904f866887d2b86c372b9935e2ff\",\n
+        \     \"type\": \"reasoning\",\n      \"content\": [],\n      \"encrypted_content\":
+        \"gAAAAABrDZBPAakjgPOw10df-mBW6vJ3fT5TT-oJobLsTOG2y4Pm5v4VedibOPastPdJrgaPqqgyS1cbeTJzN2VFo7gcsR_i4XiNJBod0P_1VruX2V-O2zumXriGvcRNfi_dv37VOn0H-wusqCrlNsHFGSQBrQFLWKZTYBLiHM8oL1mJk-uGJsYhrqY3mAoTmyqBGhNlWYgHCxS8ffYvshBzrJLi0Jr-kzcRJAINNdVXSQQSvKrTmo_a9v-16V1rAk9JmI8YLgpCdCTInHCmVrSJM8Pvu1CzgdCFbirfEGUdqJTTBZ5olpa2xm-k4AjbDpwq6ROhKFIAjeO3kWTl2SPnxh0RWf2UQ4a26wQoM16l6_q05542CLKvjCecYxmnuvLyycd46i6zTT35XYetGppKHaco7n1qAK_2cms6s7DAziV51jIFt2d4zEwm8HG3XLidPLIGYyiPlDjHyVNS9RRZ8rUVliNqig3Xvv_TOXDMF2yd1g-K07wIWZPwsMpeGJlsxVnh7rLL06TqkuzXGoCwKGvQhRM8ugTbqQ_-BcEZ4BDGo4YwhLP6sQ0tBBkyO1W3S_c5sdxGKqO5hDX4dzLdu31JOVl8yZvk2MMQV176vCkId_ltMoUstwGLf8t4yK5dD36-HHJ6qZpUQPmlSz_Z89epN2opAE1dex6LDYyhCAy-j8uuS4Xv8Tfy9dDrFOKq5gzeW_hEv4F9tRtZFoJXQkO7tIfgXF3kZGXi8lPs8yZ6MyTFg1V0CewW2keexDZ_Y8pxeX7grmQuVVP--KjzkDnyQqS0jeL50dgxrnCQYtBowXUDlIPEl3rUSsGyvvmp0FxPdw87FmkAko9kJ9MhcQHnuGXvE43qPA-H_oXcXVkzDs0lpGtJpkrUIhR7jGzsBZ9EA0ISNlsf-DWMiaS9VcHSvUKQsB65-2I4BtNcFH9_WyM7hp6z-JMehwz2cKqVcJmIiA3kGfEzY7lRr5ITzFCiUlg8f28QIDmZQl9Pr_cy0S4idF7-LgS6W0SODPzrZSkieqAMh0cu0MijfVhSI1t-WLNYS_sSr3upYAhk0QqGR6_SZKNtKjVQ6rAsK1DHPKORamzI0NHYJ5126jHQX2u9KgZFcG3I__DtVYk35Hcmp-2VhOpe0fy2a7aN5zwRwMR9QWxDHup04dHzDPSK3gRnPEjY5U6W1vDcn2YsrQXH2wssIT1EjzKi-LkNT1jpiAjg13FBScHaWy0wxbrdapHgbtT8qhm7Nk6aj9DY3TiqwL9747HGzR-fIiEH0d_QPjnrZnlMnE6UWTniO6-aRYUxiyjA-h1vgiGdu2FrLDBfp0OBxpahGKdLuK5yRKjuRF6Yg_M8NwCogOqbZI1L9CidGXzRL--XzlqxagK46PE47xwejJANk0WPh2K1jj5GiCpnkIvYQtC227XU-0aShZWJdYQeRR_cuK1cT8d6ZJbS1zWVmOWWkI78VcdIh-aLhuxmsdC9bBnME6fsEP0lR8QnEYbAU-nD9U8nqhTKGDl3rh-pgMgilHIh0kwl_PY-QZL4B3JoP7oj63G11C70KYEzLeRBVcl1pSTdJlqFlDMIdcWim2KKDFwN5J2l6NuOKsTyiiS91SE2ak67niHTCyVSa3WA0p04GMKh4rgr-Eyv1L4pD8G-RS7-S5nF4ok2nzo3SvoooQIQrTzR9vL6Fd2IHbVah4e-jgVWGQiWVweEvtvyguLrHRVo8AEmNfhkI0rYXSRTjiCVsAzQbtqYDPEnO9jr_OXYFnBAGQty2H9ED7jL_64-CA7yM1TgsDbCthcS10AraqwyY1pNU4AxHEtvrK3RLp0Qjv8xFc2pZuTsx0vkpEdpMGttLPrM82SvHxINfMu4\",\n
+        \     \"summary\": []\n    },\n    {\n      \"id\": \"msg_041a33a5c340e8a9016b0d904f9c4487d2ab4b8c012061fc44\",\n
+        \     \"type\": \"message\",\n      \"status\": \"completed\",\n      \"content\":
+        [\n        {\n          \"type\": \"output_text\",\n          \"annotations\":
+        [],\n          \"logprobs\": [],\n          \"text\": \"Unit Testing\"\n        }\n
+        \     ],\n      \"role\": \"assistant\"\n    }\n  ],\n  \"parallel_tool_calls\":
+        true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
+        \"bt-langchain-d2660ed44bee4368a84fca16250cdf4f\",\n  \"prompt_cache_retention\":
+        \"in_memory\",\n  \"reasoning\": {\n    \"context\": \"current_turn\",\n    \"effort\":
+        \"minimal\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
+        null,\n  \"service_tier\": \"flex\",\n  \"store\": false,\n  \"temperature\":
+        1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n
+        \   \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\":
+        {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\":
+        {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\":
+        0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\":
+        0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\":
+        0\n    }\n  },\n  \"tools\": [],\n  \"top_logprobs\": 0,\n  \"top_p\": 1.0,\n
+        \ \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 1955,\n
+        \   \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\":
+        {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n
+        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 20,\n    \"output_tokens_details\":
+        {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 1975\n  },\n
+        \ \"user\": null,\n  \"metadata\": {}\n}"
+    headers:
+      access-control-expose-headers:
+      - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
+      - CF-Ray
+      - CF-Ray
+      alt-svc:
+      - h3=":443"; ma=86400
+      cf-cache-status:
+      - DYNAMIC
+      cf-ray:
+      - a62abd8dad4ee5b3-YYZ
+      connection:
+      - keep-alive
+      content-length:
+      - '4332'
+      content-type:
+      - application/json
+      date:
+      - Mon, 30 Nov 2026 15:03:43 GMT
+      openai-processing-ms:
+      - '753'
+      openai-version:
+      - '2020-10-01'
+      server:
+      - cloudflare
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains; preload
+      transfer-encoding:
+      - chunked
+      x-content-type-options:
+      - nosniff
+      x-ratelimit-limit-requests:
+      - '30000'
+      x-ratelimit-limit-tokens:
+      - '180000000'
+      x-ratelimit-remaining-requests:
+      - '29999'
+      x-ratelimit-remaining-tokens:
+      - '180000000'
+      x-ratelimit-reset-requests:
+      - 2ms
+      x-ratelimit-reset-tokens:
+      - 0s
+      x-request-id:
+      - req_42f83e752fc645518b998797a256e84e
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"input":[{"content":"\n# Comprehensive Guide to Software Testing Methods!\n\n##
+      Chapter 1: Introduction to Testing\n\nSoftware testing is a critical component
+      of the software development lifecycle. It ensures that applications\nfunction
+      correctly, meet requirements, and provide a positive user experience. This guide
+      covers various\ntesting methodologies, best practices, and tools used in modern
+      software development.\n\n### 1.1 The Importance of Testing\n\nTesting helps
+      identify defects early in the development process, reducing the cost of fixing
+      issues later.\nStudies have shown that the cost of fixing a bug increases exponentially
+      as it progresses through the\ndevelopment lifecycle. A bug found during requirements
+      gathering might cost $1 to fix, while the same bug\nfound in production could
+      cost $100 or more.\n\n### 1.2 Types of Testing\n\nThere are many types of testing,
+      including:\n- Unit Testing: Testing individual components or functions in isolation\n-
+      Integration Testing: Testing how components work together\n- End-to-End Testing:
+      Testing the entire application flow\n- Performance Testing: Testing application
+      speed and scalability\n- Security Testing: Testing for vulnerabilities and security
+      issues\n- Usability Testing: Testing user experience and interface design\n\n##
+      Chapter 2: Unit Testing Best Practices\n\nUnit testing focuses on testing the
+      smallest testable parts of an application. Here are some best practices:\n\n###
+      2.1 Write Tests First (TDD)\n\nTest-Driven Development (TDD) is a methodology
+      where tests are written before the actual code. The process\nfollows a simple
+      cycle: Red (write a failing test), Green (write code to pass the test), Refactor
+      (improve\nthe code while keeping tests passing).\n\n### 2.2 Keep Tests Independent\n\nEach
+      test should be independent of others. Tests should not rely on the state created
+      by previous tests.\nThis ensures that tests can be run in any order and that
+      failures are isolated and easy to debug.\n\n### 2.3 Use Meaningful Names\n\nTest
+      names should clearly describe what is being tested and what the expected outcome
+      is. A good test name\nmight be \"test_user_registration_with_valid_email_succeeds\"
+      rather than just \"test_registration\".\n\n### 2.4 Test Edge Cases\n\nDon''t
+      just test the happy path. Consider edge cases like:\n- Empty inputs\n- Null
+      or undefined values\n- Very large inputs\n- Invalid formats\n- Boundary conditions\n\n##
+      Chapter 3: Integration Testing\n\nIntegration testing verifies that different
+      modules or services work together correctly.\n\n### 3.1 Database Integration\n\nWhen
+      testing database interactions, consider using:\n- Test databases separate from
+      production\n- Database transactions that roll back after each test\n- Mock data
+      that represents realistic scenarios\n\n### 3.2 API Integration\n\nAPI integration
+      tests should verify:\n- Correct HTTP status codes\n- Response format and schema\n-
+      Error handling\n- Authentication and authorization\n\n## Chapter 4: Performance
+      Testing\n\nPerformance testing ensures your application can handle expected
+      load and scale appropriately.\n\n### 4.1 Load Testing\n\nLoad testing simulates
+      multiple users accessing the application simultaneously. Key metrics include:\n-
+      Response time under load\n- Throughput (requests per second)\n- Error rates\n-
+      Resource utilization (CPU, memory, network)\n\n### 4.2 Stress Testing\n\nStress
+      testing pushes the application beyond normal operational capacity to find breaking
+      points and\nunderstand how the system fails gracefully.\n\n## Chapter 5: Continuous
+      Integration and Testing\n\nModern development practices integrate testing into
+      the CI/CD pipeline.\n\n### 5.1 Automated Test Runs\n\nTests should run automatically
+      on every code change. This includes:\n- Running unit tests on every commit\n-
+      Running integration tests on pull requests\n- Running end-to-end tests before
+      deployment\n\n### 5.2 Test Coverage\n\nTest coverage metrics help identify untested
+      code. While 100% coverage isn''t always practical or necessary,\nmaintaining
+      good coverage helps ensure code quality. Focus on critical paths and business
+      logic.\n\n## Chapter 6: Testing Tools and Frameworks\n\nMany tools exist to
+      support testing efforts:\n\n### 6.1 Python Testing\n- pytest: Feature-rich testing
+      framework\n- unittest: Built-in Python testing module\n- mock: Library for mocking
+      objects\n\n### 6.2 JavaScript Testing\n- Jest: Popular testing framework\n-
+      Mocha: Flexible testing framework\n- Cypress: End-to-end testing tool\n\n###
+      6.3 Other Tools\n- Selenium: Browser automation\n- JMeter: Performance testing\n-
+      Postman: API testing\n\n## Conclusion\n\nEffective testing is essential for
+      delivering high-quality software. By following best practices and using\nappropriate
+      tools, teams can catch bugs early, improve code quality, and deliver better
+      products to users.\n\nRemember: Testing is not just about finding bugs, it''s
+      about building confidence in your code.\n\n# Comprehensive Guide to Software
+      Testing Methods!\n\n## Chapter 1: Introduction to Testing\n\nSoftware testing
+      is a critical component of the software development lifecycle. It ensures that
+      applications\nfunction correctly, meet requirements, and provide a positive
+      user experience. This guide covers various\ntesting methodologies, best practices,
+      and tools used in modern software development.\n\n### 1.1 The Importance of
+      Testing\n\nTesting helps identify defects early in the development process,
+      reducing the cost of fixing issues later.\nStudies have shown that the cost
+      of fixing a bug increases exponentially as it progresses through the\ndevelopment
+      lifecycle. A bug found during requirements gathering might cost $1 to fix, while
+      the same bug\nfound in production could cost $100 or more.\n\n### 1.2 Types
+      of Testing\n\nThere are many types of testing, including:\n- Unit Testing: Testing
+      individual components or functions in isolation\n- Integration Testing: Testing
+      how components work together\n- End-to-End Testing: Testing the entire application
+      flow\n- Performance Testing: Testing application speed and scalability\n- Security
+      Testing: Testing for vulnerabilities and security issues\n- Usability Testing:
+      Testing user experience and interface design\n\n## Chapter 2: Unit Testing Best
+      Practices\n\nUnit testing focuses on testing the smallest testable parts of
+      an application. Here are some best practices:\n\n### 2.1 Write Tests First (TDD)\n\nTest-Driven
+      Development (TDD) is a methodology where tests are written before the actual
+      code. The process\nfollows a simple cycle: Red (write a failing test), Green
+      (write code to pass the test), Refactor (improve\nthe code while keeping tests
+      passing).\n\n### 2.2 Keep Tests Independent\n\nEach test should be independent
+      of others. Tests should not rely on the state created by previous tests.\nThis
+      ensures that tests can be run in any order and that failures are isolated and
+      easy to debug.\n\n### 2.3 Use Meaningful Names\n\nTest names should clearly
+      describe what is being tested and what the expected outcome is. A good test
+      name\nmight be \"test_user_registration_with_valid_email_succeeds\" rather than
+      just \"test_registration\".\n\n### 2.4 Test Edge Cases\n\nDon''t just test the
+      happy path. Consider edge cases like:\n- Empty inputs\n- Null or undefined values\n-
+      Very large inputs\n- Invalid formats\n- Boundary conditions\n\n## Chapter 3:
+      Integration Testing\n\nIntegration testing verifies that different modules or
+      services work together correctly.\n\n### 3.1 Database Integration\n\nWhen testing
+      database interactions, consider using:\n- Test databases separate from production\n-
+      Database transactions that roll back after each test\n- Mock data that represents
+      realistic scenarios\n\n### 3.2 API Integration\n\nAPI integration tests should
+      verify:\n- Correct HTTP status codes\n- Response format and schema\n- Error
+      handling\n- Authentication and authorization\n\n## Chapter 4: Performance Testing\n\nPerformance
+      testing ensures your application can handle expected load and scale appropriately.\n\n###
+      4.1 Load Testing\n\nLoad testing simulates multiple users accessing the application
+      simultaneously. Key metrics include:\n- Response time under load\n- Throughput
+      (requests per second)\n- Error rates\n- Resource utilization (CPU, memory, network)\n\n###
+      4.2 Stress Testing\n\nStress testing pushes the application beyond normal operational
+      capacity to find breaking points and\nunderstand how the system fails gracefully.\n\n##
+      Chapter 5: Continuous Integration and Testing\n\nModern development practices
+      integrate testing into the CI/CD pipeline.\n\n### 5.1 Automated Test Runs\n\nTests
+      should run automatically on every code change. This includes:\n- Running unit
+      tests on every commit\n- Running integration tests on pull requests\n- Running
+      end-to-end tests before deployment\n\n### 5.2 Test Coverage\n\nTest coverage
+      metrics help identify untested code. While 100% coverage isn''t always practical
+      or necessary,\nmaintaining good coverage helps ensure code quality. Focus on
+      critical paths and business logic.\n\n## Chapter 6: Testing Tools and Frameworks\n\nMany
+      tools exist to support testing efforts:\n\n### 6.1 Python Testing\n- pytest:
+      Feature-rich testing framework\n- unittest: Built-in Python testing module\n-
+      mock: Library for mocking objects\n\n### 6.2 JavaScript Testing\n- Jest: Popular
+      testing framework\n- Mocha: Flexible testing framework\n- Cypress: End-to-end
+      testing tool\n\n### 6.3 Other Tools\n- Selenium: Browser automation\n- JMeter:
+      Performance testing\n- Postman: API testing\n\n## Conclusion\n\nEffective testing
+      is essential for delivering high-quality software. By following best practices
+      and using\nappropriate tools, teams can catch bugs early, improve code quality,
+      and deliver better products to users.\n\nRemember: Testing is not just about
+      finding bugs, it''s about building confidence in your code.\n\n\nCache salt:
+      d2660ed44bee4368a84fca16250cdf4f\n","role":"system","type":"message"},{"content":"What
+      is the first type of testing mentioned in section 1.2?","role":"user","type":"message"}],"model":"gpt-5-mini","prompt_cache_key":"bt-langchain-d2660ed44bee4368a84fca16250cdf4f","reasoning":{"effort":"minimal"},"service_tier":"flex","stream":false}'
+    headers:
+      accept:
+      - application/json
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      content-length:
+      - '10230'
+      content-type:
+      - application/json
+      host:
+      - api.openai.com
+      user-agent:
+      - OpenAI/Python 2.32.0
+      x-stainless-arch:
+      - arm64
+      x-stainless-async:
+      - 'false'
+      x-stainless-lang:
+      - python
+      x-stainless-os:
+      - MacOS
+      x-stainless-package-version:
+      - 2.32.0
+      x-stainless-raw-response:
+      - 'true'
+      x-stainless-retry-count:
+      - '0'
+      x-stainless-runtime:
+      - CPython
+      x-stainless-runtime-version:
+      - 3.14.7
+    method: POST
+    uri: https://api.openai.com/v1/responses
+  response:
+    body:
+      string: "{\n  \"id\": \"resp_02ff0292a08ab5c6016b0d905001c087d2bc2a285ce31ea751\",\n
+        \ \"object\": \"response\",\n  \"created_at\": 1796051024,\n  \"status\":
+        \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796051024,\n  \"error\":
+        null,\n  \"frequency_penalty\": 0.0,\n  \"image\": {\n    \"context_compression\":
+        \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\":
+        [],\n  \"instructions\": null,\n  \"max_output_tokens\": null,\n  \"max_tool_calls\":
+        null,\n  \"model\": \"gpt-5-mini-2025-08-07\",\n  \"moderation\": null,\n
+        \ \"output\": [\n    {\n      \"id\": \"rs_02ff0292a08ab5c6016b0d9050555c87d2a3a7a6d07b451e8f\",\n
+        \     \"type\": \"reasoning\",\n      \"content\": [],\n      \"encrypted_content\":
+        \"gAAAAABrDZBQ_oZNuVW3Qi-R2NcMoD8R0pSnO0EY45HRaSEUfgJJM9cN94cENTRNkl3GW0SVvy6LU2cYfLCQ_NMRpyGtPBTVKcyk308rn6kobrdAYe649NuvfpE8mZFcvP2gwkwTPRoy11WYAfcvnEUwljymhEKSnHuI6OPnzcPwJzLfdp1bU7O6w7qKvNmjgmBbBnX2iLmlH8l93SDAmj6kzonwtmNLr34MlGdYpPoH0AmCslHHHNvKSKFzYHnn59Jlp7MrfcBZ_c__fAJFCZUb3ZrpMewox5y1RdnhKvBRt3BwwX0MP-Aw9_-LMRgSOKF-fVn9Zg4xVgie1f26OEVTi0GNY52yukPP_c0eccRnEeju_nBwCm4nnoZPYdDpDU-X4XnUmmuLxCJMl9oIXicZ31AcAGSdNOr4AvWPyCIu08bQTH5debvML3I_IIhuz3v42uSRD8rFBg_hi8reTnfwCYp72amL9MjZ16iYmgODLMPCLX3oXCuFsyDrJBU6N0UUhbf1yLIcgm3dBORB0Tj6S8DaeNJN83m0_vmf-nZyjLrDkalmbUpoUV0-0fDy1RI_vDlCVLmuvAbbsCwNH1D3pWJe4RTJ1BjCrfdR0wJwq4G6WkehhffqiYTxNiQ9KUh4oZNJZOH1N1J9vBSbQYEtqEVrIfFqbipyS29o4vh2qmdvAnnmmKELRf3cB4j0Ggt9hewB-FjOTycUA7mQqqbfNRmBER_TE-Uc68oGAhdjOdttTfIhD7SOwa6KqHeFySV8JG3u5tw82xYjTd7kEtxx9HHSDFGZqnqo9-yDukf1mmLZUvaddfF-v_FiK7wRiHHKWFcLiddS14bY9iPELmq0PrQhe4a7A97CGN8G-3uonhIAZcDmWL5Fz-sliRHZa4mYH6qq5OFmhba6Zjxa0rHvWJh_aWk-iJyXj1xr23fMUv49NhGcKC_4D8h7YXESIA8SkvR0hQiCvMhbaVBK9Z48HGCwI0gCMWassgrWlpSBrMS3Dzp17pf1yzPUCERZF_p9dn9L7THVk81pJnHMM0hZuDc5KkzjjdlCl-IARc3q31pj5VDXo58RovdMV8aOtdCChhaFAky5002o9YFZBd2965xtdyC7IbSRdjyCLsTP0WNQTj0t9Vs_wdlgX2RCAAMGl4mPj-0CP6nR4yRjnGCvgepjb-emMco9tIoVrSY-jVFKBrZ2FrwuBddHm6i8XPMK6dmmgD7JartW2iE7OGTYJunixbH5sLlZ5hbYL0hmlfOz1bCQ4KqkO0eQTu8eLJVke4QD-011leV3xWNQjPzNG9ROf_Ue6p_gvRkz1vgHVCrZyB5WnAgzY1v1Vcod4WusuT9Lry4SugYYij4YEHGf6NWBj0yDmIpT5_pDvPbE2S7r4NCxtRY_Sjbl_7vO0ltS-898ZicNycTan-rRQC14mw33MbmQgoy7oBWgK5AXv7oxDWeqoqCVtc2jaB2WJm8IAG4T44otfH00Pgf4mqCllLQC-1OEpxzT5bs4Nar86irap7qoYae-dFuBYX5pfZAFnRaXAVO2qwqc5Kow5J2sROrX3HcrRsg1NQPQyG6MngfYvREpa1Owbw5ed2SxDmTU3G3DICZtzVDPMeLWuGN9E5fZ62SaYEYXAIF0LqcUIeCFdpufjncDRJTK-8xG_xAcOb80mpxHxHttrow4vU3lVnSr2ilDEx31XE0aGrrBqB8d7aKuox1IOL_CBlkNuFtzWMZ45hbAN9cNEdVv5FGUfHo05dn6aFKCIJH8xO7B5mG6Y7136KxP7h5mpImK-m1_CAS8QAU51dGcAUApjGtgbeCT5UnTY19Hkb16h3J5aCry2kArJesHaJIXiZC4HHN9wuy7JK3C\",\n
+        \     \"summary\": []\n    },\n    {\n      \"id\": \"msg_02ff0292a08ab5c6016b0d9050654887d28c200541416e6f1a\",\n
+        \     \"type\": \"message\",\n      \"status\": \"completed\",\n      \"content\":
+        [\n        {\n          \"type\": \"output_text\",\n          \"annotations\":
+        [],\n          \"logprobs\": [],\n          \"text\": \"The first type of
+        testing mentioned in section 1.2 is Unit Testing.\"\n        }\n      ],\n
+        \     \"role\": \"assistant\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n
+        \ \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
+        \"bt-langchain-d2660ed44bee4368a84fca16250cdf4f\",\n  \"prompt_cache_retention\":
+        \"in_memory\",\n  \"reasoning\": {\n    \"context\": \"current_turn\",\n    \"effort\":
+        \"minimal\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
+        null,\n  \"service_tier\": \"flex\",\n  \"store\": false,\n  \"temperature\":
+        1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n
+        \   \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\":
+        {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\":
+        {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\":
+        0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\":
+        0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\":
+        0\n    }\n  },\n  \"tools\": [],\n  \"top_logprobs\": 0,\n  \"top_p\": 1.0,\n
+        \ \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 1955,\n
+        \   \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\":
+        {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n
+        \     \"cached_tokens\": 1792\n    },\n    \"output_tokens\": 34,\n    \"output_tokens_details\":
+        {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 1989\n  },\n
+        \ \"user\": null,\n  \"metadata\": {}\n}"
+    headers:
+      access-control-expose-headers:
+      - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
+      - CF-Ray
+      - CF-Ray
+      alt-svc:
+      - h3=":443"; ma=86400
+      cf-cache-status:
+      - DYNAMIC
+      cf-ray:
+      - a62abd937d83e5b3-YYZ
+      connection:
+      - keep-alive
+      content-length:
+      - '4390'
+      content-type:
+      - application/json
+      date:
+      - Mon, 30 Nov 2026 15:03:44 GMT
+      openai-processing-ms:
+      - '735'
+      openai-version:
+      - '2020-10-01'
+      server:
+      - cloudflare
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains; preload
+      transfer-encoding:
+      - chunked
+      x-content-type-options:
+      - nosniff
+      x-ratelimit-limit-requests:
+      - '30000'
+      x-ratelimit-limit-tokens:
+      - '180000000'
+      x-ratelimit-remaining-requests:
+      - '29999'
+      x-ratelimit-remaining-tokens:
+      - '180000000'
+      x-ratelimit-reset-requests:
+      - 2ms
+      x-ratelimit-reset-tokens:
+      - 0s
+      x-request-id:
+      - req_e47cf25d33d24a4aaaa05b46ebeff781
+    status:
+      code: 200
+      message: OK
+version: 1
