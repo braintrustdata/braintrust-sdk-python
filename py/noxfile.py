@@ -751,8 +751,7 @@ LANGCHAIN_VERSIONS = _get_matrix_versions("langchain-core")
 @nox.parametrize("version", LANGCHAIN_VERSIONS, ids=LANGCHAIN_VERSIONS)
 def test_langchain(session, version):
     _skip_if_incompatible(session)
-    group = "test-langchain-0-3" if version == "0.3.28" else "test-langchain"
-    _install_test_deps(session, group)
+    _install_test_deps(session, "test-langchain")
     _install_matrix_dep(session, "langchain-core", version)
     _run_tests(
         session,
@@ -761,7 +760,8 @@ def test_langchain(session, version):
             f"{INTEGRATION_DIR}/langchain/test_context.py",
             f"{INTEGRATION_DIR}/langchain/test_anthropic.py",
         ],
-        version=version,
+        # Both core versions use the same provider pins and HTTP recordings.
+        version=LATEST,
     )
 
 
