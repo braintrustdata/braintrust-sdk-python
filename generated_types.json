@@ -3604,6 +3604,22 @@
                           },
                           "version": {
                             "type": "string"
+                          },
+                          "sdk_major_version": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  3
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  4
+                                ]
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -4118,6 +4134,22 @@
                   },
                   "version": {
                     "type": "string"
+                  },
+                  "sdk_major_version": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          3
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          4
+                        ]
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4914,6 +4946,10 @@
               },
               "input": {
                 "description": "Argument to the function, which can be any JSON serializable value"
+              },
+              "input_is_row": {
+                "type": "boolean",
+                "description": "Whether classifier input is a scorer row with input, output, expected, and metadata fields, rather than an arbitrary JSON value."
               },
               "expected": {
                 "description": "The expected output of the function"
