@@ -894,6 +894,7 @@ class Data(CodeBundle):
 class FunctionDataFunctionData1DataRuntimeContext(TypedDict):
     runtime: Literal['node', 'python', 'browser', 'quickjs']
     version: str
+    sdk_major_version: NotRequired[Literal[3] | Literal[4] | None]
 
 
 class FunctionDataFunctionData1Data(TypedDict):
@@ -1081,6 +1082,7 @@ class FunctionIdFunctionId3(TypedDict):
 class FunctionIdFunctionId4InlineContext(TypedDict):
     runtime: Literal['node', 'python', 'browser', 'quickjs']
     version: str
+    sdk_major_version: NotRequired[Literal[3] | Literal[4] | None]
 
 
 FunctionIdRef: TypeAlias = Mapping[str, Any]
@@ -1502,6 +1504,7 @@ class InvokeFunctionInvokeFunction3(TypedDict):
 class InvokeFunctionInvokeFunction4InlineContext(TypedDict):
     runtime: Literal['node', 'python', 'browser', 'quickjs']
     version: str
+    sdk_major_version: NotRequired[Literal[3] | Literal[4] | None]
 
 
 class InvokeFunctionInvokeFunction4(TypedDict):
@@ -2937,6 +2940,7 @@ class TaskTask3(TypedDict):
 class TaskTask4InlineContext(TypedDict):
     runtime: Literal['node', 'python', 'browser', 'quickjs']
     version: str
+    sdk_major_version: NotRequired[Literal[3] | Literal[4] | None]
 
 
 class TaskTask4(TypedDict):
@@ -4236,6 +4240,10 @@ class InvokeFunctionInvokeFunction7(TypedDict):
     input: NotRequired[Any | None]
     """
     Argument to the function, which can be any JSON serializable value
+    """
+    input_is_row: NotRequired[bool | None]
+    """
+    Whether classifier input is a scorer row with input, output, expected, and metadata fields, rather than an arbitrary JSON value.
     """
     expected: NotRequired[Any | None]
     """
