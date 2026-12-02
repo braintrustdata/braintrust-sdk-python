@@ -57,6 +57,9 @@ EMBEDDING_MODEL = "text-embedding-3-small"
 IMAGE_MODEL = "gpt-image-2.6-flare"
 TRANSCRIPTION_MODEL = "gpt-transcribe"
 TEST_TRANSCRIPT = "Hello, this is a recording test for Braintrust."
+_requires_decisions = pytest.mark.skipif(
+    not version_satisfies(openai.__version__, ">=3.26.0"), reason="Decisions requires OpenAI >=3.26.0"
+)
 _requires_svg_output = pytest.mark.skipif(
     not version_satisfies(openai.__version__, ">=3.46.0"), reason="SVG image output requires OpenAI 3.46.0+"
 )
@@ -233,12 +236,10 @@ async def test_unwrapped_client_emits_no_spans(memory_logger, is_async, vcr_cass
 
 
 @sync_async
+@_requires_decisions
 @pytest.mark.asyncio
 @pytest.mark.vcr(match_on=["method", "scheme", "host", "port", "path", "query", "body"])
 async def test_openai_decisions_metrics(memory_logger, is_async):
-    if not version_satisfies(openai.__version__, ">=3.26.0"):
-        pytest.skip("Decisions requires OpenAI >=3.26.0")
-
     client = wrap_openai(wrap_openai(_client(is_async)))
     questions = [dict(question) for question in DECISIONS_QUESTIONS]
     choices = iter(DECISIONS_QUESTIONS[1]["choices"])
@@ -269,6 +270,33 @@ async def test_openai_decisions_metrics(memory_logger, is_async):
     )
     with pytest.raises(TypeError, match="required keyword-only arguments"):
         await _call(is_async, client.decisions.create, model=DECISIONS_MODEL)
+
+
+@sync_async
+@_requires_decisions
+@pytest.mark.asyncio
+@pytest.mark.vcr(
+    cassette_name="test_openai_decisions_with_raw_response_create",
+    match_on=["method", "scheme", "host", "port", "path", "query", "body"],
+)
+async def test_openai_decisions_with_raw_response_create(memory_logger, is_async):
+    client = wrap_openai(_client(is_async))
+    raw = await _call(
+        is_async,
+        client.decisions.with_raw_response.create,
+        model=DECISIONS_MODEL,
+        input=DECISIONS_INPUT,
+        questions=DECISIONS_QUESTIONS,
+    )
+
+    assert raw.headers["content-type"] == "application/json"
+    assert_decisions_span(
+        memory_logger.pop(),
+        raw.parse(),
+        name="openai.decisions.create",
+        model=DECISIONS_MODEL,
+        instrumentation="openai-auto",
+    )
 
 
 @sync_async
@@ -315,12 +343,10 @@ async def test_openai_decisions_iterable_input(memory_logger, is_async):
 
 
 @sync_async
+@_requires_decisions
 @pytest.mark.asyncio
 @pytest.mark.vcr(match_on=["method", "scheme", "host", "port", "path", "query", "body"])
 async def test_openai_decisions_image(memory_logger, is_async):
-    if not version_satisfies(openai.__version__, ">=3.26.0"):
-        pytest.skip("Decisions requires OpenAI >=3.26.0")
-
     messages = decisions_image_input()
     client = wrap_openai(_client(is_async))
     response = await _call(
