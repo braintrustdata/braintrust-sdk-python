@@ -14,7 +14,7 @@ import litellm
 import pytest
 from braintrust import Attachment, logger
 from braintrust.conftest import get_vcr_config, sanitize_generated_images
-from braintrust.integrations.litellm import patch_litellm, wrap_litellm
+from braintrust.integrations.litellm import patch_litellm, tracing, wrap_litellm
 from braintrust.integrations.test_decisions import (
     DECISIONS_INPUT,
     DECISIONS_MODEL,
@@ -30,7 +30,7 @@ from braintrust.integrations.test_utils import (
 )
 from braintrust.integrations.versioning import detect_module_version, version_satisfies
 from braintrust.test_helpers import assert_dict_matches, init_test_logger
-from openai import AsyncOpenAI, AsyncStream, Stream
+from openai import AsyncOpenAI, AsyncStream, OpenAI, Stream
 
 
 TEST_ORG_ID = "test-org-litellm-py-tracing"
@@ -236,9 +236,15 @@ def _sanitize_gemini_streaming_audio(response):
     match_on=["method", "scheme", "host", "port", "path", "query", "body"],
 )
 @sync_async
-def test_litellm_streaming_audio(memory_logger, is_async):
+@pytest.mark.parametrize("capture", [None, "false", "true"], ids=["default", "disabled", "enabled"])
+def test_litellm_streaming_audio(memory_logger, is_async, capture, monkeypatch):
     if not version_satisfies(detect_module_version(litellm, ("litellm",)), ">=1.111.0"):
         pytest.skip("Gemini chat audio deltas require LiteLLM >=1.111.0")
+
+    if capture is None:
+        monkeypatch.delenv("BRAINTRUST_CAPTURE_AGENT_AUDIO_ATTACHMENTS", raising=False)
+    else:
+        monkeypatch.setenv("BRAINTRUST_CAPTURE_AGENT_AUDIO_ATTACHMENTS", capture)
 
     model = "gemini/gemini-3.8-flash-lite-tts"
     chunks = _run_stream(
@@ -263,6 +269,7 @@ def test_litellm_streaming_audio(memory_logger, is_async):
     usage = chunks[-1].usage
     assert usage.completion_tokens_details.audio_tokens > 0
 
+    memory_logger.flush()
     (span,) = memory_logger.pop()
     assert span["span_attributes"]["type"] == "llm"
     assert span["metadata"]["model"] == model
@@ -270,13 +277,71 @@ def test_litellm_streaming_audio(memory_logger, is_async):
     assert span["metrics"]["completion_audio_tokens"] == usage.completion_tokens_details.audio_tokens
     assert span["metrics"]["completion_audio_tokens"] <= span["metrics"]["completion_tokens"]
     assert span["metrics"]["time_to_first_token"] >= 0
-    audio = span["output"][0]["message"]["audio"]
+    audio = span["output"][0]["message"].get("audio", {})
+    if capture != "true":
+        assert "data" not in audio
+        assert not memory_logger.upload_attempts
+        return
+
     assert audio["mime_type"] == "audio/pcm"
     assert audio["audio_size_bytes"] == len(expected_audio)
-    attachment = audio["data"]
+    (attachment,) = memory_logger.upload_attempts
     assert isinstance(attachment, Attachment)
     assert attachment.reference["content_type"] == "audio/pcm"
+    assert audio["data"] == attachment.reference
     assert attachment.data == expected_audio
+
+
+def test_litellm_streaming_audio_transcript_and_timing(memory_logger, monkeypatch, vcr):
+    # LiteLLM rejects this recorded OpenAI stream at EOF because it has no finish reason.
+    # Replay with OpenAI's client to exercise the tracing wrapper on the real audio deltas.
+    cassette = (
+        Path(__file__).resolve().parents[1]
+        / "openai/cassettes/latest/test_openai_chat_streaming_sync_preserves_audio_attachment.yaml"
+    )
+    monkeypatch.setenv("BRAINTRUST_CAPTURE_AGENT_AUDIO_ATTACHMENTS", "false")
+    elapsed = 0
+    monkeypatch.setattr(tracing, "time", SimpleNamespace(time=lambda: elapsed))
+    transcripts = []
+    audio_id = None
+    saw_audio_data = False
+    with vcr.use_cassette(str(cassette), record_mode="none"), OpenAI() as client:
+        response = client.chat.completions.create(
+            model="gpt-audio-1.5",
+            messages=[{"role": "user", "content": "Say exactly hello."}],
+            modalities=["text", "audio"],
+            audio={"voice": "alloy", "format": "pcm16"},
+            max_completion_tokens=128,
+            temperature=0,
+            stream=True,
+            stream_options={"include_usage": True},
+        )
+        span = tracing.start_span(name="Completion")
+        stream = tracing._handle_completion_streaming(response, span, elapsed, audio_format="pcm16")
+        for index, chunk in enumerate(stream):
+            if chunk.choices:
+                delta = chunk.choices[0].delta
+                audio = delta.model_dump().get("audio") or {}
+                if index == 0:
+                    assert delta.role == "assistant"
+                    assert not delta.content and not audio
+                elif index == 1:
+                    assert audio["transcript"]
+                if transcript := audio.get("transcript"):
+                    transcripts.append(transcript)
+                audio_id = audio.get("id") or audio_id
+                saw_audio_data |= bool(audio.get("data"))
+            elapsed += 1
+
+    assert len(transcripts) > 1 and audio_id and saw_audio_data
+    memory_logger.flush()
+    (logged,) = memory_logger.pop()
+    assert logged["metrics"]["time_to_first_token"] == 1
+    audio = logged["output"][0]["message"]["audio"]
+    assert audio["transcript"] == "".join(transcripts)
+    assert audio["id"] == audio_id
+    assert "data" not in audio
+    assert not memory_logger.upload_attempts
 
 
 @pytest.mark.vcr

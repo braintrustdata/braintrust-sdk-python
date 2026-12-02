@@ -11,6 +11,7 @@ from functools import lru_cache
 from types import TracebackType
 from typing import Any
 
+from braintrust.env import BraintrustEnv
 from braintrust.integrations.openai.tracing import (
     _AsyncTracedStream,
     _decisions_input,
@@ -47,9 +48,8 @@ _log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class _CompletionStreamChunk:
-    """Keep the provider chunk while snapshotting only fields used for logging."""
+    """Snapshot the provider fields used for logging."""
 
-    raw: Any
     metrics: dict[str, Any]
     choices: list[dict[str, Any]]
 
@@ -167,6 +167,7 @@ def _handle_completion_streaming(
     first = True
     all_results: list[_CompletionStreamChunk] = []
     served_tier = _ServedServiceTierTracker(span)
+    capture_audio = BraintrustEnv.CAPTURE_AGENT_AUDIO_ATTACHMENTS.get(False)
 
     def observe(item: Any) -> None:
         nonlocal first
@@ -174,7 +175,7 @@ def _handle_completion_streaming(
             span.log(metrics={"time_to_first_token": time.time() - start_time})
             first = False
         served_tier.observe(_get_field(item, "service_tier"))
-        all_results.append(_snapshot_completion_stream_chunk(item))
+        all_results.append(_snapshot_completion_stream_chunk(item, capture_audio=capture_audio))
 
     if is_async:
 
@@ -868,13 +869,13 @@ def _has_completion_stream_content(item: Any) -> bool:
     return False
 
 
-def _snapshot_completion_stream_chunk(item: Any) -> _CompletionStreamChunk:
+def _snapshot_completion_stream_chunk(item: Any, *, capture_audio: bool) -> _CompletionStreamChunk:
     """Capture the small subset of a chunk used by aggregation, before yielding it."""
     usage = _get_field(item, "usage")
     metrics = _parse_metrics_from_usage(usage) if usage else {}
 
     choices = []
-    for choice in _get_field(item, "choices", []):
+    for choice in _get_field(item, "choices") or []:
         delta = _get_field(choice, "delta")
         delta_snapshot = None
         if delta:
@@ -900,7 +901,10 @@ def _snapshot_completion_stream_chunk(item: Any) -> _CompletionStreamChunk:
             }
             if audio is not None:
                 delta_snapshot["audio"] = {
-                    key: _get_field(audio, key) for key in ("data", "transcript", "id", "expires_at")
+                    "data": _get_field(audio, "data") if capture_audio else None,
+                    "transcript": _get_field(audio, "transcript"),
+                    "id": _get_field(audio, "id"),
+                    "expires_at": _get_field(audio, "expires_at"),
                 }
 
         choices.append(
@@ -911,7 +915,7 @@ def _snapshot_completion_stream_chunk(item: Any) -> _CompletionStreamChunk:
             }
         )
 
-    return _CompletionStreamChunk(raw=item, metrics=metrics, choices=choices)
+    return _CompletionStreamChunk(metrics=metrics, choices=choices)
 
 
 def _aggregate_completion_audio(deltas: list[dict[str, Any]], audio_format: str | None) -> dict[str, Any]:
