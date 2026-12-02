@@ -2296,11 +2296,18 @@ def _decisions_span_params(params: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def _log_decisions_response(span: Span, response: Any, questions: Any, span_input: Any):
+def _log_decisions_response(span: Span, response: Any, kwargs: dict[str, Any], span_input: Any):
+    if _raw_response_mode(kwargs) == "raw":
+        try:
+            response = response.parse()
+        except Exception:
+            _log.debug("Failed to parse raw Decisions response", exc_info=True)
+            return
+
     response = _try_to_dict(response)
     if isinstance(response, dict):
         span.log(
-            output=_decisions_output(response.get("answers"), questions or [], span_input),
+            output=_decisions_output(response.get("answers"), kwargs.get("questions") or [], span_input),
             metrics=_parse_metrics_from_usage(response.get("usage")),
         )
 
@@ -2317,7 +2324,7 @@ def _decisions_create_wrapper(wrapped, instance, args, kwargs):
                 )
             ) as span:
                 response = await wrapped(*args, **kwargs)
-                _log_decisions_response(span, response, kwargs.get("questions"), params.get("input"))
+                _log_decisions_response(span, response, kwargs, params.get("input"))
                 return response
 
         return call()
@@ -2329,7 +2336,7 @@ def _decisions_create_wrapper(wrapped, instance, args, kwargs):
         )
     ) as span:
         response = wrapped(*args, **kwargs)
-        _log_decisions_response(span, response, kwargs.get("questions"), params.get("input"))
+        _log_decisions_response(span, response, kwargs, params.get("input"))
         return response
 
 
