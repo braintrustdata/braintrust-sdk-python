@@ -64,9 +64,16 @@ def _wrap_model_instance(model: Any) -> Any:
     if model is None:
         return model
 
+    from pydantic_ai.models.wrapper import WrapperModel  # pylint: disable=import-outside-toplevel
+
     from .patchers import _wrap_model_class_no_warning  # pylint: disable=import-outside-toplevel
 
-    _wrap_model_class_no_warning(type(model))
+    # A WrapperModel delegates to the model it wraps. Wrapping both classes logs two
+    # nested spans per call once the inner model is also used on its own.
+    inner = model
+    while isinstance(inner, WrapperModel):
+        inner = inner.wrapped
+    _wrap_model_class_no_warning(type(inner))
     return model
 
 

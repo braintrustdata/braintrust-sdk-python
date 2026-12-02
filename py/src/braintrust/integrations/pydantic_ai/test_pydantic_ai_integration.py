@@ -17,7 +17,7 @@ from braintrust.test_helpers import init_test_logger
 from packaging.version import Version
 from pydantic import BaseModel
 from pydantic_ai import Agent, ModelSettings
-from pydantic_ai.messages import ModelRequest, ModelResponse, ToolCallPart, UserPromptPart
+from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, ToolCallPart, UserPromptPart
 from pydantic_ai.usage import UsageLimits
 
 
@@ -2206,6 +2206,27 @@ def test_v2_model_provider_inference():
     assert _extract_model_info_from_model_instance(google_model) == ("gemini-2.0-flash", "google")
     assert _extract_model_info_from_model_instance(google_cloud_model) == ("gemini-2.0-flash", "google-cloud")
     assert _extract_model_info_from_model_instance(xai_model) == ("grok-2", "xai")
+
+
+@pytest.mark.asyncio
+async def test_wrapper_model_logs_one_span_after_inner_model_runs(memory_logger):
+    """A WrapperModel call logs one LLM span even after its inner model ran on its own."""
+    from pydantic_ai.models.function import FunctionModel
+    from pydantic_ai.models.wrapper import WrapperModel
+
+    class LoggingWrapperModel(WrapperModel):
+        async def request(self, *args, **kwargs):
+            return await super().request(*args, **kwargs)
+
+    inner = FunctionModel(lambda _messages, _info: ModelResponse(parts=[TextPart("4")]))
+    await Agent(inner).run(TEST_PROMPT)
+    memory_logger.pop()
+
+    await Agent(LoggingWrapperModel(inner)).run(TEST_PROMPT)
+
+    spans = memory_logger.pop()
+    model_spans = [span for span in spans if span["span_attributes"].get("type") == SpanTypeAttribute.LLM]
+    assert len(model_spans) == 1
 
 
 def test_wrap_model_class_is_idempotent():
