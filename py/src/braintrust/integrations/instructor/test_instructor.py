@@ -16,6 +16,7 @@ not emit ``llm``-typed spans — the existing provider integrations
 """
 
 import json
+from typing import Annotated
 
 import instructor
 import openai
@@ -32,6 +33,28 @@ __all__ = ["memory_logger"]
 PROJECT_NAME = "test-instructor-app"
 TEST_MODEL = "gpt-6-luna"
 MODEL_OPTIONS = {"reasoning_effort": "none"}
+DECISIONS_CASSETTE = "test_instructor_decisions"
+DECISIONS_MATCH_ON = ["method", "scheme", "host", "port", "path", "query", "body"]
+DECISIONS_INPUT = [
+    {"role": "user", "content": [{"type": "input_text", "text": "The customer says: I love this product!"}]}
+]
+DECISIONS_CONTEXT = {"subject": "sentiment"}
+
+
+def decisions_request():
+    from instructor.decisions import Noul
+
+    class Sentiment(BaseModel):
+        positive: Annotated[float, Noul("Is the {{ subject }} positive?")]
+
+    return dict(response_model=Sentiment, context=DECISIONS_CONTEXT, input=DECISIONS_INPUT, strict=False)
+
+
+def _iter_decisions_input():
+    for message in DECISIONS_INPUT:
+        item = dict(message)
+        yield item
+        item.clear()
 
 
 class Person(BaseModel):
@@ -98,22 +121,23 @@ def setup_logger():
 class TestInstructorOpenAISpans:
     """End-to-end: real instructor.from_openai against a VCR cassette."""
 
-    @pytest.mark.vcr
-    def test_instructor_openai_single_success(self, setup_logger, memory_logger):
+    @pytest.mark.parametrize("method", ["create", "create_with_completion"])
+    @pytest.mark.vcr(cassette_name="TestInstructorOpenAISpans.test_instructor_openai_single_success")
+    def test_instructor_openai_single_success(self, memory_logger, method):
         """One LLM call, valid on first try -> parent task span + 1 child llm span."""
-        from braintrust import wrap_openai
+        from braintrust import wrap_instructor, wrap_openai
 
+        init_test_logger(PROJECT_NAME)
         # wrap_openai must remain compatible: it provides the llm child span.
         client = wrap_openai(_make_openai_client())
-        patched = instructor.from_openai(client, mode=instructor.Mode.TOOLS)
+        patched = wrap_instructor(instructor.from_openai(client, mode=instructor.Mode.TOOLS))
 
-        result = patched.chat.completions.create(
-            model=TEST_MODEL,
-            **MODEL_OPTIONS,
-            response_model=Person,
-            max_retries=3,
-            messages=[{"role": "user", "content": "Extract Grace, age 45."}],
-        )
+        messages = [{"role": "user", "content": "Extract Grace, age 45."}]
+        if method == "create":
+            result = patched.create(Person, messages, model=TEST_MODEL, **MODEL_OPTIONS)
+        else:
+            result, completion = patched.create_with_completion(messages, Person, model=TEST_MODEL, **MODEL_OPTIONS)
+            assert completion.choices
         assert isinstance(result, Person)
         assert result.model_dump() == {"name": "Grace", "age": 45}
 
@@ -126,7 +150,8 @@ class TestInstructorOpenAISpans:
 
         parent = task_spans[0]
         assert parent["context"]["span_origin"]["instrumentation"]["name"] == "instructor-auto"
-        assert parent["span_attributes"]["name"] == "instructor.create"
+        assert parent["span_attributes"]["name"] == f"instructor.{method}"
+        assert parent["input"] == {"response_model": "Person", "mode": "TOOLS", "messages": messages}
         meta = parent.get("metadata", {})
         assert meta.get("model") == TEST_MODEL
         assert meta.get("provider") == "openai"
@@ -224,6 +249,19 @@ class TestInstructorOpenAISpans:
         assert parent["span_attributes"]["name"] == "instructor.create_partial"
         assert _dump(parent["output"]) == _dump(result[-1])
 
+    def test_instructor_openai_create_iterable_positional_input(self, setup_logger, memory_logger):
+        client = instructor.from_openai(_make_openai_client(), mode=instructor.Mode.TOOLS)
+
+        # Local validation fails before any provider request. The span should
+        # still attribute the positional response model and messages correctly.
+        with pytest.raises(TypeError, match="not iterable"):
+            list(client.create_iterable(None, Person))
+
+        (parent,) = find_spans_by_type(_all_spans(memory_logger), SpanTypeAttribute.TASK)
+        assert parent["span_attributes"]["name"] == "instructor.create_iterable"
+        assert parent["input"] == {"response_model": "Person", "mode": "TOOLS", "messages": None}
+        assert parent["error"]
+
 
 class TestInstructorAutoInstrumentSubprocess:
     """auto_instrument() must instrument Instructor in a fresh subprocess too."""
@@ -232,3 +270,71 @@ class TestInstructorAutoInstrumentSubprocess:
         from braintrust.integrations.test_utils import verify_autoinstrument_script
 
         verify_autoinstrument_script("test_auto_instructor.py", timeout=30)
+
+
+@pytest.mark.skipif(not hasattr(instructor.Mode, "DECISIONS"), reason="Instructor Decisions is unavailable")
+@pytest.mark.parametrize("factory", ["from_openai", "from_provider"])
+@pytest.mark.parametrize("is_async", [False, True], ids=["sync", "async"])
+@pytest.mark.parametrize("method", ["create", "create_with_completion"])
+@pytest.mark.asyncio
+@pytest.mark.vcr(cassette_name=DECISIONS_CASSETTE, match_on=DECISIONS_MATCH_ON)
+async def test_instructor_decisions(memory_logger, factory, is_async, method):
+    from braintrust.integrations.instructor import InstructorIntegration, wrap_instructor
+    from braintrust.integrations.openai import OpenAIIntegration
+
+    init_test_logger(PROJECT_NAME)
+    kwargs = decisions_request()
+    if factory == "from_openai":
+        InstructorIntegration.setup()
+        OpenAIIntegration.setup()
+        sdk_client = openai.AsyncOpenAI() if is_async else openai.OpenAI()
+        client = instructor.from_openai(sdk_client, mode=instructor.Mode.DECISIONS, model=TEST_MODEL)
+    else:
+        client = instructor.from_provider(
+            f"openai/{TEST_MODEL}", async_client=is_async, mode=instructor.Mode.DECISIONS
+        )
+        assert wrap_instructor(wrap_instructor(client)) is client
+        kwargs["input"] = _iter_decisions_input()
+
+    if is_async:
+        async with client:
+            result = await getattr(client, method)(**kwargs)
+    else:
+        with client:
+            result = getattr(client, method)(**kwargs)
+    if method == "create_with_completion":
+        result, raw = result
+        assert raw["answers"][0]["probability"] == result.positive
+
+    assert isinstance(result, kwargs["response_model"])
+    assert result.positive > 0.5
+
+    spans = _all_spans(memory_logger)
+    (parent,) = find_spans_by_type(spans, SpanTypeAttribute.TASK)
+    assert parent["span_attributes"]["name"] == f"instructor.{method}"
+    assert parent["context"]["span_origin"]["instrumentation"]["name"] == "instructor-auto"
+    assert parent["input"] == {
+        "response_model": "Sentiment",
+        "mode": "DECISIONS",
+        "context": DECISIONS_CONTEXT,
+        "input": DECISIONS_INPUT,
+    }
+    assert parent["metadata"] == {
+        "model": TEST_MODEL,
+        "provider": "openai",
+        "mode": "DECISIONS",
+        "response_model": "Sentiment",
+        "strict": False,
+    }
+    assert _dump(parent["output"]) == result.model_dump()
+    assert "tokens" not in parent["metrics"]
+
+    if factory == "from_openai":
+        assert len(spans) == 2
+        (child,) = find_spans_by_type(spans, SpanTypeAttribute.DECISION)
+        assert child["span_parents"] == [parent["span_id"]]
+        assert child["span_attributes"]["name"] == "openai.decisions.create"
+        assert child["output"]["answers"] == [{"id": "positive", "type": "boolean", "probability": result.positive}]
+        assert child["metrics"]["tokens"] > 0
+    else:
+        assert len(spans) == 1

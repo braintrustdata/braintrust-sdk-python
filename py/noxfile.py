@@ -345,13 +345,6 @@ _register_matrix_sessions(
             "tests": f"{INTEGRATION_DIR}/bedrock_runtime/test_bedrock_runtime.py",
         },
         {
-            "name": "test_instructor",
-            "versions": INSTRUCTOR_VERSIONS,
-            "groups": ("test-instructor",),
-            "dependencies": [("instructor", "$version")],
-            "tests": f"{INTEGRATION_DIR}/instructor/test_instructor.py",
-        },
-        {
             "name": "test_mcp",
             "doc": "MCP client/server instrumentation on bundled FastMCP (1.x) / MCPServer (2.x).",
             "versions": MCP_VERSIONS,
@@ -387,6 +380,20 @@ _register_matrix_sessions(
         },
     ]
 )
+
+
+@nox.session()
+@nox.parametrize("version", INSTRUCTOR_VERSIONS, ids=INSTRUCTOR_VERSIONS)
+def test_instructor(session, version):
+    _skip_if_incompatible(session)
+    if version == LATEST:
+        _install_test_deps(session)
+        # Install these together to resolve their shared jiter dependency.
+        _session_install(session, _MATRIX["instructor"][LATEST], _MATRIX["openai"][LATEST], silent=SILENT_INSTALLS)
+    else:
+        _install_test_deps(session, "test-instructor")
+        _install_matrix_dep(session, "instructor", version)
+    _run_tests(session, f"{INTEGRATION_DIR}/instructor/test_instructor.py", version=version)
 
 
 @nox.session()

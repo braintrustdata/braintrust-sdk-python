@@ -26,7 +26,9 @@ Parent span shape:
 
 import inspect
 import logging
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
 from braintrust.logger import start_span as _bt_start_span
@@ -139,15 +141,19 @@ def _extract_output(result: Any) -> Any:
     return result
 
 
-def _build_input(response_model: Any, instance: Any, args: Any, kwargs: Any) -> dict[str, Any]:
-    messages = kwargs.get("messages")
-    if messages is None and len(args) >= 2:
-        messages = args[1]
-    return {
+def _get_call_arg(args: Any, kwargs: Any, name: str, position: int, default: Any = None) -> Any:
+    return kwargs.get(name, args[position] if len(args) > position else default)
+
+
+def _call_details(instance: Any, args: Any, kwargs: Any, *, messages_first: bool):
+    model_position, messages_position = (1, 0) if messages_first else (0, 1)
+    response_model = _get_call_arg(args, kwargs, "response_model", model_position)
+    span_input = {
         "response_model": _response_model_name(response_model),
         "mode": _mode_name(instance),
-        "messages": messages,
+        "messages": _get_call_arg(args, kwargs, "messages", messages_position),
     }
+    return response_model, span_input, _get_call_arg(args, kwargs, "max_retries", 2, 3)
 
 
 def _build_metadata(
@@ -216,24 +222,15 @@ class _CallTracker:
         return len(self.validation_errors)
 
 
-def _extract_response_model(args: Any, kwargs: Any) -> Any:
-    if "response_model" in kwargs:
-        return kwargs["response_model"]
-    if args:
-        return args[0]
-    return None
-
-
-def _make_sync_wrapper(span_name: str):
+def _make_sync_wrapper(span_name: str, *, messages_first: bool = False):
     def _wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
-        response_model = _extract_response_model(args, kwargs)
-        max_retries = kwargs.get("max_retries", 3)
+        response_model, span_input, max_retries = _call_details(instance, args, kwargs, messages_first=messages_first)
         with (
             _CallTracker(instance) as tracker,
             start_span(
                 name=span_name,
                 type=SpanTypeAttribute.TASK,
-                input=_build_input(response_model, instance, args, kwargs),
+                input=span_input,
             ) as span,
         ):
             try:
@@ -267,16 +264,15 @@ def _make_sync_wrapper(span_name: str):
     return _wrapper
 
 
-def _make_async_wrapper(span_name: str):
+def _make_async_wrapper(span_name: str, *, messages_first: bool = False):
     async def _wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
-        response_model = _extract_response_model(args, kwargs)
-        max_retries = kwargs.get("max_retries", 3)
+        response_model, span_input, max_retries = _call_details(instance, args, kwargs, messages_first=messages_first)
         with (
             _CallTracker(instance) as tracker,
             start_span(
                 name=span_name,
                 type=SpanTypeAttribute.TASK,
-                input=_build_input(response_model, instance, args, kwargs),
+                input=span_input,
             ) as span,
         ):
             try:
@@ -310,10 +306,9 @@ def _make_async_wrapper(span_name: str):
     return _wrapper
 
 
-def _make_sync_iterable_wrapper(span_name: str, *, final_only: bool = False):
+def _make_sync_iterable_wrapper(span_name: str, *, messages_first: bool = False, final_only: bool = False):
     def _wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
-        response_model = _extract_response_model(args, kwargs)
-        max_retries = kwargs.get("max_retries", 3)
+        response_model, span_input, max_retries = _call_details(instance, args, kwargs, messages_first=messages_first)
 
         def _iterate() -> Iterator[Any]:
             output = []
@@ -322,7 +317,7 @@ def _make_sync_iterable_wrapper(span_name: str, *, final_only: bool = False):
                 start_span(
                     name=span_name,
                     type=SpanTypeAttribute.TASK,
-                    input=_build_input(response_model, instance, args, kwargs),
+                    input=span_input,
                 ) as span,
             ):
                 try:
@@ -364,10 +359,9 @@ def _make_sync_iterable_wrapper(span_name: str, *, final_only: bool = False):
     return _wrapper
 
 
-def _make_async_iterable_wrapper(span_name: str, *, final_only: bool = False):
+def _make_async_iterable_wrapper(span_name: str, *, messages_first: bool = False, final_only: bool = False):
     def _wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
-        response_model = _extract_response_model(args, kwargs)
-        max_retries = kwargs.get("max_retries", 3)
+        response_model, span_input, max_retries = _call_details(instance, args, kwargs, messages_first=messages_first)
 
         async def _iterate() -> AsyncIterator[Any]:
             output = []
@@ -376,7 +370,7 @@ def _make_async_iterable_wrapper(span_name: str, *, final_only: bool = False):
                 start_span(
                     name=span_name,
                     type=SpanTypeAttribute.TASK,
-                    input=_build_input(response_model, instance, args, kwargs),
+                    input=span_input,
                 ) as span,
             ):
                 try:
@@ -420,14 +414,94 @@ def _make_async_iterable_wrapper(span_name: str, *, final_only: bool = False):
     return _wrapper
 
 
+_decisions_create_client: ContextVar[Any] = ContextVar("instructor_decisions_create_client", default=None)
+
+
+def _capture_decisions_input(native_input: Iterable[Any], captured: list[Any]) -> Iterator[Any]:
+    for item in native_input:
+        # Instructor converts each mapping to a dict. Capture the same
+        # snapshot before the iterable can mutate or reuse the mapping.
+        snapshot = dict(item)
+        captured.append(snapshot)
+        yield snapshot
+
+
+@contextmanager
+def _trace_decisions(method: str, instance: Any, kwargs: dict[str, Any]):
+    # create() delegates to create_with_completion(). Consume the guard at that
+    # boundary so any calls made during the provider request are traced normally.
+    delegates = method == "create"
+    caller = _decisions_create_client.get()
+    token = _decisions_create_client.set(instance if delegates else None)
+    try:
+        if not delegates and caller is instance:
+            yield None, kwargs
+            return
+
+        response_model = _response_model_name(kwargs.get("response_model"))
+        native_input = kwargs.get("input")
+        if isinstance(native_input, Iterable) and not isinstance(native_input, (str, list, tuple)):
+            # Capture lazy inputs as Instructor consumes them.
+            captured: list[Any] = []
+            kwargs = {**kwargs, "input": _capture_decisions_input(native_input, captured)}
+            native_input = captured
+
+        with start_span(
+            name=f"instructor.{method}",
+            type=SpanTypeAttribute.TASK,
+            metadata={
+                "model": instance.model,
+                "provider": instance._provider,
+                "response_model": response_model,
+                "mode": "DECISIONS",
+                "strict": kwargs.get("strict", True),
+            },
+        ) as span:
+            try:
+                yield span, kwargs
+            finally:
+                span.log(
+                    input={
+                        "response_model": response_model,
+                        "mode": "DECISIONS",
+                        "context": kwargs.get("context"),
+                        "input": native_input,
+                    }
+                )
+    finally:
+        _decisions_create_client.reset(token)
+
+
+def _make_decisions_wrapper(method: str):
+    def _wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
+        with _trace_decisions(method, instance, kwargs) as (span, call_kwargs):
+            result = wrapped(*args, **call_kwargs)
+            if span is not None:
+                span.log(output=_extract_output(result))
+            return result
+
+    return _wrapper
+
+
+def _make_async_decisions_wrapper(method: str):
+    async def _wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
+        with _trace_decisions(method, instance, kwargs) as (span, call_kwargs):
+            result = await wrapped(*args, **call_kwargs)
+            if span is not None:
+                span.log(output=_extract_output(result))
+            return result
+
+    return _wrapper
+
+
 # Public wrapper callables, one per Instructor entry point.  Names match the
 # patcher targets in ``patchers.py``.
 _create_wrapper = _make_sync_wrapper("instructor.create")
-_create_with_completion_wrapper = _make_sync_wrapper("instructor.create_with_completion")
+_create_with_completion_wrapper = _make_sync_wrapper("instructor.create_with_completion", messages_first=True)
 _create_partial_wrapper = _make_sync_iterable_wrapper("instructor.create_partial", final_only=True)
-_create_iterable_wrapper = _make_sync_iterable_wrapper("instructor.create_iterable")
+_create_iterable_wrapper = _make_sync_iterable_wrapper("instructor.create_iterable", messages_first=True)
 
 _async_create_wrapper = _make_async_wrapper("instructor.create")
-_async_create_with_completion_wrapper = _make_async_wrapper("instructor.create_with_completion")
+_async_create_with_completion_wrapper = _make_async_wrapper("instructor.create_with_completion", messages_first=True)
 _async_create_partial_wrapper = _make_async_iterable_wrapper("instructor.create_partial", final_only=True)
-_async_create_iterable_wrapper = _make_async_iterable_wrapper("instructor.create_iterable")
+_async_create_iterable_wrapper = _make_async_iterable_wrapper("instructor.create_iterable", messages_first=True)
