@@ -17,6 +17,9 @@ from braintrust.logger import start_span as _bt_start_span
 _INSTRUMENTATION = "pydantic-ai-auto"
 _AGENT_WRAPPER_MODULES = (__name__, "braintrust.integrations.base", "wrapt.wrappers", "contextlib")
 _delegated_iter = contextvars.ContextVar("braintrust_pydantic_ai_delegated_iter", default=False)
+_active_compaction_context: contextvars.ContextVar[Any] = contextvars.ContextVar(
+    "braintrust_pydantic_ai_active_compaction_context", default=None
+)
 _BACKGROUND_TOOLS_CAPABILITY_MODULE = "pydantic_ai_harness.background_tools._capability"
 
 
@@ -141,6 +144,10 @@ def _log_agent_result(span: Any, input_data: dict[str, Any], result: Any, output
         ]
         if system_prompts:
             resolved_input["system_prompt"] = "\n\n".join(system_prompts)
+
+        if compactions := getattr(result, "compactions", None):
+            metadata["compaction_count"] = len(compactions)
+            metadata["compaction_reasons"] = [record.reason for record in compactions]
 
     span.log(input=resolved_input, output=output, metrics=metrics, metadata=metadata)
 
@@ -634,6 +641,50 @@ def _start_model_request_span(model: Any, name: str, input_data: Any, metadata: 
     return span
 
 
+async def _model_compact_messages_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any):
+    request_context = args[0] if args else kwargs.get("request_context")
+    # Inherited patches and model wrappers can forward the same context to another traced method.
+    if request_context is _active_compaction_context.get():
+        return await wrapped(*args, **kwargs)
+
+    try:
+        model_name = instance.model_name
+        metadata = _build_model_metadata(model_name, instance.system)
+        input_data = {"messages": _shape_messages(request_context.messages)}
+        if (model_settings := request_context.model_settings) is not None:
+            input_data["model_settings"] = model_settings
+        if (instructions := kwargs.get("instructions")) is not None:
+            input_data["instructions"] = instructions
+    except Exception:
+        logger.debug("Failed to extract Pydantic AI compaction request for tracing", exc_info=True)
+        return await wrapped(*args, **kwargs)
+
+    with start_span(
+        name=f"compact {model_name}",
+        type=SpanTypeAttribute.LLM,
+        input=input_data,
+        metadata=metadata,
+    ) as span:
+        start_time = time.time()
+        token = _active_compaction_context.set(request_context)
+        try:
+            result = await wrapped(*args, **kwargs)
+        finally:
+            _active_compaction_context.reset(token)
+        end_time = time.time()
+
+        try:
+            output = _shape_model_response(result)
+            metrics = _extract_response_metrics(result, start_time, end_time)
+            response_metadata = _build_model_metadata(result.model_name, result.provider_name)
+            response_metadata.update(_extract_response_metadata(result) or {})
+        except Exception:
+            logger.debug("Failed to extract Pydantic AI compaction response for tracing", exc_info=True)
+        else:
+            span.log(output=output, metadata=response_metadata, metrics=metrics)
+        return result
+
+
 def _wrap_concrete_model_class(model_class: Any):
     async def model_request_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any):
         model_name, display_name, input_data, metadata = _build_model_class_input_and_metadata(instance, args, kwargs)
@@ -669,6 +720,8 @@ def _wrap_concrete_model_class(model_class: Any):
     wrap_function_wrapper(model_class, "request_stream", model_request_stream_wrapper)
     if hasattr(model_class, "prepare_request"):
         wrap_function_wrapper(model_class, "prepare_request", _model_prepare_request_wrapper)
+    if hasattr(model_class, "compact_messages"):
+        wrap_function_wrapper(model_class, "compact_messages", _model_compact_messages_wrapper)
     return model_class
 
 
@@ -1435,6 +1488,7 @@ _AGENT_INPUT_ALLOWLIST = (
     "capabilities",
     "spec",
     "conversation_id",
+    "compact",
     "prog_name",
 )
 

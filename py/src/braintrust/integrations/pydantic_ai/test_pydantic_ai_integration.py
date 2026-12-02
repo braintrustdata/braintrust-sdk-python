@@ -27,6 +27,9 @@ OPENAI_SETTINGS = {"openai_reasoning_effort": "none"}
 TEST_PROMPT = "What is 2+2? Answer with just the number."
 MAX_REASONABLE_TTFT_SECONDS = 30.0
 CONVERSATION_SUPPORTED = Version(pydantic_ai.__version__) >= Version("2.55.0")
+COMPACTION_SUPPORTED = Version(pydantic_ai.__version__) >= Version("2.77.0")
+COMPACTION_PROMPT = "Remember that my favorite color is blue. Reply with just the color."
+COMPACTION_FOCUS = "Keep the user's favorite color."
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -236,6 +239,8 @@ async def test_agent_run_async(memory_logger, agent_kind, recwarn):
         agent = WrapperAgent(Agent(MODEL, name="wrapped-agent", model_settings=model_settings))
     else:
         agent = Agent(MODEL, model_settings=model_settings)
+        if COMPACTION_SUPPORTED:
+            run_kwargs["compact"] = False
 
     start = time.time()
     result = await agent.run(TEST_PROMPT, **run_kwargs)
@@ -252,6 +257,9 @@ async def test_agent_run_async(memory_logger, agent_kind, recwarn):
     expected_name = "wrapped-agent" if agent_kind == "wrapper" else "agent"
     assert agent_span["span_attributes"]["name"] == f"agent_run [{expected_name}]"
     assert agent_span["input"]["user_prompt"] == TEST_PROMPT
+    if "compact" in run_kwargs:
+        assert agent_span["input"]["compact"] is False
+        assert "compaction_count" not in agent_span["metadata"]
     assert "4" in str(agent_span["output"])
     assert chat_span["span_parents"] == [agent_span["span_id"]]
     assert chat_span["span_attributes"]["name"].startswith("chat gpt-6-luna")
@@ -275,6 +283,106 @@ async def test_agent_run_async(memory_logger, agent_kind, recwarn):
         _assert_wrapped_model_spans(memory_logger.pop())
 
     assert not any("wrap_model_class() is deprecated" in str(warning.message) for warning in recwarn)
+
+
+@pytest.mark.skipif(not COMPACTION_SUPPORTED, reason="Native compaction requires pydantic-ai >= 2.77.0")
+@pytest.mark.vcr
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("model", "settings"),
+    [
+        pytest.param(MODEL, OPENAI_SETTINGS, id="openai"),
+        pytest.param("anthropic:claude-opus-5-5", {}, id="anthropic"),
+    ],
+)
+async def test_agent_native_compaction(memory_logger, model, settings):
+    from pydantic_ai.agent import CompactionOptions
+    from pydantic_ai.capabilities import NativeCompaction
+
+    agent = Agent(
+        model,
+        model_settings=ModelSettings(**settings, max_tokens=4096),
+        capabilities=[NativeCompaction(focus_as_system_prompt=True)],
+    )
+    first_result = await agent.run(COMPACTION_PROMPT)
+    memory_logger.pop()
+
+    compact: CompactionOptions = {"reason": "cache_expiry", "focus": COMPACTION_FOCUS}
+    event_kinds = []
+    async with agent.run_stream_events(
+        "What is my favorite color? Reply with just the color.",
+        message_history=first_result.all_messages(),
+        compact=compact,
+    ) as events:
+        async for event in events:
+            event_kinds.append(event.event_kind)
+
+    assert "blue" in events.result.output.lower()
+    assert [kind for kind in event_kinds if kind.startswith("compaction_")] == ["compaction_start", "compaction_end"]
+    assert [record.reason for record in events.result.compactions] == [compact["reason"]]
+
+    spans = memory_logger.pop()
+    (agent_span,) = [span for span in spans if span["span_attributes"]["name"] == "agent_run_stream_events [agent]"]
+    assert agent_span["input"].get("compact") == compact
+    assert agent_span["metadata"].get("compaction_count") == 1
+    assert agent_span["metadata"]["compaction_reasons"] == [compact["reason"]]
+    assert "tokens" not in agent_span["metrics"]
+
+    provider, model_name = model.split(":", 1)
+    (compaction_span,) = [span for span in spans if span["span_attributes"]["name"] == f"compact {model_name}"]
+    assert compaction_span["span_attributes"]["type"] == SpanTypeAttribute.LLM
+    span_by_id = {span["span_id"]: span for span in spans}
+    assert _is_descendant(span_by_id, compaction_span, agent_span["span_id"])
+    assert compaction_span["context"]["span_origin"]["instrumentation"]["name"] == "pydantic-ai-auto"
+    assert compaction_span["metadata"]["provider"] == provider
+    assert compaction_span["metadata"]["model"] == model_name
+    assert compaction_span["input"]["messages"][0]["parts"][0]["content"] == COMPACTION_PROMPT
+    assert compaction_span["input"]["instructions"] == compact["focus"]
+    assert compaction_span["input"]["model_settings"]["max_tokens"] == 4096
+    assert "invocation_params" not in compaction_span["metadata"]
+    assert compaction_span["output"]["parts"][0]["part_kind"] == "compaction"
+    metrics = compaction_span["metrics"]
+    assert metrics["prompt_tokens"] > 0
+    assert metrics["completion_tokens"] > 0
+    assert metrics["tokens"] == metrics["prompt_tokens"] + metrics["completion_tokens"]
+
+
+@pytest.mark.skipif(not COMPACTION_SUPPORTED, reason="Native compaction requires pydantic-ai >= 2.77.0")
+@pytest.mark.vcr(cassette_name="test_agent_native_compaction[openai]")
+@pytest.mark.asyncio
+@pytest.mark.parametrize("model_kind", ["subclass", "concurrency_limited"])
+async def test_agent_compact_history_with_wrapped_model(memory_logger, model_kind):
+    from pydantic_ai.capabilities import NativeCompaction
+    from pydantic_ai.models.concurrency import ConcurrencyLimitedModel
+    from pydantic_ai.models.openai import OpenAIResponsesModel
+
+    model = OpenAIResponsesModel("gpt-6-luna")
+    agent = Agent(
+        model,
+        model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=4096),
+        capabilities=[NativeCompaction(focus_as_system_prompt=True)],
+    )
+    first_result = await agent.run(COMPACTION_PROMPT)
+    memory_logger.pop()
+
+    if model_kind == "subclass":
+
+        class InheritedResponsesModel(OpenAIResponsesModel):
+            pass
+
+        compaction_model = InheritedResponsesModel(model.model_name)
+    else:
+        compaction_model = ConcurrencyLimitedModel(model, limiter=1)
+
+    result = await agent.compact_history(
+        first_result.all_messages(), model=compaction_model, reason="cache_expiry", focus=COMPACTION_FOCUS
+    )
+
+    assert len(result.compactions) == 1
+    (compaction_span,) = [
+        span for span in memory_logger.pop() if span["span_attributes"]["name"] == "compact gpt-6-luna"
+    ]
+    assert compaction_span["metrics"]["tokens"] > 0
 
 
 @pytest.mark.vcr

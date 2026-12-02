@@ -1,0 +1,358 @@
+interactions:
+- request:
+    body: '{"model":"gpt-6-luna","stream":false,"include":["reasoning.encrypted_content"],"input":[{"role":"user","content":"Remember
+      that my favorite color is blue. Reply with just the color."}],"max_output_tokens":4096,"reasoning":{"effort":"none","context":"all_turns"}}'
+    headers:
+      accept:
+      - application/json
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      content-length:
+      - '262'
+      content-type:
+      - application/json
+      host:
+      - api.openai.com
+      user-agent:
+      - pydantic-ai/2.77.0
+      x-stainless-arch:
+      - arm64
+      x-stainless-async:
+      - async:asyncio
+      x-stainless-lang:
+      - python
+      x-stainless-os:
+      - MacOS
+      x-stainless-package-version:
+      - 3.60.0
+      x-stainless-read-timeout:
+      - '600'
+      x-stainless-retry-count:
+      - '0'
+      x-stainless-runtime:
+      - CPython
+      x-stainless-runtime-version:
+      - 3.14.7
+    method: POST
+    uri: https://api.openai.com/v1/responses
+  response:
+    body:
+      string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796246005,\n  \"created_at\":
+        1796246005,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0e58b406608dd135016b1089f5434487d291f284f70dd5a83b\",\n  \"image\":
+        {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
+        null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
+        4096,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
+        null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
+        [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
+        \         \"text\": \"Blue\",\n          \"type\": \"output_text\"\n        }\n
+        \     ],\n      \"id\": \"msg_0e58b406608dd135016b1089f5afac87d2aa98edba79e0870d\",\n
+        \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
+        \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
+        true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
+        null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\":
+        \"all_turns\",\n    \"effort\": \"none\",\n    \"mode\": \"standard\",\n    \"summary\":
+        null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n
+        \ \"status\": \"completed\",\n  \"store\": false,\n  \"temperature\": 1.0,\n
+        \ \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\":
+        \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\":
+        {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\":
+        0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\":
+        {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\":
+        0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n
+        \ \"tools\": [],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\":
+        \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 20,\n    \"input_tokens_details\":
+        {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\":
+        {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n
+        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 5,\n    \"output_tokens_details\":
+        {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 25\n  },\n
+        \ \"user\": null,\n  \"metadata\": {}\n}"
+    headers:
+      access-control-expose-headers:
+      - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
+      - CF-Ray
+      - CF-Ray
+      alt-svc:
+      - h3=":443"; ma=86400
+      cf-cache-status:
+      - DYNAMIC
+      cf-ray:
+      - a63d55db6d2d0a36-YYZ
+      connection:
+      - keep-alive
+      content-length:
+      - '2239'
+      content-type:
+      - application/json
+      date:
+      - Wed, 02 Dec 2026 21:13:25 GMT
+      openai-processing-ms:
+      - '574'
+      openai-version:
+      - '2020-10-01'
+      server:
+      - cloudflare
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains; preload
+      transfer-encoding:
+      - chunked
+      x-content-type-options:
+      - nosniff
+      x-ratelimit-limit-requests:
+      - '30000'
+      x-ratelimit-limit-tokens:
+      - '180000000'
+      x-ratelimit-remaining-requests:
+      - '29999'
+      x-ratelimit-remaining-tokens:
+      - '180000000'
+      x-ratelimit-reset-requests:
+      - 2ms
+      x-ratelimit-reset-tokens:
+      - 0s
+      x-request-id:
+      - req_fd2e29c46f164903a7010e9aa87ffe4f
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"model":"gpt-6-luna","input":[{"role":"user","content":"Remember that
+      my favorite color is blue. Reply with just the color."},{"role":"assistant","id":"msg_0e58b406608dd135016b1089f5afac87d2aa98edba79e0870d","content":[{"text":"Blue","type":"output_text","annotations":[]}],"type":"message","status":"completed","phase":"final_answer"}],"instructions":"Keep
+      the user''s favorite color."}'
+    headers:
+      accept:
+      - application/json
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      content-length:
+      - '387'
+      content-type:
+      - application/json
+      host:
+      - api.openai.com
+      user-agent:
+      - AsyncOpenAI/Python 3.60.0
+      x-stainless-arch:
+      - arm64
+      x-stainless-async:
+      - async:asyncio
+      x-stainless-lang:
+      - python
+      x-stainless-os:
+      - MacOS
+      x-stainless-package-version:
+      - 3.60.0
+      x-stainless-read-timeout:
+      - '600'
+      x-stainless-retry-count:
+      - '0'
+      x-stainless-runtime:
+      - CPython
+      x-stainless-runtime-version:
+      - 3.14.7
+    method: POST
+    uri: https://api.openai.com/v1/responses/compact
+  response:
+    body:
+      string: "{\n  \"id\": \"resp_0e58b406608dd135016b1089f5f3f087d2bb753ba9fbab1242\",\n
+        \ \"object\": \"response.compaction\",\n  \"created_at\": 1796246007,\n  \"image\":
+        {\n    \"context_compression\": \"disabled\"\n  },\n  \"output\": [\n    {\n
+        \     \"id\": \"msg_0e58b406608dd135016b1089f5facc87d2b2b4940ee93a999f\",\n
+        \     \"type\": \"message\",\n      \"status\": \"completed\",\n      \"content\":
+        [\n        {\n          \"type\": \"input_text\",\n          \"text\": \"Remember
+        that my favorite color is blue. Reply with just the color.\"\n        }\n
+        \     ],\n      \"role\": \"user\"\n    },\n    {\n      \"id\": \"cmp_0e58b406608dd135016b1089f701a887d2bf9f54e443a3a8ff\",\n
+        \     \"type\": \"compaction\",\n      \"encrypted_content\": \"gAAAAABrEIn3ExQyE7h1Z9k6_FOa10kHUTozs3s_x46zmz_pf7DIumfWrJ_l1LxyqbdEuzUH_94qcBW0YXXybnDoBv-NyJEJdaaDmazbNo5k636FvR2o8_2Cp2k0nqhvpvb4smuOzsDJ3rMiTrC4zzugCINmM1OOXpaY2blOV9Bw6ZZUsBJfWuuGngo2sA5NTmr0v3_O1rw1rTaxDxwD194fXOk5lxsftHD9369z9Kpa_gN1eJqDciazn4dFf_wFZAVTEFwyGT7eZrJ3c0r8pDrJLuvAsMU_fQWaaeZ4pY9EI78M8v4mlM53Bqr_-TdnE_NokuGZnwhy0rrZsMTo_orZpQQl4YTYmnzCGlNGLP-2ykISh3uastBA9ENVGmILlweoMjf94mq19dPB1_23DNPvoyuRu3dEXMGU-jt9tRdarePcD7EugSZoWoA3shh4yy8NlJoAMRkM7zi6dadc729MlMOj658rNL7_eHDE9EuonxCaHNhpKJmGsHTcsKQUD9ivOsuidGKrWn2D6xHt7rXx5IhA6CBzX6IMNiatQm5176sE5vbYE4cAjwWEB2ZWywXDlprUsoyRRwQPsUn_HHCNWCakePojyGcoxdbf22TDvaxXYSkvbT0rTuvQlwh5DtbR-CkJqlcRDep9t4s5pjeg0cn7tHq82yppRl5Rx9_RZGAKzQ4em5-FKNd3qKbbakG_vD51qeZn3ZID3UIGRFt_uWGETXR3dOQfn_Rw2oY9rgSjuIsCdDPteIkknN9xNRhn6sqYH6vuBtZyzUi7W56UTI0Elt3z4SiPR_AB2rjdTuH8bY433qv7z3C_JYuk7nIyt58IcEUAbIhKB-YZT54lxETcQ4h-3R8QrGwPVAL5bAnPweJ_O-H2gBPLirEDY-UkXrt-9adLWBddVVX9V6kuBXiUD6MIq8WmsZU9OA4ncWVEfc6MR2XX7b-GmQLYdQK6yJLKtEBjkkrWhTyCYw5913UTuG51g_5y64f7XV8KBN1BdlVFo8yPWpw8LVpOxt-V92ZDAFWHpwe6CwtQETnWj8KbaLsDCHsfDLep0ywjx594YPGFSRnkwYWeLpw1wzauX7dKa2lEBYAcgFDIzEWC-HqQlQvXNbH637bjbKRTNo7p9fP6nS88Ub0HSzNwz9KzScUQbDznIEwNxEBptYjXrtXQPA6EQywCjzV-eDLQgVImQdAwNTKVESDcCJeRr4wO2KM8ZO84kGaKDopQ2z1tr1dj3mkISwjtpt50bCSdwt2Te2MGgZk6hYYqbcEWDVexqCc4J213bmr1eCg8Ude-HIKquCYCUqXLXE_CtCp516iXxSGL2Q3PJo1rIgJOCKLoYfNTDIGC3SlrHl-NBpjqEL2QqGL1a3kA-SedgMvvPsECX1S5thtix3fqznUPbN0V6hwa5lKHlXoH4q9mQpZYcKybFfoKnRnrTY8mO98jVG6V_QyIOTnYcyyD2vx6jeC_-l9MMcaQaFVIrgH9SWUhOGn1sk-wb-j2nYOSpSJPUuu8VvOuSVHCEULtW0BmY6pXdYJg9cyF7iQOH3SELdGV2PX8DR1iCaoAL7TqIX4W9xIRPABOBUgch9YBVtUMt7ugPDXMoCJveKduSEkNEEPOyt4YeR0pdpSLUB5LociWaphaZKObTdVNFR_F-02LhvFMubh32MeRX37vD6YHZpmYQAiYeB1md6xJ5k8WKXlkSmnHVI-jWXv_bKI9Jz9--FmgBuNzXgmsjSkOmUxhSvJ_F7QgSdbiIneRth2SoyHntzbESmrvwrkdlUGzlL7kw5g1BfdJtnOKG8fS_GGbMb8RnFIu1qMObM4uO5jtTs_kVNyxoMS66_fvOPRg4LgIKAOGtnS-5VWVhQJ3U0czrilpNc_btBjwtViu94G-iMR73GXM0t8LdfTCpFY1EmxU-lnJ6zGEw8mDhU9oV3q-XRCgG7sXuPEPyckz8WQK1OhxXR_eOghdhyej6ZM7hO9SDd7kOjbdnoZ72E-kZ3q_9UoLKSmDBAmDbdphW-dJnyXGtHygsYwIMDtnQsCUtZntKndUfOxlK5vbRlc_eqjQYuITYPgqUJuB0z0Pw7114WxHyC1Ku4XZJYX7Rfw3FqHMEUfZ3f-1dTgtWyDM4k15K8ck2hZcyDPROIjNJez7OKMzFB751BhojCfqae_3cTjCB-8-QvQXFiSs_pNdOuk7jUgyISbzy3APo9ZugMcHE2qYpDPKG5Q1VrVumfV7mqjTfo8fs91GukHnPXlGme6A-OQC8fQs8tjf0m1JbA08760jykd_erUwlgFJvFfLoBEiIjXnvDsRHxyk0Cmhpi7gzWWKZTJwACJ34x-QjI511eLEUpKD5TpwcezwaVerNJMuRCpVMaKEtrMVYZQ4VOrZOJlbm7ieRjXFkJIjoCgdzRq4SDQxqCGINGQK_sIsUpMtNm_iv50nAavw1wGv0XvYWledyEA3RvS31zXLBzUC1VaZuoNz8znNTpoPNRx3CkkzV_9ZMVrslmjRgv8FL6V4Gs8KHKH0TFKQMLUBD-1w8Lt7NNz36wp37yA_NpKzo_XZllKOXp0NcokyxYIgUYJ0iCHwta_et976R7KVT2OIS9cfg0vpo4iKgl4Tt4ca35pX1D0ihq8yO-WzNx3Jgb_VLc0FS-AfmFRRlassl3kYWKoAOREGkP_ZeJWdvJ6hzdI62W34G0xitwUtUS84WWogwlZfL9nw842ZJ5DOKQsAG6bx2vlzv0ryxoCQPbe9TsEXKgwirTNjNswY_KeFyHT8OlnOnUNr4onyhmHyDS1GvEnrZpnt1EKCJRId8Bp8InBr20x6HK_BCA5yVP7fEJGt_7f1LzAEs1r-YA==\"\n
+        \   }\n  ],\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n
+        \ \"usage\": {\n    \"input_tokens\": 55,\n    \"input_tokens_details\": {\n
+        \     \"cache_write_tokens\": 0,\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\":
+        45,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n
+        \   \"total_tokens\": 100\n  }\n}"
+    headers:
+      access-control-expose-headers:
+      - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
+      - CF-Ray
+      - CF-Ray
+      alt-svc:
+      - h3=":443"; ma=86400
+      cf-cache-status:
+      - DYNAMIC
+      cf-ray:
+      - a63d55e09c730a36-YYZ
+      connection:
+      - keep-alive
+      content-length:
+      - '3833'
+      content-type:
+      - application/json
+      date:
+      - Wed, 02 Dec 2026 21:13:27 GMT
+      openai-processing-ms:
+      - '1464'
+      openai-version:
+      - '2020-10-01'
+      server:
+      - cloudflare
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains; preload
+      transfer-encoding:
+      - chunked
+      x-content-type-options:
+      - nosniff
+      x-ratelimit-limit-requests:
+      - '30000'
+      x-ratelimit-limit-tokens:
+      - '180000000'
+      x-ratelimit-remaining-requests:
+      - '29999'
+      x-ratelimit-remaining-tokens:
+      - '180000000'
+      x-ratelimit-reset-requests:
+      - 2ms
+      x-ratelimit-reset-tokens:
+      - 0s
+      x-request-id:
+      - req_5d556f76d99747eca1030caae115435e
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"model":"gpt-6-luna","stream":true,"include":["reasoning.encrypted_content"],"input":[{"id":"cmp_0e58b406608dd135016b1089f701a887d2bf9f54e443a3a8ff","encrypted_content":"gAAAAABrEIn3ExQyE7h1Z9k6_FOa10kHUTozs3s_x46zmz_pf7DIumfWrJ_l1LxyqbdEuzUH_94qcBW0YXXybnDoBv-NyJEJdaaDmazbNo5k636FvR2o8_2Cp2k0nqhvpvb4smuOzsDJ3rMiTrC4zzugCINmM1OOXpaY2blOV9Bw6ZZUsBJfWuuGngo2sA5NTmr0v3_O1rw1rTaxDxwD194fXOk5lxsftHD9369z9Kpa_gN1eJqDciazn4dFf_wFZAVTEFwyGT7eZrJ3c0r8pDrJLuvAsMU_fQWaaeZ4pY9EI78M8v4mlM53Bqr_-TdnE_NokuGZnwhy0rrZsMTo_orZpQQl4YTYmnzCGlNGLP-2ykISh3uastBA9ENVGmILlweoMjf94mq19dPB1_23DNPvoyuRu3dEXMGU-jt9tRdarePcD7EugSZoWoA3shh4yy8NlJoAMRkM7zi6dadc729MlMOj658rNL7_eHDE9EuonxCaHNhpKJmGsHTcsKQUD9ivOsuidGKrWn2D6xHt7rXx5IhA6CBzX6IMNiatQm5176sE5vbYE4cAjwWEB2ZWywXDlprUsoyRRwQPsUn_HHCNWCakePojyGcoxdbf22TDvaxXYSkvbT0rTuvQlwh5DtbR-CkJqlcRDep9t4s5pjeg0cn7tHq82yppRl5Rx9_RZGAKzQ4em5-FKNd3qKbbakG_vD51qeZn3ZID3UIGRFt_uWGETXR3dOQfn_Rw2oY9rgSjuIsCdDPteIkknN9xNRhn6sqYH6vuBtZyzUi7W56UTI0Elt3z4SiPR_AB2rjdTuH8bY433qv7z3C_JYuk7nIyt58IcEUAbIhKB-YZT54lxETcQ4h-3R8QrGwPVAL5bAnPweJ_O-H2gBPLirEDY-UkXrt-9adLWBddVVX9V6kuBXiUD6MIq8WmsZU9OA4ncWVEfc6MR2XX7b-GmQLYdQK6yJLKtEBjkkrWhTyCYw5913UTuG51g_5y64f7XV8KBN1BdlVFo8yPWpw8LVpOxt-V92ZDAFWHpwe6CwtQETnWj8KbaLsDCHsfDLep0ywjx594YPGFSRnkwYWeLpw1wzauX7dKa2lEBYAcgFDIzEWC-HqQlQvXNbH637bjbKRTNo7p9fP6nS88Ub0HSzNwz9KzScUQbDznIEwNxEBptYjXrtXQPA6EQywCjzV-eDLQgVImQdAwNTKVESDcCJeRr4wO2KM8ZO84kGaKDopQ2z1tr1dj3mkISwjtpt50bCSdwt2Te2MGgZk6hYYqbcEWDVexqCc4J213bmr1eCg8Ude-HIKquCYCUqXLXE_CtCp516iXxSGL2Q3PJo1rIgJOCKLoYfNTDIGC3SlrHl-NBpjqEL2QqGL1a3kA-SedgMvvPsECX1S5thtix3fqznUPbN0V6hwa5lKHlXoH4q9mQpZYcKybFfoKnRnrTY8mO98jVG6V_QyIOTnYcyyD2vx6jeC_-l9MMcaQaFVIrgH9SWUhOGn1sk-wb-j2nYOSpSJPUuu8VvOuSVHCEULtW0BmY6pXdYJg9cyF7iQOH3SELdGV2PX8DR1iCaoAL7TqIX4W9xIRPABOBUgch9YBVtUMt7ugPDXMoCJveKduSEkNEEPOyt4YeR0pdpSLUB5LociWaphaZKObTdVNFR_F-02LhvFMubh32MeRX37vD6YHZpmYQAiYeB1md6xJ5k8WKXlkSmnHVI-jWXv_bKI9Jz9--FmgBuNzXgmsjSkOmUxhSvJ_F7QgSdbiIneRth2SoyHntzbESmrvwrkdlUGzlL7kw5g1BfdJtnOKG8fS_GGbMb8RnFIu1qMObM4uO5jtTs_kVNyxoMS66_fvOPRg4LgIKAOGtnS-5VWVhQJ3U0czrilpNc_btBjwtViu94G-iMR73GXM0t8LdfTCpFY1EmxU-lnJ6zGEw8mDhU9oV3q-XRCgG7sXuPEPyckz8WQK1OhxXR_eOghdhyej6ZM7hO9SDd7kOjbdnoZ72E-kZ3q_9UoLKSmDBAmDbdphW-dJnyXGtHygsYwIMDtnQsCUtZntKndUfOxlK5vbRlc_eqjQYuITYPgqUJuB0z0Pw7114WxHyC1Ku4XZJYX7Rfw3FqHMEUfZ3f-1dTgtWyDM4k15K8ck2hZcyDPROIjNJez7OKMzFB751BhojCfqae_3cTjCB-8-QvQXFiSs_pNdOuk7jUgyISbzy3APo9ZugMcHE2qYpDPKG5Q1VrVumfV7mqjTfo8fs91GukHnPXlGme6A-OQC8fQs8tjf0m1JbA08760jykd_erUwlgFJvFfLoBEiIjXnvDsRHxyk0Cmhpi7gzWWKZTJwACJ34x-QjI511eLEUpKD5TpwcezwaVerNJMuRCpVMaKEtrMVYZQ4VOrZOJlbm7ieRjXFkJIjoCgdzRq4SDQxqCGINGQK_sIsUpMtNm_iv50nAavw1wGv0XvYWledyEA3RvS31zXLBzUC1VaZuoNz8znNTpoPNRx3CkkzV_9ZMVrslmjRgv8FL6V4Gs8KHKH0TFKQMLUBD-1w8Lt7NNz36wp37yA_NpKzo_XZllKOXp0NcokyxYIgUYJ0iCHwta_et976R7KVT2OIS9cfg0vpo4iKgl4Tt4ca35pX1D0ihq8yO-WzNx3Jgb_VLc0FS-AfmFRRlassl3kYWKoAOREGkP_ZeJWdvJ6hzdI62W34G0xitwUtUS84WWogwlZfL9nw842ZJ5DOKQsAG6bx2vlzv0ryxoCQPbe9TsEXKgwirTNjNswY_KeFyHT8OlnOnUNr4onyhmHyDS1GvEnrZpnt1EKCJRId8Bp8InBr20x6HK_BCA5yVP7fEJGt_7f1LzAEs1r-YA==","type":"compaction"},{"role":"user","content":"What
+      is my favorite color? Reply with just the color."}],"max_output_tokens":4096,"reasoning":{"effort":"none","context":"all_turns"}}'
+    headers:
+      accept:
+      - application/json
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      content-length:
+      - '3206'
+      content-type:
+      - application/json
+      host:
+      - api.openai.com
+      user-agent:
+      - pydantic-ai/2.77.0
+      x-stainless-arch:
+      - arm64
+      x-stainless-async:
+      - async:asyncio
+      x-stainless-lang:
+      - python
+      x-stainless-os:
+      - MacOS
+      x-stainless-package-version:
+      - 3.60.0
+      x-stainless-read-timeout:
+      - '600'
+      x-stainless-retry-count:
+      - '0'
+      x-stainless-runtime:
+      - CPython
+      x-stainless-runtime-version:
+      - 3.14.7
+    method: POST
+    uri: https://api.openai.com/v1/responses
+  response:
+    body:
+      string: 'event: response.created
+
+        data: {"type":"response.created","sequence_number":0,"response":{"input_transformations":[],"id":"resp_0e58b406608dd135016b1089f78d1c87d2afdb62bc70ecf24f","object":"response","created_at":1796246007,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":4096,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+
+        event: response.in_progress
+
+        data: {"type":"response.in_progress","sequence_number":1,"response":{"input_transformations":[],"id":"resp_0e58b406608dd135016b1089f78d1c87d2afdb62bc70ecf24f","object":"response","created_at":1796246007,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":4096,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+
+        event: response.output_item.added
+
+        data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"message","id":"msg_0e58b406608dd135016b1089f7e07487d2b884935cb3bad4ab","role":"assistant","status":"in_progress","content":[],"phase":"final_answer"}}
+
+
+        event: response.content_part.added
+
+        data: {"type":"response.content_part.added","sequence_number":3,"item_id":"msg_0e58b406608dd135016b1089f7e07487d2b884935cb3bad4ab","output_index":0,"content_index":0,"part":{"type":"output_text","text":"","annotations":[],"logprobs":[]}}
+
+
+        event: response.output_text.delta
+
+        data: {"type":"response.output_text.delta","sequence_number":4,"item_id":"msg_0e58b406608dd135016b1089f7e07487d2b884935cb3bad4ab","output_index":0,"content_index":0,"delta":"Blue","logprobs":[],"obfuscation":"LzPjCmKsbDBc"}
+
+
+        event: response.output_text.done
+
+        data: {"type":"response.output_text.done","sequence_number":5,"item_id":"msg_0e58b406608dd135016b1089f7e07487d2b884935cb3bad4ab","output_index":0,"content_index":0,"text":"Blue","logprobs":[]}
+
+
+        event: response.content_part.done
+
+        data: {"type":"response.content_part.done","sequence_number":6,"item_id":"msg_0e58b406608dd135016b1089f7e07487d2b884935cb3bad4ab","output_index":0,"content_index":0,"part":{"type":"output_text","text":"Blue","annotations":[],"logprobs":[]}}
+
+
+        event: response.output_item.done
+
+        data: {"type":"response.output_item.done","sequence_number":7,"output_index":0,"item":{"type":"message","id":"msg_0e58b406608dd135016b1089f7e07487d2b884935cb3bad4ab","role":"assistant","status":"completed","content":[{"type":"output_text","text":"Blue","annotations":[],"logprobs":[]}],"phase":"final_answer"}}
+
+
+        event: response.completed
+
+        data: {"type":"response.completed","sequence_number":8,"response":{"input_transformations":[],"id":"resp_0e58b406608dd135016b1089f78d1c87d2afdb62bc70ecf24f","object":"response","created_at":1796246007,"completed_at":1796246007,"status":"completed","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[{"type":"message","id":"msg_0e58b406608dd135016b1089f7e07487d2b884935cb3bad4ab","role":"assistant","status":"completed","content":[{"type":"output_text","text":"Blue","annotations":[],"logprobs":[]}],"phase":"final_answer"}],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":{"input_tokens":65,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"cache_write_tokens_details":{"ttl_30m_tokens":0,"ttl_12h_tokens":0}},"output_tokens":5,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":70},"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":4096,"max_tool_calls":null,"service_tier":"default","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+
+        '
+    headers:
+      access-control-expose-headers:
+      - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
+      - CF-Ray
+      - CF-Ray
+      alt-svc:
+      - h3=":443"; ma=86400
+      cache-control:
+      - no-cache
+      cf-cache-status:
+      - DYNAMIC
+      cf-ray:
+      - a63d55ea8b370a36-YYZ
+      connection:
+      - keep-alive
+      content-type:
+      - text/event-stream
+      date:
+      - Wed, 02 Dec 2026 21:13:27 GMT
+      openai-processing-ms:
+      - '154'
+      openai-version:
+      - '2020-10-01'
+      server:
+      - cloudflare
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains; preload
+      transfer-encoding:
+      - chunked
+      x-content-type-options:
+      - nosniff
+      x-ratelimit-limit-requests:
+      - '30000'
+      x-ratelimit-limit-tokens:
+      - '180000000'
+      x-ratelimit-remaining-requests:
+      - '29999'
+      x-ratelimit-remaining-tokens:
+      - '179999703'
+      x-ratelimit-reset-requests:
+      - 2ms
+      x-ratelimit-reset-tokens:
+      - 0s
+      x-request-id:
+      - req_ec018e650f5749aa8e34a37d6545eb3d
+    status:
+      code: 200
+      message: OK
+version: 1
