@@ -61,6 +61,11 @@ _TOKEN_DETAIL_PREFIX_MAP = {
     "output_tokens_details": "completion",
     "cost_details": "cost",
 }
+# OpenRouter reports cache writes as ``cache_write_tokens``; Braintrust's canonical
+# metric name for them is ``prompt_cache_creation_tokens``.
+_TOKEN_DETAIL_METRIC_NAME_MAP = {
+    "prompt_cache_write_tokens": "prompt_cache_creation_tokens",
+}
 
 _CHAT_REQUEST_KEYS = (
     "temperature",
@@ -263,7 +268,9 @@ def _parse_openrouter_metrics_from_usage(usage: Any) -> dict[str, float]:
             continue
         for nested_name, nested_value in value.items():
             if _is_supported_metric_value(nested_value):
-                metrics[f"{prefix}_{_camel_to_snake(nested_name)}"] = float(nested_value)
+                metric_name = f"{prefix}_{_camel_to_snake(nested_name)}"
+                metric_name = _TOKEN_DETAIL_METRIC_NAME_MAP.get(metric_name, metric_name)
+                metrics[metric_name] = float(nested_value)
 
     return metrics
 

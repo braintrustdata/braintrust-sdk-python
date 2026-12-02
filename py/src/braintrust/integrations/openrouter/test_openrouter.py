@@ -6,6 +6,7 @@ import time
 import pytest
 from braintrust import logger
 from braintrust.integrations.openrouter import OpenRouterIntegration, wrap_openrouter
+from braintrust.integrations.openrouter.tracing import _parse_openrouter_metrics_from_usage
 from braintrust.integrations.test_utils import (
     assert_metrics_are_valid,
     assert_service_tiers,
@@ -93,7 +94,24 @@ async def test_wrap_openrouter_chat_send(memory_logger, async_send, prompt, answ
     assert span["metadata"]["model"] == response.model == CHAT_MODEL
     assert span["metadata"].get("provider_routing") == getattr(response, "provider", None)
     assert answer in span["output"][0]["message"]["content"]
+    assert "prompt_cache_write_tokens" not in span["metrics"]
     assert_metrics_are_valid(span["metrics"], start, end)
+
+
+@pytest.mark.parametrize(
+    "usage",
+    [
+        {"prompt_tokens": 10, "prompt_tokens_details": {"cached_tokens": 3, "cache_write_tokens": 7}},
+        {"promptTokens": 10, "promptTokensDetails": {"cachedTokens": 3, "cacheWriteTokens": 7}},
+    ],
+    ids=["snake_case", "camel_case"],
+)
+def test_openrouter_cache_write_tokens_use_canonical_metric_name(usage):
+    metrics = _parse_openrouter_metrics_from_usage(usage)
+
+    assert metrics["prompt_cached_tokens"] == 3
+    assert metrics["prompt_cache_creation_tokens"] == 7
+    assert "prompt_cache_write_tokens" not in metrics
 
 
 @pytest.mark.vcr
