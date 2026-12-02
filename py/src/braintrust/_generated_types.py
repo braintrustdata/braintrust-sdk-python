@@ -2389,6 +2389,10 @@ class ProjectSettingsPatternSource(TypedDict):
     """
     The project MCP server that reads this source.
     """
+    disabled: NotRequired[bool | None]
+    """
+    Whether Patterns skips this source. Unset means enabled.
+    """
     instructions: NotRequired[str | None]
     """
     What the user wants Patterns to look for in this source, in their own words.
@@ -2463,7 +2467,7 @@ class ProjectSettings(TypedDict):
     """
     pattern_sources: NotRequired[Sequence[ProjectSettingsPatternSource] | None]
     """
-    Sources outside Braintrust that Patterns reads alongside this project's logs, each through a project MCP server.
+    Sources outside Braintrust that Patterns reads alongside this project's logs, each through a project MCP server. Up to 10 sources can be enabled.
     """
     pattern_excluded_categories: NotRequired[
         Sequence[ProjectSettingsPatternExcludedCategory]
@@ -3510,6 +3514,7 @@ class ViewOptionsViewOptionsOptions(TypedDict):
     rangeValue: NotRequired[str | None]
     frameStart: NotRequired[str | None]
     frameEnd: NotRequired[str | None]
+    targetInterval: NotRequired[Literal['day', 'week'] | int | None]
     tzUTC: NotRequired[bool | None]
     chartVisibility: NotRequired[Mapping[str, Any] | None]
     projectId: NotRequired[str | None]

@@ -7771,6 +7771,10 @@
                   "format": "uuid",
                   "description": "The project MCP server that reads this source."
                 },
+                "disabled": {
+                  "type": "boolean",
+                  "description": "Whether Patterns skips this source. Unset means enabled."
+                },
                 "instructions": {
                   "type": [
                     "string",
@@ -7785,8 +7789,7 @@
                 "mcp_server_id"
               ]
             },
-            "maxItems": 10,
-            "description": "Sources outside Braintrust that Patterns reads alongside this project's logs, each through a project MCP server."
+            "description": "Sources outside Braintrust that Patterns reads alongside this project's logs, each through a project MCP server. Up to 10 sources can be enabled."
           },
           "pattern_excluded_categories": {
             "type": [
@@ -10719,6 +10722,25 @@
                     "type": [
                       "string",
                       "null"
+                    ]
+                  },
+                  "targetInterval": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "day",
+                          "week"
+                        ]
+                      },
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 604800
+                      },
+                      {
+                        "type": "null"
+                      }
                     ]
                   },
                   "tzUTC": {
