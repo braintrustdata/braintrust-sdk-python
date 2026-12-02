@@ -404,6 +404,9 @@ def _decision_model_metadata(instance: Any) -> dict[str, Any]:
 
 def _log_decision_result(span: Span, instance: Any, result: Any, questions: dict[str, Any]) -> None:
     metadata: dict[str, Any] = {"latency_ms": result.metadata.latency_ms}
+    provider_name = getattr(result.metadata, "provider_name", None)
+    if provider_name is not None:
+        metadata["provider"] = provider_name
     if result.metadata.model_id is not None:
         # The provider-reported model, e.g. ``jev-1.14.0`` for a requested ``jev-latest``.
         metadata["model"] = result.metadata.model_id

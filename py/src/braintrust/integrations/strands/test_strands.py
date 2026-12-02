@@ -1,5 +1,6 @@
 # pylint: disable=import-error
 
+from io import BytesIO
 from pathlib import Path
 
 import pytest
@@ -173,6 +174,37 @@ async def test_strands_decision_models_in_tool_trace_decision_spans(memory_logge
     assert typesafe_span["metrics"]["tokens"] == (
         typesafe_span["metrics"]["prompt_tokens"] + typesafe_span["metrics"]["completion_tokens"]
     )
+
+
+@pytest.mark.asyncio
+async def test_strands_sagemaker_decision_logs_provider(memory_logger):
+    sagemaker = pytest.importorskip(
+        "strands.decisions.sagemaker_decision_model", reason="SageMakerDecisionModel requires strands-agents >= 1.68.0"
+    )
+    import boto3
+    from botocore.response import StreamingBody
+    from botocore.stub import Stubber
+
+    assert StrandsIntegration.setup()
+
+    client = boto3.client(
+        "sagemaker-runtime", region_name="us-east-1", aws_access_key_id="testing", aws_secret_access_key="testing"
+    )
+    decision_model = sagemaker.SageMakerDecisionModel("test-endpoint", client=client)
+    # Recording a live response requires a deployed System One SageMaker endpoint.
+    body = b'{"model":"jev-1.14.0","answers":{"urgent":{"type":"noul","noul":0.9}}}'
+    with Stubber(client) as stubber:
+        stubber.add_response("invoke_endpoint", {"Body": StreamingBody(BytesIO(body), len(body))})
+        await decision_model.ask(
+            "My account is locked.", {"urgent": {"question": "Is this urgent?", "choices": "boolean"}}
+        )
+
+    (span,) = find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.DECISION)
+    assert span["span_attributes"]["name"] == "SageMakerDecisionModel.ask"
+    assert span["metadata"]["provider"] == "sagemaker"
+    assert span["metadata"]["model"] == "jev-1.14.0"
+    assert span["output"]["answers"] == [{"id": "urgent", "type": "boolean", "probability": 0.9}]
+    assert span["context"]["span_origin"]["instrumentation"]["name"] == "strands-auto"
 
 
 @pytest.mark.asyncio
