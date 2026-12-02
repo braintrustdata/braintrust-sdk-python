@@ -1346,7 +1346,7 @@ def _normalize_agent_tools(tools: Any) -> Any:
 
 
 def _agent_session_params(params: dict[str, Any]) -> dict[str, Any]:
-    metadata: dict[str, Any] = {"provider": "openai"}
+    metadata = clean_nones(_filter_metadata(params, ("agent_id", "spend_control")))
     agent = params.get("agent")
     if isinstance(agent, dict):
         metadata.update(
@@ -1360,10 +1360,6 @@ def _agent_session_params(params: dict[str, Any]) -> dict[str, Any]:
         tools = agent.get("tools")
         if tools:
             metadata["tools"] = _normalize_agent_tools(tools)
-
-    agent_id = params.get("agent_id")
-    if agent_id is not None and not _is_not_given(agent_id):
-        metadata["agent_id"] = agent_id
 
     metadata["environment_type"] = params["environment"]["type"]
 
@@ -1428,7 +1424,12 @@ class _AgentSessionTrace:
 
     def observe(self, event: Any) -> None:
         event_type = event.type
-        if event_type in {"agent.session.created", "agent.session.in_progress", "agent.session.idle"}:
+        if event_type in {
+            "agent.session.created",
+            "agent.session.in_progress",
+            "agent.session.idle",
+            "agent.session.budget_reached",
+        }:
             self._observe_session(event.session)
 
         if event_type in _AGENT_TURN_EVENTS and event.turn.subagent_id is None:
@@ -1459,17 +1460,23 @@ class _AgentSessionTrace:
             self.span.log(error=event.environment.error or "Agent session environment failed")
 
     def _observe_session(self, session: Any) -> None:
-        self.span.log(
-            metadata=clean_nones(
-                {
-                    "session_id": session.id,
-                    "agent_id": session.agent.id,
-                    "model": session.agent.model,
-                    "agent_name": session.agent.name,
-                    "environment_type": session.environment.type,
-                }
-            )
+        metadata = clean_nones(
+            {
+                "session_id": session.id,
+                "session_status": session.status,
+                "agent_id": session.agent.id,
+                "model": session.agent.model,
+                "agent_name": session.agent.name,
+                "environment_type": session.environment.type,
+            }
         )
+        spend_control = getattr(session, "spend_control", None)
+        if spend_control is not None:
+            metadata["spend_control"] = {
+                "limit": _get_attr_or_item(spend_control, "limit"),
+                "consumed": _get_attr_or_item(spend_control, "consumed"),
+            }
+        self.span.log(metadata=metadata)
 
     def _observe_completed_item(self, item: Any) -> None:
         if item.type == "message" and item.phase == "final_answer":
