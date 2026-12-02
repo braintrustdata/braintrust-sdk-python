@@ -374,10 +374,13 @@ async def test_agent_compact_history_with_wrapped_model(memory_logger, model_kin
     else:
         compaction_model = ConcurrencyLimitedModel(model, limiter=1)
 
+    model_class = type(compaction_model)
+    compact_messages = inspect.getattr_static(model_class, "compact_messages")
     result = await agent.compact_history(
         first_result.all_messages(), model=compaction_model, reason="cache_expiry", focus=COMPACTION_FOCUS
     )
 
+    assert inspect.getattr_static(model_class, "compact_messages") is compact_messages
     assert len(result.compactions) == 1
     (compaction_span,) = [
         span for span in memory_logger.pop() if span["span_attributes"]["name"] == "compact gpt-6-luna"

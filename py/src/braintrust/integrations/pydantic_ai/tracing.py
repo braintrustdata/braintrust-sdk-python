@@ -17,9 +17,6 @@ from braintrust.logger import start_span as _bt_start_span
 _INSTRUMENTATION = "pydantic-ai-auto"
 _AGENT_WRAPPER_MODULES = (__name__, "braintrust.integrations.base", "wrapt.wrappers", "contextlib")
 _delegated_iter = contextvars.ContextVar("braintrust_pydantic_ai_delegated_iter", default=False)
-_active_compaction_context: contextvars.ContextVar[Any] = contextvars.ContextVar(
-    "braintrust_pydantic_ai_active_compaction_context", default=None
-)
 _BACKGROUND_TOOLS_CAPABILITY_MODULE = "pydantic_ai_harness.background_tools._capability"
 
 
@@ -642,12 +639,8 @@ def _start_model_request_span(model: Any, name: str, input_data: Any, metadata: 
 
 
 async def _model_compact_messages_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any):
-    request_context = args[0] if args else kwargs.get("request_context")
-    # Inherited patches and model wrappers can forward the same context to another traced method.
-    if request_context is _active_compaction_context.get():
-        return await wrapped(*args, **kwargs)
-
     try:
+        request_context = args[0] if args else kwargs["request_context"]
         model_name = instance.model_name
         metadata = _build_model_metadata(model_name, instance.system)
         input_data = {"messages": _shape_messages(request_context.messages)}
@@ -666,11 +659,7 @@ async def _model_compact_messages_wrapper(wrapped: Any, instance: Any, args: Any
         metadata=metadata,
     ) as span:
         start_time = time.time()
-        token = _active_compaction_context.set(request_context)
-        try:
-            result = await wrapped(*args, **kwargs)
-        finally:
-            _active_compaction_context.reset(token)
+        result = await wrapped(*args, **kwargs)
         end_time = time.time()
 
         try:
@@ -720,8 +709,6 @@ def _wrap_concrete_model_class(model_class: Any):
     wrap_function_wrapper(model_class, "request_stream", model_request_stream_wrapper)
     if hasattr(model_class, "prepare_request"):
         wrap_function_wrapper(model_class, "prepare_request", _model_prepare_request_wrapper)
-    if hasattr(model_class, "compact_messages"):
-        wrap_function_wrapper(model_class, "compact_messages", _model_compact_messages_wrapper)
     return model_class
 
 
