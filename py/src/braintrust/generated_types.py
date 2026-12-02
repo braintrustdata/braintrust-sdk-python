@@ -1,4 +1,4 @@
-"""Auto-generated file (content hash e978ab885171c732) -- do not modify"""
+"""Auto-generated file (content hash 9392fc12516abeab) -- do not modify"""
 
 from ._generated_types import (
     Acl,
@@ -91,6 +91,7 @@ from ._generated_types import (
     PromptOptionsNullish,
     PromptParserNullish,
     PromptSessionEvent,
+    QuickFilterRef,
     RepoInfo,
     ResponseFormat,
     ResponseFormatJsonSchema,
@@ -123,6 +124,7 @@ from ._generated_types import (
     UploadStatus,
     User,
     View,
+    ViewControl,
     ViewData,
     ViewDataSearch,
     ViewOptions,
@@ -221,6 +223,7 @@ __all__ = [
     "PromptOptionsNullish",
     "PromptParserNullish",
     "PromptSessionEvent",
+    "QuickFilterRef",
     "RepoInfo",
     "ResponseFormat",
     "ResponseFormatJsonSchema",
@@ -253,6 +256,7 @@ __all__ = [
     "UploadStatus",
     "User",
     "View",
+    "ViewControl",
     "ViewData",
     "ViewDataSearch",
     "ViewOptions",
