@@ -209,6 +209,76 @@ def test_litellm_image_input_materializes_attachment(memory_logger, is_async, st
     assert attachment.reference["content_type"] == "image/png"
 
 
+def _sanitize_gemini_streaming_audio(response):
+    response = get_vcr_config()["before_record_response"](response)
+    body = response.get("body", {}).get("string")
+    if response["status"]["code"] != 200 or not body:
+        return response
+
+    def shorten_audio(match):
+        # Keep four PCM samples per recorded chunk, including base64 padding.
+        samples = base64.b64decode(match[2], validate=True)[:8]
+        return match[1] + base64.b64encode(samples) + match[3]
+
+    encoded = body.encode() if isinstance(body, str) else body
+    sanitized = re.sub(rb'("inlineData"\s*:\s*\{[^{}]*?"data"\s*:\s*")([A-Za-z0-9+/=]+)(")', shorten_audio, encoded)
+    response["body"]["string"] = sanitized.decode() if isinstance(body, str) else sanitized
+    for header in response["headers"]:
+        if header.lower() == "content-length":
+            response["headers"][header] = [str(len(sanitized))]
+    return response
+
+
+@pytest.mark.vcr(
+    cassette_name="test_litellm_streaming_audio",
+    filter_query_parameters=["key"],
+    before_record_response=_sanitize_gemini_streaming_audio,
+    match_on=["method", "scheme", "host", "port", "path", "query", "body"],
+)
+@sync_async
+def test_litellm_streaming_audio(memory_logger, is_async):
+    if not version_satisfies(detect_module_version(litellm, ("litellm",)), ">=1.111.0"):
+        pytest.skip("Gemini chat audio deltas require LiteLLM >=1.111.0")
+
+    model = "gemini/gemini-3.8-flash-lite-tts"
+    chunks = _run_stream(
+        is_async,
+        litellm.completion,
+        litellm.acompletion,
+        model=model,
+        messages=[{"role": "user", "content": "Read aloud: Hello from Braintrust."}],
+        modalities=["audio"],
+        audio={"voice": "Kore", "format": "pcm16"},
+        stream=True,
+        stream_options={"include_usage": True},
+    )
+
+    audio_chunks = [
+        chunk.choices[0].delta.audio["data"]
+        for chunk in chunks
+        if chunk.choices and chunk.choices[0].delta.audio and chunk.choices[0].delta.audio.get("data")
+    ]
+    assert len(audio_chunks) > 1
+    expected_audio = b"".join(base64.b64decode(data, validate=True) for data in audio_chunks)
+    usage = chunks[-1].usage
+    assert usage.completion_tokens_details.audio_tokens > 0
+
+    (span,) = memory_logger.pop()
+    assert span["span_attributes"]["type"] == "llm"
+    assert span["metadata"]["model"] == model
+    assert span["metadata"]["provider"] == "gemini"
+    assert span["metrics"]["completion_audio_tokens"] == usage.completion_tokens_details.audio_tokens
+    assert span["metrics"]["completion_audio_tokens"] <= span["metrics"]["completion_tokens"]
+    assert span["metrics"]["time_to_first_token"] >= 0
+    audio = span["output"][0]["message"]["audio"]
+    assert audio["mime_type"] == "audio/pcm"
+    assert audio["audio_size_bytes"] == len(expected_audio)
+    attachment = audio["data"]
+    assert isinstance(attachment, Attachment)
+    assert attachment.reference["content_type"] == "audio/pcm"
+    assert attachment.data == expected_audio
+
+
 @pytest.mark.vcr
 def test_litellm_prompt_caching_metrics(memory_logger) -> None:
     package_version = os.environ.get("BRAINTRUST_TEST_PACKAGE_VERSION", "direct")
