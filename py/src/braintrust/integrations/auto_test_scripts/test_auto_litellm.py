@@ -83,20 +83,22 @@ if version_satisfies(detect_module_version(litellm, ("litellm",)), ">=1.105.0"):
         assert span["context"]["span_origin"]["instrumentation"]["name"] == "litellm-auto"
 
 if hasattr(litellm, "agenerate_content"):
-    wrap_litellm(litellm)
-    with autoinstrument_test_context("test_litellm_generate_content", integration="litellm") as memory_logger:
-        response = asyncio.run(
-            litellm.agenerate_content(
-                model="gemini/gemini-2.5-flash-lite",
-                contents=[{"role": "user", "parts": [{"text": "What's 12 + 12?"}]}],
-                config={"temperature": 0, "thinking_config": {"thinking_budget": 1024}},
-                api_key=os.getenv("GEMINI_API_KEY") or os.environ["GOOGLE_API_KEY"],
+    for wrap_manually in (False, True):
+        if wrap_manually:
+            wrap_litellm(litellm)
+        with autoinstrument_test_context("test_litellm_generate_content", integration="litellm") as memory_logger:
+            response = asyncio.run(
+                litellm.agenerate_content(
+                    model="gemini/gemini-2.5-flash-lite",
+                    contents=[{"role": "user", "parts": [{"text": "What's 12 + 12?"}]}],
+                    config={"temperature": 0, "thinking_config": {"thinking_budget": 1024}},
+                    api_key=os.getenv("GEMINI_API_KEY") or os.environ["GOOGLE_API_KEY"],
+                )
             )
-        )
-        [span] = memory_logger.pop()
-        assert span["span_attributes"]["type"] == "llm"
-        assert span["span_attributes"]["name"] == "generate_content"
-        assert span["output"]["candidates"] == response.candidates
-        assert span["metrics"]["tokens"] == response.usageMetadata["totalTokenCount"]
+            [span] = memory_logger.pop()
+            assert span["span_attributes"]["type"] == "llm"
+            assert span["span_attributes"]["name"] == "generate_content"
+            assert span["output"]["candidates"] == response.candidates
+            assert span["metrics"]["tokens"] == response.usageMetadata["totalTokenCount"]
 
 print("SUCCESS")
