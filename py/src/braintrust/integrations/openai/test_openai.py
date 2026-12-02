@@ -762,6 +762,40 @@ def test_openai_agents_session_stream(memory_logger, is_async):
         assert command_span["metadata"]["status"] == "completed"
 
 
+@pytest.mark.skipif(
+    not version_satisfies(openai.__version__, ">=3.60.0"), reason="Agents API spend controls require OpenAI 3.60.0+"
+)
+@pytest.mark.vcr
+def test_openai_agents_session_budget_reached(memory_logger):
+    client = wrap_openai(openai.OpenAI())
+    with client.beta.agents.sessions.create(
+        agent={"model": "gpt-6-astra"},
+        environment={"type": "none"},
+        input="Reply with exactly OK.",
+        spend_control={"limit": 1},
+        stream=True,
+        stream_options={"include_obfuscation": False},
+    ) as stream:
+        (task_span,) = _find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.TASK)
+        events = list(stream)
+
+    budget_reached = next(event for event in events if event.type == "agent.session.budget_reached")
+    spend_control = budget_reached.session.spend_control
+    assert spend_control.limit == 1
+
+    (span_update,) = memory_logger.pop()
+    assert span_update["id"] == task_span["id"]
+    assert span_update["metadata"]["session_id"] == budget_reached.session.id
+    assert span_update["metadata"]["session_status"] == "budget_reached"
+    assert span_update["metadata"]["status"] == "completed"
+    assert span_update["metadata"]["spend_control"] == {
+        "limit": 1,
+        "consumed": spend_control.consumed,
+    }
+    assert task_span["metadata"]["spend_control"] == {"limit": 1}
+    assert task_span["metrics"]["start"] <= span_update["metrics"]["end"]
+
+
 @sync_async
 @pytest.mark.asyncio
 @pytest.mark.vcr
