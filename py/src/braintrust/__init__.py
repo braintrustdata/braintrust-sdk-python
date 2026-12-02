@@ -50,6 +50,7 @@ BRAINTRUST_API_KEY="YOUR_BRAINTRUST_API_KEY" bt eval eval_hello.py
 
 # Check env var at import time for auto-instrumentation
 import os
+from typing import TYPE_CHECKING as _TYPE_CHECKING
 from typing import Any as _Any
 
 
@@ -60,6 +61,13 @@ if os.getenv("BRAINTRUST_INSTRUMENT_THREADS", "").lower() in ("true", "1", "yes"
         setup_threads()
     except Exception:
         pass  # Never break on import
+
+# Teach static checkers which resource classes the wildcard imports expose at runtime.
+if _TYPE_CHECKING:
+    from .logger import Dataset as Dataset
+    from .logger import Experiment as Experiment
+    from .logger import Project as Project
+    from .logger import Prompt as Prompt
 
 from .audit import *
 from .auto import auto_instrument as auto_instrument
