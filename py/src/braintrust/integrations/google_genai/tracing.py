@@ -14,6 +14,8 @@ from braintrust.integrations.utils import (
     _extract_google_usage_metadata_provider_metadata,
     _materialize_attachment,
     _normalize_service_tier,
+    _resolved_attachment_from_base64,
+    _resolved_attachment_from_bytes,
     _ServedServiceTierTracker,
     _service_tier_metadata,
 )
@@ -170,10 +172,15 @@ def _try_materialize_inline_data(item: Any) -> Any | None:
         data = getattr(inline_data, "data", None)
         mime_type = getattr(inline_data, "mime_type", None)
 
-    if not isinstance(data, bytes) or not isinstance(mime_type, str):
+    if not isinstance(mime_type, str):
         return None
 
-    resolved = _materialize_attachment(data, mime_type=mime_type, prefix="file")
+    if isinstance(data, str):
+        resolved = _resolved_attachment_from_base64(data, mime_type, prefix="file")
+    elif isinstance(data, bytes):
+        resolved = _resolved_attachment_from_bytes(data, mime_type, prefix="file")
+    else:
+        return None
     return resolved.multimodal_part_payload if resolved is not None else None
 
 

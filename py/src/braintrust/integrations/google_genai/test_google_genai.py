@@ -9,7 +9,7 @@ import google.genai as genai
 import pytest
 from braintrust import logger
 from braintrust.integrations.google_genai import setup_genai
-from braintrust.integrations.google_genai.tracing import _extract_interaction_usage_metrics
+from braintrust.integrations.google_genai.tracing import _extract_interaction_usage_metrics, _serialize_contents
 from braintrust.integrations.test_utils import assert_service_tiers, verify_autoinstrument_script
 from braintrust.integrations.utils import _extract_google_usage_metadata_metrics
 from braintrust.integrations.versioning import detect_module_version, version_satisfies
@@ -538,6 +538,16 @@ async def test_embed_content_batch_usage(memory_logger, mode, batch_embedding_cl
     (span,) = find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.LLM)
     assert span["metrics"]["prompt_tokens"] == response.usage_metadata.prompt_token_count
     assert span["metrics"]["tokens"] == response.usage_metadata.prompt_token_count
+
+
+def test_inline_data_decodes_base64_when_a_file_has_the_same_name(tmp_path, monkeypatch):
+    data = "aGVsbG8="
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / data).write_bytes(b"file contents")
+
+    [part] = _serialize_contents([{"inlineData": {"data": data, "mimeType": "application/octet-stream"}}])
+
+    assert part["file"]["file_data"].data == b"hello"
 
 
 @pytest.mark.vcr

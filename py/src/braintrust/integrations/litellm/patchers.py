@@ -8,6 +8,7 @@ from .tracing import (
     _acompletion_wrapper_async,
     _adecisions_wrapper_async,
     _aembedding_wrapper_async,
+    _agenerate_content_wrapper_async,
     _aimage_generation_wrapper_async,
     _amoderation_wrapper_async,
     _arerank_wrapper_async,
@@ -18,6 +19,7 @@ from .tracing import (
     _completion_wrapper,
     _decisions_wrapper,
     _embedding_wrapper,
+    _generate_content_wrapper,
     _image_generation_wrapper,
     _moderation_wrapper,
     _rerank_wrapper,
@@ -67,6 +69,29 @@ class LiteLLMAresponsesPatcher(FunctionWrapperPatcher):
     name = "litellm.aresponses"
     target_path = "aresponses"
     wrapper = _aresponses_wrapper_async
+
+
+class _LiteLLMGenerateContentPatcher(FunctionWrapperPatcher):
+    @classmethod
+    def patch(cls, module: Any | None, version: str | None, *, target: Any | None = None) -> bool:
+        root = cls.resolve_root(module, version, target=target)
+        if root is None or not cls.applies(module, version, target=target):
+            return False
+        # Setup and wrap_litellm must use the same marker on the module.
+        cls.wrap_target(root)
+        return True
+
+
+class LiteLLMGenerateContentPatcher(_LiteLLMGenerateContentPatcher):
+    name = "litellm.generate_content"
+    target_path = "generate_content"
+    wrapper = _generate_content_wrapper
+
+
+class LiteLLMAgenerateContentPatcher(_LiteLLMGenerateContentPatcher):
+    name = "litellm.agenerate_content"
+    target_path = "agenerate_content"
+    wrapper = _agenerate_content_wrapper_async
 
 
 class LiteLLMDecisionsPatcher(FunctionWrapperPatcher):
@@ -176,6 +201,8 @@ _ALL_LITELLM_PATCHERS = (
     LiteLLMATextCompletionPatcher,
     LiteLLMResponsesPatcher,
     LiteLLMAresponsesPatcher,
+    LiteLLMGenerateContentPatcher,
+    LiteLLMAgenerateContentPatcher,
     LiteLLMDecisionsPatcher,
     LiteLLMAdecisionsPatcher,
     LiteLLMSystemOnePatcher,

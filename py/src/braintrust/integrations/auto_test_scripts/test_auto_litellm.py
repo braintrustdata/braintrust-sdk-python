@@ -1,10 +1,11 @@
 """Test auto_instrument for LiteLLM."""
 
 import asyncio
+import os
 
 import litellm
 from braintrust.auto import auto_instrument
-from braintrust.integrations.litellm import LiteLLMIntegration
+from braintrust.integrations.litellm import LiteLLMIntegration, wrap_litellm
 from braintrust.integrations.test_decisions import (
     DECISIONS_INPUT,
     DECISIONS_MODEL,
@@ -80,5 +81,22 @@ if version_satisfies(detect_module_version(litellm, ("litellm",)), ">=1.105.0"):
             {"id": "positive", "type": "noul", "noul": response.answers["positive"].noul}
         ]
         assert span["context"]["span_origin"]["instrumentation"]["name"] == "litellm-auto"
+
+if hasattr(litellm, "agenerate_content"):
+    wrap_litellm(litellm)
+    with autoinstrument_test_context("test_litellm_generate_content", integration="litellm") as memory_logger:
+        response = asyncio.run(
+            litellm.agenerate_content(
+                model="gemini/gemini-2.5-flash-lite",
+                contents=[{"role": "user", "parts": [{"text": "What's 12 + 12?"}]}],
+                config={"temperature": 0, "thinking_config": {"thinking_budget": 1024}},
+                api_key=os.getenv("GEMINI_API_KEY") or os.environ["GOOGLE_API_KEY"],
+            )
+        )
+        [span] = memory_logger.pop()
+        assert span["span_attributes"]["type"] == "llm"
+        assert span["span_attributes"]["name"] == "generate_content"
+        assert span["output"]["candidates"] == response.candidates
+        assert span["metrics"]["tokens"] == response.usageMetadata["totalTokenCount"]
 
 print("SUCCESS")
