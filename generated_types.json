@@ -6147,7 +6147,7 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 10000,
-                            "description": "Instructions for Loop to format content sent to this destination"
+                            "description": "Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop."
                           }
                         },
                         "required": [
@@ -6181,7 +6181,7 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 10000,
-                            "description": "Instructions for Loop to format content sent to this destination"
+                            "description": "Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop."
                           }
                         },
                         "required": [
@@ -6218,7 +6218,7 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 10000,
-                            "description": "Instructions for Loop to format content sent to this destination"
+                            "description": "Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop."
                           }
                         },
                         "required": [
@@ -6588,7 +6588,7 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 10000,
-                            "description": "Instructions for Loop to format content sent to this destination"
+                            "description": "Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop."
                           }
                         },
                         "required": [
@@ -6622,7 +6622,7 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 10000,
-                            "description": "Instructions for Loop to format content sent to this destination"
+                            "description": "Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop."
                           }
                         },
                         "required": [
@@ -6659,7 +6659,7 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 10000,
-                            "description": "Instructions for Loop to format content sent to this destination"
+                            "description": "Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop."
                           }
                         },
                         "required": [
@@ -7648,7 +7648,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 10000,
-                      "description": "Instructions for Loop to format content sent to this destination"
+                      "description": "Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop."
                     }
                   },
                   "required": [
@@ -7682,7 +7682,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 10000,
-                      "description": "Instructions for Loop to format content sent to this destination"
+                      "description": "Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop."
                     }
                   },
                   "required": [
@@ -7719,7 +7719,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 10000,
-                      "description": "Instructions for Loop to format content sent to this destination"
+                      "description": "Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop."
                     }
                   },
                   "required": [
@@ -8825,6 +8825,25 @@
           "created",
           "project_id",
           "prompt_session_id"
+        ]
+      },
+      "QuickFilterRef": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "quick_filter"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "type",
+          "id"
         ]
       },
       "RepoInfo": {
@@ -10178,7 +10197,7 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 10000,
-                "description": "Instructions for Loop to format content sent to this destination"
+                "description": "Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop."
               }
             },
             "required": [
@@ -10626,6 +10645,19 @@
           "name"
         ]
       },
+      "ViewControl": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/QuickFilterRef"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "quick_filter": "#/components/schemas/QuickFilterRef"
+          }
+        }
+      },
       "ViewData": {
         "type": [
           "object",
@@ -10635,7 +10667,16 @@
           "search": {
             "$ref": "#/components/schemas/ViewDataSearch"
           },
-          "custom_charts": {}
+          "custom_charts": {},
+          "controls": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ViewControl"
+            }
+          }
         },
         "description": "The view definition"
       },
@@ -11504,7 +11545,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 10000,
-                      "description": "Instructions for Loop to format content sent to this destination"
+                      "description": "Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop."
                     }
                   },
                   "required": [
@@ -11538,7 +11579,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 10000,
-                      "description": "Instructions for Loop to format content sent to this destination"
+                      "description": "Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop."
                     }
                   },
                   "required": [
@@ -11575,7 +11616,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 10000,
-                      "description": "Instructions for Loop to format content sent to this destination"
+                      "description": "Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop."
                     }
                   },
                   "required": [

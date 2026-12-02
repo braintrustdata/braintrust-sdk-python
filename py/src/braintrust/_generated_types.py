@@ -1880,7 +1880,7 @@ class ProjectAutomationConfigAction(TypedDict):
     """
     formatting_prompt: NotRequired[str | None]
     """
-    Instructions for Loop to format content sent to this destination
+    Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop.
     """
 
 
@@ -1903,7 +1903,7 @@ class ProjectAutomationConfigAction1(TypedDict):
     """
     formatting_prompt: NotRequired[str | None]
     """
-    Instructions for Loop to format content sent to this destination
+    Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop.
     """
 
 
@@ -1919,7 +1919,7 @@ class ProjectAutomationConfigAction2(TypedDict):
     severity: Literal['critical', 'error', 'warning', 'info']
     formatting_prompt: NotRequired[str | None]
     """
-    Instructions for Loop to format content sent to this destination
+    Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop.
     """
 
 
@@ -2061,7 +2061,7 @@ class ProjectAutomationConfig4Action(TypedDict):
     """
     formatting_prompt: NotRequired[str | None]
     """
-    Instructions for Loop to format content sent to this destination
+    Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop.
     """
 
 
@@ -2084,7 +2084,7 @@ class ProjectAutomationConfig4Action1(TypedDict):
     """
     formatting_prompt: NotRequired[str | None]
     """
-    Instructions for Loop to format content sent to this destination
+    Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop.
     """
 
 
@@ -2100,7 +2100,7 @@ class ProjectAutomationConfig4Action2(TypedDict):
     severity: Literal['critical', 'error', 'warning', 'info']
     formatting_prompt: NotRequired[str | None]
     """
-    Instructions for Loop to format content sent to this destination
+    Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop.
     """
 
 
@@ -2340,7 +2340,7 @@ class ProjectSettingsPatternAlertDestinations(TypedDict):
     """
     formatting_prompt: NotRequired[str | None]
     """
-    Instructions for Loop to format content sent to this destination
+    Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop.
     """
 
 
@@ -2363,7 +2363,7 @@ class ProjectSettingsPatternAlertDestinations1(TypedDict):
     """
     formatting_prompt: NotRequired[str | None]
     """
-    Instructions for Loop to format content sent to this destination
+    Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop.
     """
 
 
@@ -2379,7 +2379,7 @@ class ProjectSettingsPatternAlertDestinations2(TypedDict):
     severity: Literal['critical', 'error', 'warning', 'info']
     formatting_prompt: NotRequired[str | None]
     """
-    Instructions for Loop to format content sent to this destination
+    Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop.
     """
 
 
@@ -2714,6 +2714,11 @@ class PromptSessionEvent(TypedDict):
     """
     A list of tags to log
     """
+
+
+class QuickFilterRef(TypedDict):
+    type: Literal['quick_filter']
+    id: str
 
 
 class RepoInfo(TypedDict):
@@ -3309,7 +3314,7 @@ class TopicDigestAutomationConfigAction(TypedDict):
     """
     formatting_prompt: NotRequired[str | None]
     """
-    Instructions for Loop to format content sent to this destination
+    Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop.
     """
 
 
@@ -3499,6 +3504,9 @@ class User(TypedDict):
     """
     Date of user creation
     """
+
+
+ViewControl: TypeAlias = QuickFilterRef
 
 
 class ViewDataSearch(TypedDict):
@@ -3792,7 +3800,7 @@ class WindowedAutomationConfigActions(TypedDict):
     """
     formatting_prompt: NotRequired[str | None]
     """
-    Instructions for Loop to format content sent to this destination
+    Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop.
     """
 
 
@@ -3815,7 +3823,7 @@ class WindowedAutomationConfigActions1(TypedDict):
     """
     formatting_prompt: NotRequired[str | None]
     """
-    Instructions for Loop to format content sent to this destination
+    Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop.
     """
 
 
@@ -3831,7 +3839,7 @@ class WindowedAutomationConfigActions2(TypedDict):
     severity: Literal['critical', 'error', 'warning', 'info']
     formatting_prompt: NotRequired[str | None]
     """
-    Instructions for Loop to format content sent to this destination
+    Formatting instructions for Loop to use when generating notifications for [custom scheduled tasks](https://docs.braintrust.dev/loop/automations#create-a-loop-automation). These instructions do not affect the notification format for log alerts, Pattern alerts, environment alerts, Digest reports, or time window alerts that do not use Loop.
     """
 
 
@@ -4700,6 +4708,7 @@ class TopicMapData(TypedDict):
 class ViewData(TypedDict):
     search: NotRequired[ViewDataSearch | None]
     custom_charts: NotRequired[Any | None]
+    controls: NotRequired[Sequence[ViewControl] | None]
 
 
 class BatchedFacetDataTopicMap(TypedDict):
