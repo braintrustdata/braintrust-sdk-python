@@ -80,6 +80,24 @@ def _find_agent_span(spans):
     )
 
 
+def _assert_wrapped_model_spans(spans):
+    (model_span,) = [span for span in spans if span["span_attributes"]["type"] == SpanTypeAttribute.LLM]
+    (wrapper_span,) = [
+        span for span in spans if span["span_attributes"]["name"] == "model_request [ConcurrencyLimitedModel]"
+    ]
+    agent_span = _find_agent_span(spans)
+    assert agent_span is not None
+    assert wrapper_span["span_parents"] == [agent_span["span_id"]]
+    assert wrapper_span["span_attributes"]["type"] == SpanTypeAttribute.TASK
+    assert model_span["span_parents"] == [wrapper_span["span_id"]]
+    assert model_span["metadata"]["model"] == "gpt-6-luna"
+    assert model_span["metadata"]["provider"] == "openai"
+    for key in ("prompt_tokens", "completion_tokens"):
+        assert model_span["metrics"][key] > 0
+        assert key not in wrapper_span["metrics"]
+    assert "tokens" not in wrapper_span["metrics"]
+
+
 def _has_binary_attachment(span_input, media_type=None):
     """Check if an agent_run (user_prompt) or chat (messages[].parts) span input contains
     BinaryContent shaped into a Braintrust Attachment, optionally of the given media type."""
@@ -191,30 +209,33 @@ def test_extract_response_metrics_leaf_fields():
 @pytest.mark.parametrize(
     "agent_kind",
     [
-        pytest.param("configured", marks=pytest.mark.vcr(cassette_name="test_agent_run_async")),
+        pytest.param(
+            "configured", marks=pytest.mark.vcr(cassette_name="test_agent_run_async", allow_playback_repeats=True)
+        ),
         pytest.param("runtime_model", marks=pytest.mark.vcr(cassette_name="test_no_model_agent_run")),
         pytest.param("wrapper", marks=pytest.mark.vcr(cassette_name="test_wrapper_agent_run_is_traced")),
     ],
 )
-async def test_agent_run_async(memory_logger, agent_kind):
+async def test_agent_run_async(memory_logger, agent_kind, recwarn):
     """Configured, runtime-selected, and wrapped agents emit the same span tree.
 
     Runtime model selection covers #1324; WrapperAgent exercises tracing inherited
     from AbstractAgent rather than patched directly on Agent.
     """
+    from pydantic_ai.models.concurrency import ConcurrencyLimitedModel
+
     assert not memory_logger.pop()
+    model_settings = ModelSettings(**OPENAI_SETTINGS, max_tokens=50)
     run_kwargs = {}
     if agent_kind == "runtime_model":
-        agent = Agent(model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=50))
+        agent = Agent(model_settings=model_settings)
         run_kwargs["model"] = MODEL
     elif agent_kind == "wrapper":
         from pydantic_ai.agent.wrapper import WrapperAgent
 
-        agent = WrapperAgent(
-            Agent(MODEL, name="wrapped-agent", model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=50))
-        )
+        agent = WrapperAgent(Agent(MODEL, name="wrapped-agent", model_settings=model_settings))
     else:
-        agent = Agent(MODEL, model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=50))
+        agent = Agent(MODEL, model_settings=model_settings)
 
     start = time.time()
     result = await agent.run(TEST_PROMPT, **run_kwargs)
@@ -246,6 +267,14 @@ async def test_agent_run_async(memory_logger, agent_kind):
         assert token_key not in agent_span["metrics"]
     assert chat_span["metrics"]["prompt_tokens"] > 0
     assert chat_span["metrics"]["completion_tokens"] > 0
+
+    if agent_kind == "configured":
+        # This call reuses the model class patched by the preceding direct run.
+        wrapped_agent = Agent(ConcurrencyLimitedModel(MODEL, limiter=1), model_settings=model_settings)
+        assert "4" in (await wrapped_agent.run(TEST_PROMPT)).output
+        _assert_wrapped_model_spans(memory_logger.pop())
+
+    assert not any("wrap_model_class() is deprecated" in str(warning.message) for warning in recwarn)
 
 
 @pytest.mark.vcr
@@ -438,17 +467,21 @@ async def test_multiple_identical_sequential_streams(memory_logger):
     )
 
 
-@pytest.mark.vcr
+@pytest.mark.vcr(allow_playback_repeats=True)
 @pytest.mark.asyncio
 async def test_agent_run_stream(memory_logger):
     """Test Agent.run_stream() streaming method."""
+    from pydantic_ai.models.concurrency import ConcurrencyLimitedModel
+
     assert not memory_logger.pop()
 
-    agent = Agent(MODEL, model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=100))
+    model_settings = ModelSettings(**OPENAI_SETTINGS, max_tokens=100)
+    agent = Agent(MODEL, model_settings=model_settings)
+    prompt = "Count from 1 to 5"
 
     start = time.time()
     full_text = ""
-    stream = agent.run_stream("Count from 1 to 5")
+    stream = agent.run_stream(prompt)
     assert agent.name is None
     async with stream as result:
         async for text in result.stream_text(delta=True):
@@ -474,7 +507,7 @@ async def test_agent_run_stream(memory_logger):
     assert agent_span["span_attributes"]["type"] == SpanTypeAttribute.TASK
     assert agent_span["span_attributes"]["name"] == "agent_run_stream [agent]"
     assert agent_span["metadata"]["model"] == "gpt-6-luna"
-    assert "Count from 1 to 5" in str(agent_span["input"])
+    assert prompt in str(agent_span["input"])
     _assert_metrics_are_valid(agent_span["metrics"], start, end)
 
     # Check chat span is nested under agent span
@@ -504,6 +537,12 @@ async def test_agent_run_stream(memory_logger):
     assert "completion_tokens" not in agent_span["metrics"]
     assert chat_span["metrics"]["prompt_tokens"] > 0
     assert chat_span["metrics"]["completion_tokens"] > 0
+
+    wrapped_agent = Agent(ConcurrencyLimitedModel(MODEL, limiter=1), model_settings=model_settings)
+    async with wrapped_agent.run_stream(prompt) as result:
+        wrapped_output = await result.get_output()
+    assert any(str(i) in wrapped_output for i in range(1, 6))
+    _assert_wrapped_model_spans(memory_logger.pop())
 
 
 @pytest.mark.vcr
@@ -954,34 +993,39 @@ def test_agent_run_stream_sync(memory_logger):
     assert "completion_tokens" not in agent_span["metrics"]
 
 
-@pytest.mark.vcr
 @pytest.mark.asyncio
-async def test_agent_run_stream_events(memory_logger):
-    """Test Agent.run_stream_events() event streaming method."""
+@pytest.mark.parametrize(
+    ("direct_iteration", "prompt", "max_tokens"),
+    [
+        pytest.param(False, "What is 5+5?", 100, marks=pytest.mark.vcr(cassette_name="test_agent_run_stream_events")),
+        pytest.param(
+            True,
+            "What is 3+7?",
+            50,
+            marks=pytest.mark.vcr(cassette_name="test_agent_run_stream_events_direct_async_for_compatibility"),
+        ),
+    ],
+    ids=["context-manager", "direct-iteration"],
+)
+async def test_agent_run_stream_events(memory_logger, direct_iteration, prompt, max_tokens):
     assert not memory_logger.pop()
 
-    agent = Agent(MODEL, model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=100))
+    agent = Agent(MODEL, model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=max_tokens))
 
     start = time.time()
-    event_count = 0
-    events = []
     # Consume all events. Pydantic AI <2 returned a directly async-iterable
     # object; v2 returns an async context manager whose entered value is
     # async-iterable. Exercise the real provider-backed path for both shapes.
-    event_stream = agent.run_stream_events("What is 5+5?")
-    if hasattr(event_stream, "__aenter__"):
+    event_stream = agent.run_stream_events(prompt)
+    if not direct_iteration and hasattr(event_stream, "__aenter__"):
         async with event_stream as entered_event_stream:
-            async for event in entered_event_stream:
-                event_count += 1
-                events.append(event)
+            events = [event async for event in entered_event_stream]
     else:
-        async for event in event_stream:
-            event_count += 1
-            events.append(event)
+        events = [event async for event in event_stream]
     end = time.time()
 
-    # Verify we got events
-    assert event_count > 0, "Should receive at least one event"
+    assert events
+    assert all(event is not None for event in events)
 
     # Check spans - should have agent_run_stream_events span
     spans = memory_logger.pop()
@@ -995,8 +1039,8 @@ async def test_agent_run_stream_events(memory_logger):
     assert agent_span["span_attributes"]["type"] == SpanTypeAttribute.TASK
     assert agent_span["span_attributes"]["name"] == "agent_run_stream_events [agent]"
     assert agent_span["metadata"]["model"] == "gpt-6-luna"
-    assert "5+5" in str(agent_span["input"]) or "What" in str(agent_span["input"])
-    assert agent_span["metrics"]["event_count"] == event_count
+    assert prompt in str(agent_span["input"])
+    assert agent_span["metrics"]["event_count"] == len(events)
     assert agent_span["output"]
     assert "10" in str(agent_span["output"])
     _assert_metrics_are_valid(agent_span["metrics"], start, end)
@@ -1008,27 +1052,6 @@ async def test_agent_run_stream_events(memory_logger):
         assert token_key not in agent_span["metrics"], (
             f"wrapper span must not log {token_key}; it duplicates the leaf chat span"
         )
-
-
-@pytest.mark.vcr
-@pytest.mark.asyncio
-async def test_agent_run_stream_events_direct_async_for_compatibility(memory_logger):
-    """The Braintrust wrapper keeps the pre-v2 direct async-for usage working."""
-    assert not memory_logger.pop()
-
-    agent = Agent(MODEL, model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=50))
-
-    event_count = 0
-    async for event in agent.run_stream_events("What is 3+7?"):
-        event_count += 1
-        assert event is not None
-
-    assert event_count > 0
-
-    spans = memory_logger.pop()
-    agent_span = next((s for s in spans if "agent_run_stream_events" in s["span_attributes"]["name"]), None)
-    assert agent_span is not None, "agent_run_stream_events span not found"
-    assert agent_span["metrics"]["event_count"] == event_count
 
 
 @pytest.mark.vcr
@@ -2085,25 +2108,6 @@ async def test_agent_stream_events_iteration_error_is_logged(memory_logger):
     assert "iterate boom" in str(spans[0].get("error"))
 
 
-def test_wrap_model_instance_does_not_emit_public_deprecation_warning():
-    import warnings
-
-    from braintrust.integrations.pydantic_ai.tracing import _wrap_model_instance
-
-    class DummyModel:
-        async def request(self, *args, **kwargs):
-            return None
-
-        def request_stream(self, *args, **kwargs):
-            return iter(())
-
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always", DeprecationWarning)
-        assert _wrap_model_instance(DummyModel()) is not None
-
-    assert not [warning for warning in caught if issubclass(warning.category, DeprecationWarning)]
-
-
 def test_shape_message_and_response_pass_through_when_no_binary():
     # No binary content -> return the object unchanged so Braintrust's dataclass/Pydantic
     # serializer preserves every field (including new v2 fields like state, provider_name,
@@ -2206,6 +2210,32 @@ def test_v2_model_provider_inference():
     assert _extract_model_info_from_model_instance(google_model) == ("gemini-2.0-flash", "google")
     assert _extract_model_info_from_model_instance(google_cloud_model) == ("gemini-2.0-flash", "google-cloud")
     assert _extract_model_info_from_model_instance(xai_model) == ("grok-2", "xai")
+
+
+@pytest.mark.vcr(cassette_name="test_agent_run_async")
+@pytest.mark.asyncio
+async def test_wrapper_model_traces_failure_before_delegating(memory_logger, vcr_cassette):
+    from pydantic_ai.concurrency import ConcurrencyLimiter
+    from pydantic_ai.exceptions import ConcurrencyLimitExceeded
+    from pydantic_ai.models.concurrency import ConcurrencyLimitedModel
+
+    limiter = ConcurrencyLimiter(max_running=1, max_queued=0)
+    agent = Agent(ConcurrencyLimitedModel(MODEL, limiter))
+    request_count = (len(vcr_cassette.requests), vcr_cassette.play_count)
+    await limiter.acquire("test")
+    try:
+        with pytest.raises(ConcurrencyLimitExceeded):
+            await agent.run(TEST_PROMPT)
+    finally:
+        limiter.release()
+
+    assert (len(vcr_cassette.requests), vcr_cassette.play_count) == request_count
+    (model_span,) = [
+        span for span in memory_logger.pop() if span["span_attributes"].get("type") == SpanTypeAttribute.LLM
+    ]
+    assert model_span["metadata"]["model"] == "gpt-6-luna"
+    assert model_span["metadata"]["provider"] == "openai"
+    assert model_span["error"]
 
 
 def test_wrap_model_class_is_idempotent():

@@ -605,25 +605,53 @@ def _model_prepare_request_wrapper(wrapped: Any, instance: Any, args: Any, kwarg
     return prepared
 
 
+def _start_model_request_span(model: Any, name: str, input_data: Any, metadata: Any, span_type: SpanTypeAttribute):
+    if model is None:
+        return start_span(name=name, type=span_type, input=input_data, metadata=metadata)
+
+    from pydantic_ai.models.wrapper import WrapperModel  # pylint: disable=import-outside-toplevel
+
+    parent = current_span()
+    wrapper = getattr(parent, "_pydantic_ai_model_wrapper", None)
+    if wrapper is not None and not getattr(parent, "_pydantic_ai_model_delegated", False):
+        candidate = wrapper
+        while candidate is not model and isinstance(candidate, WrapperModel):
+            candidate = candidate.wrapped
+        if candidate is model:
+            # Keep the wrapper's timing and errors while the nested model owns usage.
+            parent._pydantic_ai_model_delegated = True
+            parent.set_attributes(name=f"model_request [{type(wrapper).__name__}]", type=SpanTypeAttribute.TASK)
+
+    is_wrapper = isinstance(model, WrapperModel)
+    if is_wrapper and metadata is not None and "provider" not in metadata:
+        provider = getattr(model, "system", None)
+        if provider:
+            metadata["provider"] = provider
+
+    span = start_span(name=name, type=span_type, input=input_data, metadata=metadata)
+    if is_wrapper and getattr(span, "_instrumentation", None) == _INSTRUMENTATION:
+        span._pydantic_ai_model_wrapper = model
+    return span
+
+
 def _wrap_concrete_model_class(model_class: Any):
     async def model_request_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any):
         model_name, display_name, input_data, metadata = _build_model_class_input_and_metadata(instance, args, kwargs)
 
-        with start_span(
-            name=f"chat {display_name}",
-            type=SpanTypeAttribute.LLM,
-            input=input_data,
-            metadata=metadata,
+        with _start_model_request_span(
+            instance, f"chat {display_name}", input_data, metadata, SpanTypeAttribute.LLM
         ) as span:
             start_time = time.time()
             result = await wrapped(*args, **kwargs)
             end_time = time.time()
 
-            output = _shape_model_response(result)
-            metrics = _extract_response_metrics(result, start_time, end_time)
-            response_metadata = _extract_response_metadata(result)
-
-            span.log(output=output, metadata=response_metadata, metrics=metrics)
+            if getattr(span, "_pydantic_ai_model_delegated", False):
+                span.log(metrics=_wrapper_span_metrics(start_time, end_time))
+            else:
+                output = _shape_model_response(result)
+                metrics = _extract_response_metrics(result, start_time, end_time)
+                response_metadata = _extract_response_metadata(result)
+                span.log(output=output, metadata=response_metadata, metrics=metrics)
             return result
 
     def model_request_stream_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any):
@@ -634,6 +662,7 @@ def _wrap_concrete_model_class(model_class: Any):
             f"chat {display_name}",
             input_data,
             metadata,
+            model=instance,
         )
 
     wrap_function_wrapper(model_class, "request", model_request_wrapper)
@@ -893,13 +922,15 @@ class _DirectStreamWrapper(AbstractAsyncContextManager):
         span_name: str,
         input_data: Any,
         metadata: Any,
-        span_type: str = SpanTypeAttribute.LLM,
+        span_type: SpanTypeAttribute = SpanTypeAttribute.LLM,
+        model: Any = None,
     ):
         self.stream_cm = stream_cm
         self.span_name = span_name
         self.input_data = input_data
         self.metadata = metadata
         self.span_type = span_type
+        self.model = model
         self.span_cm = None
         self.start_time = None
         self.stream = None
@@ -909,11 +940,8 @@ class _DirectStreamWrapper(AbstractAsyncContextManager):
     async def __aenter__(self):
         self._enter_task = asyncio.current_task()
 
-        self.span_cm = start_span(
-            name=self.span_name,
-            type=self.span_type,
-            input=self.input_data if self.input_data else None,
-            metadata=self.metadata,
+        self.span_cm = _start_model_request_span(
+            self.model, self.span_name, self.input_data or None, self.metadata, self.span_type
         )
         self.span_cm.__enter__()
 
@@ -934,9 +962,9 @@ class _DirectStreamWrapper(AbstractAsyncContextManager):
                 end_time = time.time()
 
                 try:
-                    final_response = _extract_stream_response(self.stream)
-                    output = _shape_model_response(final_response)
-                    if self.span_type == SpanTypeAttribute.LLM:
+                    delegated = getattr(self.span_cm, "_pydantic_ai_model_delegated", False)
+                    final_response = None if delegated else _extract_stream_response(self.stream)
+                    if self.span_type == SpanTypeAttribute.LLM and not delegated:
                         metrics = _extract_response_metrics(
                             final_response, self.start_time, end_time, self._first_token_time
                         )
@@ -944,7 +972,9 @@ class _DirectStreamWrapper(AbstractAsyncContextManager):
                     else:
                         metrics = _wrapper_span_metrics(self.start_time, end_time, self._first_token_time)
                         response_metadata = None
-                    self.span_cm.log(output=output, metadata=response_metadata, metrics=metrics)
+                    self.span_cm.log(
+                        output=_shape_model_response(final_response), metadata=response_metadata, metrics=metrics
+                    )
                 except Exception as e:
                     logger.debug(f"Failed to extract stream output/metrics: {e}")
 
