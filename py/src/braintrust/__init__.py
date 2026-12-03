@@ -85,6 +85,7 @@ from .span_customizer import SpanExportData as SpanExportData
 from .span_customizer import set_span_customizers as set_span_customizers
 from .util import BT_IS_ASYNC_ATTRIBUTE as BT_IS_ASYNC_ATTRIBUTE
 from .util import MarkAsyncWrapper as MarkAsyncWrapper
+from .util import ToolLoggingMode as _ToolLoggingMode
 from .workflow_eval import *
 
 
@@ -132,7 +133,17 @@ def setup_pydantic_ai(
     api_key: str | None = None,
     project_id: str | None = None,
     project_name: str | None = None,
+    *,
+    tool_logging: _ToolLoggingMode | None = None,
 ) -> bool:
+    """Set up Pydantic AI tracing with optional LLM tool logging.
+
+    Set ``tool_logging`` to ``"full"`` for schemas (the initial default),
+    ``"names"`` for tool names, or ``"none"`` to omit ``metadata.tools``.
+    Omitting the option keeps the current integration setting.
+    """
     from .integrations.pydantic_ai import setup_pydantic_ai as _setup_pydantic_ai
 
-    return _setup_pydantic_ai(api_key=api_key, project_id=project_id, project_name=project_name)
+    return _setup_pydantic_ai(
+        api_key=api_key, project_id=project_id, project_name=project_name, tool_logging=tool_logging
+    )

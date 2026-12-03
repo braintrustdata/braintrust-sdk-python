@@ -13,6 +13,7 @@ from typing import Any
 from braintrust.integrations.utils import _materialize_attachment, _metered_duration_metrics, _timing_metrics
 from braintrust.logger import _internal_get_global_state, current_span
 from braintrust.logger import start_span as _bt_start_span
+from braintrust.util import ToolLoggingMode
 
 
 _INSTRUMENTATION = "pydantic-ai-auto"
@@ -20,6 +21,7 @@ _AGENT_WRAPPER_MODULES = (__name__, "braintrust.integrations.base", "wrapt.wrapp
 _delegated_iter = contextvars.ContextVar("braintrust_pydantic_ai_delegated_iter", default=False)
 _BACKGROUND_TOOLS_CAPABILITY_MODULE = "pydantic_ai_harness.background_tools._capability"
 _MAX_TOOL_OUTPUT_DEPTH = 128
+_tool_logging: ToolLoggingMode = "full"
 
 
 def start_span(*args, **kwargs):
@@ -530,11 +532,12 @@ def wrap_model_request_stream_sync(original_func: Any) -> Any:
     return wrapper
 
 
-def _shape_model_tool_definition(tool: Any) -> dict[str, Any] | None:
-    name = _field_value(tool, "name")
-    if not isinstance(name, str):
-        return None
+def _set_tool_logging(mode: ToolLoggingMode) -> None:
+    global _tool_logging
+    _tool_logging = mode
 
+
+def _shape_model_tool_definition(tool: Any, name: str) -> dict[str, Any]:
     description = _field_value(tool, "description")
 
     parameters = _field_value(tool, "parameters_json_schema")
@@ -553,7 +556,7 @@ def _shape_model_tool_definition(tool: Any) -> dict[str, Any] | None:
     return {"type": "function", "function": function}
 
 
-def _extract_model_request_tools(model_request_parameters: Any) -> list[Any]:
+def _extract_model_request_tools(model_request_parameters: Any, tool_logging: ToolLoggingMode) -> list[Any]:
     if model_request_parameters is None:
         return []
 
@@ -563,9 +566,9 @@ def _extract_model_request_tools(model_request_parameters: Any) -> list[Any]:
         if definitions is _MISSING or not definitions:
             continue
         for definition in definitions:
-            shaped_definition = _shape_model_tool_definition(definition)
-            if shaped_definition is not None:
-                tools.append(shaped_definition)
+            name = _field_value(definition, "name")
+            if isinstance(name, str):
+                tools.append(name if tool_logging == "names" else _shape_model_tool_definition(definition, name))
 
     return tools
 
@@ -592,13 +595,17 @@ def _build_model_class_input_and_metadata(instance: Any, args: Any, kwargs: Any)
 
 def _model_prepare_request_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any):
     prepared = wrapped(*args, **kwargs)
+    tool_logging = _tool_logging
+    if tool_logging == "none":
+        return prepared
+
     span = current_span()
     if getattr(span, "_instrumentation", None) != _INSTRUMENTATION or not span.name.startswith("chat "):
         return prepared
 
     try:
         model_request_parameters = prepared[1] if isinstance(prepared, tuple) and len(prepared) > 1 else None
-        tools = _extract_model_request_tools(model_request_parameters)
+        tools = _extract_model_request_tools(model_request_parameters, tool_logging)
     except Exception as e:
         logger.debug(f"Failed to extract prepared model request parameters for tracing: {e}")
         return prepared

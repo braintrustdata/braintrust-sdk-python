@@ -9,7 +9,7 @@ from typing import cast
 
 import pytest
 from braintrust import logger
-from braintrust.integrations.langchain import BraintrustCallbackHandler
+from braintrust.integrations.langchain import BraintrustCallbackHandler, setup_langchain
 from braintrust.integrations.test_utils import assert_service_tiers
 from braintrust.logger import NOOP_SPAN, current_span, flush
 from braintrust.test_helpers import init_test_logger
@@ -137,12 +137,12 @@ async def test_consecutive_async_invocations_are_separate_traces(logger_memory_l
     assert nested_run["span_parents"] == [parent_span.span_id]
 
 
-@pytest.mark.vcr
-def test_tool_usage(logger_memory_logger):
-    test_logger, memory_logger = logger_memory_logger
-    assert not memory_logger.pop()
-
-    handler = BraintrustCallbackHandler(logger=test_logger)
+@pytest.mark.vcr(cassette_name="test_tool_usage")
+@pytest.mark.parametrize("tool_logging", [None, "names", "none"])
+def test_tool_usage(request, tool_logging):
+    options = {} if tool_logging is None else {"tool_logging": tool_logging}
+    assert setup_langchain(project_name=PROJECT_NAME, **options)
+    _, memory_logger = request.getfixturevalue("logger_memory_logger")
 
     class CalculatorInput(BaseModel):
         operation: str = Field(
@@ -176,11 +176,29 @@ def test_tool_usage(logger_memory_logger):
         n=1,
     )
     model_with_tools = model.bind_tools([calculator])
-    model_with_tools.invoke("What is 3 * 12", config={"callbacks": [cast(BaseCallbackHandler, handler)]})
+    result = model_with_tools.invoke("What is 3 * 12")
+    assert result.content == "36"
 
     spans = memory_logger.pop()
     root_span_id = spans[0]["span_id"]
     trace_root_id = spans[0]["root_span_id"]
+
+    tool_metadata = {}
+    if tool_logging is None:
+        tool_metadata["tools"] = [
+            {
+                "type": "function",
+                "function": {
+                    "name": "calculator",
+                    "description": "Can perform mathematical operations.",
+                    "parameters": ANY,
+                },
+            }
+        ]
+    elif tool_logging == "names":
+        assert spans[0]["metadata"]["tools"] == ["calculator"]
+    else:
+        assert "tools" not in spans[0]["metadata"]
 
     assert_matches_object(
         spans,
@@ -206,16 +224,7 @@ def test_tool_usage(logger_memory_logger):
                     "tags": [],
                     "model": ("gpt-6-luna"),
                     "provider": "openai",
-                    "tools": [
-                        {
-                            "type": "function",
-                            "function": {
-                                "name": "calculator",
-                                "description": "Can perform mathematical operations.",
-                                "parameters": ANY,  # Complex JSON schema
-                            },
-                        }
-                    ],
+                    **tool_metadata,
                 },
                 "output": {
                     "generations": [

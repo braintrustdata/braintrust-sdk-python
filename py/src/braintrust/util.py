@@ -5,13 +5,20 @@ import threading
 import urllib.parse
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Generic, Literal, TypedDict, TypeVar
+from typing import Any, Generic, Literal, TypedDict, TypeVar, get_args
 
 from requests import HTTPError, Response
 
 
 GLOBAL_PROJECT = "Global"
 BT_IS_ASYNC_ATTRIBUTE = "_BT_IS_ASYNC"
+ToolLoggingMode = Literal["full", "names", "none"]
+
+
+def validate_tool_logging(mode: ToolLoggingMode) -> None:
+    modes = get_args(ToolLoggingMode)
+    if mode not in modes:
+        raise ValueError(f"tool_logging must be one of {', '.join(map(repr, modes))}")
 
 
 def get_signature(fn: Callable) -> inspect.Signature:

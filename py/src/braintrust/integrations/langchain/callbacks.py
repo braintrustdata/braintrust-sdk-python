@@ -10,7 +10,7 @@ from braintrust.integrations.utils import _ServedServiceTierTracker, _service_ti
 from braintrust.logger import NOOP_SPAN, Logger, Span, current_span, init_logger
 from braintrust.logger import start_span as _bt_start_span
 from braintrust.span_types import SpanTypeAttribute
-from braintrust.util import coalesce
+from braintrust.util import ToolLoggingMode, coalesce, validate_tool_logging
 from braintrust.version import VERSION as sdk_version
 from langchain_core.agents import AgentAction, AgentFinish
 from langchain_core.callbacks.base import BaseCallbackHandler
@@ -99,20 +99,42 @@ _TOOL_KEYS = ("tools", "functions")
 _TOOL_CHOICE_KEYS = ("tool_choice", "function_call")
 
 
-def _split_tools(invocation_params: Mapping[str, Any] | None) -> tuple[dict[str, Any], Any, Any]:
+def _tool_name(tool: Any) -> str | None:
+    if not isinstance(tool, Mapping):
+        return None
+    tool_type = tool.get("type")
+    definition = tool.get(tool_type) if tool_type in ("function", "custom") else None
+    name = definition.get("name") if isinstance(definition, Mapping) else tool.get("name")
+    if isinstance(name, str):
+        return name
+    # Provider built-ins can be identified by type alone (e.g. web_search).
+    return tool_type if isinstance(tool_type, str) and tool_type not in ("function", "custom") else None
+
+
+def _split_tools(
+    invocation_params: Mapping[str, Any] | None, tool_logging: ToolLoggingMode
+) -> tuple[dict[str, Any], Any, Any]:
     if not invocation_params:
         return {}, None, None
     tools: Any = None
     tool_choice: Any = None
     remaining: dict[str, Any] = {}
     for key, value in invocation_params.items():
-        if key in _TOOL_KEYS and tools is None and value:
-            tools = value
-            continue
+        if key in _TOOL_KEYS:
+            if tools is None and value:
+                tools = value
+                continue
+            if tool_logging != "full":
+                continue
         if key in _TOOL_CHOICE_KEYS and tool_choice is None and value is not None:
             tool_choice = value
             continue
         remaining[key] = value
+    if tool_logging == "names":
+        definitions = tools if isinstance(tools, Sequence) else ()
+        tools = [name for tool in definitions if (name := _tool_name(tool)) is not None]
+    elif tool_logging == "none":
+        tools = None
     return remaining, tools, tool_choice
 
 
@@ -161,7 +183,11 @@ class BraintrustCallbackHandler(BaseCallbackHandler):
         self,
         logger: Logger | Span | None = None,
         debug: bool = False,
+        *,
+        tool_logging: ToolLoggingMode = "full",
     ):
+        validate_tool_logging(tool_logging)
+        self.tool_logging = tool_logging
         self.logger = logger
         self.spans: dict[UUID, Span] = {}
         self.debug = debug
@@ -476,7 +502,7 @@ class BraintrustCallbackHandler(BaseCallbackHandler):
         self._ttft_ms.pop(run_id, None)
         self._streamed_service_tiers.pop(run_id, None)
 
-        remaining_params, tools, tool_choice = _split_tools(invocation_params)
+        remaining_params, tools, tool_choice = _split_tools(invocation_params, self.tool_logging)
         provider = _provider_from_start(serialized, metadata)
 
         span_metadata: dict[str, Any] = {
