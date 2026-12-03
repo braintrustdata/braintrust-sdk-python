@@ -2,6 +2,7 @@ import importlib
 import inspect
 import os
 import time
+from uuid import uuid4
 
 import pytest
 from braintrust import logger
@@ -43,12 +44,6 @@ def _last_tier(raw_tiers):
     return next((t for t in map(_normalize_service_tier, reversed(raw_tiers)) if t), None)
 
 
-def _skip_without_chat_service_tier():
-    Chat = importlib.import_module("openrouter.chat").Chat
-    if "service_tier" not in get_signature(Chat.send).parameters:
-        pytest.skip("Chat service_tier is unavailable in this OpenRouter version")
-
-
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("async_send", "prompt", "answer", "cache_write"),
@@ -87,8 +82,8 @@ async def test_wrap_openrouter_chat_send(memory_logger, async_send, prompt, answ
     if cache_write:
         model = "anthropic/claude-sonnet-4.6"
         options = {"provider": {"only": ["Anthropic"]}}
-        # Give each cassette version a separate cache key and exceed the 1,024-token minimum.
-        version = os.getenv("BRAINTRUST_TEST_PACKAGE_VERSION", "unversioned")
+        # Use a fresh cache key on each live run and exceed the 1,024-token minimum.
+        cacheable_prompt = f"OpenRouter cache-write test ({uuid4().hex}). " + "Maple. " * 600
         messages.insert(
             0,
             {
@@ -96,7 +91,7 @@ async def test_wrap_openrouter_chat_send(memory_logger, async_send, prompt, answ
                 "content": [
                     {
                         "type": "text",
-                        "text": f"OpenRouter cache-write test ({version}). " + "Maple. " * 600,
+                        "text": cacheable_prompt,
                         "cache_control": {"type": "ephemeral"},
                     }
                 ],
@@ -106,6 +101,8 @@ async def test_wrap_openrouter_chat_send(memory_logger, async_send, prompt, answ
         model = CHAT_MODEL
         options = CHAT_OPTIONS
     kwargs = dict(model=model, messages=messages, max_tokens=10, **options)
+    if not (async_send or cache_write) and "service_tier" in get_signature(client.chat.send).parameters:
+        kwargs["service_tier"] = "auto"
     start = time.time()
     response = await client.chat.send_async(**kwargs) if async_send else client.chat.send(**kwargs)
     end = time.time()
@@ -122,6 +119,11 @@ async def test_wrap_openrouter_chat_send(memory_logger, async_send, prompt, answ
     assert span["input"] == messages
     assert span["metadata"]["provider"] == "openrouter"
     assert span["metadata"]["model"] == response.model == model
+    assert_service_tiers(
+        span["metadata"],
+        requested=kwargs.get("service_tier"),
+        served=_normalize_service_tier(getattr(response, "service_tier", None)),
+    )
     provider_routing = getattr(response, "provider", None)
     if provider_routing is None:
         provider_routing = options.get("provider")
@@ -308,28 +310,6 @@ async def test_wrap_openrouter_responses_send_async_stream(memory_logger):
     assert_service_tiers(span["metadata"], requested="auto", served=served)
     assert span["output"][0]["content"][0]["text"]
     assert_metrics_are_valid(span["metrics"], start, end)
-
-
-@pytest.mark.vcr
-def test_wrap_openrouter_chat_send_service_tier(memory_logger):
-    _skip_without_chat_service_tier()
-    assert not memory_logger.pop()
-
-    client = wrap_openrouter(_get_client())
-    result = client.chat.send(
-        model=CHAT_MODEL,
-        messages=[{"role": "user", "content": "What is 2+2? Reply with just the number."}],
-        max_tokens=10,
-        service_tier="auto",
-        **CHAT_OPTIONS,
-    )
-
-    spans = memory_logger.pop()
-    assert len(spans) == 1
-    # The requested policy and the tier that served the call are recorded independently.
-    assert "gpt-6-luna" in result.model
-    assert result.service_tier == "default"
-    assert_service_tiers(spans[0]["metadata"], requested="auto", served="default")
 
 
 ARMOR_TOOL = {
