@@ -3,22 +3,21 @@
 from typing import Any
 
 from .integration import InstructorIntegration
-from .patchers import InstructorPatcher
+from .patchers import InstructorDecisionsPatcher, InstructorPatcher
 
 
 def wrap_instructor(client: Any) -> Any:
-    """Instrument an ``instructor.Instructor`` / ``AsyncInstructor`` client in place.
+    """Instrument an Instructor or Decisions client in place.
 
-    The Instructor client returned by ``instructor.from_openai(...)`` (and
-    the other ``from_<provider>`` factories) is mutated to emit a Braintrust
-    ``task``-typed span per ``create``/``create_with_completion``/
-    ``create_partial``/``create_iterable`` call.  The underlying provider
-    client is left untouched — combine with ``wrap_openai`` /
-    ``wrap_anthropic`` / ``auto_instrument`` to also see the LLM child span.
+    Clients emit a Braintrust ``task`` span for each ``create`` or
+    ``create_with_completion`` call. Instructor clients also trace
+    ``create_partial`` and ``create_iterable``. Provider integrations
+    supply child spans when the underlying provider client is instrumented.
 
     Returns *client* for chaining.
     """
-    InstructorPatcher.wrap_target(type(client))
+    patcher = InstructorDecisionsPatcher if InstructorDecisionsPatcher.handles(client) else InstructorPatcher
+    patcher.wrap_target(type(client))
     return client
 
 

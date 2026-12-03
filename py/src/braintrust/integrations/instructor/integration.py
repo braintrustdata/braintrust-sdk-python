@@ -2,14 +2,14 @@
 
 from braintrust.integrations.base import BaseIntegration
 
-from .patchers import InstructorPatcher
+from .patchers import InstructorDecisionsPatcher, InstructorPatcher
 
 
 class InstructorIntegration(BaseIntegration):
     """Braintrust instrumentation for the Instructor structured-output library.
 
-    Wraps ``Instructor.create*`` / ``AsyncInstructor.create*`` to emit one
-    parent ``task``-typed span per call carrying Instructor-only metadata
+    Wraps the sync and async Instructor and Decisions clients to emit one
+    parent ``task`` span per call carrying Instructor metadata
     (``response_model``, ``mode``, ``max_retries``, ``retry_count``,
     ``validation_errors``).  Token usage is **not** logged here — the
     existing provider integrations (OpenAI, Anthropic, Cohere, …) own the
@@ -20,4 +20,4 @@ class InstructorIntegration(BaseIntegration):
     import_names = ("instructor",)
     # 1.11.0 has the stable ``instructor.core.client`` surface patched here.
     min_version = "1.11.0"
-    patchers = (InstructorPatcher,)
+    patchers = (InstructorPatcher, InstructorDecisionsPatcher)
