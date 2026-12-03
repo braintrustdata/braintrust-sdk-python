@@ -1900,7 +1900,7 @@ class ProjectAutomationConfigAction1(TypedDict):
     """
     channel: str
     """
-    The Slack channel ID to post to
+    The Slack channel ID or resolved Slack member ID for a direct message
     """
     message_template: NotRequired[str | None]
     """
@@ -2081,7 +2081,7 @@ class ProjectAutomationConfig4Action1(TypedDict):
     """
     channel: str
     """
-    The Slack channel ID to post to
+    The Slack channel ID or resolved Slack member ID for a direct message
     """
     message_template: NotRequired[str | None]
     """
@@ -2360,7 +2360,7 @@ class ProjectSettingsPatternAlertDestinations1(TypedDict):
     """
     channel: str
     """
-    The Slack channel ID to post to
+    The Slack channel ID or resolved Slack member ID for a direct message
     """
     message_template: NotRequired[str | None]
     """
@@ -3311,7 +3311,7 @@ class TopicDigestAutomationConfigAction(TypedDict):
     """
     channel: str
     """
-    The Slack channel ID to post to
+    The Slack channel ID or resolved Slack member ID for a direct message
     """
     message_template: NotRequired[str | None]
     """
@@ -3820,7 +3820,7 @@ class WindowedAutomationConfigActions1(TypedDict):
     """
     channel: str
     """
-    The Slack channel ID to post to
+    The Slack channel ID or resolved Slack member ID for a direct message
     """
     message_template: NotRequired[str | None]
     """
