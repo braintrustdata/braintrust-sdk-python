@@ -1,8 +1,6 @@
 """OpenAI-specific tracing wrappers, stream proxies, and serialization helpers."""
 
 import abc
-import base64
-import binascii
 import inspect
 import json
 import logging
@@ -13,6 +11,8 @@ from typing import Any
 from braintrust.env import BraintrustEnv
 from braintrust.integrations.question import _question_span_input, _question_span_output
 from braintrust.integrations.utils import (
+    _decode_chat_completion_audio_chunk,
+    _get_requested_audio_format,
     _image_attachment_from_base64,
     _infer_audio_mime_type,
     _is_not_given,
@@ -367,28 +367,6 @@ def _process_attachments_in_input(input_data: Any) -> Any:
         return {key: _process_attachments_in_input(value) for key, value in input_data.items()}
 
     return input_data
-
-
-def _get_requested_audio_format(params: dict[str, Any]) -> str | None:
-    audio = params.get("audio")
-    if not isinstance(audio, dict):
-        return None
-
-    audio_format = audio.get("format")
-    return audio_format if isinstance(audio_format, str) else None
-
-
-def _decode_chat_completion_audio_chunk(data: Any) -> bytes | None:
-    if isinstance(data, (bytes, bytearray)):
-        return bytes(data)
-    if not isinstance(data, str):
-        return None
-
-    raw_data = data.partition(",")[2] if data.startswith("data:") else data
-    try:
-        return base64.b64decode(raw_data, validate=True)
-    except (binascii.Error, ValueError):
-        return None
 
 
 def _process_chat_completion_audio(audio: Any, *, audio_format: str | None = None) -> Any:

@@ -469,6 +469,28 @@ _AUDIO_FORMAT_TO_MIME_TYPE = {
 }
 
 
+def _get_requested_audio_format(params: dict[str, Any]) -> str | None:
+    audio = params.get("audio")
+    if not isinstance(audio, dict):
+        return None
+
+    audio_format = audio.get("format")
+    return audio_format if isinstance(audio_format, str) else None
+
+
+def _decode_chat_completion_audio_chunk(data: Any) -> bytes | None:
+    if isinstance(data, (bytes, bytearray)):
+        return bytes(data)
+    if not isinstance(data, str):
+        return None
+
+    raw_data = data.partition(",")[2] if data.startswith("data:") else data
+    try:
+        return base64.b64decode(raw_data, validate=True)
+    except (binascii.Error, ValueError):
+        return None
+
+
 def _infer_audio_mime_type(response: Any, response_format: Any = None) -> str:
     raw_response = getattr(response, "response", None)
     if raw_response is None and isinstance(response, Mapping):
@@ -542,7 +564,8 @@ def _extract_audio_output(
     response_format: Any = None,
     prefix: str = "generated_audio",
 ) -> dict[str, Any]:
-    audio_bytes = getattr(response, "content", None)
+    """Materialize audio from a binary response or already assembled bytes."""
+    audio_bytes = response if isinstance(response, (bytes, bytearray)) else getattr(response, "content", None)
     if not isinstance(audio_bytes, (bytes, bytearray)) and isinstance(response, Mapping):
         raw_response = response.get("response")
         audio_bytes = getattr(raw_response, "content", None)
