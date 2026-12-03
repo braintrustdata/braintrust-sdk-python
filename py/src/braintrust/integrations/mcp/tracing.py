@@ -16,9 +16,9 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from braintrust import logger as _bt_logger
-from braintrust.context import BraintrustContextManager
+from braintrust.context import _without_current_span
 from braintrust.integrations.utils import _resolved_attachment_from_base64
-from braintrust.logger import NOOP_SPAN, Span, extract_trace_context, start_span
+from braintrust.logger import NOOP_SPAN, Span, extract_trace_context, parent_context, start_span
 from braintrust.span_types import SpanTypeAttribute
 
 
@@ -372,26 +372,12 @@ def start_detached_span(*, parent: Any, **kwargs: Any) -> Span:
     trace under the active logger or experiment.
     """
     state = _bt_logger._state
-    context_manager = state.context_manager
-    otel_context = None
-    if isinstance(context_manager, BraintrustContextManager):
-        span_token = context_manager.set_current_span(None)
-    else:
-        from opentelemetry import context as otel_context
-
-        span_token = otel_context.attach(otel_context.Context())
-    parent_token = state.current_parent.set(None)
-    try:
-        return start_span(parent=parent, set_current=False, internal=_INTERNAL, **kwargs)
-    except Exception:
-        logger.debug("Failed to start MCP span", exc_info=True)
-        return NOOP_SPAN
-    finally:
-        state.current_parent.reset(parent_token)
-        if otel_context is not None:
-            otel_context.detach(span_token)
-        else:
-            context_manager.unset_current_span(span_token)
+    with _without_current_span(state.context_manager), parent_context(None, state=state):
+        try:
+            return start_span(parent=parent, set_current=False, internal=_INTERNAL, **kwargs)
+        except Exception:
+            logger.debug("Failed to start MCP span", exc_info=True)
+            return NOOP_SPAN
 
 
 def _trace_carrier(meta: Mapping[str, Any]) -> dict[str, str]:

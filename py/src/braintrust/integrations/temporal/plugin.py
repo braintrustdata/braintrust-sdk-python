@@ -23,7 +23,7 @@ Worker Setup
 Use ``BraintrustPlugin`` when creating a worker::
 
     import braintrust
-    from braintrust.contrib.temporal import BraintrustPlugin
+    from braintrust.integrations.temporal import BraintrustPlugin
     from temporalio.client import Client
     from temporalio.worker import Worker
 
@@ -47,7 +47,7 @@ Client Setup
 Use ``BraintrustPlugin`` when creating a client to propagate span context to workflows::
 
     import braintrust
-    from braintrust.contrib.temporal import BraintrustPlugin
+    from braintrust.integrations.temporal import BraintrustPlugin
     from temporalio.client import Client
 
     braintrust.init_logger(project="my-project")
@@ -85,7 +85,8 @@ import asyncio
 import dataclasses
 import hashlib
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
+from contextlib import nullcontext
 from typing import Any, NoReturn
 
 import braintrust
@@ -96,6 +97,7 @@ import temporalio.converter
 import temporalio.exceptions
 import temporalio.worker
 import temporalio.workflow
+from braintrust.context import _without_current_span
 from braintrust.span_identifier_v3 import SpanComponentsV3
 from braintrust.span_identifier_v4 import SpanComponentsV4
 from temporalio.plugin import SimplePlugin
@@ -116,6 +118,7 @@ _current_span = braintrust.current_span
 _HEADER_KEY = "_braintrust-span"
 _SPAN_ID_NAMESPACE = "braintrust.temporal.workflow"
 _SPAN_CONTEXT_PATCH_ID = "braintrust-temporal-workflow-span-context-v1"
+_SPAN_FREE_WORKFLOW_PATCH_ID = "braintrust-temporal-span-free-workflow-v1"
 
 
 class BraintrustInterceptor(temporalio.client.Interceptor, temporalio.worker.Interceptor):
@@ -133,10 +136,37 @@ class BraintrustInterceptor(temporalio.client.Interceptor, temporalio.worker.Int
     - Supports child workflows
     - Logs errors from failed activities and workflows
     - Ensures replay safety (no duplicate spans during workflow replay)
+
+    Args:
+        logger: Optional Braintrust background logger.
+        activity_spans: Emit spans for activity executions, including local activities.
+            Set to False to pass the incoming parent context directly to spans in the activity.
+        span_free_workflows: Workflow classes decorated with ``@workflow.defn`` or registered
+            workflow type names to skip. Spans inside these workflows inherit the incoming parent
+            context. The worker setting applies when a workflow run begins and is preserved on replay.
     """
 
-    def __init__(self, logger: Any | None = None) -> None:
+    def __init__(
+        self,
+        logger: Any | None = None,
+        *,
+        activity_spans: bool = True,
+        span_free_workflows: Collection[type | str] = (),
+    ) -> None:
         self.payload_converter = temporalio.converter.PayloadConverter.default
+        self._activity_spans = activity_spans
+        if isinstance(span_free_workflows, str):
+            span_free_workflows = (span_free_workflows,)
+        workflow_types = set()
+        for workflow in span_free_workflows:
+            if isinstance(workflow, str):
+                workflow_types.add(workflow)
+            else:
+                name = temporalio.workflow._Definition.must_from_class(workflow).name
+                if name is None:
+                    raise ValueError("Use a workflow type name to skip spans for a dynamic workflow")
+                workflow_types.add(name)
+        self._span_free_workflows = frozenset(workflow_types)
         self._bg_logger = logger
         if logger:
             braintrust.logger._state._override_bg_logger.logger = logger
@@ -159,6 +189,7 @@ class BraintrustInterceptor(temporalio.client.Interceptor, temporalio.worker.Int
         self, input: temporalio.worker.WorkflowInterceptorClassInput
     ) -> type["BraintrustWorkflowInboundInterceptor"] | None:
         input.unsafe_extern_functions["__braintrust_get_logger"] = self._get_logger
+        input.unsafe_extern_functions["__braintrust_is_span_free_workflow"] = self._span_free_workflows.__contains__
         return BraintrustWorkflowInboundInterceptor
 
     def _span_context_to_headers(
@@ -197,9 +228,8 @@ class _BraintrustClientOutboundInterceptor(temporalio.client.OutboundInterceptor
     async def start_workflow(
         self, input: temporalio.client.StartWorkflowInput
     ) -> temporalio.client.WorkflowHandle[Any, Any]:
-        current_span = _current_span()
-        if current_span:
-            span_context = current_span.export()
+        span_context = _current_span().export() or braintrust.logger._state.current_parent.get()
+        if isinstance(span_context, str):
             input.headers = self.root._span_context_to_headers(span_context, input.headers)
         return await super().start_workflow(input)
 
@@ -216,13 +246,18 @@ class _BraintrustActivityInboundInterceptor(temporalio.worker.ActivityInboundInt
         self.root = root
 
     async def execute_activity(self, input: temporalio.worker.ExecuteActivityInput) -> Any:
-        info = temporalio.activity.info()
         parent_span_context = self.root._span_context_from_headers(input.headers)
-
         logger = self.root._get_logger()
+        if not self.root._activity_spans:
+            parent = parent_span_context or (logger.export() if logger else None)
+            state = braintrust.logger._state
+            with _without_current_span(state.context_manager), braintrust.logger.parent_context(parent, state=state):
+                return await super().execute_activity(input)
+
         if not logger:
             return await super().execute_activity(input)
 
+        info = temporalio.activity.info()
         span = logger.start_span(
             internal={"instrumentation": "temporal-auto"},
             name=f"temporal.activity.{info.activity_type}",
@@ -283,15 +318,24 @@ class BraintrustWorkflowInboundInterceptor(temporalio.worker.WorkflowInboundInte
 
         # sandbox_unrestricted lets us touch logger state that the workflow sandbox would otherwise block.
         span = None
+        span_free = False
         with temporalio.workflow.unsafe.sandbox_unrestricted():
-            get_logger = temporalio.workflow.extern_functions()["__braintrust_get_logger"]
+            extern = temporalio.workflow.extern_functions()
+            get_logger = extern["__braintrust_get_logger"]
             logger = get_logger()
 
             if logger:
                 info = temporalio.workflow.info()
-                parent = parent_span_context or logger.export()
-                if temporalio.workflow.patched(_SPAN_CONTEXT_PATCH_ID):
-                    ids = _workflow_span_ids(info, parent)
+                parent = parent_span_context or None
+                replaying = temporalio.workflow.unsafe.is_replaying()
+                has_span_context_patch = temporalio.workflow.patched(_SPAN_CONTEXT_PATCH_ID)
+                if has_span_context_patch:
+                    parent = parent or logger.export()
+                    # New runs opt in through worker configuration. Replays use the recorded
+                    # decision so restarting a run with different settings preserves its parents.
+                    is_span_free_workflow = extern.get("__braintrust_is_span_free_workflow")
+                    if replaying or (is_span_free_workflow is not None and is_span_free_workflow(info.workflow_type)):
+                        span_free = temporalio.workflow.patched(_SPAN_FREE_WORKFLOW_PATCH_ID)
                     # Spans opened in workflow code (the workflow span, user spans, Pydantic AI
                     # agent/tool spans) get deterministic IDs and are not written while replaying,
                     # so a replay rebuilds the same span tree instead of logging a second copy.
@@ -301,35 +345,35 @@ class BraintrustWorkflowInboundInterceptor(temporalio.worker.WorkflowInboundInte
                         bind_logger=get_logger,
                     )
                     self._span_hooks_token = braintrust.logger._internal_set_span_hooks(self._span_hooks)
-                    # Always create the workflow span, even on replay, so it is the current span for
-                    # in-workflow spans and its end is logged if the workflow finishes after a replay.
+
+                if span_free:
+                    self._parent_span_context = parent
+                elif has_span_context_patch or not replaying:
+                    # Rebuild the current workflow span on replay so it can be ended later.
+                    ids = _workflow_span_ids(info, parent) if has_span_context_patch else None
+                    span_ids = {}
+                    if ids:
+                        span_ids = {
+                            "id": ids["row_id"],
+                            "span_id": ids["span_id"],
+                            "root_span_id": ids["root_span_id"],
+                        }
                     span = logger.start_span(
                         internal={"instrumentation": "temporal-auto"},
                         name=f"temporal.workflow.{info.workflow_type}",
                         type="task",
                         parent=parent,
-                        id=ids["row_id"],
-                        span_id=ids["span_id"],
-                        root_span_id=ids["root_span_id"],
                         metadata=_workflow_span_metadata(info),
+                        **span_ids,
                     )
                     span.set_current()
-                    self._parent_span_context = _workflow_span_context(parent, ids)
-                elif not temporalio.workflow.unsafe.is_replaying():
-                    span = logger.start_span(
-                        internal={"instrumentation": "temporal-auto"},
-                        name=f"temporal.workflow.{info.workflow_type}",
-                        type="task",
-                        parent=parent_span_context or None,
-                        metadata=_workflow_span_metadata(info),
-                    )
-                    span.set_current()
-                    self._parent_span_context = span.export()
+                    self._parent_span_context = _workflow_span_context(parent, ids) if ids else span.export()
 
         self._workflow_span = span
 
         try:
-            return await super().execute_workflow(input)
+            with braintrust.logger.parent_context(self._parent_span_context) if span_free else nullcontext():
+                return await super().execute_workflow(input)
         except (Exception, asyncio.CancelledError) as e:
             if self._workflow_span:
                 with temporalio.workflow.unsafe.sandbox_unrestricted():
@@ -500,8 +544,16 @@ class BraintrustPlugin(SimplePlugin):
     - Automatically adding BraintrustInterceptor to the worker
     - Configuring the sandbox to allow braintrust imports without unsafe.imports_passed_through()
 
+    Args:
+        logger: Optional Braintrust background logger.
+        activity_spans: Set to False to skip activity spans, including local activities.
+        span_free_workflows: Workflow classes decorated with ``@workflow.defn`` or registered
+            workflow type names to skip. The worker setting applies when a workflow run begins.
+
+    Both options preserve the parent context for spans created inside the workflow or activity.
+
     Example usage:
-        from braintrust.contrib.temporal import BraintrustPlugin
+        from braintrust.integrations.temporal import BraintrustPlugin
         from temporalio.worker import Worker
 
         worker = Worker(
@@ -515,8 +567,16 @@ class BraintrustPlugin(SimplePlugin):
     Requires temporalio >= 1.19.0.
     """
 
-    def __init__(self, logger: Any | None = None) -> None:
-        interceptor = BraintrustInterceptor(logger=logger)
+    def __init__(
+        self,
+        logger: Any | None = None,
+        *,
+        activity_spans: bool = True,
+        span_free_workflows: Collection[type | str] = (),
+    ) -> None:
+        interceptor = BraintrustInterceptor(
+            logger=logger, activity_spans=activity_spans, span_free_workflows=span_free_workflows
+        )
         import inspect
 
         params = inspect.signature(SimplePlugin.__init__).parameters

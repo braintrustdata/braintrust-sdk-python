@@ -2,6 +2,7 @@
 
 import logging
 from abc import ABC, abstractmethod
+from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
@@ -130,6 +131,23 @@ class BraintrustContextManager(ContextManager):
                 self._current_span.set(None)
         else:
             self._current_span.set(None)
+
+
+@contextmanager
+def _without_current_span(context_manager: ContextManager):
+    """Temporarily clear the ambient span when receiving a propagated parent."""
+    if isinstance(context_manager, BraintrustContextManager):
+        token = context_manager.set_current_span(None)
+        reset = context_manager.unset_current_span
+    else:
+        from opentelemetry import context as otel_context
+
+        token = otel_context.attach(otel_context.Context())
+        reset = otel_context.detach
+    try:
+        yield
+    finally:
+        reset(token)
 
 
 def get_context_manager() -> ContextManager:

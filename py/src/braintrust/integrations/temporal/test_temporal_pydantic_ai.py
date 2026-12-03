@@ -15,7 +15,7 @@ import braintrust
 import pydantic_ai.durable_exec.temporal as pydantic_ai_temporal
 import temporalio.workflow
 from braintrust.integrations.pydantic_ai import PydanticAIIntegration
-from braintrust.integrations.temporal import BraintrustPlugin
+from braintrust.integrations.temporal import BraintrustInterceptor, BraintrustPlugin
 from braintrust.integrations.temporal.test_temporal import (  # noqa: F401
     _spans_named,
     _wait_for_workflow_state,
@@ -209,8 +209,9 @@ async def test_subagent_child_workflow_nests_under_delegate_task_span(
 
 
 @pytest.mark.parametrize("api", _DURABILITY_APIS)
+@pytest.mark.parametrize("span_free", [False, True], ids=["workflow-span", "span-free"])
 @pytest.mark.asyncio
-async def test_chat_spans_survive_worker_restart(temporal_env, memory_logger, api):  # noqa: F811
+async def test_chat_spans_survive_worker_restart(temporal_env, memory_logger, api, span_free):  # noqa: F811
     assert PydanticAIIntegration.setup()
     agent = _CHAT_AGENTS[api]
     client = await Client.connect(
@@ -218,48 +219,63 @@ async def test_chat_spans_survive_worker_restart(temporal_env, memory_logger, ap
         namespace=temporal_env.client.namespace,
         plugins=[PydanticAIPlugin()],
     )
+    caller = Client(
+        client.service_client,
+        namespace=client.namespace,
+        data_converter=client.data_converter,
+        interceptors=[BraintrustInterceptor(logger=memory_logger)],
+    )
     task_queue = f"test-chat-restart-{uuid.uuid4()}"
 
-    def worker():
+    def worker(skip_workflow_span):
+        plugin = BraintrustPlugin(
+            logger=memory_logger,
+            activity_spans=not span_free,
+            span_free_workflows="ChatWorkflow" if skip_workflow_span else (),
+        )
         return Worker(
             client,
             task_queue=task_queue,
             workflows=[ChatWorkflow],
             max_cached_workflows=0,
-            plugins=[AgentPlugin(agent), BraintrustPlugin(logger=memory_logger)],
+            plugins=[AgentPlugin(agent), plugin],
         )
 
-    async with worker():
-        handle = await client.start_workflow(
-            ChatWorkflow.run,
-            "first message",
-            id=f"{api}:{uuid.uuid4()}",
-            task_queue=task_queue,
-        )
+    async with worker(span_free):
+        with braintrust.start_span(name="client_chat"):
+            handle = await caller.start_workflow(
+                ChatWorkflow.run,
+                "first message",
+                id=f"{api}:{uuid.uuid4()}",
+                task_queue=task_queue,
+            )
         await _wait_for_workflow_state(handle, "waiting")
 
     # Shutdown evicts any cached workflow. Capture what was actually exported before replay:
     # a still-running chat must remain open, including after its coroutine has been unwound.
     braintrust.flush()
     before_restart = memory_logger.pop()
-    (original_workflow,) = _spans_named(before_restart, "temporal.workflow.ChatWorkflow")
     (original_chat,) = _spans_named(before_restart, "chat_session")
-    for span in (original_workflow, original_chat):
+    original_workflows = _spans_named(before_restart, "temporal.workflow.ChatWorkflow")
+    assert len(original_workflows) == int(not span_free)
+    for span in [original_chat, *original_workflows]:
         assert "end" not in span["metrics"]
         assert "error" not in span
 
     # A new worker must rebuild the context from history, then append the next turn to the
-    # original trace. No in-memory span or interceptor state is carried across workers.
-    async with worker():
+    # original trace even when the new worker has a different workflow-span setting.
+    async with worker(not span_free):
         await _wait_for_workflow_state(handle, "waiting")
         await handle.signal(ChatWorkflow.send_message, "second message")
         assert await asyncio.wait_for(handle.result(), timeout=15) == ["chat done", "chat done"]
 
     braintrust.flush()
     spans = merge_row_batch(deepcopy(before_restart) + memory_logger.pop())
-    (workflow_span,) = _spans_named(spans, "temporal.workflow.ChatWorkflow")
     (chat_span,) = _spans_named(spans, "chat_session")
-    for original, resumed in ((original_workflow, workflow_span), (original_chat, chat_span)):
+    (client_span,) = _spans_named(spans, "client_chat")
+    workflow_spans = _spans_named(spans, "temporal.workflow.ChatWorkflow")
+    assert len(workflow_spans) == len(original_workflows)
+    for original, resumed in zip([original_chat, *original_workflows], [chat_span, *workflow_spans], strict=True):
         for field in ("id", "span_id", "root_span_id"):
             assert resumed[field] == original[field]
         assert resumed["metrics"]["start"] == original["metrics"]["start"]
@@ -268,9 +284,16 @@ async def test_chat_spans_survive_worker_restart(temporal_env, memory_logger, ap
     assert chat_span["input"] == "first message"
     assert chat_span["metadata"]["first_turn_complete"] is True
     assert chat_span["output"] == ["chat done", "chat done"]
-    assert chat_span["span_parents"] == [workflow_span["span_id"]]
+    assert chat_span["span_parents"] == [(workflow_spans[0] if workflow_spans else client_span)["span_id"]]
     agent_spans = _spans_named(spans, f"agent_run [{agent.name}]")
     assert len(agent_spans) == 2
-    assert {span["root_span_id"] for span in spans} == {workflow_span["root_span_id"]}
+    assert {span["root_span_id"] for span in spans} == {client_span["root_span_id"]}
     assert all(span["span_parents"] == [chat_span["span_id"]] for span in agent_spans)
     assert all(chat_span["metrics"]["end"] >= span["metrics"]["end"] for span in agent_spans)
+    if span_free:
+        assert not any(span["span_attributes"]["name"].startswith("temporal.activity.") for span in spans)
+        agent_ids = {span["span_id"] for span in agent_spans}
+        model_spans = [span for span in spans if span["span_attributes"]["name"].startswith("chat ")]
+        agent_model_spans = [span for span in model_spans if span["span_parents"][0] in agent_ids]
+        assert len(agent_model_spans) == 2
+        assert {span["span_parents"][0] for span in agent_model_spans} == agent_ids
