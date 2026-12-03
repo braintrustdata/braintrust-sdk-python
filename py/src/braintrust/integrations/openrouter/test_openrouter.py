@@ -6,7 +6,6 @@ import time
 import pytest
 from braintrust import logger
 from braintrust.integrations.openrouter import OpenRouterIntegration, wrap_openrouter
-from braintrust.integrations.openrouter.tracing import _parse_openrouter_metrics_from_usage
 from braintrust.integrations.test_utils import (
     assert_metrics_are_valid,
     assert_service_tiers,
@@ -52,12 +51,13 @@ def _skip_without_chat_service_tier():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("async_send", "prompt", "answer"),
+    ("async_send", "prompt", "answer", "cache_write"),
     [
         pytest.param(
             False,
             "What is 2+2? Reply with just the number.",
             "4",
+            False,
             id="sync",
             marks=pytest.mark.vcr(cassette_name="test_wrap_openrouter_chat_send_sync"),
         ),
@@ -65,17 +65,47 @@ def _skip_without_chat_service_tier():
             True,
             "What is 3+3? Reply with just the number.",
             "6",
+            False,
             id="async",
             marks=pytest.mark.vcr(cassette_name="test_wrap_openrouter_chat_send_async"),
         ),
+        pytest.param(
+            False,
+            "What is 7+7? Reply with just the number.",
+            "14",
+            True,
+            id="cache_write",
+            marks=pytest.mark.vcr(cassette_name="test_wrap_openrouter_chat_send_cache_write"),
+        ),
     ],
 )
-async def test_wrap_openrouter_chat_send(memory_logger, async_send, prompt, answer):
+async def test_wrap_openrouter_chat_send(memory_logger, async_send, prompt, answer, cache_write):
     assert not memory_logger.pop()
 
     client = wrap_openrouter(_get_client())
     messages = [{"role": "user", "content": prompt}]
-    kwargs = dict(model=CHAT_MODEL, messages=messages, max_tokens=10, **CHAT_OPTIONS)
+    if cache_write:
+        model = "anthropic/claude-sonnet-4.6"
+        options = {"provider": {"only": ["Anthropic"]}}
+        # Give each cassette version a separate cache key and exceed the 1,024-token minimum.
+        version = os.getenv("BRAINTRUST_TEST_PACKAGE_VERSION", "unversioned")
+        messages.insert(
+            0,
+            {
+                "role": "system",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": f"OpenRouter cache-write test ({version}). " + "Maple. " * 600,
+                        "cache_control": {"type": "ephemeral"},
+                    }
+                ],
+            },
+        )
+    else:
+        model = CHAT_MODEL
+        options = CHAT_OPTIONS
+    kwargs = dict(model=model, messages=messages, max_tokens=10, **options)
     start = time.time()
     response = await client.chat.send_async(**kwargs) if async_send else client.chat.send(**kwargs)
     end = time.time()
@@ -91,27 +121,19 @@ async def test_wrap_openrouter_chat_send(memory_logger, async_send, prompt, answ
     assert span["context"]["span_origin"]["instrumentation"]["name"] == "openrouter-auto"
     assert span["input"] == messages
     assert span["metadata"]["provider"] == "openrouter"
-    assert span["metadata"]["model"] == response.model == CHAT_MODEL
-    assert span["metadata"].get("provider_routing") == getattr(response, "provider", None)
+    assert span["metadata"]["model"] == response.model == model
+    provider_routing = getattr(response, "provider", None)
+    if provider_routing is None:
+        provider_routing = options.get("provider")
+    assert span["metadata"].get("provider_routing") == provider_routing
     assert answer in span["output"][0]["message"]["content"]
+    prompt_details = response.usage.prompt_tokens_details
+    assert span["metrics"]["prompt_cached_tokens"] == prompt_details.cached_tokens
+    write_tokens = prompt_details.cache_write_tokens
+    assert (write_tokens > 0) == cache_write
+    assert span["metrics"]["prompt_cache_creation_tokens"] == write_tokens
     assert "prompt_cache_write_tokens" not in span["metrics"]
     assert_metrics_are_valid(span["metrics"], start, end)
-
-
-@pytest.mark.parametrize(
-    "usage",
-    [
-        {"prompt_tokens": 10, "prompt_tokens_details": {"cached_tokens": 3, "cache_write_tokens": 7}},
-        {"promptTokens": 10, "promptTokensDetails": {"cachedTokens": 3, "cacheWriteTokens": 7}},
-    ],
-    ids=["snake_case", "camel_case"],
-)
-def test_openrouter_cache_write_tokens_use_canonical_metric_name(usage):
-    metrics = _parse_openrouter_metrics_from_usage(usage)
-
-    assert metrics["prompt_cached_tokens"] == 3
-    assert metrics["prompt_cache_creation_tokens"] == 7
-    assert "prompt_cache_write_tokens" not in metrics
 
 
 @pytest.mark.vcr
