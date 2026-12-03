@@ -1,5 +1,6 @@
 """Pydantic AI patchers."""
 
+import sys
 import warnings
 from typing import Any, ClassVar
 
@@ -24,6 +25,7 @@ from .tracing import (
     _create_direct_model_request_wrapper,
     _create_start_producer_wrapper,
     _direct_prepare_model_wrapper,
+    _model_compact_messages_wrapper,
     _process_tool_calls_wrapper,
     _resolve_retry_model_wrapper,
     _sync_stream_bridge_init_wrapper,
@@ -249,7 +251,27 @@ class ModelClassesPatcher(ClassScanPatcher):
     patch_class = staticmethod(_wrap_concrete_model_class)
 
 
+class _NativeCompactionPatcher(FunctionWrapperPatcher):
+    name = "pydantic_ai.models.compact_messages"
+    target_path = "compact_messages"
+    wrapper = _model_compact_messages_wrapper
+
+
+def _wrap_native_compaction_models() -> None:
+    # Patch provider implementations once. Inherited methods and forwarding
+    # wrappers reach the same provider implementation without an extra span.
+    for module_name, class_name in (
+        ("pydantic_ai.models.openai", "OpenAIResponsesModel"),
+        ("pydantic_ai.models.anthropic", "AnthropicModel"),
+    ):
+        model_class = getattr(sys.modules.get(module_name), class_name, None)
+        if model_class is not None:
+            _NativeCompactionPatcher.wrap_target(model_class)
+
+
 def _wrap_model_class_no_warning(model_class: Any) -> Any:
+    if hasattr(model_class, "compact_messages"):
+        _wrap_native_compaction_models()
     if ModelClassesPatcher.has_patch_marker(model_class):
         return model_class
     _wrap_concrete_model_class(model_class)
@@ -277,5 +299,6 @@ def wrap_model_classes() -> bool:
     )
     if not ModelClassesPatcher.applies(None, None):
         return False
+    _wrap_native_compaction_models()
     # pylint 4.1 miscounts the explicit cls passed to the unbound classmethod.
     return ClassScanPatcher.patch.__func__(ModelClassesPatcher, None, None)  # pylint: disable=too-many-function-args

@@ -142,6 +142,10 @@ def _log_agent_result(span: Any, input_data: dict[str, Any], result: Any, output
         if system_prompts:
             resolved_input["system_prompt"] = "\n\n".join(system_prompts)
 
+        if compactions := getattr(result, "compactions", None):
+            metadata["compaction_count"] = len(compactions)
+            metadata["compaction_reasons"] = [record.reason for record in compactions]
+
     span.log(input=resolved_input, output=output, metrics=metrics, metadata=metadata)
 
 
@@ -632,6 +636,42 @@ def _start_model_request_span(model: Any, name: str, input_data: Any, metadata: 
     if is_wrapper and getattr(span, "_instrumentation", None) == _INSTRUMENTATION:
         span._pydantic_ai_model_wrapper = model
     return span
+
+
+async def _model_compact_messages_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any):
+    try:
+        request_context = args[0] if args else kwargs["request_context"]
+        model_name = instance.model_name
+        metadata = _build_model_metadata(model_name, instance.system)
+        input_data = {"messages": _shape_messages(request_context.messages)}
+        if (model_settings := request_context.model_settings) is not None:
+            input_data["model_settings"] = model_settings
+        if (instructions := kwargs.get("instructions")) is not None:
+            input_data["instructions"] = instructions
+    except Exception:
+        logger.debug("Failed to extract Pydantic AI compaction request for tracing", exc_info=True)
+        return await wrapped(*args, **kwargs)
+
+    with start_span(
+        name=f"compact {model_name}",
+        type=SpanTypeAttribute.LLM,
+        input=input_data,
+        metadata=metadata,
+    ) as span:
+        start_time = time.time()
+        result = await wrapped(*args, **kwargs)
+        end_time = time.time()
+
+        try:
+            output = _shape_model_response(result)
+            metrics = _extract_response_metrics(result, start_time, end_time)
+            response_metadata = _build_model_metadata(result.model_name, result.provider_name)
+            response_metadata.update(_extract_response_metadata(result) or {})
+        except Exception:
+            logger.debug("Failed to extract Pydantic AI compaction response for tracing", exc_info=True)
+        else:
+            span.log(output=output, metadata=response_metadata, metrics=metrics)
+        return result
 
 
 def _wrap_concrete_model_class(model_class: Any):
@@ -1435,6 +1475,7 @@ _AGENT_INPUT_ALLOWLIST = (
     "capabilities",
     "spec",
     "conversation_id",
+    "compact",
     "prog_name",
 )
 
