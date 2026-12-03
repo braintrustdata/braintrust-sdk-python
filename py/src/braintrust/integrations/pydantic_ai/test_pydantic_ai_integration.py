@@ -1620,11 +1620,9 @@ async def test_tool_execution_tracing_does_not_depend_on_message_reconstruction(
     _assert_metrics_are_valid(agent_span["metrics"], start, end)
 
 
-@pytest.mark.vcr(cassette_name="test_tool_execution_creates_spans")
-@pytest.mark.parametrize("trace_tool_execution", [True, False], ids=["live", "from-messages"])
-def test_tool_execution_creates_spans(memory_logger, monkeypatch, trace_tool_execution):
-    """A synchronous agent run emits one span per tool call."""
-    if not trace_tool_execution:
+@pytest.fixture(params=["executed", "reconstructed"], ids=["live", "from-messages"])
+def tool_span_outcome(request, monkeypatch):
+    if request.param == "reconstructed":
         from braintrust.integrations.pydantic_ai.patchers import ToolManagerFunctionToolPatcher
         from pydantic_ai._agent_graph import ToolManager
 
@@ -1634,7 +1632,12 @@ def test_tool_execution_creates_spans(memory_logger, monkeypatch, trace_tool_exe
                 name = patcher.target_path.rsplit(".", 1)[-1]
                 method = getattr(ToolManager, name)
                 monkeypatch.setattr(ToolManager, name, method.__wrapped__)
+    return request.param
 
+
+@pytest.mark.vcr(cassette_name="test_tool_execution_creates_spans")
+def test_tool_execution_creates_spans(memory_logger, tool_span_outcome):
+    """A synchronous agent run emits one span per tool call."""
     assert not memory_logger.pop()
 
     agent = Agent(MODEL, name="calculator", model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=500))
@@ -1688,11 +1691,81 @@ def test_tool_execution_creates_spans(memory_logger, monkeypatch, trace_tool_exe
         f"Expected one TOOL span per tool call ({tool_call_count}), got {len(tool_spans)}"
     )
     calc_tool_span = _single_tool_span(tool_spans, "calculate")
-    assert calc_tool_span["metadata"]["tool_outcome"] == ("executed" if trace_tool_execution else "reconstructed")
+    assert calc_tool_span["metadata"]["tool_outcome"] == tool_span_outcome
     assert calc_tool_span["input"] is not None, "tool span should have input"
-    assert calc_tool_span["output"] is not None, "tool span should have output"
+    assert calc_tool_span["output"] == 6223.0
     assert agent_span["span_parents"] == [sync_span["span_id"]]
     assert calc_tool_span["span_parents"] == [agent_span["span_id"]]
+
+
+@pytest.mark.vcr(cassette_name="test_tool_execution_logs_binary_attachments")
+@pytest.mark.asyncio
+@pytest.mark.parametrize("result_kind", ["binary", "list", "tool-return"])
+async def test_tool_execution_logs_binary_attachments(memory_logger, tool_span_outcome, result_kind):
+    from braintrust.logger import Attachment
+    from pydantic_ai.messages import BinaryContent, ToolReturn, ToolReturnPart
+
+    image = BinaryContent(data=_TINY_PNG, media_type="image/png")
+    return_value = image if result_kind == "binary" else ["Template screenshot", image]
+    tool_result = return_value
+    if result_kind == "tool-return":
+        tool_result = ToolReturn(
+            return_value=return_value, content=("Preview", image), metadata={"source": "template"}
+        )
+
+    agent = Agent(MODEL, model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=200))
+
+    @agent.tool_plain
+    def get_screenshot():
+        """Get the template screenshot."""
+        return tool_result
+
+    result = await agent.run("Call get_screenshot and briefly describe the screenshot.")
+    (tool_return,) = [
+        part for message in result.new_messages() for part in message.parts if isinstance(part, ToolReturnPart)
+    ]
+    assert tool_return.content == return_value
+
+    span = _single_tool_span(memory_logger.pop(), "get_screenshot")
+    assert span["metadata"]["tool_outcome"] == tool_span_outcome
+    output = span["output"]
+
+    def assert_attachment(value):
+        assert set(value) == {"type", "attachment", "media_type"}
+        assert value["type"] == "binary"
+        assert value["media_type"] == "image/png"
+        attachment = value["attachment"]
+        assert isinstance(attachment, Attachment)
+        assert attachment.reference["content_type"] == "image/png"
+        assert attachment.data == _TINY_PNG
+
+    if result_kind == "tool-return" and tool_span_outcome == "executed":
+        assert output["metadata"] == {"source": "template"}
+        label, preview = output["content"]
+        assert label == "Preview"
+        assert_attachment(preview)
+        output = output["return_value"]
+
+    if result_kind != "binary":
+        label, output = output
+        assert label == "Template screenshot"
+
+    assert_attachment(output)
+
+
+def test_shape_tool_output_preserves_attachment_next_to_cyclic_list():
+    from braintrust.integrations.pydantic_ai.tracing import _shape_tool_output
+    from braintrust.logger import Attachment
+    from pydantic_ai.messages import BinaryContent
+
+    cyclic = []
+    cyclic.append(cyclic)
+    image = BinaryContent(data=_TINY_PNG, media_type="image/png")
+
+    shaped = _shape_tool_output([cyclic, image])
+
+    assert shaped[0] is cyclic
+    assert isinstance(shaped[1]["attachment"], Attachment)
 
 
 def _single_tool_span(spans, name):
