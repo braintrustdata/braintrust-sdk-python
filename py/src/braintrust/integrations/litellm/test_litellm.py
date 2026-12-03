@@ -37,6 +37,7 @@ TEST_ORG_ID = "test-org-litellm-py-tracing"
 PROJECT_NAME = "test-project-litellm-py-tracing"
 TEST_MODEL = "gpt-6-luna"
 TEST_TEXT_MODEL = "anthropic/claude-haiku-5-5"
+TEST_GENERATE_CONTENT_MODEL = "gemini/gemini-2.5-flash-lite"
 TEST_PROMPT = "What's 12 + 12?"
 TEST_CACHE_MODEL = TEST_TEXT_MODEL
 TEST_CACHEABLE_PROMPT = "Braintrust LiteLLM prompt caching regression context. " * 400
@@ -52,6 +53,7 @@ def vcr_config():
     # ~1.7MB blob into every cassette.
     config = get_vcr_config()
     config["ignore_hosts"] = ["openaipublic.blob.core.windows.net"]
+    config["filter_query_parameters"] = ["key"]
 
     def scrub_cloudflare_account(request):
         if request.host == "api.cloudflare.com":
@@ -764,6 +766,102 @@ def test_litellm_responses(memory_logger, is_async, stream):
     assert_service_tiers(
         span["metadata"], requested=params.get("service_tier") if forwards_tier else None, served="default"
     )
+
+
+@sync_async
+@pytest.mark.parametrize(
+    "thinking_budget",
+    [
+        pytest.param(
+            budget,
+            id=case,
+            marks=pytest.mark.vcr(
+                cassette_name=cassette_name,
+                match_on=["method", "scheme", "host", "port", "path", "query", "body"],
+            ),
+        )
+        for budget, case, cassette_name in (
+            (1024, "success", "test_litellm_generate_content"),
+            (128, "bad-request", "test_litellm_generate_content_bad_request"),
+        )
+    ],
+)
+def test_litellm_generate_content(memory_logger, is_async, thinking_budget):
+    if not hasattr(litellm, "generate_content") or not hasattr(litellm, "agenerate_content"):
+        pytest.skip("LiteLLM does not export GenerateContent at the top level")
+
+    contents = [{"role": "user", "parts": [{"text": TEST_PROMPT}]}]
+    config = {"temperature": 0, "thinking_config": {"thinking_budget": thinking_budget}}
+    module = litellm
+    if is_async and thinking_budget == 1024:
+        module = SimpleNamespace(agenerate_content=litellm.agenerate_content.__wrapped__)
+        wrap_litellm(module)
+        wrap_litellm(module)
+    call_args = (
+        is_async,
+        litellm.generate_content,
+        module.agenerate_content,
+        TEST_GENERATE_CONTENT_MODEL,
+        contents,
+        config,
+    )
+    api_key = os.getenv("GEMINI_API_KEY") or os.environ["GOOGLE_API_KEY"]
+    if thinking_budget == 128:
+        with pytest.raises(litellm.BadRequestError, match="thinking budget"):
+            _run(*call_args, api_key=api_key)
+        response = None
+    else:
+        response = _run(*call_args, api_key=api_key)
+
+    [span] = memory_logger.pop()
+    assert_dict_matches(span["span_attributes"], {"type": "llm", "name": "generate_content"})
+    assert span["input"] == {"model": TEST_GENERATE_CONTENT_MODEL, "contents": contents, "config": config}
+    assert_dict_matches(span["metadata"], {"model": TEST_GENERATE_CONTENT_MODEL, "provider": "gemini"})
+    assert "api_key" not in span["metadata"]
+    assert span["context"]["span_origin"]["instrumentation"]["name"] == "litellm-auto"
+    assert span["metrics"]["end"] >= span["metrics"]["start"]
+    if response is None:
+        assert "thinking budget" in span["error"]
+        return
+
+    assert span["output"]["candidates"] == response.candidates
+    assert response.candidates[0]["content"]["parts"]
+    usage = response.usageMetadata
+    metrics = span["metrics"]
+    assert metrics["tokens"] == usage["totalTokenCount"]
+    assert metrics["prompt_tokens"] == usage["promptTokenCount"]
+    assert metrics["completion_tokens"] == usage["candidatesTokenCount"] + usage.get("thoughtsTokenCount", 0)
+    assert metrics["completion_reasoning_tokens"] == usage["thoughtsTokenCount"]
+    assert metrics["time_to_first_token"] >= 0
+    assert_service_tiers(span["metadata"], served="standard")
+
+
+@pytest.mark.vcr(cassette_name="test_auto_litellm")
+@sync_async
+def test_litellm_generate_content_adapter(memory_logger, is_async):
+    if not hasattr(litellm, "generate_content") or not hasattr(litellm, "agenerate_content"):
+        pytest.skip("LiteLLM does not export GenerateContent at the top level")
+
+    response = _run(
+        is_async,
+        litellm.generate_content,
+        litellm.agenerate_content,
+        model=f"openai/{TEST_MODEL}",
+        contents=[{"role": "user", "parts": [{"text": "Say hi"}]}],
+        config={"temperature": 1},
+    )
+
+    spans = memory_logger.pop()
+    assert len(spans) == 2
+    by_name = {span["span_attributes"]["name"]: span for span in spans}
+    generate = by_name["generate_content"]
+    completion = by_name["Completion"]
+    assert generate["span_attributes"]["type"] == "task"
+    assert generate["output"]["candidates"] == response["candidates"]
+    assert "tokens" not in generate["metrics"]
+    assert completion["span_attributes"]["type"] == "llm"
+    assert completion["span_parents"] == [generate["span_id"]]
+    assert completion["metrics"]["tokens"] == response["usageMetadata"]["totalTokenCount"]
 
 
 @pytest.mark.vcr

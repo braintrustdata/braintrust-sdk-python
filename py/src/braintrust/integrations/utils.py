@@ -696,14 +696,24 @@ def _prettify_response_params(params: dict[str, Any], *, drop_not_given: bool = 
     return ret
 
 
+def _get_google_usage_field(usage: Any, field: str) -> Any:
+    if isinstance(usage, dict):
+        if field in usage:
+            return usage[field]
+        # LiteLLM can return the raw Gemini JSON instead of typed Google SDK objects.
+        prefix, *rest = field.split("_")
+        return usage.get(prefix + "".join(word.capitalize() for word in rest))
+    return getattr(usage, field, None)
+
+
 def _extract_google_modality_token_count(
     details: Any, modality: str, *, count_field: str = "token_count"
 ) -> int | float | None:
     counts = []
     for detail in details or []:
-        detail_modality = getattr(detail, "modality", None)
+        detail_modality = _get_google_usage_field(detail, "modality")
         detail_modality = getattr(detail_modality, "value", detail_modality)
-        token_count = getattr(detail, count_field, None)
+        token_count = _get_google_usage_field(detail, count_field)
         if isinstance(detail_modality, str) and detail_modality.upper() == modality and token_count is not None:
             counts.append(token_count)
     return sum(counts) if counts else None
@@ -715,21 +725,21 @@ def _extract_google_usage_metadata_metrics(usage_metadata: Any) -> dict[str, Any
         return {}
 
     metrics: dict[str, Any] = {}
-    prompt_token_count = getattr(usage_metadata, "prompt_token_count", None)
-    tool_use_prompt_token_count = getattr(usage_metadata, "tool_use_prompt_token_count", None)
+    prompt_token_count = _get_google_usage_field(usage_metadata, "prompt_token_count")
+    tool_use_prompt_token_count = _get_google_usage_field(usage_metadata, "tool_use_prompt_token_count")
     if prompt_token_count is not None or tool_use_prompt_token_count is not None:
         metrics["prompt_tokens"] = (prompt_token_count or 0) + (tool_use_prompt_token_count or 0)
 
-    candidates_token_count = getattr(usage_metadata, "candidates_token_count", None)
-    thoughts_token_count = getattr(usage_metadata, "thoughts_token_count", None)
+    candidates_token_count = _get_google_usage_field(usage_metadata, "candidates_token_count")
+    thoughts_token_count = _get_google_usage_field(usage_metadata, "thoughts_token_count")
     if candidates_token_count is not None or thoughts_token_count is not None:
         metrics["completion_tokens"] = (candidates_token_count or 0) + (thoughts_token_count or 0)
 
-    total_token_count = getattr(usage_metadata, "total_token_count", None)
+    total_token_count = _get_google_usage_field(usage_metadata, "total_token_count")
     if total_token_count is not None:
         metrics["tokens"] = total_token_count
 
-    cached_content_token_count = getattr(usage_metadata, "cached_content_token_count", None)
+    cached_content_token_count = _get_google_usage_field(usage_metadata, "cached_content_token_count")
     if cached_content_token_count is not None:
         metrics["prompt_cached_tokens"] = cached_content_token_count
 
@@ -737,18 +747,18 @@ def _extract_google_usage_metadata_metrics(usage_metadata: Any) -> dict[str, Any
         metrics["completion_reasoning_tokens"] = thoughts_token_count
 
     prompt_audio_tokens = _extract_google_modality_token_count(
-        getattr(usage_metadata, "prompt_tokens_details", None), "AUDIO"
+        _get_google_usage_field(usage_metadata, "prompt_tokens_details"), "AUDIO"
     )
     if prompt_audio_tokens is not None:
         metrics["prompt_audio_tokens"] = prompt_audio_tokens
 
     prompt_cached_audio_tokens = _extract_google_modality_token_count(
-        getattr(usage_metadata, "cache_tokens_details", None), "AUDIO"
+        _get_google_usage_field(usage_metadata, "cache_tokens_details"), "AUDIO"
     )
     if prompt_cached_audio_tokens is not None:
         metrics["prompt_cached_audio_tokens"] = prompt_cached_audio_tokens
 
-    candidates_tokens_details = getattr(usage_metadata, "candidates_tokens_details", None)
+    candidates_tokens_details = _get_google_usage_field(usage_metadata, "candidates_tokens_details")
     completion_audio_tokens = _extract_google_modality_token_count(candidates_tokens_details, "AUDIO")
     if completion_audio_tokens is not None:
         metrics["completion_audio_tokens"] = completion_audio_tokens
@@ -766,7 +776,7 @@ def _extract_google_usage_metadata_provider_metadata(usage_metadata: Any) -> dic
 
     usage_by_modality = {}
     for name in ("cache_tokens_details", "tool_use_prompt_tokens_details"):
-        details = getattr(usage_metadata, name, None)
+        details = _get_google_usage_field(usage_metadata, name)
         if details:
             usage_by_modality[name] = details
     return {"usage_by_modality": usage_by_modality} if usage_by_modality else None

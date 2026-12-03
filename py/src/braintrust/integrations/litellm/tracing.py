@@ -6,12 +6,15 @@ import time
 import weakref
 from collections.abc import AsyncGenerator, AsyncIterable, Callable, Generator, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import lru_cache
+from inspect import Signature
 from types import TracebackType
 from typing import Any
 
 from braintrust.env import BraintrustEnv
+from braintrust.integrations.google_genai.tracing import _serialize_contents
 from braintrust.integrations.openai.tracing import (
     _AsyncTracedStream,
     _decisions_input,
@@ -23,6 +26,9 @@ from braintrust.integrations.openai.tracing import (
 from braintrust.integrations.utils import (
     _decode_chat_completion_audio_chunk,
     _extract_audio_output,
+    _extract_google_usage_metadata_metrics,
+    _extract_google_usage_metadata_provider_metadata,
+    _get_google_usage_field,
     _get_requested_audio_format,
     _image_attachment_from_base64,
     _log_and_end_span,
@@ -35,7 +41,7 @@ from braintrust.integrations.utils import (
     _timing_metrics,
     _try_to_dict,
 )
-from braintrust.logger import Span, log_exc_info_to_span
+from braintrust.logger import Span, current_span, log_exc_info_to_span
 from braintrust.logger import start_span as _bt_start_span
 from braintrust.span_types import SpanTypeAttribute
 from braintrust.util import clean_nones, get_signature, is_numeric, merge_dicts
@@ -52,6 +58,17 @@ class _CompletionStreamChunk:
 
     metrics: dict[str, Any]
     choices: list[dict[str, Any]]
+
+
+@dataclass
+class _GenerateContentTrace:
+    span: Span
+    delegated_to_completion: bool = False
+
+
+_generate_content_trace: ContextVar[_GenerateContentTrace | None] = ContextVar(
+    "litellm_generate_content", default=None
+)
 
 
 def start_span(*args, **kwargs):
@@ -421,6 +438,7 @@ async def _acompletion_wrapper_impl(wrapped, args, kwargs, *, input_key: str):
 
 
 def _completion_wrapper(wrapped, instance, args, kwargs):
+    _mark_generate_content_adapter()
     return _completion_wrapper_impl(wrapped, args, kwargs, input_key="messages")
 
 
@@ -429,6 +447,7 @@ def _text_completion_wrapper(wrapped, instance, args, kwargs):
 
 
 async def _acompletion_wrapper_async(wrapped, instance, args, kwargs):
+    _mark_generate_content_adapter()
     return await _acompletion_wrapper_impl(wrapped, args, kwargs, input_key="messages")
 
 
@@ -504,6 +523,114 @@ async def _aresponses_wrapper_async(wrapped, instance, args, kwargs):
     finally:
         if should_end:
             span.end()
+
+
+@lru_cache(maxsize=8)
+def _generate_content_signature(wrapped: Any) -> Signature:
+    return get_signature(wrapped)
+
+
+def _start_generate_content_span(wrapped, args, kwargs) -> Span:
+    payload = {}
+    try:
+        params = kwargs
+        if args:
+            positional = _generate_content_signature(wrapped).bind_partial(*args)
+            params = positional.arguments | kwargs
+        model = params.get("model")
+        config = params.get("config")
+        if config is None:
+            config = params.get("generationConfig")
+        config = _try_to_dict(config)
+        metadata = _build_span_metadata({}, model)
+        provider = params.get("custom_llm_provider")
+        if isinstance(provider, str) and provider:
+            metadata["provider"] = _PROVIDER_ALIASES.get(provider, provider)
+        tools = params.get("tools") or _get_field(config, "tools")
+        if tools is not None:
+            metadata["tools"] = tools
+        if isinstance(config, dict):
+            config = {
+                key: value for key, value in config.items() if key not in ("tools", "http_options", "httpOptions")
+            }
+        system_instruction = params.get("systemInstruction") or params.get("system_instruction")
+        span_input = clean_nones(
+            {
+                "model": model,
+                "contents": _serialize_contents(params.get("contents")),
+                "config": config,
+                "system_instruction": _serialize_contents(system_instruction),
+            }
+        )
+        payload = merge_dicts(params.get("span_info", {}), {"input": span_input, "metadata": metadata})
+    except Exception:
+        _log.debug("Could not extract LiteLLM GenerateContent request", exc_info=True)
+
+    return start_span(
+        **merge_dicts(dict(name="generate_content", span_attributes={"type": SpanTypeAttribute.LLM}), payload)
+    )
+
+
+def _mark_generate_content_adapter() -> None:
+    trace = _generate_content_trace.get()
+    if trace is not None and current_span() is trace.span:
+        trace.delegated_to_completion = True
+
+
+@contextmanager
+def _trace_generate_content(wrapped, args, kwargs) -> Iterator[_GenerateContentTrace]:
+    with _start_generate_content_span(wrapped, args, kwargs) as span:
+        trace = _GenerateContentTrace(span)
+        token = _generate_content_trace.set(trace)
+        try:
+            yield trace
+        finally:
+            _generate_content_trace.reset(token)
+            if trace.delegated_to_completion:
+                # LiteLLM's adapter calls its own completion API, whose span owns usage.
+                span.set_attributes(type=SpanTypeAttribute.TASK)
+
+
+def _log_generate_content_response(trace: _GenerateContentTrace, response: Any, start: float) -> None:
+    metrics = {} if trace.delegated_to_completion else {"time_to_first_token": time.time() - start}
+    output = None
+    metadata = {}
+    try:
+        candidates = _get_field(response, "candidates")
+        prompt_feedback = _get_field(response, "prompt_feedback", _get_field(response, "promptFeedback"))
+        output = clean_nones({"candidates": candidates, "prompt_feedback": prompt_feedback})
+        if isinstance(candidates, list):
+            output["candidates"] = []
+            for candidate in candidates:
+                candidate_data = _try_to_dict(candidate)
+                if isinstance(candidate_data, dict) and candidate_data.get("content") is not None:
+                    candidate = {**candidate_data, "content": _serialize_contents(candidate_data["content"])}
+                output["candidates"].append(candidate)
+
+        if not trace.delegated_to_completion:
+            usage = _get_field(response, "usage_metadata", _get_field(response, "usageMetadata"))
+            metrics.update(_extract_google_usage_metadata_metrics(usage))
+            metadata = _extract_google_usage_metadata_provider_metadata(usage) or {}
+            metadata.update(_service_tier_metadata(served=_get_google_usage_field(usage, "service_tier")))
+    except Exception:
+        _log.debug("Could not extract LiteLLM GenerateContent response", exc_info=True)
+    trace.span.log(output=output, metadata=metadata, metrics=metrics)
+
+
+def _generate_content_wrapper(wrapped, instance, args, kwargs):
+    with _trace_generate_content(wrapped, args, kwargs) as trace:
+        start = time.time()
+        response = wrapped(*args, **kwargs)
+        _log_generate_content_response(trace, response, start)
+        return response
+
+
+async def _agenerate_content_wrapper_async(wrapped, instance, args, kwargs):
+    with _trace_generate_content(wrapped, args, kwargs) as trace:
+        start = time.time()
+        response = await wrapped(*args, **kwargs)
+        _log_generate_content_response(trace, response, start)
+        return response
 
 
 def _decisions_media(value: Any) -> Any:

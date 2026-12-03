@@ -1,0 +1,57 @@
+interactions:
+- request:
+    body: '{"model":"gemini-2.5-flash-lite","contents":[{"role":"user","parts":[{"text":"What''s
+      12 + 12?"}]}],"tools":null,"generationConfig":{"temperature":0,"thinkingConfig":{"thinking_budget":128}}}'
+    headers:
+      accept:
+      - '*/*'
+      accept-encoding:
+      - gzip, deflate
+      connection:
+      - keep-alive
+      content-length:
+      - '190'
+      content-type:
+      - application/json
+      host:
+      - generativelanguage.googleapis.com
+      user-agent:
+      - litellm/1.111.1
+    method: POST
+    uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent
+  response:
+    body:
+      string: "{\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The thinking
+        budget 128 is invalid. Please choose a value between 512 and 24576.\",\n    \"status\":
+        \"INVALID_ARGUMENT\"\n  }\n}\n"
+    headers:
+      alt-svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      content-length:
+      - '170'
+      content-type:
+      - application/json; charset=UTF-8
+      date:
+      - Wed, 02 Dec 2026 21:12:50 GMT
+      server:
+      - scaffolding on HTTPServer2
+      server-timing:
+      - gfet4t7; dur=208
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - X-Origin
+      - Referer
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - SAMEORIGIN
+      x-gemini-service-tier:
+      - standard
+      x-xss-protection:
+      - '0'
+    status:
+      code: 400
+      message: Bad Request
+version: 1
