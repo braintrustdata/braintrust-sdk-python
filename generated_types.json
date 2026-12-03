@@ -2764,6 +2764,21 @@
                 ],
                 "additionalProperties": {},
                 "description": "BTQL filter payload used to evaluate a subset of a linked dataset."
+              },
+              "remote_eval_parameters": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": {},
+                "description": "Parameter values submitted by the UI for this remote-eval experiment."
+              },
+              "remote_eval_parameters_project_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
               }
             },
             "additionalProperties": {},
@@ -11086,6 +11101,7 @@
                 "enum": [
                   "traces",
                   "spans",
+                  "sessions",
                   "logs",
                   "topics"
                 ]

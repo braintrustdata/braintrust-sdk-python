@@ -748,6 +748,11 @@ class ExperimentInternalMetadata(TypedDict):
     """
     BTQL filter payload used to evaluate a subset of a linked dataset.
     """
+    remote_eval_parameters: NotRequired[Mapping[str, Any] | None]
+    """
+    Parameter values submitted by the UI for this remote-eval experiment.
+    """
+    remote_eval_parameters_project_id: NotRequired[str | None]
 
 
 class ExperimentEventMetadata(TypedDict):
@@ -3596,7 +3601,7 @@ class ViewOptionsViewOptions1(TypedDict):
     """
     chartAnnotations: NotRequired[Sequence[ViewOptionsViewOptions1ChartAnnotation] | None]
     timeRangeFilter: NotRequired[str | ViewOptionsViewOptions1TimeRangeFilter | None]
-    queryShape: NotRequired[Literal['traces', 'spans', 'logs', 'topics'] | None]
+    queryShape: NotRequired[Literal['traces', 'spans', 'sessions', 'logs', 'topics'] | None]
     cluster: NotRequired[str | None]
     freezeColumns: NotRequired[bool | None]
 
