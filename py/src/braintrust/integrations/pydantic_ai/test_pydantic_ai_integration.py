@@ -1530,8 +1530,8 @@ async def test_agent_with_binary_input(memory_logger, data, media_type, prompt, 
 
 @pytest.mark.vcr(cassette_name="test_agent_with_tool_execution")
 @pytest.mark.asyncio
-@pytest.mark.parametrize("method", ["run", "iter"])
-async def test_agent_with_tool_execution(memory_logger, method):
+@pytest.mark.parametrize("method,tool_logging", [("run", None), ("iter", None), ("run", "names"), ("run", "none")])
+async def test_agent_with_tool_execution(request, method, tool_logging):
     """Test that tool execution creates proper span hierarchy.
 
     Verifies that:
@@ -1539,7 +1539,10 @@ async def test_agent_with_tool_execution(memory_logger, method):
     2. Tool execution is captured in spans (ideally with "running tools" parent)
     3. Individual tool calls create child spans
     """
-    assert not memory_logger.pop()
+    if tool_logging is not None:
+        assert setup_pydantic_ai(project_name=PROJECT_NAME, tool_logging=tool_logging)
+        request.addfinalizer(lambda: setup_pydantic_ai(project_name=PROJECT_NAME, tool_logging="full"))
+    memory_logger = request.getfixturevalue("memory_logger")
 
     agent = Agent(MODEL, model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=200))
 
@@ -1622,7 +1625,13 @@ async def test_agent_with_tool_execution(memory_logger, method):
     assert chat_spans, "chat span not found"
     for chat_span in chat_spans:
         assert chat_span["span_parents"] == [agent_span["span_id"]]
+        if tool_logging == "none":
+            assert "tools" not in chat_span["metadata"]
+            continue
         model_tools = chat_span["metadata"]["tools"]
+        if tool_logging == "names":
+            assert model_tools == ["calculate"]
+            continue
         calculate_tool = next(
             (
                 tool
