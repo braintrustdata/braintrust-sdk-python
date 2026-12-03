@@ -1262,6 +1262,14 @@ def test_render_message_with_file_content_parts():
     ]
 
 
+def test_current_span_ids_without_logger():
+    span = braintrust.current_span()
+
+    assert span is braintrust.NOOP_SPAN
+    assert span.span_id == ""
+    assert span.root_span_id == ""
+
+
 def test_noop_permalink_issue_1837():
     # fixes issue #BRA-1837
     span = braintrust.NOOP_SPAN
