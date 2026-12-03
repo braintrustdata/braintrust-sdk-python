@@ -440,6 +440,81 @@ async def _wait_for_workflow_state(handle: Any, expected: str) -> None:
 class TestBraintrustPluginIntegration:
     """Integration tests for BraintrustPlugin with real Temporal workflows."""
 
+    @pytest.mark.parametrize("parent", ["workflow", "caller", "project"])
+    @pytest.mark.asyncio
+    async def test_otel_spans_in_unwrapped_activities(self, temporal_env, memory_logger, monkeypatch, parent):
+        pytest.importorskip("opentelemetry.sdk.trace")
+        from opentelemetry import baggage
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+        monkeypatch.setenv("BRAINTRUST_OTEL_COMPAT", "true")
+        braintrust.logger._state._reset_context_manager()
+        exporter = InMemorySpanExporter()
+        provider = TracerProvider()
+        provider.add_span_processor(SimpleSpanProcessor(exporter))
+        tracer = provider.get_tracer(__name__)
+
+        @temporalio.activity.defn(name="simple_local_activity")
+        async def traced_local_activity(input: TaskInput) -> int:
+            with tracer.start_as_current_span("otel_activity_work") as span:
+                span.set_attribute("braintrust.parent", baggage.get_baggage("braintrust.parent") or "")
+            return input.value + 5
+
+        caller = Client(
+            temporal_env.client.service_client,
+            namespace=temporal_env.client.namespace,
+            plugins=[BraintrustPlugin(logger=memory_logger)],
+        )
+        task_queue = f"test-queue-otel-{uuid.uuid4()}"
+        try:
+            async with Worker(
+                temporal_env.client,
+                task_queue=task_queue,
+                workflows=[WorkflowWithLocalActivity],
+                activities=[traced_local_activity],
+                plugins=[
+                    BraintrustPlugin(
+                        logger=memory_logger,
+                        activity_spans=False,
+                        span_free_workflows=[WorkflowWithLocalActivity] if parent != "workflow" else (),
+                    )
+                ],
+            ):
+                with braintrust.start_span(name="caller") if parent == "caller" else nullcontext():
+                    assert (
+                        await caller.execute_workflow(
+                            WorkflowWithLocalActivity.run,
+                            TaskInput(value=100),
+                            id=f"test-otel-workflow-{uuid.uuid4()}",
+                            task_queue=task_queue,
+                        )
+                        == 105
+                    )
+
+            spans = memory_logger.pop()
+            (otel_span,) = exporter.get_finished_spans()
+            assert otel_span.context is not None
+            if parent == "project":
+                assert not spans
+                assert otel_span.parent is None
+            else:
+                (parent_span,) = spans
+                assert otel_span.parent is not None
+                assert otel_span.parent.is_remote
+                assert otel_span.parent.span_id == int(parent_span["span_id"], 16)
+                assert otel_span.context.trace_id == int(parent_span["root_span_id"], 16)
+            assert otel_span.attributes is not None
+            assert otel_span.attributes["braintrust.parent"] in {
+                "project_name:temporal-test",
+                "project_id:temporal-test",
+            }
+        finally:
+            provider.shutdown()
+            monkeypatch.delenv("BRAINTRUST_OTEL_COMPAT")
+            braintrust.logger._state._reset_context_manager()
+
     @pytest.mark.parametrize(
         "mode,activity_spans",
         [

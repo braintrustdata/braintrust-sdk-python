@@ -97,7 +97,7 @@ import temporalio.converter
 import temporalio.exceptions
 import temporalio.worker
 import temporalio.workflow
-from braintrust.context import _without_current_span
+from braintrust.context import _isolated_span_context
 from braintrust.span_identifier_v3 import SpanComponentsV3
 from braintrust.span_identifier_v4 import SpanComponentsV4
 from temporalio.plugin import SimplePlugin
@@ -251,7 +251,11 @@ class _BraintrustActivityInboundInterceptor(temporalio.worker.ActivityInboundInt
         if not self.root._activity_spans:
             parent = parent_span_context or (logger.export() if logger else None)
             state = braintrust.logger._state
-            with _without_current_span(state.context_manager), braintrust.logger.parent_context(parent, state=state):
+            otel_parent = parent if isinstance(parent, str) else None
+            with (
+                _isolated_span_context(state.context_manager, otel_parent=otel_parent),
+                braintrust.logger.parent_context(parent, state=state),
+            ):
                 return await super().execute_activity(input)
 
         if not logger:

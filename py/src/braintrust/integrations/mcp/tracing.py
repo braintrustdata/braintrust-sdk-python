@@ -16,7 +16,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from braintrust import logger as _bt_logger
-from braintrust.context import _without_current_span
+from braintrust.context import _isolated_span_context
 from braintrust.integrations.utils import _resolved_attachment_from_base64
 from braintrust.logger import NOOP_SPAN, Span, extract_trace_context, parent_context, start_span
 from braintrust.span_types import SpanTypeAttribute
@@ -372,7 +372,7 @@ def start_detached_span(*, parent: Any, **kwargs: Any) -> Span:
     trace under the active logger or experiment.
     """
     state = _bt_logger._state
-    with _without_current_span(state.context_manager), parent_context(None, state=state):
+    with _isolated_span_context(state.context_manager), parent_context(None, state=state):
         try:
             return start_span(parent=parent, set_current=False, internal=_INTERNAL, **kwargs)
         except Exception:

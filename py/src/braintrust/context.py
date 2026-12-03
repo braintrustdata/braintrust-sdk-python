@@ -134,15 +134,23 @@ class BraintrustContextManager(ContextManager):
 
 
 @contextmanager
-def _without_current_span(context_manager: ContextManager):
-    """Temporarily clear the ambient span when receiving a propagated parent."""
+def _isolated_span_context(context_manager: ContextManager, *, otel_parent: str | None = None):
+    """Isolate the span context from the caller and optionally attach an OpenTelemetry parent."""
     if isinstance(context_manager, BraintrustContextManager):
         token = context_manager.set_current_span(None)
         reset = context_manager.unset_current_span
     else:
         from opentelemetry import context as otel_context
 
-        token = otel_context.attach(otel_context.Context())
+        ctx = otel_context.Context()
+        if otel_parent:
+            from braintrust.otel import _context_from_span_export
+
+            try:
+                ctx = _context_from_span_export(otel_parent, ctx=ctx)
+            except Exception:
+                logging.debug("Failed to attach the propagated OpenTelemetry parent", exc_info=True)
+        token = otel_context.attach(ctx)
         reset = otel_context.detach
     try:
         yield
