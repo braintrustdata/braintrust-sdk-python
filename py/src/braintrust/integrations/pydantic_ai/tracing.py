@@ -1,5 +1,6 @@
 import asyncio
 import contextvars
+import dataclasses
 import inspect
 import logging
 import sys
@@ -18,6 +19,7 @@ _INSTRUMENTATION = "pydantic-ai-auto"
 _AGENT_WRAPPER_MODULES = (__name__, "braintrust.integrations.base", "wrapt.wrappers", "contextlib")
 _delegated_iter = contextvars.ContextVar("braintrust_pydantic_ai_delegated_iter", default=False)
 _BACKGROUND_TOOLS_CAPABILITY_MODULE = "pydantic_ai_harness.background_tools._capability"
+_MAX_TOOL_OUTPUT_DEPTH = 128
 
 
 def start_span(*args, **kwargs):
@@ -1283,7 +1285,7 @@ async def _trace_tool_execution(
         end_time = time.time()
         metrics = _timing_metrics(start_time, end_time)
         if deferral is None:
-            tool_span.log(output=result, metrics=metrics)
+            tool_span.log(output=_shape_tool_output(result), metrics=metrics)
         else:
             if isinstance(deferral, ApprovalRequired):
                 kind = "unapproved"
@@ -1415,7 +1417,7 @@ def _create_tool_spans_from_messages_impl(result: Any) -> None:
                 if call_ts is not None and msg_ts is not None:
                     metrics["duration"] = max(0, msg_ts - call_ts)
                 if outcome == "success":
-                    tool_span.log(output=part.content)
+                    tool_span.log(output=_shape_tool_output(part.content))
                 if metrics:
                     tool_span.log(metrics=metrics)
                 tool_span.end(end_time=msg_ts)
@@ -1572,6 +1574,52 @@ def _shape_binary_content(part: Any) -> dict[str, Any] | None:
         "attachment": resolved_attachment.attachment,
         "media_type": resolved_attachment.mime_type,
     }
+
+
+def _shape_tool_output(output: Any) -> Any:
+    """Materialize binary content in the logged copy of a tool result."""
+    from pydantic_ai.messages import BinaryContent, ToolReturn
+
+    ancestors: set[int] = set()
+
+    def shape_content(value: Any) -> Any:
+        if isinstance(value, BinaryContent):
+            return _shape_binary_content(value) or value
+        if not isinstance(value, (list, tuple)):
+            return value
+
+        identity = id(value)
+        if identity in ancestors or len(ancestors) >= _MAX_TOOL_OUTPUT_DEPTH:
+            return value
+
+        ancestors.add(identity)
+        try:
+            shaped = None
+            for index, item in enumerate(value):
+                shaped_item = shape_content(item)
+                if shaped_item is not item:
+                    if shaped is None:
+                        shaped = list(value)
+                    shaped[index] = shaped_item
+            return value if shaped is None else shaped
+        finally:
+            ancestors.remove(identity)
+
+    try:
+        if not isinstance(output, ToolReturn):
+            return shape_content(output)
+
+        return_value = shape_content(output.return_value)
+        content = shape_content(output.content)
+        if return_value is output.return_value and content is output.content:
+            return output
+
+        shaped_output = {item.name: getattr(output, item.name) for item in dataclasses.fields(output)}
+        shaped_output.update(return_value=return_value, content=content)
+        return shaped_output
+    except Exception:
+        logger.debug("Failed to shape binary tool output", exc_info=True)
+        return output
 
 
 def _shape_object(value: Any, *, fields: tuple[str, ...], overrides: dict[str, Any]) -> dict[str, Any]:
