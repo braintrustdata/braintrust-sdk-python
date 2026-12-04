@@ -172,7 +172,7 @@ class ServerOperation:
                 self.failure = tool_error_message(result, self.capture_content)
                 self.error_type = "tool_error"
         if self.status_code is not None:
-            metadata["rpc.response.status_code"] = self.status_code
+            metadata["rpc.status_code"] = self.status_code
         if error is not None and self.failure is None:
             self.failure = error
             self.error_type = type(error).__name__
