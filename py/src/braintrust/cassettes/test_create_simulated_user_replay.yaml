@@ -1,0 +1,28 @@
+interactions:
+- request:
+    body: '{"name": "Order status example", "instructions": "You are Robin. Ask in
+      English when order {{order_id}} will arrive. Thank the agent and end the call
+      after the answer.", "voice": {"type": "cascade", "persona": {"voice": "noah"},
+      "max_turns": 4}}'
+    headers:
+      Accept:
+      - '*/*'
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://simulation.invalid/v1/project/00000000-0000-0000-0000-000000000001/simulated_user
+  response:
+    body:
+      string: '{"id": "00000000-0000-0000-0000-000000000002", "project_id": "00000000-0000-0000-0000-000000000001",
+        "org_id": "00000000-0000-0000-0000-000000000003", "created": "2026-12-07T16:24:37.647Z",
+        "name": "Order status example", "instructions": "You are Robin. Ask in English
+        when order {{order_id}} will arrive. Thank the agent and end the call after
+        the answer.", "voice": {"type": "cascade", "persona": {"voice": "noah"}, "max_turns":
+        4}}'
+    headers:
+      Content-Type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+version: 1

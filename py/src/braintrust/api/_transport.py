@@ -166,6 +166,7 @@ class HTTPConnection:
             retry = Retry(**retry_kwargs)
             adapter = HTTPAdapter(max_retries=retry)
 
+        self._sdk_adapter = adapter if self._injected_adapter is None else None
         self.session.mount("http://", adapter)
         self.session.mount("https://", adapter)
 

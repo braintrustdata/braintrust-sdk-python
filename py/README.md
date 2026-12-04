@@ -49,6 +49,7 @@ Install extras as needed for specific workflows:
 pip install "braintrust[audio]"
 pip install "braintrust[cli]"
 pip install "braintrust[openai-agents]"
+pip install "braintrust[simulation]"
 pip install "braintrust[otel]"
 pip install "braintrust[temporal]"
 pip install "braintrust[all]"
@@ -61,6 +62,7 @@ Available extras:
 - `cli`: installs optional dependencies used by the Braintrust CLI
 - `openai-agents`: installs OpenAI Agents integration support
 - `otel`: installs OpenTelemetry integration dependencies
+- `simulation`: installs aiohttp for interruptible hosted conversation observation
 - `temporal`: installs Temporal integration dependencies
 - `all`: installs all optional extras
 

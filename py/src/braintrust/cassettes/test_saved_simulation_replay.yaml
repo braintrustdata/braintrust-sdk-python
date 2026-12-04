@@ -1,0 +1,159 @@
+interactions:
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+    method: GET
+    uri: https://simulation.invalid/v1/experiment/00000000-0000-0000-0000-000000000004
+  response:
+    body:
+      string: '{"id": "00000000-0000-0000-0000-000000000004", "project_id": "00000000-0000-0000-0000-000000000001"}'
+    headers:
+      Content-Type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+    method: GET
+    uri: https://simulation.invalid/v1/project/00000000-0000-0000-0000-000000000001
+  response:
+    body:
+      string: '{"id": "00000000-0000-0000-0000-000000000001", "name": "example project"}'
+    headers:
+      Content-Type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+    method: GET
+    uri: https://simulation.invalid/v1/project/00000000-0000-0000-0000-000000000001/simulated_user/00000000-0000-0000-0000-000000000002
+  response:
+    body:
+      string: '{"id": "00000000-0000-0000-0000-000000000002", "project_id": "00000000-0000-0000-0000-000000000001",
+        "org_id": "00000000-0000-0000-0000-000000000003", "created": "2026-12-07T16:24:37.647Z",
+        "name": "Order status example", "instructions": "You are Robin. Ask in English
+        when order {{order_id}} will arrive. Thank the agent and end the call after
+        the answer.", "voice": {"type": "cascade", "persona": {"voice": "noah"}, "max_turns":
+        4}}'
+    headers:
+      Content-Type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+    method: GET
+    uri: https://simulation.invalid/v1/function/00000000-0000-0000-0000-000000000005
+  response:
+    body:
+      string: '{"id": "00000000-0000-0000-0000-000000000005", "project_id": "00000000-0000-0000-0000-000000000001",
+        "function_type": "task", "slug": "saved-livekit", "_xact_id": "7", "function_data":
+        {"type": "conversation", "config": {"initiator": "agent", "modality": "voice",
+        "timeout_seconds": 75, "agent": {"type": "livekit", "agent_name": "worker",
+        "server_url": "wss://agent.invalid"}}}}'
+    headers:
+      Content-Type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"project_id": "00000000-0000-0000-0000-000000000001", "function_id": "00000000-0000-0000-0000-000000000005",
+      "version": "7", "parent": "BAEAeyJvYmplY3RfaWQiOiIwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDQiLCJyb3dfaWQiOiJyb3ciLCJzcGFuX2lkIjoic3BhbiIsInJvb3Rfc3Bhbl9pZCI6InNwYW4ifQ==",
+      "input": {"simulated_user": {"name": "Order status example", "instructions":
+      "You are Robin. Ask in English when order {{order_id}} will arrive. Thank the
+      agent and end the call after the answer.", "voice": {"type": "cascade", "persona":
+      {"voice": "noah"}, "max_turns": 4}}, "scenario": {"order_id": "5182"}}}'
+    headers:
+      Accept:
+      - '*/*'
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://simulation.invalid/conversations
+  response:
+    body:
+      string: '{"conversation_id": "00000000-0000-0000-0000-000000000006"}'
+    headers:
+      Content-Type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - text/event-stream
+    method: GET
+    uri: https://simulation.invalid/conversations/00000000-0000-0000-0000-000000000006/events
+  response:
+    body:
+      string: 'id: 1
+
+        event: conversation
+
+        data: {"conversation_id": "00000000-0000-0000-0000-000000000006", "version":
+        1, "status": "starting"}
+
+
+        id: 2
+
+        event: conversation
+
+        data: {"conversation_id": "00000000-0000-0000-0000-000000000006", "version":
+        2, "status": "running"}
+
+
+        :
+
+
+        :
+
+
+        :
+
+
+        id: 3
+
+        event: conversation
+
+        data: {"conversation_id": "00000000-0000-0000-0000-000000000006", "version":
+        3, "status": "finalizing"}
+
+
+        id: 4
+
+        event: conversation
+
+        data: {"conversation_id": "00000000-0000-0000-0000-000000000006", "version":
+        4, "status": "succeeded", "output": {"transcript": [{"id": "00000000-0000-0000-0000-000000000064",
+        "speaker": "caller", "text": "Hi, I\u2019d like to ask when order 5182 will
+        arrive."}, {"id": "00000000-0000-0000-0000-000000000065", "speaker": "caller",
+        "text": "Thank you, goodbye."}], "reason": "The delivery estimate was provided
+        and the conversation is complete."}}
+
+
+        '
+    headers:
+      Content-Type:
+      - text/event-stream
+    status:
+      code: 200
+      message: OK
+version: 1
