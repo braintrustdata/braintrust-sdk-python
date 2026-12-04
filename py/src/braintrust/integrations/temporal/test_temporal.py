@@ -194,6 +194,19 @@ class WorkflowWithLocalActivity:
 
 
 @temporalio.workflow.defn
+class WorkflowWithOtelSpan:
+    @temporalio.workflow.run
+    async def run(self, input: TaskInput) -> int:
+        assert not temporalio.workflow.unsafe.is_sandbox_unrestricted()
+        with temporalio.workflow.unsafe.imports_passed_through():
+            from opentelemetry import baggage, trace
+
+        with trace.get_tracer(__name__).start_as_current_span("otel_workflow_work") as span:
+            span.set_attribute("braintrust.parent", baggage.get_baggage("braintrust.parent") or "")
+        return input.value + 5
+
+
+@temporalio.workflow.defn
 class ChildWorkflow:
     """Child workflow for testing child workflow tracing."""
 
@@ -297,9 +310,10 @@ class InWorkflowSpanReplayWorkflow:
 
 @temporalio.activity.defn
 async def waiting_activity() -> None:
-    while True:
-        temporalio.activity.heartbeat()
-        await asyncio.sleep(0.1)
+    with braintrust.start_span(name="activity_work"):
+        while True:
+            temporalio.activity.heartbeat()
+            await asyncio.sleep(0.1)
 
 
 @temporalio.workflow.defn
@@ -332,13 +346,20 @@ class CancellationWorkflow:
         return "waiting"
 
 
-@temporalio.workflow.defn
+@temporalio.activity.defn
+async def traced_activity(iteration: int) -> None:
+    with braintrust.start_span(name="activity_work", input=iteration):
+        pass
+
+
+@temporalio.workflow.defn(name="continue-workflow")
 class ContinueAsNewWorkflow:
     @temporalio.workflow.run
     async def run(self, iteration: int) -> int:
-        await temporalio.workflow.execute_activity(
-            simple_activity, TaskInput(value=iteration), start_to_close_timeout=timedelta(seconds=10)
+        start_activity = (
+            temporalio.workflow.execute_local_activity if iteration == 0 else temporalio.workflow.execute_activity
         )
+        await start_activity(traced_activity, iteration, start_to_close_timeout=timedelta(seconds=10))
         if iteration < 2:
             # Cover both workflow-level parenting and a nested span in the same chain.
             with braintrust.start_span(name="continue") if iteration == 1 else nullcontext():
@@ -432,39 +453,150 @@ async def _wait_for_workflow_state(handle: Any, expected: str) -> None:
 class TestBraintrustPluginIntegration:
     """Integration tests for BraintrustPlugin with real Temporal workflows."""
 
-    @pytest.mark.parametrize("mode", ["temporal", "activity", "child", "failure"])
+    @pytest.mark.parametrize(
+        "workflow,parent",
+        [
+            pytest.param(WorkflowWithLocalActivity, "workflow", id="activity-workflow-parent"),
+            pytest.param(WorkflowWithLocalActivity, "caller", id="activity-caller-parent"),
+            pytest.param(WorkflowWithLocalActivity, "project", id="activity-project-routing"),
+            pytest.param(WorkflowWithOtelSpan, "caller", id="workflow-caller-parent"),
+            pytest.param(WorkflowWithOtelSpan, "project", id="workflow-project-routing"),
+        ],
+    )
     @pytest.mark.asyncio
-    async def test_workflow_cancellation_metadata(self, temporal_env, memory_logger, mode):
+    async def test_otel_spans_without_temporal_wrappers(
+        self, temporal_env, memory_logger, monkeypatch, workflow, parent
+    ):
+        pytest.importorskip("opentelemetry.sdk.trace")
+        from opentelemetry import baggage, trace
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+        monkeypatch.setenv("BRAINTRUST_OTEL_COMPAT", "true")
+        braintrust.logger._state._reset_context_manager()
+        exporter = InMemorySpanExporter()
+        provider = TracerProvider()
+        provider.add_span_processor(SimpleSpanProcessor(exporter))
+        monkeypatch.setattr(trace, "_TRACER_PROVIDER", provider)
+        tracer = provider.get_tracer(__name__)
+
+        @temporalio.activity.defn(name="simple_local_activity")
+        async def traced_local_activity(input: TaskInput) -> int:
+            with tracer.start_as_current_span("otel_activity_work") as span:
+                span.set_attribute("braintrust.parent", baggage.get_baggage("braintrust.parent") or "")
+            return input.value + 5
+
+        caller = Client(
+            temporal_env.client.service_client,
+            namespace=temporal_env.client.namespace,
+            plugins=[BraintrustPlugin(logger=memory_logger)],
+        )
+        task_queue = f"test-queue-otel-{uuid.uuid4()}"
+        try:
+            async with Worker(
+                temporal_env.client,
+                task_queue=task_queue,
+                workflows=[workflow],
+                activities=[traced_local_activity],
+                plugins=[
+                    BraintrustPlugin(
+                        logger=memory_logger,
+                        activity_spans=False,
+                        span_free_workflows=[workflow] if parent != "workflow" else (),
+                    )
+                ],
+            ):
+                with braintrust.start_span(name="caller") if parent == "caller" else nullcontext():
+                    assert (
+                        await asyncio.wait_for(
+                            caller.execute_workflow(
+                                workflow.run,
+                                TaskInput(value=100),
+                                id=f"test-otel-workflow-{uuid.uuid4()}",
+                                task_queue=task_queue,
+                            ),
+                            timeout=10,
+                        )
+                        == 105
+                    )
+
+            spans = memory_logger.pop()
+            (otel_span,) = exporter.get_finished_spans()
+            assert otel_span.context is not None
+            if parent == "project":
+                assert not spans
+                assert otel_span.parent is None
+            else:
+                (parent_span,) = spans
+                assert otel_span.parent is not None
+                assert otel_span.parent.is_remote
+                assert otel_span.parent.span_id == int(parent_span["span_id"], 16)
+                assert otel_span.context.trace_id == int(parent_span["root_span_id"], 16)
+            assert otel_span.attributes is not None
+            assert otel_span.attributes["braintrust.parent"] in {
+                "project_name:temporal-test",
+                "project_id:temporal-test",
+            }
+        finally:
+            provider.shutdown()
+            monkeypatch.delenv("BRAINTRUST_OTEL_COMPAT")
+            braintrust.logger._state._reset_context_manager()
+
+    @pytest.mark.parametrize(
+        "mode,activity_spans",
+        [
+            pytest.param("temporal", True, id="temporal"),
+            pytest.param("activity", True, id="activity"),
+            pytest.param("activity", False, id="activity-no-wrapper"),
+            pytest.param("child", True, id="child"),
+            pytest.param("failure", True, id="failure"),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_workflow_cancellation_metadata(self, temporal_env, memory_logger, mode, activity_spans):
         task_queue = f"test-queue-{uuid.uuid4()}"
-        async with Worker(
+        worker = Worker(
             temporal_env.client,
             task_queue=task_queue,
             workflows=[CancellationWorkflow],
             activities=[waiting_activity],
-            plugins=[BraintrustPlugin(logger=memory_logger)],
-        ):
-            handle = await temporal_env.client.start_workflow(
-                CancellationWorkflow.run,
-                mode,
-                id=f"test-workflow-{uuid.uuid4()}",
-                task_queue=task_queue,
-            )
-            if mode not in {"temporal", "failure"}:
-                await _wait_for_workflow_state(handle, "waiting")
-                await handle.cancel()
-            with pytest.raises(WorkflowFailureError) as exc:
-                await handle.result()
-            if mode == "failure":
-                assert isinstance(exc.value.cause, temporalio.exceptions.ApplicationError)
-            else:
-                assert isinstance(exc.value.cause, temporalio.exceptions.CancelledError)
+            plugins=[BraintrustPlugin(logger=memory_logger, activity_spans=activity_spans)],
+        )
+        with nullcontext() if activity_spans else braintrust.start_span(name="worker-startup"):
+            async with worker:
+                handle = await temporal_env.client.start_workflow(
+                    CancellationWorkflow.run,
+                    mode,
+                    id=f"test-workflow-{uuid.uuid4()}",
+                    task_queue=task_queue,
+                )
+                if mode not in {"temporal", "failure"}:
+                    await _wait_for_workflow_state(handle, "waiting")
+                    await handle.cancel()
+                with pytest.raises(WorkflowFailureError) as exc:
+                    await handle.result()
+                if mode == "failure":
+                    assert isinstance(exc.value.cause, temporalio.exceptions.ApplicationError)
+                else:
+                    assert isinstance(exc.value.cause, temporalio.exceptions.CancelledError)
 
         spans = memory_logger.pop()
-        expected_span_counts = {"temporal.workflow.CancellationWorkflow": 2 if mode == "child" else 1}
+        workflow_name = "temporal.workflow.CancellationWorkflow"
+        activity_name = "temporal.activity.waiting_activity"
+        temporal_spans = [span for span in spans if span["span_attributes"]["name"].startswith("temporal.")]
+        expected_span_counts = {workflow_name: 2 if mode == "child" else 1}
+        if mode == "activity" and activity_spans:
+            expected_span_counts[activity_name] = 1
+        assert Counter(span["span_attributes"]["name"] for span in temporal_spans) == expected_span_counts
         if mode == "activity":
-            expected_span_counts["temporal.activity.waiting_activity"] = 1
-        assert Counter(span["span_attributes"]["name"] for span in spans) == expected_span_counts
-        for span in spans:
+            (activity_work,) = _spans_named(spans, "activity_work")
+            (parent,) = _spans_named(spans, activity_name if activity_spans else workflow_name)
+            assert activity_work["span_parents"] == [parent["span_id"]]
+            assert activity_work["metadata"]["cancelled"] is True
+            assert "error" not in activity_work
+            assert "end" in activity_work["metrics"]
+        for span in temporal_spans:
             assert span["context"]["span_origin"]["instrumentation"]["name"] == "temporal-auto"
             assert "end" in span["metrics"]
             if mode == "failure":
@@ -474,11 +606,18 @@ class TestBraintrustPluginIntegration:
                 assert span["metadata"]["temporal.cancelled"] is True
                 assert not span.get("error")
 
-    @pytest.mark.parametrize("with_client_parent", [False, True])
+    @pytest.mark.parametrize(
+        "with_client_parent,span_free",
+        [
+            pytest.param(False, False, id="without-parent"),
+            pytest.param(True, False, id="with-parent"),
+            pytest.param(True, True, id="span-free"),
+        ],
+    )
     @pytest.mark.parametrize("max_cached_workflows", [1000, 0], ids=["cached", "replay"])
     @pytest.mark.asyncio
     async def test_continue_as_new_preserves_trace_context(
-        self, temporal_env, memory_logger, with_client_parent, max_cached_workflows
+        self, temporal_env, memory_logger, with_client_parent, span_free, max_cached_workflows
     ):
         client = temporal_env.client
         if with_client_parent:
@@ -492,11 +631,22 @@ class TestBraintrustPluginIntegration:
             temporal_env.client,
             task_queue=task_queue,
             workflows=[ContinueAsNewWorkflow],
-            activities=[simple_activity],
+            activities=[traced_activity],
             max_cached_workflows=max_cached_workflows,
-            plugins=[BraintrustPlugin(logger=memory_logger)],
+            plugins=[
+                BraintrustPlugin(
+                    logger=memory_logger, activity_spans=False, span_free_workflows=[ContinueAsNewWorkflow]
+                )
+                if span_free
+                else BraintrustPlugin(logger=memory_logger)
+            ],
         ):
-            with braintrust.start_span(name="client-continue") if with_client_parent else nullcontext():
+            caller_span = (
+                braintrust.start_span(name="client-continue", set_current=False)
+                if with_client_parent
+                else nullcontext()
+            )
+            with caller_span as caller, braintrust.logger.parent_context(caller.export() if caller else None):
                 assert (
                     await client.execute_workflow(
                         ContinueAsNewWorkflow.run,
@@ -510,22 +660,37 @@ class TestBraintrustPluginIntegration:
         braintrust.flush()
         spans = memory_logger.pop()
         workflows = sorted(
-            _spans_named(spans, "temporal.workflow.ContinueAsNewWorkflow"), key=lambda span: span["metrics"]["start"]
+            _spans_named(spans, "temporal.workflow.continue-workflow"), key=lambda span: span["metrics"]["start"]
         )
+        (continuation_span,) = _spans_named(spans, "continue")
+        activities = _spans_named(spans, "temporal.activity.traced_activity")
+        activity_work = sorted(_spans_named(spans, "activity_work"), key=lambda span: span["input"])
+        assert [span["input"] for span in activity_work] == [0, 1, 2]
+        assert len({span["root_span_id"] for span in spans}) == 1
+        if span_free:
+            (client_span,) = _spans_named(spans, "client-continue")
+            assert not workflows
+            assert not activities
+            assert continuation_span["span_parents"] == [client_span["span_id"]]
+            assert [span["span_parents"] for span in activity_work] == [
+                [client_span["span_id"]],
+                [client_span["span_id"]],
+                [continuation_span["span_id"]],
+            ]
+            return
+
         assert len(workflows) == 3
         assert len({span["metadata"]["temporal.run_id"] for span in workflows}) == 3
         assert len({span["span_id"] for span in workflows}) == 3
-        assert len({span["root_span_id"] for span in spans}) == 1
         for span in workflows:
             assert not span.get("error"), span
         first, second, third = workflows
-        (continuation_span,) = _spans_named(spans, "continue")
         assert second["span_parents"] == [first["span_id"]]
         assert continuation_span["span_parents"] == [second["span_id"]]
         assert third["span_parents"] == [continuation_span["span_id"]]
-        activities = _spans_named(spans, "temporal.activity.simple_activity")
         assert len(activities) == 3
         assert {span["span_parents"][0] for span in activities} == {span["span_id"] for span in workflows}
+        assert {span["span_parents"][0] for span in activity_work} == {span["span_id"] for span in activities}
         if with_client_parent:
             (client_span,) = _spans_named(spans, "client-continue")
             assert workflows[0]["span_parents"] == [client_span["span_id"]]
@@ -662,9 +827,16 @@ class TestBraintrustPluginIntegration:
             assert "Simulated failure on first attempt" in activity_spans[0]["error"]
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("new_thread_per_task", [False, True], ids=["shared_pool", "new_thread_per_task"])
+    @pytest.mark.parametrize(
+        "new_thread_per_task,skip_parent_span",
+        [
+            pytest.param(False, False, id="shared_pool"),
+            pytest.param(True, False, id="new_thread_per_task"),
+            pytest.param(True, True, id="span_free_parent"),
+        ],
+    )
     async def test_child_workflow_and_activity_nest_under_in_workflow_span(
-        self, temporal_env, memory_logger, new_thread_per_task
+        self, temporal_env, memory_logger, new_thread_per_task, skip_parent_span
     ):
         task_queue = f"test-queue-delegate-{uuid.uuid4()}"
         executor = _NewThreadPerTaskExecutor() if new_thread_per_task else None
@@ -674,7 +846,11 @@ class TestBraintrustPluginIntegration:
             workflows=[DelegatingParentWorkflow, ChildWorkflow],
             activities=[simple_activity],
             workflow_task_executor=executor,
-            plugins=[BraintrustPlugin(logger=memory_logger)],
+            plugins=[
+                BraintrustPlugin(
+                    logger=memory_logger, span_free_workflows=[DelegatingParentWorkflow] if skip_parent_span else ()
+                )
+            ],
         ):
             result = await temporal_env.client.execute_workflow(
                 DelegatingParentWorkflow.run,
@@ -689,20 +865,25 @@ class TestBraintrustPluginIntegration:
         # Every row of every span reaches the plugin's logger, whichever thread ran the activation.
         assert all("span_attributes" in span for span in spans)
         assert all(span["metrics"].get("end") is not None for span in spans)
-        assert Counter(span["span_attributes"]["name"] for span in spans) == {
-            "temporal.workflow.DelegatingParentWorkflow": 1,
+        expected_spans = {
             "delegate_task": 1,
             "temporal.workflow.ChildWorkflow": 1,
             "temporal.activity.simple_activity": 2,
         }
-        (parent_wf,) = _spans_named(spans, "temporal.workflow.DelegatingParentWorkflow")
+        if not skip_parent_span:
+            expected_spans["temporal.workflow.DelegatingParentWorkflow"] = 1
+        assert Counter(span["span_attributes"]["name"] for span in spans) == expected_spans
         (tool,) = _spans_named(spans, "delegate_task")
         (child_wf,) = _spans_named(spans, "temporal.workflow.ChildWorkflow")
         activities = _spans_named(spans, "temporal.activity.simple_activity")
         assert all(not span.get("error") for span in activities)
         assert all(span["metadata"]["temporal.activity_attempt"] == 1 for span in activities)
 
-        assert tool["span_parents"] == [parent_wf["span_id"]]
+        if skip_parent_span:
+            assert not tool.get("span_parents")
+        else:
+            (parent_wf,) = _spans_named(spans, "temporal.workflow.DelegatingParentWorkflow")
+            assert tool["span_parents"] == [parent_wf["span_id"]]
         assert child_wf["span_parents"] == [tool["span_id"]]
         parent_activity = next(
             a

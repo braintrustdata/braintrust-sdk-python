@@ -880,6 +880,8 @@ def test_temporal(session, version):
     _skip_if_incompatible(session)
     _install_test_deps(session)
     _install_matrix_dep(session, "temporalio", version)
+    if version == LATEST:
+        _install_matrix_dep(session, "opentelemetry-sdk", LATEST)
     # Pydantic AI's Temporal durability extra needs temporalio>=1.27 and Python 3.11+,
     # so the Temporal + Pydantic AI tests only run against the latest temporalio pin.
     if version == LATEST and sys.version_info >= (3, 11):

@@ -5522,7 +5522,10 @@ class SpanImpl(Span):
     def __exit__(self, exc_type, exc_value, tb) -> None:
         try:
             if exc_type is not None:
-                self.log_internal(dict(error=stringify_exception(exc_type, exc_value, tb)))
+                if isinstance(exc_value, _asyncio.CancelledError):
+                    self.log(metadata={"cancelled": True})
+                else:
+                    self.log_internal(dict(error=stringify_exception(exc_type, exc_value, tb)))
         finally:
             try:
                 self.unset_current()

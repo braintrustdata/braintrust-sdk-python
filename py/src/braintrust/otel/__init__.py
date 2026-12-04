@@ -554,9 +554,12 @@ def context_from_span_export(export_str: str):
     """
     if not OTEL_AVAILABLE:
         raise ImportError(INSTALL_ERR_MSG)
+    return _context_from_span_export(export_str)
 
+
+def _context_from_span_export(export_str: str, *, ctx=None):
     from braintrust.span_identifier_v4 import SpanComponentsV4
-    from opentelemetry import baggage, trace
+    from opentelemetry import baggage, context, trace
     from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
 
     # Parse the export string (handles V3/V4 automatically)
@@ -569,21 +572,24 @@ def context_from_span_export(export_str: str):
         compute_args=components.compute_object_metadata_args,
     )
 
-    # Convert hex strings to OTEL integers
-    trace_id_int = int(components.root_span_id, 16)
-    span_id_int = int(components.span_id, 16)
-
-    # Create OTEL SpanContext marked as remote
-    span_context = SpanContext(
-        trace_id=trace_id_int,
-        span_id=span_id_int,
-        is_remote=True,  # Critical: mark as remote for distributed tracing
-        trace_flags=TraceFlags(TraceFlags.SAMPLED),
-    )
-
-    # Create NonRecordingSpan and set in context
-    non_recording_span = NonRecordingSpan(span_context)
-    ctx = trace.set_span_in_context(non_recording_span)
+    if ctx is None:
+        ctx = context.get_current()
+    # Object-only exports and legacy UUID span IDs carry routing without a usable OTEL parent.
+    if components.root_span_id and components.span_id:
+        try:
+            trace_id = int(components.root_span_id, 16)
+            span_id = int(components.span_id, 16)
+        except ValueError:
+            pass
+        else:
+            span_context = SpanContext(
+                trace_id=trace_id,
+                span_id=span_id,
+                is_remote=True,
+                trace_flags=TraceFlags(TraceFlags.SAMPLED),
+            )
+            if span_context.is_valid:
+                ctx = trace.set_span_in_context(NonRecordingSpan(span_context), context=ctx)
 
     # Set braintrust.parent in OTEL baggage so it propagates automatically
     if braintrust_parent:
