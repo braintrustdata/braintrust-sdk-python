@@ -295,6 +295,7 @@ class BraintrustAttachmentReference(TypedDict):
 
 class BraintrustModelParams(TypedDict):
     use_cache: NotRequired[bool | None]
+    reasoning_mode: NotRequired[Literal['between_tools'] | None]
     reasoning_enabled: NotRequired[bool | None]
     reasoning_budget: NotRequired[float | None]
 
@@ -1628,6 +1629,7 @@ class ModelParamsModelParamsChatTemplateKwargs(TypedDict):
 
 class ModelParamsModelParams1(TypedDict):
     use_cache: NotRequired[bool | None]
+    reasoning_mode: NotRequired[Literal['between_tools'] | None]
     reasoning_enabled: NotRequired[bool | None]
     reasoning_budget: NotRequired[float | None]
     max_tokens: float
@@ -1643,6 +1645,7 @@ class ModelParamsModelParams1(TypedDict):
 
 class ModelParamsModelParams2(TypedDict):
     use_cache: NotRequired[bool | None]
+    reasoning_mode: NotRequired[Literal['between_tools'] | None]
     reasoning_enabled: NotRequired[bool | None]
     reasoning_budget: NotRequired[float | None]
     temperature: NotRequired[float | None]
@@ -1653,6 +1656,7 @@ class ModelParamsModelParams2(TypedDict):
 
 class ModelParamsModelParams3(TypedDict):
     use_cache: NotRequired[bool | None]
+    reasoning_mode: NotRequired[Literal['between_tools'] | None]
     reasoning_enabled: NotRequired[bool | None]
     reasoning_budget: NotRequired[float | None]
     temperature: NotRequired[float | None]
@@ -1661,6 +1665,7 @@ class ModelParamsModelParams3(TypedDict):
 
 class ModelParamsModelParams4(TypedDict):
     use_cache: NotRequired[bool | None]
+    reasoning_mode: NotRequired[Literal['between_tools'] | None]
     reasoning_enabled: NotRequired[bool | None]
     reasoning_budget: NotRequired[float | None]
 
@@ -1900,7 +1905,7 @@ class ProjectAutomationConfigAction1(TypedDict):
     """
     channel: str
     """
-    The Slack channel ID to post to
+    The Slack channel ID or resolved Slack member ID for a direct message
     """
     message_template: NotRequired[str | None]
     """
@@ -2081,7 +2086,7 @@ class ProjectAutomationConfig4Action1(TypedDict):
     """
     channel: str
     """
-    The Slack channel ID to post to
+    The Slack channel ID or resolved Slack member ID for a direct message
     """
     message_template: NotRequired[str | None]
     """
@@ -2360,7 +2365,7 @@ class ProjectSettingsPatternAlertDestinations1(TypedDict):
     """
     channel: str
     """
-    The Slack channel ID to post to
+    The Slack channel ID or resolved Slack member ID for a direct message
     """
     message_template: NotRequired[str | None]
     """
@@ -3311,7 +3316,7 @@ class TopicDigestAutomationConfigAction(TypedDict):
     """
     channel: str
     """
-    The Slack channel ID to post to
+    The Slack channel ID or resolved Slack member ID for a direct message
     """
     message_template: NotRequired[str | None]
     """
@@ -3820,7 +3825,7 @@ class WindowedAutomationConfigActions1(TypedDict):
     """
     channel: str
     """
-    The Slack channel ID to post to
+    The Slack channel ID or resolved Slack member ID for a direct message
     """
     message_template: NotRequired[str | None]
     """
@@ -3961,6 +3966,7 @@ class AnyModelParams(TypedDict):
     topP: NotRequired[float | None]
     topK: NotRequired[float | None]
     use_cache: NotRequired[bool | None]
+    reasoning_mode: NotRequired[Literal['between_tools'] | None]
 
 
 class AsyncScoringControlAsyncScoringControl1(TypedDict):
@@ -4335,6 +4341,7 @@ class InvokeFunctionInvokeFunction12(
 
 class ModelParamsModelParams(TypedDict):
     use_cache: NotRequired[bool | None]
+    reasoning_mode: NotRequired[Literal['between_tools'] | None]
     reasoning_enabled: NotRequired[bool | None]
     reasoning_budget: NotRequired[float | None]
     temperature: NotRequired[float | None]

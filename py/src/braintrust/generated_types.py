@@ -1,4 +1,4 @@
-"""Auto-generated file (content hash 20af7c6563b6c808) -- do not modify"""
+"""Auto-generated file (content hash 319858e04b857bca) -- do not modify"""
 
 from ._generated_types import (
     Acl,
