@@ -80,6 +80,10 @@ from .sandbox import RegisteredSandboxFunction as RegisteredSandboxFunction
 from .sandbox import RegisterSandboxResult as RegisterSandboxResult
 from .sandbox import SandboxConfig as SandboxConfig
 from .sandbox import register_sandbox as register_sandbox
+from .simulation import connect as connect
+from .simulation import create_simulated_user as create_simulated_user
+from .simulation import get_simulated_user as get_simulated_user
+from .simulation import simulate as simulate
 from .span_customizer import SpanCustomizer as SpanCustomizer
 from .span_customizer import SpanExportData as SpanExportData
 from .span_customizer import set_span_customizers as set_span_customizers
