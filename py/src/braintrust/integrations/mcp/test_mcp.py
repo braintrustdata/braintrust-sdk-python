@@ -80,7 +80,7 @@ async def test_request_spans(memory_logger):
     # A returned tool error fails the span without a JSON-RPC status code.
     failed = find_span_by_name(spans, "tools/call fail")
     assert failed["metadata"]["error.type"] == "tool_error"
-    assert "rpc.response.status_code" not in failed["metadata"]
+    assert "rpc.status_code" not in failed["metadata"]
     assert failed["output"]["isError"] is True
     assert failed["error"] == failed["output"]["content"][0]["text"]
 
@@ -137,7 +137,8 @@ async def test_prompt_and_resource_spans(memory_logger):
 
     missing = reads["resource://missing"]
     code = _missing_resource_status_code()
-    assert missing["metadata"]["rpc.response.status_code"] == code
+    assert missing["metadata"]["rpc.status_code"] == code
+    assert "rpc.response.status_code" not in missing["metadata"]
     if code == "0":
         assert missing["metadata"]["error.type"] == "0"
         assert missing["error"]
@@ -407,7 +408,7 @@ async def test_raised_handler_exception_is_recorded(memory_logger):
     span = find_span_by_name(memory_logger.pop(), "prompts/get broken")
     assert span["metadata"]["error.type"] == "ValueError"
     assert "prompt exploded" in str(span["error"])
-    assert "rpc.response.status_code" not in span["metadata"]
+    assert "rpc.status_code" not in span["metadata"]
 
 
 @pytest.mark.asyncio

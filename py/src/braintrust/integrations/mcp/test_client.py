@@ -60,7 +60,8 @@ async def test_client_rpc_error(memory_logger):
     assert span["metadata"]["mcp.span.kind"] == "client"
     assert_client(span, "prompts/get")
     assert span["error"]
-    assert span["metadata"]["error.type"] == span["metadata"]["rpc.response.status_code"]
+    assert span["metadata"]["error.type"] == span["metadata"]["rpc.status_code"]
+    assert "rpc.response.status_code" not in span["metadata"]
     assert span.get("input") is None and span.get("output") is None
 
 
