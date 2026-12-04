@@ -194,6 +194,19 @@ class WorkflowWithLocalActivity:
 
 
 @temporalio.workflow.defn
+class WorkflowWithOtelSpan:
+    @temporalio.workflow.run
+    async def run(self, input: TaskInput) -> int:
+        assert not temporalio.workflow.unsafe.is_sandbox_unrestricted()
+        with temporalio.workflow.unsafe.imports_passed_through():
+            from opentelemetry import baggage, trace
+
+        with trace.get_tracer(__name__).start_as_current_span("otel_workflow_work") as span:
+            span.set_attribute("braintrust.parent", baggage.get_baggage("braintrust.parent") or "")
+        return input.value + 5
+
+
+@temporalio.workflow.defn
 class ChildWorkflow:
     """Child workflow for testing child workflow tracing."""
 
@@ -440,11 +453,22 @@ async def _wait_for_workflow_state(handle: Any, expected: str) -> None:
 class TestBraintrustPluginIntegration:
     """Integration tests for BraintrustPlugin with real Temporal workflows."""
 
-    @pytest.mark.parametrize("parent", ["workflow", "caller", "project"])
+    @pytest.mark.parametrize(
+        "workflow,parent",
+        [
+            pytest.param(WorkflowWithLocalActivity, "workflow", id="activity-workflow-parent"),
+            pytest.param(WorkflowWithLocalActivity, "caller", id="activity-caller-parent"),
+            pytest.param(WorkflowWithLocalActivity, "project", id="activity-project-routing"),
+            pytest.param(WorkflowWithOtelSpan, "caller", id="workflow-caller-parent"),
+            pytest.param(WorkflowWithOtelSpan, "project", id="workflow-project-routing"),
+        ],
+    )
     @pytest.mark.asyncio
-    async def test_otel_spans_in_unwrapped_activities(self, temporal_env, memory_logger, monkeypatch, parent):
+    async def test_otel_spans_without_temporal_wrappers(
+        self, temporal_env, memory_logger, monkeypatch, workflow, parent
+    ):
         pytest.importorskip("opentelemetry.sdk.trace")
-        from opentelemetry import baggage
+        from opentelemetry import baggage, trace
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import SimpleSpanProcessor
         from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -454,6 +478,7 @@ class TestBraintrustPluginIntegration:
         exporter = InMemorySpanExporter()
         provider = TracerProvider()
         provider.add_span_processor(SimpleSpanProcessor(exporter))
+        monkeypatch.setattr(trace, "_TRACER_PROVIDER", provider)
         tracer = provider.get_tracer(__name__)
 
         @temporalio.activity.defn(name="simple_local_activity")
@@ -472,23 +497,26 @@ class TestBraintrustPluginIntegration:
             async with Worker(
                 temporal_env.client,
                 task_queue=task_queue,
-                workflows=[WorkflowWithLocalActivity],
+                workflows=[workflow],
                 activities=[traced_local_activity],
                 plugins=[
                     BraintrustPlugin(
                         logger=memory_logger,
                         activity_spans=False,
-                        span_free_workflows=[WorkflowWithLocalActivity] if parent != "workflow" else (),
+                        span_free_workflows=[workflow] if parent != "workflow" else (),
                     )
                 ],
             ):
                 with braintrust.start_span(name="caller") if parent == "caller" else nullcontext():
                     assert (
-                        await caller.execute_workflow(
-                            WorkflowWithLocalActivity.run,
-                            TaskInput(value=100),
-                            id=f"test-otel-workflow-{uuid.uuid4()}",
-                            task_queue=task_queue,
+                        await asyncio.wait_for(
+                            caller.execute_workflow(
+                                workflow.run,
+                                TaskInput(value=100),
+                                id=f"test-otel-workflow-{uuid.uuid4()}",
+                                task_queue=task_queue,
+                            ),
+                            timeout=10,
                         )
                         == 105
                     )

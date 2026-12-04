@@ -85,8 +85,8 @@ import asyncio
 import dataclasses
 import hashlib
 import uuid
-from collections.abc import Callable, Collection, Mapping
-from contextlib import nullcontext
+from collections.abc import Callable, Collection, Iterator, Mapping
+from contextlib import ExitStack, contextmanager
 from typing import Any, NoReturn
 
 import braintrust
@@ -119,6 +119,17 @@ _HEADER_KEY = "_braintrust-span"
 _SPAN_ID_NAMESPACE = "braintrust.temporal.workflow"
 _SPAN_CONTEXT_PATCH_ID = "braintrust-temporal-workflow-span-context-v1"
 _SPAN_FREE_WORKFLOW_PATCH_ID = "braintrust-temporal-span-free-workflow-v1"
+
+
+@contextmanager
+def _propagated_parent_context(parent: str | dict | None) -> Iterator[None]:
+    state = braintrust.logger._state
+    otel_parent = parent if isinstance(parent, str) else None
+    with (
+        _isolated_span_context(state.context_manager, otel_parent=otel_parent),
+        braintrust.logger.parent_context(parent, state=state),
+    ):
+        yield
 
 
 class BraintrustInterceptor(temporalio.client.Interceptor, temporalio.worker.Interceptor):
@@ -250,12 +261,7 @@ class _BraintrustActivityInboundInterceptor(temporalio.worker.ActivityInboundInt
         logger = self.root._get_logger()
         if not self.root._activity_spans:
             parent = parent_span_context or (logger.export() if logger else None)
-            state = braintrust.logger._state
-            otel_parent = parent if isinstance(parent, str) else None
-            with (
-                _isolated_span_context(state.context_manager, otel_parent=otel_parent),
-                braintrust.logger.parent_context(parent, state=state),
-            ):
+            with _propagated_parent_context(parent):
                 return await super().execute_activity(input)
 
         if not logger:
@@ -376,8 +382,16 @@ class BraintrustWorkflowInboundInterceptor(temporalio.worker.WorkflowInboundInte
         self._workflow_span = span
 
         try:
-            with braintrust.logger.parent_context(self._parent_span_context) if span_free else nullcontext():
-                return await super().execute_workflow(input)
+            if span_free:
+                with ExitStack() as stack:
+                    # Attach the context outside sandbox restrictions, then run the workflow in its sandbox.
+                    with (
+                        temporalio.workflow.unsafe.sandbox_unrestricted(),
+                        temporalio.workflow.unsafe.imports_passed_through(),
+                    ):
+                        stack.enter_context(_propagated_parent_context(self._parent_span_context))
+                    return await super().execute_workflow(input)
+            return await super().execute_workflow(input)
         except (Exception, asyncio.CancelledError) as e:
             if self._workflow_span:
                 with temporalio.workflow.unsafe.sandbox_unrestricted():
