@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from braintrust import Attachment, logger
 from braintrust.integrations.strands import StrandsIntegration
+from braintrust.integrations.test_utils import run_in_subprocess
 from braintrust.span_types import SpanTypeAttribute
 from braintrust.test_helpers import find_spans_by_type, init_test_logger
 
@@ -49,21 +50,13 @@ async def test_strands_openai_agent_traces_native_otel_lifecycle(memory_logger):
 
     assert result.message["role"] == "assistant"
     spans = memory_logger.pop()
-    task_spans = find_spans_by_type(spans, SpanTypeAttribute.TASK)
-    llm_spans = find_spans_by_type(spans, SpanTypeAttribute.LLM)
-    names = [span["span_attributes"]["name"] for span in spans]
-    agent_spans = [span for span in task_spans if span["span_attributes"]["name"] == "bt-test-agent.invoke"]
-    event_loop_spans = [span for span in task_spans if span["span_attributes"]["name"] == "event_loop.cycle"]
-    assert len(agent_spans) == 1, names
-    assert len(event_loop_spans) == 1, names
-    agent_span = agent_spans[0]
-    event_loop_span = event_loop_spans[0]
+    assert len(spans) == 2, [span["span_attributes"]["name"] for span in spans]
+    (agent_span,) = find_spans_by_type(spans, SpanTypeAttribute.TASK)
+    assert agent_span["span_attributes"]["name"] == "bt-test-agent.invoke"
     assert agent_span["output"]["message"]["role"] == "assistant"
     assert "end" in agent_span["metrics"]
-    assert event_loop_span["output"]["message"]["role"] == "assistant"
-    assert "end" in event_loop_span["metrics"]
-    assert len(llm_spans) == 1
-    llm_span = llm_spans[0]
+    (llm_span,) = find_spans_by_type(spans, SpanTypeAttribute.LLM)
+    assert llm_span["span_parents"] == [agent_span["span_id"]]
     assert llm_span["input"]["messages"][0]["role"] == "user"
     assert llm_span["span_attributes"]["name"] == f"{TEST_MODEL}.chat"
     assert llm_span["metadata"]["model"] == TEST_MODEL
@@ -75,6 +68,46 @@ async def test_strands_openai_agent_traces_native_otel_lifecycle(memory_logger):
     assert "tokens" not in llm_span.get("metrics", {})
     for span in spans:
         assert span["context"]["span_origin"]["instrumentation"]["name"] == "strands-auto"
+
+
+def test_strands_auto_instrument_records_one_llm_span():
+    result = run_in_subprocess(
+        """
+        import asyncio
+
+        from braintrust import auto_instrument
+        from braintrust.integrations.test_utils import autoinstrument_test_context
+        from braintrust.test_helpers import find_spans_by_type
+
+        instrumentation = auto_instrument()
+        assert instrumentation["strands"] and instrumentation["openai"]
+
+        from strands import Agent
+        from strands.models.openai import OpenAIModel
+
+        with autoinstrument_test_context(
+            "test_strands_openai_agent_traces_native_otel_lifecycle",
+            integration="strands",
+            vcr_config={"record_mode": "none"},
+        ) as memory_logger:
+            model = OpenAIModel(
+                model_id="gpt-6-luna",
+                params={"reasoning_effort": "none", "temperature": 0, "max_completion_tokens": 16},
+            )
+            agent = Agent(model=model, name="bt-test-agent", system_prompt="Answer with one short sentence.")
+            result = asyncio.run(agent.invoke_async("What is 2 + 2?"))
+
+            assert result.message["role"] == "assistant"
+            spans = memory_logger.pop()
+            llm_spans = find_spans_by_type(spans, "llm")
+            assert len(llm_spans) == 1, [s["span_attributes"] for s in spans]
+            (agent_span,) = find_spans_by_type(spans, "task")
+            assert llm_spans[0]["span_parents"] == [agent_span["span_id"]]
+            assert llm_spans[0]["context"]["span_origin"]["instrumentation"]["name"] == "openai-auto"
+            assert llm_spans[0]["metrics"]["prompt_tokens"] > 0
+        """,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.asyncio
@@ -123,6 +156,12 @@ async def test_strands_decision_models_in_tool_trace_decision_spans(memory_logge
     ]
     assert len(tool_spans) == 1, names
     tool_span = tool_spans[0]
+    (agent_span,) = find_spans_by_type(spans, SpanTypeAttribute.TASK)
+    assert len(agent_span["input"]["messages"]) == 1
+    children = [span for span in spans if span.get("span_parents") == [agent_span["span_id"]]]
+    children.sort(key=lambda span: span["metrics"]["start"])
+    assert [span["span_attributes"]["type"] for span in children] == ["llm", "tool", "llm"]
+    assert any("toolResult" in block for message in children[-1]["input"]["messages"] for block in message["content"])
     decision_spans = {
         span["span_attributes"]["name"]: span for span in find_spans_by_type(spans, SpanTypeAttribute.DECISION)
     }
@@ -263,9 +302,8 @@ async def test_strands_native_agent_preserves_media(memory_logger, kind, media_f
     spans = memory_logger.pop()
     (llm_span,) = find_spans_by_type(spans, SpanTypeAttribute.LLM)
     task_spans = {span["span_attributes"]["name"]: span for span in find_spans_by_type(spans, SpanTypeAttribute.TASK)}
-    assert set(task_spans) == {"bt-media-agent.invoke", "event_loop.cycle"}
-    assert llm_span["span_parents"] == [task_spans["event_loop.cycle"]["span_id"]]
-    assert task_spans["event_loop.cycle"]["span_parents"] == [task_spans["bt-media-agent.invoke"]["span_id"]]
+    assert set(task_spans) == {"bt-media-agent.invoke"}
+    assert llm_span["span_parents"] == [task_spans["bt-media-agent.invoke"]["span_id"]]
     for span in [*task_spans.values(), llm_span]:
         logged_content = span["input"]["messages"][0]["content"]
         attachment = logged_content[0][kind]["source"]["bytes"]

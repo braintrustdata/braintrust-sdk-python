@@ -1,9 +1,16 @@
-"""Framework privacy policy inherited by automatic provider telemetry."""
+"""Framework context used by automatic provider telemetry."""
 
 from collections.abc import Callable
 from contextvars import ContextVar
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
+from weakref import WeakKeyDictionary
 
 from .span_customizer import SpanCustomizer, SpanExportData
+
+
+if TYPE_CHECKING:
+    from .logger import Span
 
 
 class _ProviderPrivacyCustomizer(SpanCustomizer):
@@ -44,3 +51,35 @@ AUTOMATIC_PROVIDERS = frozenset(
         "ai-sdk-auto",
     }
 )
+
+
+@dataclass
+class _ProviderSpanScope:
+    parent: "Span"
+    provider_instrumented: bool = False
+
+
+# The framework's native span carries the scope through streaming and async
+# execution. Weak keys release abandoned invocations with their native spans.
+_provider_span_scopes: WeakKeyDictionary[Any, _ProviderSpanScope] = WeakKeyDictionary()
+
+
+def _register_provider_span_scope(otel_span: Any, parent: "Span") -> _ProviderSpanScope:
+    scope = _ProviderSpanScope(parent)
+    _provider_span_scopes[otel_span] = scope
+    return scope
+
+
+def _unregister_provider_span_scope(otel_span: Any) -> None:
+    _provider_span_scopes.pop(otel_span, None)
+
+
+def _current_provider_span_scope(instrumentation: str | None) -> _ProviderSpanScope | None:
+    if not _provider_span_scopes or instrumentation not in AUTOMATIC_PROVIDERS:
+        return None
+
+    from opentelemetry import context
+    from opentelemetry.trace.propagation import _SPAN_KEY
+
+    otel_span = context.get_value(_SPAN_KEY)
+    return _provider_span_scopes.get(otel_span) if otel_span is not None else None

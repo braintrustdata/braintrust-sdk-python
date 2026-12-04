@@ -1,10 +1,16 @@
 """Strands Agents tracing helpers."""
 
 import logging
-import uuid
+import time
 import weakref
+from dataclasses import dataclass
 from typing import Any
 
+from braintrust._instrumentation import (
+    _ProviderSpanScope,
+    _register_provider_span_scope,
+    _unregister_provider_span_scope,
+)
 from braintrust.integrations.question import _question_span_input, _question_span_output
 from braintrust.integrations.utils import _is_supported_metric_value, _materialize_attachment
 from braintrust.logger import Span
@@ -16,7 +22,17 @@ _INSTRUMENTATION = "strands-auto"
 _log = logging.getLogger(__name__)
 
 _SPANS_BY_OTEL_SPAN: "weakref.WeakKeyDictionary[Any, Span]" = weakref.WeakKeyDictionary()
-_SPANS_BY_INVALID_OTEL_KEY: dict[uuid.UUID, Span] = {}
+
+
+@dataclass
+class _ModelCall:
+    scope: _ProviderSpanScope
+    start_time: float
+    messages: list[Any]
+    metadata: dict[str, Any]
+
+
+_MODEL_CALLS: weakref.WeakKeyDictionary[Any, _ModelCall] = weakref.WeakKeyDictionary()
 
 _STRANDS_USAGE_KEYS = {
     "inputTokens": "input_tokens",
@@ -41,17 +57,17 @@ class _InvalidOtelSpanKey:
     """Per-call key for OTEL's shared INVALID_SPAN singleton."""
 
     def __init__(self, otel_span: Any):
-        self.key = uuid.uuid4()
         self._otel_span = otel_span
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._otel_span, name)
 
     def __eq__(self, other: Any) -> bool:
+        if isinstance(other, _InvalidOtelSpanKey):
+            return self is other
         return self._otel_span == other
 
-    def __hash__(self) -> int:
-        return hash(self.key)
+    __hash__ = object.__hash__
 
     def __bool__(self) -> bool:
         return bool(self._otel_span)
@@ -97,11 +113,7 @@ def _is_valid_otel_span(otel_span: Any) -> bool:
 
 
 def _span_for_otel(otel_span: Any) -> Span | None:
-    if otel_span is None:
-        return None
-    if isinstance(otel_span, _InvalidOtelSpanKey):
-        return _SPANS_BY_INVALID_OTEL_KEY.get(otel_span.key)
-    return _SPANS_BY_OTEL_SPAN.get(otel_span)
+    return _SPANS_BY_OTEL_SPAN.get(otel_span) if otel_span is not None else None
 
 
 def _start_span_for_otel(
@@ -125,10 +137,7 @@ def _start_span_for_otel(
         metadata=metadata,
         internal={"instrumentation": _INSTRUMENTATION},
     )
-    if isinstance(span_key, _InvalidOtelSpanKey):
-        _SPANS_BY_INVALID_OTEL_KEY[span_key.key] = span
-    else:
-        _SPANS_BY_OTEL_SPAN[span_key] = span
+    _SPANS_BY_OTEL_SPAN[span_key] = span
     return span_key
 
 
@@ -139,11 +148,7 @@ def _end_span_for_otel(
     metadata: Any = None,
     error: BaseException | None = None,
 ) -> None:
-    span = (
-        _SPANS_BY_INVALID_OTEL_KEY.pop(otel_span.key, None)
-        if isinstance(otel_span, _InvalidOtelSpanKey)
-        else _SPANS_BY_OTEL_SPAN.pop(otel_span, None)
-    )
+    span = _SPANS_BY_OTEL_SPAN.pop(otel_span, None) if otel_span is not None else None
     if span is None:
         return
     if error is not None:
@@ -196,55 +201,75 @@ def _end_agent_span_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any)
 def _start_event_loop_cycle_span_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
     otel_span = wrapped(*args, **kwargs)
     invocation_state = _arg(args, kwargs, 0, "invocation_state")
-    messages = _arg(args, kwargs, 1, "messages")
-    parent_span = _arg(args, kwargs, 2, "parent_span")
-    event_loop_cycle_id = None
-    if isinstance(invocation_state, dict):
-        if parent_span is None:
-            parent_span = invocation_state.get("event_loop_parent_span")
-        event_loop_cycle_id = invocation_state.get("event_loop_cycle_id")
-    metadata = {
-        "event_loop_cycle_id": str(event_loop_cycle_id) if event_loop_cycle_id is not None else None,
-    }
-    return _start_span_for_otel(
-        otel_span,
-        name="event_loop.cycle",
-        span_type=SpanTypeAttribute.TASK,
-        input={"messages": messages},
-        metadata=metadata,
-        parent_otel_span=parent_span,
-    )
+    parent_otel_span = _arg(args, kwargs, 2, "parent_span")
+    if parent_otel_span is None and isinstance(invocation_state, dict):
+        parent_otel_span = invocation_state.get("event_loop_parent_span")
+    parent = _span_for_otel(parent_otel_span)
+    if otel_span is None or parent is None:
+        return otel_span
 
-
-def _end_event_loop_cycle_span_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
-    span = _arg(args, kwargs, 0, "span")
-    message = _arg(args, kwargs, 1, "message")
-    tool_result_message = _arg(args, kwargs, 2, "tool_result_message")
-    try:
-        return wrapped(*args, **kwargs)
-    finally:
-        _end_span_for_otel(span, output={"message": message, "tool_result_message": tool_result_message})
+    # Keep Strands' native cycle but parent its Braintrust children to the agent.
+    span_key = otel_span if _is_valid_otel_span(otel_span) else _InvalidOtelSpanKey(otel_span)
+    _SPANS_BY_OTEL_SPAN[span_key] = parent
+    return span_key
 
 
 def _start_model_invoke_span_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
+    start_time = time.time()
     otel_span = wrapped(*args, **kwargs)
-    messages = _arg(args, kwargs, 0, "messages")
-    parent_span = _arg(args, kwargs, 1, "parent_span")
-    model_id = _arg(args, kwargs, 2, "model_id")
+    parent = _span_for_otel(_arg(args, kwargs, 1, "parent_span"))
+    if otel_span is None or parent is None:
+        return otel_span
+
     metadata = {
-        "model": model_id,
+        "model": _arg(args, kwargs, 2, "model_id"),
         "trace_attributes": _arg(args, kwargs, 3, "custom_trace_attributes"),
         "system_prompt": _arg(args, kwargs, 4, "system_prompt"),
         "system_prompt_content": _arg(args, kwargs, 5, "system_prompt_content"),
     }
-    return _start_span_for_otel(
-        otel_span,
-        name=f"{model_id or 'Model'}.chat",
-        span_type=SpanTypeAttribute.LLM,
-        input={"messages": messages},
+    span_key = otel_span if _is_valid_otel_span(otel_span) else _InvalidOtelSpanKey(otel_span)
+    scope = _register_provider_span_scope(span_key, parent)
+    messages = list(_arg(args, kwargs, 0, "messages") or [])
+    _MODEL_CALLS[span_key] = _ModelCall(scope, start_time, messages, metadata)
+    return span_key
+
+
+def _end_model_call(
+    otel_span: Any,
+    *,
+    message: Any = None,
+    usage: Any = None,
+    metrics: Any = None,
+    stop_reason: Any = None,
+    error: BaseException | str | None = None,
+) -> None:
+    if otel_span is None:
+        return
+    call = _MODEL_CALLS.pop(otel_span, None)
+    if call is None:
+        return
+    _unregister_provider_span_scope(otel_span)
+    if call.scope.provider_instrumented:
+        return
+
+    strands_usage = _pick_numeric(usage, _STRANDS_USAGE_KEYS)
+    metadata = {**call.metadata, "stop_reason": stop_reason, "strands_usage": strands_usage}
+    strands_metrics = _pick_numeric(metrics, _STRANDS_METRIC_KEYS)
+    if strands_metrics:
+        metadata["strands_metrics"] = strands_metrics
+    span = call.scope.parent.start_span(
+        name=f"{metadata['model'] or 'Model'}.chat",
+        type=SpanTypeAttribute.LLM,
+        start_time=call.start_time,
+        input={"messages": _strands_media(call.messages)},
         metadata=metadata,
-        parent_otel_span=parent_span,
+        internal={"instrumentation": _INSTRUMENTATION},
     )
+    if error is not None:
+        span.log(error=error)
+    else:
+        span.log(output={"message": _strands_media(message)})
+    span.end()
 
 
 def _end_model_invoke_span_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
@@ -256,14 +281,16 @@ def _end_model_invoke_span_wrapper(wrapped: Any, instance: Any, args: Any, kwarg
     try:
         return wrapped(*args, **kwargs)
     finally:
-        metadata: dict[str, Any] = {
-            "stop_reason": stop_reason,
-            "strands_usage": _pick_numeric(usage, _STRANDS_USAGE_KEYS),
-        }
-        strands_metrics = _pick_numeric(metrics, _STRANDS_METRIC_KEYS)
-        if strands_metrics:
-            metadata["strands_metrics"] = strands_metrics
-        _end_span_for_otel(span, output={"message": message}, metadata=metadata)
+        _end_model_call(span, message=message, usage=usage, metrics=metrics, stop_reason=stop_reason)
+
+
+def _end_span_with_error_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
+    span = _arg(args, kwargs, 0, "span")
+    error = _arg(args, kwargs, 2, "exception") or _arg(args, kwargs, 1, "error_message")
+    try:
+        return wrapped(*args, **kwargs)
+    finally:
+        _end_model_call(span, error=error)
 
 
 def _start_tool_call_span_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:

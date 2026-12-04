@@ -7,8 +7,8 @@ from braintrust.integrations.base import CompositeFunctionWrapperPatcher, Functi
 from .tracing import (
     _decision_model_ask_wrapper,
     _end_agent_span_wrapper,
-    _end_event_loop_cycle_span_wrapper,
     _end_model_invoke_span_wrapper,
+    _end_span_with_error_wrapper,
     _end_tool_call_span_wrapper,
     _start_agent_span_wrapper,
     _start_event_loop_cycle_span_wrapper,
@@ -38,13 +38,6 @@ class _StartEventLoopCycleSpanPatcher(FunctionWrapperPatcher):
     wrapper = _start_event_loop_cycle_span_wrapper
 
 
-class _EndEventLoopCycleSpanPatcher(FunctionWrapperPatcher):
-    name = "strands.tracer.end_event_loop_cycle_span"
-    target_module = "strands.telemetry.tracer"
-    target_path = "Tracer.end_event_loop_cycle_span"
-    wrapper = _end_event_loop_cycle_span_wrapper
-
-
 class _StartModelInvokeSpanPatcher(FunctionWrapperPatcher):
     name = "strands.tracer.start_model_invoke_span"
     target_module = "strands.telemetry.tracer"
@@ -57,6 +50,13 @@ class _EndModelInvokeSpanPatcher(FunctionWrapperPatcher):
     target_module = "strands.telemetry.tracer"
     target_path = "Tracer.end_model_invoke_span"
     wrapper = _end_model_invoke_span_wrapper
+
+
+class _EndSpanWithErrorPatcher(FunctionWrapperPatcher):
+    name = "strands.tracer.end_span_with_error"
+    target_module = "strands.telemetry.tracer"
+    target_path = "Tracer.end_span_with_error"
+    wrapper = _end_span_with_error_wrapper
 
 
 class _StartToolCallSpanPatcher(FunctionWrapperPatcher):
@@ -81,9 +81,9 @@ class TracerPatcher(CompositeFunctionWrapperPatcher):
         _StartAgentSpanPatcher,
         _EndAgentSpanPatcher,
         _StartEventLoopCycleSpanPatcher,
-        _EndEventLoopCycleSpanPatcher,
         _StartModelInvokeSpanPatcher,
         _EndModelInvokeSpanPatcher,
+        _EndSpanWithErrorPatcher,
         _StartToolCallSpanPatcher,
         _EndToolCallSpanPatcher,
     )
