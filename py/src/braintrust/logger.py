@@ -3333,10 +3333,16 @@ def start_span(
     if not state:
         state = _state
 
-    # Resolve the parent object and any forwarded W3C state in one pass, so we
-    # don't re-normalize `parent` (which could disagree if the active
-    # logger/experiment changed between calls).
-    parent_obj, propagated_state = _get_span_parent_object_and_propagated_state(parent, state)
+    provider_parent = None
+    if internal and parent is None and (span_attributes or {}).get("type", type) == SpanTypeAttribute.LLM:
+        from ._instrumentation import _claim_provider_span_parent
+
+        provider_parent = _claim_provider_span_parent(internal.get("instrumentation"))
+
+    if provider_parent is None:
+        parent_obj, propagated_state = _get_span_parent_object_and_propagated_state(parent, state)
+    else:
+        parent_obj, propagated_state = provider_parent, None
 
     if isinstance(parent_obj, SpanComponentsV4):
         if parent_obj.row_id and _parent_span_ids_usable(parent_obj.span_id, parent_obj.root_span_id):
