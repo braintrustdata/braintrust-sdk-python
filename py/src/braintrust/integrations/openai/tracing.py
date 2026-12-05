@@ -682,6 +682,9 @@ class ChatCompletionWrapper:
                     },
                 )
                 return create_response if (raw_requested and hasattr(create_response, "parse")) else raw_response
+        except Exception as error:
+            span.log(error=error)
+            raise
         finally:
             if should_end:
                 span.end()
@@ -755,6 +758,9 @@ class ChatCompletionWrapper:
                     },
                 )
                 return create_response if (raw_requested and hasattr(create_response, "parse")) else raw_response
+        except Exception as error:
+            span.log(error=error)
+            raise
         finally:
             if should_end:
                 span.end()

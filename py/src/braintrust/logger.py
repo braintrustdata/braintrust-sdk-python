@@ -3333,20 +3333,16 @@ def start_span(
     if not state:
         state = _state
 
-    scope = None
+    provider_parent = None
     if internal and parent is None and (span_attributes or {}).get("type", type) == SpanTypeAttribute.LLM:
-        from ._instrumentation import _current_provider_span_scope
+        from ._instrumentation import _claim_provider_span_parent
 
-        scope = _current_provider_span_scope(internal.get("instrumentation"))
+        provider_parent = _claim_provider_span_parent(internal.get("instrumentation"))
 
-    parent_obj: SpanComponentsV4 | Logger | Experiment | Span
-    if scope is not None:
-        # The framework can defer its fallback span to the provider, including
-        # when provider capture is disabled by a privacy policy.
-        scope.provider_instrumented = True
-        parent_obj, propagated_state = scope.parent, None
-    else:
+    if provider_parent is None:
         parent_obj, propagated_state = _get_span_parent_object_and_propagated_state(parent, state)
+    else:
+        parent_obj, propagated_state = provider_parent, None
 
     if isinstance(parent_obj, SpanComponentsV4):
         if parent_obj.row_id and _parent_span_ids_usable(parent_obj.span_id, parent_obj.root_span_id):

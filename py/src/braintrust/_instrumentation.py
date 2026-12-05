@@ -53,7 +53,7 @@ AUTOMATIC_PROVIDERS = frozenset(
 )
 
 
-@dataclass
+@dataclass(kw_only=True)
 class _ProviderSpanScope:
     parent: "Span"
     provider_instrumented: bool = False
@@ -64,17 +64,15 @@ class _ProviderSpanScope:
 _provider_span_scopes: WeakKeyDictionary[Any, _ProviderSpanScope] = WeakKeyDictionary()
 
 
-def _register_provider_span_scope(otel_span: Any, parent: "Span") -> _ProviderSpanScope:
-    scope = _ProviderSpanScope(parent)
+def _register_provider_span_scope(otel_span: Any, scope: _ProviderSpanScope) -> None:
     _provider_span_scopes[otel_span] = scope
-    return scope
 
 
-def _unregister_provider_span_scope(otel_span: Any) -> None:
-    _provider_span_scopes.pop(otel_span, None)
+def _pop_provider_span_scope(otel_span: Any) -> _ProviderSpanScope | None:
+    return _provider_span_scopes.pop(otel_span, None) if otel_span is not None else None
 
 
-def _current_provider_span_scope(instrumentation: str | None) -> _ProviderSpanScope | None:
+def _claim_provider_span_parent(instrumentation: str | None) -> "Span | None":
     if not _provider_span_scopes or instrumentation not in AUTOMATIC_PROVIDERS:
         return None
 
@@ -82,4 +80,10 @@ def _current_provider_span_scope(instrumentation: str | None) -> _ProviderSpanSc
     from opentelemetry.trace.propagation import _SPAN_KEY
 
     otel_span = context.get_value(_SPAN_KEY)
-    return _provider_span_scopes.get(otel_span) if otel_span is not None else None
+    scope = _provider_span_scopes.get(otel_span) if otel_span is not None else None
+    if scope is None:
+        return None
+
+    # The provider owns capture even when a privacy policy suppresses its span.
+    scope.provider_instrumented = True
+    return scope.parent

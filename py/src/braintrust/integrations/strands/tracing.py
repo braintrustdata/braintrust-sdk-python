@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from braintrust._instrumentation import (
+    _pop_provider_span_scope,
     _ProviderSpanScope,
     _register_provider_span_scope,
-    _unregister_provider_span_scope,
 )
 from braintrust.integrations.question import _question_span_input, _question_span_output
 from braintrust.integrations.utils import _is_supported_metric_value, _materialize_attachment
@@ -25,14 +25,11 @@ _SPANS_BY_OTEL_SPAN: "weakref.WeakKeyDictionary[Any, Span]" = weakref.WeakKeyDic
 
 
 @dataclass
-class _ModelCall:
-    scope: _ProviderSpanScope
+class _ModelCall(_ProviderSpanScope):
     start_time: float
     messages: list[Any]
     metadata: dict[str, Any]
 
-
-_MODEL_CALLS: weakref.WeakKeyDictionary[Any, _ModelCall] = weakref.WeakKeyDictionary()
 
 _STRANDS_USAGE_KEYS = {
     "inputTokens": "input_tokens",
@@ -107,9 +104,9 @@ def _agent_metadata_from_result(result: Any) -> dict[str, Any]:
     return metadata
 
 
-def _is_valid_otel_span(otel_span: Any) -> bool:
+def _otel_span_key(otel_span: Any) -> Any:
     span_context = getattr(otel_span, "get_span_context", lambda: None)()
-    return bool(getattr(span_context, "is_valid", False))
+    return otel_span if getattr(span_context, "is_valid", False) else _InvalidOtelSpanKey(otel_span)
 
 
 def _span_for_otel(otel_span: Any) -> Span | None:
@@ -127,7 +124,7 @@ def _start_span_for_otel(
 ) -> Any:
     if otel_span is None:
         return otel_span
-    span_key = otel_span if _is_valid_otel_span(otel_span) else _InvalidOtelSpanKey(otel_span)
+    span_key = _otel_span_key(otel_span)
     parent = _span_for_otel(parent_otel_span)
     start = parent.start_span if parent is not None else start_span
     span = start(
@@ -209,7 +206,7 @@ def _start_event_loop_cycle_span_wrapper(wrapped: Any, instance: Any, args: Any,
         return otel_span
 
     # Keep Strands' native cycle but parent its Braintrust children to the agent.
-    span_key = otel_span if _is_valid_otel_span(otel_span) else _InvalidOtelSpanKey(otel_span)
+    span_key = _otel_span_key(otel_span)
     _SPANS_BY_OTEL_SPAN[span_key] = parent
     return span_key
 
@@ -227,10 +224,9 @@ def _start_model_invoke_span_wrapper(wrapped: Any, instance: Any, args: Any, kwa
         "system_prompt": _arg(args, kwargs, 4, "system_prompt"),
         "system_prompt_content": _arg(args, kwargs, 5, "system_prompt_content"),
     }
-    span_key = otel_span if _is_valid_otel_span(otel_span) else _InvalidOtelSpanKey(otel_span)
-    scope = _register_provider_span_scope(span_key, parent)
+    span_key = _otel_span_key(otel_span)
     messages = list(_arg(args, kwargs, 0, "messages") or [])
-    _MODEL_CALLS[span_key] = _ModelCall(scope, start_time, messages, metadata)
+    _register_provider_span_scope(span_key, _ModelCall(start_time, messages, metadata, parent=parent))
     return span_key
 
 
@@ -243,13 +239,8 @@ def _end_model_call(
     stop_reason: Any = None,
     error: BaseException | str | None = None,
 ) -> None:
-    if otel_span is None:
-        return
-    call = _MODEL_CALLS.pop(otel_span, None)
-    if call is None:
-        return
-    _unregister_provider_span_scope(otel_span)
-    if call.scope.provider_instrumented:
+    call = _pop_provider_span_scope(otel_span)
+    if not isinstance(call, _ModelCall) or call.provider_instrumented:
         return
 
     strands_usage = _pick_numeric(usage, _STRANDS_USAGE_KEYS)
@@ -257,7 +248,7 @@ def _end_model_call(
     strands_metrics = _pick_numeric(metrics, _STRANDS_METRIC_KEYS)
     if strands_metrics:
         metadata["strands_metrics"] = strands_metrics
-    span = call.scope.parent.start_span(
+    span = call.parent.start_span(
         name=f"{metadata['model'] or 'Model'}.chat",
         type=SpanTypeAttribute.LLM,
         start_time=call.start_time,
