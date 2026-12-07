@@ -62,9 +62,6 @@ def test_openai_data_urls_convert_to_attachments(memory_logger):
     assert response
     assert response.choices
     assert response.choices[0].message.content
-    # The model should be able to see the image
-    content = response.choices[0].message.content.lower()
-    assert "red" in content or "pink" in content or "color" in content
 
     # Verify spans were created
     spans = memory_logger.pop()

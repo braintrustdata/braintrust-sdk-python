@@ -1186,7 +1186,8 @@ def test_anthropic_messages_sync_server_tool_spans(memory_logger):
     start = time.time()
     msg = client.messages.create(
         model=MULTIMODAL_MODEL,
-        max_tokens=256,
+        # Leave room for adaptive thinking before the final text block.
+        max_tokens=1024,
         messages=[
             {
                 "role": "user",
