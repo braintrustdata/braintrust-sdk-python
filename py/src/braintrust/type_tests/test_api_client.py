@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     openapi_client.ai_secrets.get_ai_secret()
     openapi_client.api_keys.get_api_key()
     openapi_client.dataset_snapshots.get_dataset_snapshot()
-    openapi_client.env_vars.get_env_var()
+    openapi_client.env_vars.get_env_var("project", "project-id")
     openapi_client.environments.list_environments()
     openapi_client.groups.get_group()
     openapi_client.mcp_servers.get_mcp_server()
