@@ -3889,6 +3889,36 @@
                               "type": {
                                 "type": "string",
                                 "enum": [
+                                  "websocket"
+                                ]
+                              },
+                              "authentication": {
+                                "type": "string",
+                                "enum": [
+                                  "none",
+                                  "basic"
+                                ]
+                              },
+                              "credentials_secret": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "server_url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "server_url"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
                                   "phone"
                                 ]
                               },
