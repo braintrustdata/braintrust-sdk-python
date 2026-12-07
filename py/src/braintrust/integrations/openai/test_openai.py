@@ -1159,28 +1159,19 @@ async def test_openai_client_error(memory_logger, is_async):
     # For the wrapped client only, since we need special error handling
     client = wrap_openai(_client(is_async))
 
-    # Use a non-existent model to force an error
-    fake_model = "non-existent-model"
-
-    try:
+    model = "non-existent-model"
+    with pytest.raises(openai.NotFoundError, match=model):
         await _call(
             is_async,
             client.chat.completions.create,
-            model=fake_model,
+            model=model,
             messages=[{"role": "user", "content": TEST_PROMPT}],
         )
-        pytest.fail("Expected an exception but none was raised")
-    except Exception as e:
-        # We expect an error here
-        pass
 
-    logs = memory_logger.pop()
-    assert len(logs) == 1
-    log = logs[0]
+    (log,) = memory_logger.pop()
     assert log["project_id"] == PROJECT_NAME
-    # It seems the error field may not be present in newer OpenAI versions
-    # Just check that we got a log entry with the fake model
-    assert fake_model in str(log)
+    assert model in log["error"]
+    assert log["metrics"]["end"] >= log["metrics"]["start"]
 
 
 @pytest.mark.asyncio

@@ -1,11 +1,14 @@
 # pylint: disable=import-error
 
+import asyncio
 from io import BytesIO
 from pathlib import Path
 
 import pytest
-from braintrust import Attachment, logger
+from braintrust import Attachment, auto_instrument, logger
+from braintrust._instrumentation import _provider_span_scopes
 from braintrust.integrations.strands import StrandsIntegration
+from braintrust.integrations.test_utils import autoinstrument_test_context, run_in_subprocess
 from braintrust.span_types import SpanTypeAttribute
 from braintrust.test_helpers import find_spans_by_type, init_test_logger
 
@@ -25,18 +28,14 @@ def memory_logger():
     logger._state.reset_parent_state()
 
 
-@pytest.mark.asyncio
-@pytest.mark.vcr
-async def test_strands_openai_agent_traces_native_otel_lifecycle(memory_logger):
+async def _assert_openai_agent_trace(memory_logger, *, provider_instrumented, model_not_found):
+    from openai import NotFoundError
     from strands import Agent
     from strands.models.openai import OpenAIModel
 
-    assert StrandsIntegration.setup()
-    # A repeated setup() must not double-patch: the span counts below would duplicate.
-    assert StrandsIntegration.setup()
-
+    model_id = "non-existent-model" if model_not_found else TEST_MODEL
     model = OpenAIModel(
-        model_id=TEST_MODEL,
+        model_id=model_id,
         params={
             "temperature": 0,
             **MODEL_OPTIONS,
@@ -45,36 +44,88 @@ async def test_strands_openai_agent_traces_native_otel_lifecycle(memory_logger):
     )
     agent = Agent(model=model, name="bt-test-agent", system_prompt="Answer with one short sentence.")
 
-    result = await agent.invoke_async("What is 2 + 2?")
+    if model_not_found:
+        with pytest.raises(NotFoundError, match=model_id) as error:
+            await agent.invoke_async("What is 2 + 2?")
+        assert error.value.code == "model_not_found"
+    else:
+        result = await agent.invoke_async("What is 2 + 2?")
+        assert result.message["role"] == "assistant"
 
-    assert result.message["role"] == "assistant"
     spans = memory_logger.pop()
-    task_spans = find_spans_by_type(spans, SpanTypeAttribute.TASK)
-    llm_spans = find_spans_by_type(spans, SpanTypeAttribute.LLM)
-    names = [span["span_attributes"]["name"] for span in spans]
-    agent_spans = [span for span in task_spans if span["span_attributes"]["name"] == "bt-test-agent.invoke"]
-    event_loop_spans = [span for span in task_spans if span["span_attributes"]["name"] == "event_loop.cycle"]
-    assert len(agent_spans) == 1, names
-    assert len(event_loop_spans) == 1, names
-    agent_span = agent_spans[0]
-    event_loop_span = event_loop_spans[0]
-    assert agent_span["output"]["message"]["role"] == "assistant"
+    assert len(spans) == 2, [span["span_attributes"]["name"] for span in spans]
+    (agent_span,) = find_spans_by_type(spans, SpanTypeAttribute.TASK)
+    assert agent_span["span_attributes"]["name"] == "bt-test-agent.invoke"
+    assert agent_span["context"]["span_origin"]["instrumentation"]["name"] == "strands-auto"
     assert "end" in agent_span["metrics"]
-    assert event_loop_span["output"]["message"]["role"] == "assistant"
-    assert "end" in event_loop_span["metrics"]
-    assert len(llm_spans) == 1
-    llm_span = llm_spans[0]
-    assert llm_span["input"]["messages"][0]["role"] == "user"
-    assert llm_span["span_attributes"]["name"] == f"{TEST_MODEL}.chat"
-    assert llm_span["metadata"]["model"] == TEST_MODEL
-    assert llm_span["metadata"]["stop_reason"] == "end_turn"
-    assert llm_span["metadata"]["strands_usage"]["input_tokens"] > 0
-    assert llm_span["metadata"]["strands_usage"]["output_tokens"] > 0
-    assert "prompt_tokens" not in llm_span.get("metrics", {})
-    assert "completion_tokens" not in llm_span.get("metrics", {})
-    assert "tokens" not in llm_span.get("metrics", {})
-    for span in spans:
-        assert span["context"]["span_origin"]["instrumentation"]["name"] == "strands-auto"
+    (llm_span,) = find_spans_by_type(spans, SpanTypeAttribute.LLM)
+    assert llm_span["span_parents"] == [agent_span["span_id"]]
+    assert llm_span["metrics"]["end"] >= llm_span["metrics"]["start"]
+    assert llm_span["metadata"]["model"] == model_id
+    instrumentation = "openai-auto" if provider_instrumented else "strands-auto"
+    assert llm_span["context"]["span_origin"]["instrumentation"]["name"] == instrumentation
+    assert not _provider_span_scopes
+
+    if model_not_found:
+        assert model_id in llm_span["error"]
+        return
+
+    assert agent_span["output"]["message"]["role"] == "assistant"
+    if provider_instrumented:
+        assert llm_span["metrics"]["prompt_tokens"] > 0
+    else:
+        assert llm_span["input"]["messages"][0]["role"] == "user"
+        assert llm_span["span_attributes"]["name"] == f"{TEST_MODEL}.chat"
+        assert llm_span["metadata"]["stop_reason"] == "end_turn"
+        assert llm_span["metadata"]["strands_usage"]["input_tokens"] > 0
+        assert llm_span["metadata"]["strands_usage"]["output_tokens"] > 0
+        assert not {"prompt_tokens", "completion_tokens", "tokens"} & llm_span["metrics"].keys()
+
+
+@pytest.mark.asyncio
+@pytest.mark.vcr
+async def test_strands_openai_agent_traces_native_otel_lifecycle(memory_logger):
+    assert StrandsIntegration.setup()
+    # A repeated setup() must not double-patch: the span counts below would duplicate.
+    assert StrandsIntegration.setup()
+    await _assert_openai_agent_trace(memory_logger, provider_instrumented=False, model_not_found=False)
+
+
+def _replay_openai_agent_trace(*, provider_instrumented, model_not_found):
+    if provider_instrumented:
+        instrumentation = auto_instrument()
+        assert instrumentation["strands"] and instrumentation["openai"]
+    else:
+        assert StrandsIntegration.setup()
+
+    cassette = "test_strands_openai_agent_traces_native_otel_lifecycle"
+    cassette_dir = None
+    if model_not_found:
+        # Reuse OpenAI's recorded 404 from the Chat Completions endpoint.
+        cassette = "test_openai_client_error[async]"
+        cassette_dir = Path(__file__).parent.parent / "openai" / "cassettes" / "latest"
+    with autoinstrument_test_context(
+        cassette, integration="strands", cassettes_dir=cassette_dir, vcr_config={"record_mode": "none"}
+    ) as memory_logger:
+        asyncio.run(
+            _assert_openai_agent_trace(
+                memory_logger, provider_instrumented=provider_instrumented, model_not_found=model_not_found
+            )
+        )
+
+
+@pytest.mark.parametrize(
+    "provider_instrumented,model_not_found",
+    [(True, False), (False, True), (True, True)],
+    ids=["auto-success", "strands-only-error", "auto-error"],
+)
+def test_strands_model_span_in_subprocess(provider_instrumented, model_not_found):
+    result = run_in_subprocess(f"""
+        from braintrust.integrations.strands.test_strands import _replay_openai_agent_trace
+
+        _replay_openai_agent_trace(provider_instrumented={provider_instrumented!r}, model_not_found={model_not_found!r})
+        """)
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.asyncio
@@ -123,6 +174,12 @@ async def test_strands_decision_models_in_tool_trace_decision_spans(memory_logge
     ]
     assert len(tool_spans) == 1, names
     tool_span = tool_spans[0]
+    (agent_span,) = find_spans_by_type(spans, SpanTypeAttribute.TASK)
+    assert len(agent_span["input"]["messages"]) == 1
+    children = [span for span in spans if span.get("span_parents") == [agent_span["span_id"]]]
+    children.sort(key=lambda span: span["metrics"]["start"])
+    assert [span["span_attributes"]["type"] for span in children] == ["llm", "tool", "llm"]
+    assert any("toolResult" in block for message in children[-1]["input"]["messages"] for block in message["content"])
     decision_spans = {
         span["span_attributes"]["name"]: span for span in find_spans_by_type(spans, SpanTypeAttribute.DECISION)
     }
@@ -263,9 +320,8 @@ async def test_strands_native_agent_preserves_media(memory_logger, kind, media_f
     spans = memory_logger.pop()
     (llm_span,) = find_spans_by_type(spans, SpanTypeAttribute.LLM)
     task_spans = {span["span_attributes"]["name"]: span for span in find_spans_by_type(spans, SpanTypeAttribute.TASK)}
-    assert set(task_spans) == {"bt-media-agent.invoke", "event_loop.cycle"}
-    assert llm_span["span_parents"] == [task_spans["event_loop.cycle"]["span_id"]]
-    assert task_spans["event_loop.cycle"]["span_parents"] == [task_spans["bt-media-agent.invoke"]["span_id"]]
+    assert set(task_spans) == {"bt-media-agent.invoke"}
+    assert llm_span["span_parents"] == [task_spans["bt-media-agent.invoke"]["span_id"]]
     for span in [*task_spans.values(), llm_span]:
         logged_content = span["input"]["messages"][0]["content"]
         attachment = logged_content[0][kind]["source"]["bytes"]
