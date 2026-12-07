@@ -1,4 +1,4 @@
-VERSION = "0.55.0"
+VERSION = "0.55.1"
 RELEASE_CHANNEL = "source"
 
 # this will be templated during the build
