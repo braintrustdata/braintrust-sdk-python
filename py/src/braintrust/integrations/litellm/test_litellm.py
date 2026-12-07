@@ -351,6 +351,26 @@ def test_litellm_speech(memory_logger, is_async, stream):
         assert 0 <= span["metrics"]["time_to_first_token"] <= span["metrics"]["duration"]
 
 
+@pytest.mark.vcr(match_on=["method", "scheme", "host", "port", "path", "query", "body"])
+@sync_async
+@pytest.mark.parametrize("stream", [False, True], ids=["blocking", "streaming"])
+def test_litellm_speech_default_format(memory_logger, is_async, stream):
+    """Without ``response_format``, the attachment still gets the provider's audio type."""
+    if not version_satisfies(detect_module_version(litellm, ("litellm",)), ">=1.112.0"):
+        pytest.skip("speech(stream=True) requires LiteLLM >=1.112.0")
+
+    audio = _read_speech(is_async, stream, model=TEST_SPEECH_MODEL, input="Hello from Braintrust.", voice="alloy")
+    assert audio
+
+    memory_logger.flush()
+    (span,) = memory_logger.pop()
+    assert span["output"]["mime_type"] == "audio/mpeg"
+    (attachment,) = memory_logger.upload_attempts
+    assert attachment.reference["content_type"] == "audio/mpeg"
+    assert attachment.reference["filename"].endswith(".mp3")
+    assert attachment.data == audio
+
+
 @pytest.mark.vcr(
     cassette_name="test_litellm_speech[streaming-sync]",
     match_on=["method", "scheme", "host", "port", "path", "query", "body"],

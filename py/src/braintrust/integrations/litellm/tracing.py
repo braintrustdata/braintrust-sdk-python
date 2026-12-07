@@ -31,6 +31,7 @@ from braintrust.integrations.utils import (
     _get_google_usage_field,
     _get_requested_audio_format,
     _image_attachment_from_base64,
+    _infer_audio_mime_type,
     _log_and_end_span,
     _materialize_attachment,
     _metered_duration_metrics,
@@ -938,6 +939,9 @@ def _trace_speech_stream(
     chunks: list[bytes] = []
     first_audio_time: list[float] = []
     metadata: dict[str, Any] = {"stream": True, **_audio_request_metadata(speech_response)}
+    # The collected bytes carry no headers, so resolve the MIME type now. LiteLLM
+    # already sets the audio content type when ``response_format`` is omitted.
+    mime_type = _infer_audio_mime_type(speech_response, response_format)
     # LiteLLM sets ``usage`` while the body streams, so read it at the end without keeping the response alive.
     response_ref = weakref.ref(speech_response)
 
@@ -958,7 +962,7 @@ def _trace_speech_stream(
         if response is not None:
             metrics.update(_parse_metrics_from_usage(_get_field(response, "usage")))
         output = (
-            _extract_audio_output(b"".join(chunks), response_format=response_format, prefix="generated_speech")
+            _extract_audio_output(b"".join(chunks), response_format=mime_type, prefix="generated_speech")
             if chunks
             else None
         )
