@@ -16,26 +16,26 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.9.0
+      - mistral-client-python/3.11.0
     method: POST
     uri: https://api.mistral.ai/v1/fim/completions#stream
   response:
     body:
-      string: 'data: {"id":"c58e76141008456e96c1c15527a4b841","object":"chat.completion.chunk","created":1796051712,"model":"codestral-latest","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+      string: 'data: {"id":"072eee708c5f4f85a4d4076c4a00f9ff","object":"chat.completion.chunk","created":1796667820,"model":"codestral-latest","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
 
 
-        data: {"id":"c58e76141008456e96c1c15527a4b841","object":"chat.completion.chunk","created":1796051712,"model":"codestral-latest","choices":[{"index":0,"delta":{"content":"a"},"finish_reason":null}],"p":"abcdefghijklmno"}
+        data: {"id":"072eee708c5f4f85a4d4076c4a00f9ff","object":"chat.completion.chunk","created":1796667820,"model":"codestral-latest","choices":[{"index":0,"delta":{"content":"a"},"finish_reason":null}],"p":"abcdefghijklmnopqrs"}
 
 
-        data: {"id":"c58e76141008456e96c1c15527a4b841","object":"chat.completion.chunk","created":1796051712,"model":"codestral-latest","choices":[{"index":0,"delta":{"content":"
-        *"},"finish_reason":null}],"p":"abcdefghij"}
+        data: {"id":"072eee708c5f4f85a4d4076c4a00f9ff","object":"chat.completion.chunk","created":1796667820,"model":"codestral-latest","choices":[{"index":0,"delta":{"content":"
+        *"},"finish_reason":null}],"p":"abcdefghijklmnopqrs"}
 
 
-        data: {"id":"c58e76141008456e96c1c15527a4b841","object":"chat.completion.chunk","created":1796051712,"model":"codestral-latest","choices":[{"index":0,"delta":{"content":"
-        b"},"finish_reason":null}],"p":"abcdefghi"}
+        data: {"id":"072eee708c5f4f85a4d4076c4a00f9ff","object":"chat.completion.chunk","created":1796667820,"model":"codestral-latest","choices":[{"index":0,"delta":{"content":"
+        b"},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvwxyz0123456789"}
 
 
-        data: {"id":"c58e76141008456e96c1c15527a4b841","object":"chat.completion.chunk","created":1796051712,"model":"codestral-latest","choices":[{"index":0,"delta":{"content":""},"finish_reason":"stop"}],"usage":{"prompt_tokens":24,"total_tokens":28,"completion_tokens":4,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":0},"service_tier":"standard"},"p":"abcdefghijklmnop"}
+        data: {"id":"072eee708c5f4f85a4d4076c4a00f9ff","object":"chat.completion.chunk","created":1796667820,"model":"codestral-latest","choices":[{"index":0,"delta":{"content":""},"finish_reason":"stop"}],"usage":{"prompt_tokens":24,"total_tokens":28,"completion_tokens":4,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":0},"service_tier":"standard"},"p":"abcdefghijklmnopqrstuvwxyz012345678"}
 
 
         data: [DONE]
@@ -50,15 +50,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62ace63fc9aac72-YYZ
+      - a6659015d8f3fe51-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 30 Nov 2026 15:15:12 GMT
+      - Mon, 07 Dec 2026 18:23:40 GMT
       mistral-correlation-id:
-      - 01a22d06-3ab1-7deb-a53c-e83a4d4be54a
+      - 01a251bf-49e4-704a-8dc2-3890bc096413
       server:
       - cloudflare
       strict-transport-security:
@@ -68,13 +68,13 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '109'
+      - '112'
       x-kong-proxy-latency:
-      - '25'
+      - '19'
       x-kong-request-id:
-      - 01a22d06-3ab1-7deb-a53c-e83a4d4be54a
+      - 01a251bf-49e4-704a-8dc2-3890bc096413
       x-kong-upstream-latency:
-      - '110'
+      - '113'
       x-max-retry-attempts-reached:
       - 'false'
       x-ratelimit-limit-req-minute:
@@ -84,7 +84,7 @@ interactions:
       x-ratelimit-remaining-req-minute:
       - '498'
       x-ratelimit-remaining-tokens-minute:
-      - '999962'
+      - '999973'
     status:
       code: 200
       message: OK

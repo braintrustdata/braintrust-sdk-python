@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - AsyncOpenAI/Python 3.60.0
+      - AsyncOpenAI/Python 3.65.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -39,8 +39,8 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EpxOSWWYxXsATyNIZXq6LjvBuFKec\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1796051744,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXeM1As9okSon9QJ43tGepBoScqo\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667770,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"10\",\n        \"refusal\": null,\n
         \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
@@ -61,7 +61,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62acf291ae4aaaa-YYZ
+      - a6658edeccc4aac8-YYZ
       connection:
       - keep-alive
       content-length:
@@ -69,9 +69,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:15:44 GMT
+      - Mon, 07 Dec 2026 18:22:51 GMT
       openai-processing-ms:
-      - '557'
+      - '432'
       openai-version:
       - '2020-10-01'
       server:
@@ -99,111 +99,13 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_80eaa6a062b740d89d47ee056e6d425d
-    status:
-      code: 200
-      message: OK
-- request:
-    body: '{"model":"gpt-6-luna","messages":[{"role":"user","content":"What is 3 +
-      3?"}],"reasoning_effort":"none"}'
-    headers:
-      accept:
-      - application/json
-      accept-encoding:
-      - gzip, deflate, zstd
-      connection:
-      - keep-alive
-      content-length:
-      - '104'
-      content-type:
-      - application/json
-      host:
-      - api.openai.com
-      user-agent:
-      - AsyncOpenAI/Python 3.60.0
-      x-stainless-arch:
-      - arm64
-      x-stainless-async:
-      - async:asyncio
-      x-stainless-lang:
-      - python
-      x-stainless-os:
-      - MacOS
-      x-stainless-package-version:
-      - 3.60.0
-      x-stainless-read-timeout:
-      - '600'
-      x-stainless-retry-count:
+      - req_368f70fd387b48c0aaa96a8933c09bca
+      x-sd-band:
       - '0'
-      x-stainless-runtime:
-      - CPython
-      x-stainless-runtime-version:
-      - 3.14.7
-    method: POST
-    uri: https://api.openai.com/v1/chat/completions
-  response:
-    body:
-      string: "{\n  \"id\": \"chatcmpl-EpxOSYXiv2MdjmkW1fKBABuk6CUxv\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1796051744,\n  \"model\": \"gpt-6-luna\",\n
-        \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"3 + 3 = 6.\",\n        \"refusal\":
-        null,\n        \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
-        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 14,\n    \"completion_tokens\":
-        11,\n    \"total_tokens\": 25,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
-        0,\n      \"cache_write_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n
-        \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\":
-        0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
-        0\n    }\n  },\n  \"service_tier\": \"default\",\n  \"system_fingerprint\":
-        null\n}\n"
-    headers:
-      access-control-expose-headers:
-      - X-Request-ID
-      - CF-Ray
-      - CF-Ray
-      alt-svc:
-      - h3=":443"; ma=86400
-      cf-cache-status:
-      - DYNAMIC
-      cf-ray:
-      - a62acf29198c36be-YYZ
-      connection:
-      - keep-alive
-      content-length:
-      - '801'
-      content-type:
-      - application/json
-      date:
-      - Mon, 30 Nov 2026 15:15:46 GMT
-      openai-processing-ms:
-      - '1837'
-      openai-version:
-      - '2020-10-01'
-      server:
-      - cloudflare
-      strict-transport-security:
-      - max-age=31536000; includeSubDomains; preload
-      transfer-encoding:
-      - chunked
-      vary:
-      - Origin
-      x-content-type-options:
-      - nosniff
-      x-openai-proxy-wasm:
-      - v0.1
-      x-ratelimit-limit-requests:
-      - '30000'
-      x-ratelimit-limit-tokens:
-      - '180000000'
-      x-ratelimit-remaining-requests:
-      - '29999'
-      x-ratelimit-remaining-tokens:
-      - '179999994'
-      x-ratelimit-reset-requests:
-      - 2ms
-      x-ratelimit-reset-tokens:
-      - 0s
-      x-request-id:
-      - req_ecbf4ffd3ced470c87e7e665e8fe764f
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u45
     status:
       code: 200
       message: OK
@@ -224,7 +126,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - AsyncOpenAI/Python 3.60.0
+      - AsyncOpenAI/Python 3.65.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -234,7 +136,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -247,8 +149,8 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EpxOSyELmGKGyMWZd4DJIwdSICzyE\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1796051744,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXeMAjkM81cVUaGvh3YVBwksAbkr\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667770,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"8\",\n        \"refusal\": null,\n
         \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
@@ -269,7 +171,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62acf2918f7ac15-YYZ
+      - a6658edeca9fabdc-YYZ
       connection:
       - keep-alive
       content-length:
@@ -277,9 +179,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:15:49 GMT
+      - Mon, 07 Dec 2026 18:22:51 GMT
       openai-processing-ms:
-      - '4788'
+      - '582'
       openai-version:
       - '2020-10-01'
       server:
@@ -307,7 +209,123 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_7f4bfb75733d44b2a7ff8ca4215f30ad
+      - req_6f9432a3f64c4ae896a8b49199b02f2d
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u54
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"model":"gpt-6-luna","messages":[{"role":"user","content":"What is 3 +
+      3?"}],"reasoning_effort":"none"}'
+    headers:
+      accept:
+      - application/json
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      content-length:
+      - '104'
+      content-type:
+      - application/json
+      host:
+      - api.openai.com
+      user-agent:
+      - AsyncOpenAI/Python 3.65.0
+      x-stainless-arch:
+      - arm64
+      x-stainless-async:
+      - async:asyncio
+      x-stainless-lang:
+      - python
+      x-stainless-os:
+      - MacOS
+      x-stainless-package-version:
+      - 3.65.0
+      x-stainless-read-timeout:
+      - '600'
+      x-stainless-retry-count:
+      - '0'
+      x-stainless-runtime:
+      - CPython
+      x-stainless-runtime-version:
+      - 3.14.7
+    method: POST
+    uri: https://api.openai.com/v1/chat/completions
+  response:
+    body:
+      string: "{\n  \"id\": \"chatcmpl-EsXeM6xvNeNFLFKdQWfZJIjpuQdJY\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667770,\n  \"model\": \"gpt-6-luna\",\n
+        \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
+        \"assistant\",\n        \"content\": \"6\",\n        \"refusal\": null,\n
+        \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
+        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 14,\n    \"completion_tokens\":
+        4,\n    \"total_tokens\": 18,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
+        0,\n      \"cache_write_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n
+        \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\":
+        0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
+        0\n    }\n  },\n  \"service_tier\": \"default\",\n  \"system_fingerprint\":
+        null\n}\n"
+    headers:
+      access-control-expose-headers:
+      - X-Request-ID
+      - CF-Ray
+      - CF-Ray
+      alt-svc:
+      - h3=":443"; ma=86400
+      cf-cache-status:
+      - DYNAMIC
+      cf-ray:
+      - a6658edec864ff1d-YYZ
+      connection:
+      - keep-alive
+      content-length:
+      - '791'
+      content-type:
+      - application/json
+      date:
+      - Mon, 07 Dec 2026 18:22:53 GMT
+      openai-processing-ms:
+      - '2657'
+      openai-version:
+      - '2020-10-01'
+      server:
+      - cloudflare
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains; preload
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      x-content-type-options:
+      - nosniff
+      x-openai-proxy-wasm:
+      - v0.1
+      x-ratelimit-limit-requests:
+      - '30000'
+      x-ratelimit-limit-tokens:
+      - '180000000'
+      x-ratelimit-remaining-requests:
+      - '29999'
+      x-ratelimit-remaining-tokens:
+      - '179999994'
+      x-ratelimit-reset-requests:
+      - 2ms
+      x-ratelimit-reset-tokens:
+      - 0s
+      x-request-id:
+      - req_e377dae4cc90408faead431ec995b154
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u63
     status:
       code: 200
       message: OK

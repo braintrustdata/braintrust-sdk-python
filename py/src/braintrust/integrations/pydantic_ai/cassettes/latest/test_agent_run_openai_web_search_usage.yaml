@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.77.0
+      - pydantic-ai/2.79.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -39,46 +39,46 @@ interactions:
     uri: https://api.openai.com/v1/responses
   response:
     body:
-      string: "{\n  \"id\": \"resp_0a7d0ab47f751341016b0d933214fc87d28daec1d46b55de6e\",\n
-        \ \"object\": \"response\",\n  \"created_at\": 1796051762,\n  \"status\":
+      string: "{\n  \"id\": \"resp_0e881df8f2010003016b16f96378bc87d2b2f00e34e53c53df\",\n
+        \ \"object\": \"response\",\n  \"created_at\": 1796667747,\n  \"status\":
         \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796051764,\n  \"error\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667749,\n  \"error\":
         null,\n  \"frequency_penalty\": 0.0,\n  \"image\": {\n    \"context_compression\":
         \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\":
         [],\n  \"instructions\": null,\n  \"max_output_tokens\": null,\n  \"max_tool_calls\":
         null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"output\":
-        [\n    {\n      \"id\": \"ws_0a7d0ab47f751341016b0d9333120c87d29792bdd1240a8788\",\n
+        [\n    {\n      \"id\": \"ws_0e881df8f2010003016b16f9641c7487d2ad78c197bb592015\",\n
         \     \"type\": \"web_search_call\",\n      \"status\": \"completed\",\n      \"action\":
         {\n        \"type\": \"search\",\n        \"queries\": [\n          \"weather:
         Paris, France\"\n        ],\n        \"query\": \"weather: Paris, France\"\n
-        \     }\n    },\n    {\n      \"id\": \"msg_0a7d0ab47f751341016b0d9333ae4887d2b52c8a16da8c278e\",\n
+        \     }\n    },\n    {\n      \"id\": \"msg_0e881df8f2010003016b16f965036887d284c1306f87fd5e48\",\n
         \     \"type\": \"message\",\n      \"status\": \"completed\",\n      \"content\":
         [\n        {\n          \"type\": \"output_text\",\n          \"annotations\":
-        [],\n          \"logprobs\": [],\n          \"text\": \"Paris, France, is
-        currently foggy and 43\\u00b0F (6\\u00b0C). \"\n        }\n      ],\n      \"phase\":
-        \"final_answer\",\n      \"role\": \"assistant\"\n    }\n  ],\n  \"parallel_tool_calls\":
-        true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
-        null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\":
-        \"all_turns\",\n    \"effort\": \"low\",\n    \"mode\": \"standard\",\n    \"summary\":
-        null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n
-        \ \"store\": false,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\":
-        {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n
-        \ \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n
-        \     \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\":
-        0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\":
-        {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\":
-        0\n    },\n    \"web_search\": {\n      \"num_requests\": 1\n    }\n  },\n
-        \ \"tools\": [\n    {\n      \"type\": \"web_search\",\n      \"return_token_budget\":
+        [],\n          \"logprobs\": [],\n          \"text\": \"Paris is currently
+        experiencing freezing fog at 32\\u00b0F (0\\u00b0C). \"\n        }\n      ],\n
+        \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\"\n    }\n
+        \ ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\":
+        null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n
+        \ \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"low\",\n
+        \   \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
+        null,\n  \"service_tier\": \"default\",\n  \"store\": false,\n  \"temperature\":
+        1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n
+        \   \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\":
+        {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\":
+        {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\":
+        0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\":
+        0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\":
+        1\n    }\n  },\n  \"tools\": [\n    {\n      \"type\": \"web_search\",\n      \"return_token_budget\":
         \"default\",\n      \"search_content_types\": [\n        \"text\"\n      ],\n
         \     \"search_context_size\": \"medium\",\n      \"user_location\": {\n        \"type\":
         \"approximate\",\n        \"city\": null,\n        \"country\": \"US\",\n
         \       \"region\": null,\n        \"timezone\": null\n      }\n    }\n  ],\n
         \ \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n
-        \ \"usage\": {\n    \"input_tokens\": 4748,\n    \"input_tokens_details\":
+        \ \"usage\": {\n    \"input_tokens\": 4753,\n    \"input_tokens_details\":
         {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\":
         {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n
-        \     \"cached_tokens\": 4454\n    },\n    \"output_tokens\": 60,\n    \"output_tokens_details\":
-        {\n      \"reasoning_tokens\": 25\n    },\n    \"total_tokens\": 4808\n  },\n
+        \     \"cached_tokens\": 4454\n    },\n    \"output_tokens\": 58,\n    \"output_tokens_details\":
+        {\n      \"reasoning_tokens\": 25\n    },\n    \"total_tokens\": 4811\n  },\n
         \ \"user\": null,\n  \"metadata\": {}\n}"
     headers:
       access-control-expose-headers:
@@ -90,17 +90,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62acf9878adab63-YYZ
+      - a6658e4d4fb23845-YYZ
       connection:
       - keep-alive
       content-length:
-      - '2946'
+      - '2956'
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:16:04 GMT
+      - Mon, 07 Dec 2026 18:22:29 GMT
       openai-processing-ms:
-      - '2187'
+      - '1827'
       openai-version:
       - '2020-10-01'
       server:
@@ -124,7 +124,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_d1b0933698f1438cb5e03983fff556dc
+      - req_746fed5bf6744b2aa3e5669662963535
     status:
       code: 200
       message: OK

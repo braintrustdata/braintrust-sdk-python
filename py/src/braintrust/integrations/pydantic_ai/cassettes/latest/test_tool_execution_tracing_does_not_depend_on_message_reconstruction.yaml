@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.77.0
+      - pydantic-ai/2.79.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -40,15 +40,15 @@ interactions:
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796051747,\n  \"created_at\":
-        1796051746,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0b5a0552a7777693016b0d9321e5d887d29de711db97fd4774\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667738,\n  \"created_at\":
+        1796667738,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0141681a85e19ad7016b16f95a971487d287049b9bc91713b4\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"arguments\":
-        \"{\\\"city\\\":\\\"Paris\\\"}\",\n      \"call_id\": \"call_c5c8f8c96f824f79aaf7582f8ad27153\",\n
-        \     \"id\": \"fc_0b5a0552a7777693016b0d93237fb087d290663a7a9af20827\",\n
+        \"{\\\"city\\\":\\\"Paris\\\"}\",\n      \"call_id\": \"call_2ebc6226bcda47178d90b6a5879a070a\",\n
+        \     \"id\": \"fc_0141681a85e19ad7016b16f95ae29487d29994fe6b36529516\",\n
         \     \"name\": \"get_weather\",\n      \"status\": \"completed\",\n      \"type\":
         \"function_call\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\":
         0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\":
@@ -84,7 +84,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62acf338c672659-YYZ
+      - a6658e15beffa250-YYZ
       connection:
       - keep-alive
       content-length:
@@ -92,9 +92,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:15:47 GMT
+      - Mon, 07 Dec 2026 18:22:19 GMT
       openai-processing-ms:
-      - '1760'
+      - '423'
       openai-version:
       - '2020-10-01'
       server:
@@ -118,14 +118,14 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_4c037d0a63e34a49a4d6accdd155984f
+      - req_0ae3787228ce48b4993e776c807e0844
     status:
       code: 200
       message: OK
 - request:
     body: '{"model":"gpt-6-luna","stream":false,"include":["reasoning.encrypted_content"],"input":[{"role":"user","content":"What''s
-      the weather in Paris?"},{"name":"get_weather","arguments":"{\"city\":\"Paris\"}","call_id":"call_c5c8f8c96f824f79aaf7582f8ad27153","type":"function_call","id":"fc_0b5a0552a7777693016b0d93237fb087d290663a7a9af20827"},{"type":"function_call_output","call_id":"call_c5c8f8c96f824f79aaf7582f8ad27153","output":"It''s
-      sunny in Paris"}],"max_output_tokens":200,"prompt_cache_options":{"comparison_response_id":"resp_0b5a0552a7777693016b0d9321e5d887d29de711db97fd4774"},"reasoning":{"effort":"none","context":"all_turns"},"tool_choice":"auto","tools":[{"name":"get_weather","parameters":{"additionalProperties":false,"properties":{"city":{"type":"string"}},"required":["city"],"type":"object"},"type":"function","description":null,"strict":true}]}'
+      the weather in Paris?"},{"name":"get_weather","arguments":"{\"city\":\"Paris\"}","call_id":"call_2ebc6226bcda47178d90b6a5879a070a","type":"function_call","id":"fc_0141681a85e19ad7016b16f95ae29487d29994fe6b36529516"},{"type":"function_call_output","call_id":"call_2ebc6226bcda47178d90b6a5879a070a","output":"It''s
+      sunny in Paris"}],"max_output_tokens":200,"prompt_cache_options":{"comparison_response_id":"resp_0141681a85e19ad7016b16f95a971487d287049b9bc91713b4"},"reasoning":{"effort":"none","context":"all_turns"},"tool_choice":"auto","tools":[{"name":"get_weather","parameters":{"additionalProperties":false,"properties":{"city":{"type":"string"}},"required":["city"],"type":"object"},"type":"function","description":null,"strict":true}]}'
     headers:
       accept:
       - application/json
@@ -140,7 +140,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.77.0
+      - pydantic-ai/2.79.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -150,7 +150,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -164,21 +164,21 @@ interactions:
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796051749,\n  \"created_at\":
-        1796051747,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0b5a0552a7777693016b0d9323c73087d28519d2cd08aea778\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667739,\n  \"created_at\":
+        1796667739,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0141681a85e19ad7016b16f95b255487d28a15746c8bf331f6\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
         \         \"text\": \"It\u2019s sunny in Paris.\",\n          \"type\": \"output_text\"\n
-        \       }\n      ],\n      \"id\": \"msg_0b5a0552a7777693016b0d9325aee487d28ba814103816c6eb\",\n
+        \       }\n      ],\n      \"id\": \"msg_0141681a85e19ad7016b16f95b71ec87d2adcf054fbd471083\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_diagnostics\":
         {\n    \"type\": \"cache_hit\"\n  },\n  \"prompt_cache_key\": null,\n  \"prompt_cache_options\":
-        {\n    \"comparison_response_id\": \"resp_0b5a0552a7777693016b0d9321e5d887d29de711db97fd4774\",\n
+        {\n    \"comparison_response_id\": \"resp_0141681a85e19ad7016b16f95a971487d287049b9bc91713b4\",\n
         \   \"mode\": \"implicit\",\n    \"ttl\": \"30m\"\n  },\n  \"prompt_cache_retention\":
         \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\":
         \"none\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
@@ -212,7 +212,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62acf3f39c52659-YYZ
+      - a6658e19192ca250-YYZ
       connection:
       - keep-alive
       content-length:
@@ -220,9 +220,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:15:49 GMT
+      - Mon, 07 Dec 2026 18:22:19 GMT
       openai-processing-ms:
-      - '2149'
+      - '525'
       openai-version:
       - '2020-10-01'
       server:
@@ -246,7 +246,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_00510f02190b442a98c4be742734cd6f
+      - req_1ff81cf221f84d09a8d03f25ff104db1
     status:
       code: 200
       message: OK

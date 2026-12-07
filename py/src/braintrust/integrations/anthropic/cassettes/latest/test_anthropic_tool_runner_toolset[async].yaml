@@ -20,7 +20,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - AsyncAnthropic/Python 2.14.0
+      - AsyncAnthropic/Python 2.17.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -34,7 +34,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.14.0
+      - 2.17.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -53,12 +53,13 @@ interactions:
     body:
       string: 'event: message_start
 
-        data: {"type":"message_start","message":{"model":"claude-sonnet-5-5","id":"msg_011ChZLURaWGbRpbQ4sqL2MY","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":1813,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":16,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}        }
+        data: {"type":"message_start","message":{"model":"claude-sonnet-5-5","id":"msg_011ChnqRYqAQdvVbBxy2x9V3","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":1813,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":16,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}
+        }
 
 
         event: content_block_start
 
-        data: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_01C55g6TGm93kre31L5HuNxj","name":"wait","input":{},"toolset_name":"computer","caller":{"type":"direct"}}       }
+        data: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_01Biue6icTzs8CtB4E9D5i73","name":"wait","input":{},"toolset_name":"computer","caller":{"type":"direct"}}      }
 
 
         event: ping
@@ -68,27 +69,27 @@ interactions:
 
         event: content_block_delta
 
-        data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":""}   }
+        data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":""}        }
 
 
         event: content_block_delta
 
-        data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"duration\":1}"}         }
+        data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"duration\":1}"}}
 
 
         event: content_block_stop
 
-        data: {"type":"content_block_stop","index":0         }
+        data: {"type":"content_block_stop","index":0               }
 
 
         event: message_delta
 
-        data: {"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":1813,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":63,"output_tokens_details":{"thinking_tokens":0}}      }
+        data: {"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":1813,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":63,"output_tokens_details":{"thinking_tokens":0}}            }
 
 
         event: message_stop
 
-        data: {"type":"message_stop"          }
+        data: {"type":"message_stop"             }
 
 
         '
@@ -102,25 +103,25 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '9999000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-11-30T15:18:43Z'
+      - '2026-12-07T18:26:05Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-11-30T15:18:43Z'
+      - '2026-12-07T18:26:05Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-11-30T15:18:43Z'
+      - '2026-12-07T18:26:05Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '11999000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-11-30T15:18:43Z'
+      - '2026-12-07T18:26:05Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cache-control:
@@ -128,27 +129,27 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62ad385ef51ac63-YYZ
+      - a665939eeceea1ea-YYZ
       connection:
       - keep-alive
       content-length:
-      - '1546'
+      - '1549'
       content-security-policy:
       - default-src 'none'; frame-ancestors 'none'
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 30 Nov 2026 15:18:43 GMT
+      - Mon, 07 Dec 2026 18:26:05 GMT
       request-id:
-      - req_011ChZLUQrMRY3HxXLY7xziy
+      - req_011ChnqRYfVaVQ5bCC7FKWK3
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=224
+      - x-originResponse;dur=86
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-a61c5425a98684973afcd23666398429-35c1dadda6ac4d61-01
+      - 00-4e73a9a43f37c74304e79f3064f91a5a-14dc2ef6e61e4d46-01
       transfer-encoding:
       - chunked
       vary:

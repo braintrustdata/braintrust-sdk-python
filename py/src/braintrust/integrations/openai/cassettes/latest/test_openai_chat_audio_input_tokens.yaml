@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.60.0
+      - OpenAI/Python 3.65.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -39,11 +39,11 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EpxOFzVHXLTTj6WStb9vfTY3g0Jx2\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1796051731,\n  \"model\": \"gpt-audio-mini-2025-12-15\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXeBLFVSRkEgd8v9PZBjbXUAvDwO\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667759,\n  \"model\": \"gpt-audio-mini-2025-12-15\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"Hello, this is a recording test for
-        Brainshere.\",\n        \"refusal\": null,\n        \"annotations\": []\n
+        Brainshark.\",\n        \"refusal\": null,\n        \"annotations\": []\n
         \     },\n      \"finish_reason\": \"stop\"\n    }\n  ],\n  \"usage\": {\n
         \   \"prompt_tokens\": 40,\n    \"completion_tokens\": 12,\n    \"total_tokens\":
         52,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"audio_tokens\":
@@ -61,7 +61,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62aced8bb784b56-YYZ
+      - a6658e93e866de61-YYZ
       connection:
       - keep-alive
       content-length:
@@ -69,9 +69,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:15:32 GMT
+      - Mon, 07 Dec 2026 18:22:39 GMT
       openai-processing-ms:
-      - '523'
+      - '763'
       openai-version:
       - '2020-10-01'
       server:
@@ -99,7 +99,13 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_8bfa36c935634936982253b2f6d30218
+      - req_d5d6726bd92f49c1a6ec804d88c87306
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u63
     status:
       code: 200
       message: OK

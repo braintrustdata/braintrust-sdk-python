@@ -1196,6 +1196,8 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary):
     if not capture.exists() and not os.environ.get("CI") and not os.environ.get("GITHUB_ACTIONS"):
         capture.parent.mkdir(parents=True, exist_ok=True)
         await _record_live_capture(capture)
+        # Earlier tests leave Pipecat instrumented; drop the recording session's own spans.
+        memory_logger.pop()
     recording = [json.loads(line) for line in capture.read_text().splitlines()]
     config = recording[0]["event"]["session"]
     backend = config["delegation"]["responses"]
@@ -1204,6 +1206,9 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary):
         e for e in server_events if e["type"] in ("session.input_transcript.delta", "session.output_transcript.delta")
     ]
     late = transcripts[-1]
+    # Live speech is independent of the backend, so a capture may emit its first
+    # output delta before or after the tool call starts.
+    first_output = next(e for e in transcripts if e["type"] == "session.output_transcript.delta")
     sent, outgoing = [], []
     ready, callback_cancelled = asyncio.Event(), asyncio.Event()
     replay_errors = []
@@ -1261,9 +1266,9 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary):
                         "response.function_call_arguments.delta"
                     ):
                         tool_arguments_started = True
-                        if boundary == "cancel" and delayed_transcripts:
-                            await websocket.send(json.dumps(delayed_transcripts[0]))
-                            sent.append(delayed_transcripts[0])
+                        if boundary == "cancel":
+                            await websocket.send(json.dumps(first_output))
+                            sent.append(first_output)
                             await websocket.wait_closed()
                             return
                     if boundary != "late_transcript" and event["type"] == "session.output_transcript.delta":

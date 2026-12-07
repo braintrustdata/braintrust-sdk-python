@@ -31,6 +31,7 @@ from braintrust.integrations.utils import (
     _get_google_usage_field,
     _get_requested_audio_format,
     _image_attachment_from_base64,
+    _infer_audio_mime_type,
     _log_and_end_span,
     _materialize_attachment,
     _metered_duration_metrics,
@@ -848,42 +849,174 @@ async def _amoderation_wrapper_async(wrapped, instance, args, kwargs):
         return moderation_response
 
 
-def _speech_wrapper(wrapped, instance, args, kwargs):
-    updated_span_payload = _update_span_payload_from_params(kwargs, input_key="input")
-    with start_span(
-        **merge_dicts(dict(name="Speech", span_attributes={"type": SpanTypeAttribute.LLM}), updated_span_payload)
-    ) as span:
-        start = time.time()
-        speech_response = wrapped(*args, **kwargs)
-        span.log(
-            metrics=_timing_metrics(start, time.time()),
-            metadata=_audio_request_metadata(speech_response),
-            output=_extract_audio_output(
-                speech_response,
-                response_format=kwargs.get("response_format"),
-                prefix="generated_speech",
-            ),
+def _unread_speech_body(speech_response: Any) -> Any | None:
+    """Return the unread httpx response behind a ``speech(stream=True)`` result, else ``None``."""
+    raw_response = getattr(speech_response, "response", None)
+    if raw_response is None or not hasattr(raw_response, "stream"):
+        return None
+    try:
+        raw_response.content
+    except RuntimeError:  # httpx.ResponseNotRead: the caller still has to stream the body.
+        return raw_response
+    return None
+
+
+def _speech_metrics(speech_response: Any, start: float, end: float) -> dict[str, Any]:
+    metrics: dict[str, Any] = _timing_metrics(start, end)
+    metrics.update(_parse_metrics_from_usage(_get_field(speech_response, "usage")))
+    return metrics
+
+
+def _log_speech_response(span: Span, speech_response: Any, start: float, response_format: Any) -> None:
+    span.log(
+        metrics=_speech_metrics(speech_response, start, time.time()),
+        metadata=_audio_request_metadata(speech_response),
+        output=_extract_audio_output(speech_response, response_format=response_format, prefix="generated_speech"),
+    )
+
+
+@lru_cache(maxsize=1)
+def _traced_speech_byte_streams() -> tuple[type, type]:
+    import httpx
+
+    class _TracedSyncSpeechStream(httpx.SyncByteStream):
+        def __init__(self, stream: Any, observe: Callable[[bytes], None], fail: Callable, finish: Callable) -> None:
+            self._stream = stream
+            self._observe = observe
+            self._fail = fail
+            self._finish = finish
+
+        def __iter__(self) -> Iterator[bytes]:
+            try:
+                for chunk in self._stream:
+                    self._observe(chunk)
+                    yield chunk
+            except Exception as error:
+                self._fail(error)
+                raise
+            finally:
+                self._finish()
+
+        def close(self) -> None:
+            try:
+                self._stream.close()
+            finally:
+                self._finish()
+
+    class _TracedAsyncSpeechStream(httpx.AsyncByteStream):
+        def __init__(self, stream: Any, observe: Callable[[bytes], None], fail: Callable, finish: Callable) -> None:
+            self._stream = stream
+            self._observe = observe
+            self._fail = fail
+            self._finish = finish
+
+        async def __aiter__(self) -> AsyncGenerator[bytes, None]:
+            try:
+                async for chunk in self._stream:
+                    self._observe(chunk)
+                    yield chunk
+            except (Exception, asyncio.CancelledError) as error:
+                self._fail(error)
+                raise
+            finally:
+                self._finish()
+
+        async def aclose(self) -> None:
+            try:
+                await self._stream.aclose()
+            finally:
+                self._finish()
+
+    return _TracedSyncSpeechStream, _TracedAsyncSpeechStream
+
+
+def _trace_speech_stream(
+    speech_response: Any, raw_response: Any, span: Span, start: float, response_format: Any
+) -> None:
+    """End the span once the caller has read, closed or dropped the streamed speech body."""
+    import httpx
+
+    chunks: list[bytes] = []
+    first_audio_time: list[float] = []
+    metadata: dict[str, Any] = {"stream": True, **_audio_request_metadata(speech_response)}
+    # The collected bytes carry no headers, so resolve the MIME type now. LiteLLM
+    # already sets the audio content type when ``response_format`` is omitted.
+    mime_type = _infer_audio_mime_type(speech_response, response_format)
+    # LiteLLM sets ``usage`` while the body streams, so read it at the end without keeping the response alive.
+    response_ref = weakref.ref(speech_response)
+
+    def observe(chunk: bytes) -> None:
+        if chunk and not first_audio_time:
+            first_audio_time.append(time.time())
+        chunks.append(chunk)
+
+    def fail(error: BaseException) -> None:
+        if finalize.alive:
+            log_exc_info_to_span(span, type(error), error, error.__traceback__)
+
+    def finish() -> None:
+        metrics: dict[str, Any] = _timing_metrics(
+            start, time.time(), first_audio_time[0] if first_audio_time else None
         )
-        return speech_response
+        response = response_ref()
+        if response is not None:
+            metrics.update(_parse_metrics_from_usage(_get_field(response, "usage")))
+        output = (
+            _extract_audio_output(b"".join(chunks), response_format=mime_type, prefix="generated_speech")
+            if chunks
+            else None
+        )
+        _log_and_end_span(span, output=output, metrics=metrics, metadata=metadata)
+
+    sync_stream, async_stream = _traced_speech_byte_streams()
+    traced = async_stream if isinstance(raw_response.stream, httpx.AsyncByteStream) else sync_stream
+    raw_response.stream = traced(raw_response.stream, observe, fail, lambda: finalize())
+    # The callback only holds span data, so an abandoned response can be collected.
+    finalize = weakref.finalize(speech_response, finish)
+
+
+def _start_speech_span(kwargs: dict[str, Any]) -> Span:
+    updated_span_payload = _update_span_payload_from_params(kwargs, input_key="input")
+    return start_span(
+        **merge_dicts(dict(name="Speech", span_attributes={"type": SpanTypeAttribute.LLM}), updated_span_payload)
+    )
+
+
+def _finish_speech_call(span: Span, speech_response: Any, start: float, response_format: Any) -> None:
+    raw_response = _unread_speech_body(speech_response)
+    if raw_response is not None:
+        _trace_speech_stream(speech_response, raw_response, span, start, response_format)
+        return
+    try:
+        _log_speech_response(span, speech_response, start, response_format)
+    finally:
+        span.end()
+
+
+def _speech_wrapper(wrapped, instance, args, kwargs):
+    span = _start_speech_span(kwargs)
+    start = time.time()
+    try:
+        speech_response = wrapped(*args, **kwargs)
+    except Exception as error:
+        log_exc_info_to_span(span, type(error), error, error.__traceback__)
+        span.end()
+        raise
+    _finish_speech_call(span, speech_response, start, kwargs.get("response_format"))
+    return speech_response
 
 
 async def _aspeech_wrapper_async(wrapped, instance, args, kwargs):
-    updated_span_payload = _update_span_payload_from_params(kwargs, input_key="input")
-    with start_span(
-        **merge_dicts(dict(name="Speech", span_attributes={"type": SpanTypeAttribute.LLM}), updated_span_payload)
-    ) as span:
-        start = time.time()
+    span = _start_speech_span(kwargs)
+    start = time.time()
+    try:
         speech_response = await wrapped(*args, **kwargs)
-        span.log(
-            metrics=_timing_metrics(start, time.time()),
-            metadata=_audio_request_metadata(speech_response),
-            output=_extract_audio_output(
-                speech_response,
-                response_format=kwargs.get("response_format"),
-                prefix="generated_speech",
-            ),
-        )
-        return speech_response
+    except (Exception, asyncio.CancelledError) as error:
+        log_exc_info_to_span(span, type(error), error, error.__traceback__)
+        span.end()
+        raise
+    _finish_speech_call(span, speech_response, start, kwargs.get("response_format"))
+    return speech_response
 
 
 def _rerank_wrapper(wrapped, instance, args, kwargs):

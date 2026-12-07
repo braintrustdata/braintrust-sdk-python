@@ -18,7 +18,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.60.0
+      - OpenAI/Python 3.65.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -28,7 +28,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-raw-response:
       - 'true'
       x-stainless-read-timeout:
@@ -43,11 +43,11 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EpxOMmdY8U8Luvt18YKPSn0CjpPCi\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1796051738,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXe8jx1O9dVuztR2IbkDYfkdi9vw\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667756,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": null,\n        \"tool_calls\": [\n          {\n
-        \           \"id\": \"call_YAmO5bpwWXhggHQAHtB8buhM\",\n            \"type\":
+        \           \"id\": \"call_UKxj6CaYrCaCPAifLBLMa9xz\",\n            \"type\":
         \"function\",\n            \"function\": {\n              \"name\": \"get_weather\",\n
         \             \"arguments\": \"{\\\"location\\\":\\\"New York\\\"}\"\n            }\n
         \         }\n        ],\n        \"refusal\": null,\n        \"annotations\":
@@ -68,7 +68,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62acf0528698d49-YYZ
+      - a6658e865a732ba9-YYZ
       connection:
       - keep-alive
       content-length:
@@ -76,9 +76,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:15:39 GMT
+      - Mon, 07 Dec 2026 18:22:37 GMT
       openai-processing-ms:
-      - '1179'
+      - '550'
       openai-version:
       - '2020-10-01'
       server:
@@ -106,7 +106,13 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_d57fc242df9342d1afaeea57f98284bc
+      - req_b0945b6a92ad4ef499ae4065ad3bde6a
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u64
     status:
       code: 200
       message: OK

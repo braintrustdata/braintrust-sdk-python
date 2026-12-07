@@ -1,6 +1,6 @@
 interactions:
 - request:
-    body: '{"model":"gpt-6-luna","messages":[{"role":"user","content":"Say hi"}],"reasoning_effort":"none"}'
+    body: '{"model":"gpt-6-luna","messages":[{"role":"user","content":"Say hi"}],"temperature":1.0}'
     headers:
       accept:
       - application/json
@@ -9,13 +9,13 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '96'
+      - '88'
       content-type:
       - application/json
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.60.0
+      - OpenAI/Python 3.65.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -25,7 +25,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-raw-response:
       - 'true'
       x-stainless-read-timeout:
@@ -40,8 +40,8 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EpxOUWC90KGvjQ3BwHmzdxjedkGEc\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1796051746,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXdqsq7sbhl8IV47rMjnlLb7Nq1m\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667738,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"Hi!\",\n        \"refusal\": null,\n
         \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
@@ -62,7 +62,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62acf372c12ebb4-YYZ
+      - a6658e148992903d-YYZ
       connection:
       - keep-alive
       content-length:
@@ -70,9 +70,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:15:49 GMT
+      - Mon, 07 Dec 2026 18:22:18 GMT
       openai-processing-ms:
-      - '2826'
+      - '407'
       openai-version:
       - '2020-10-01'
       server:
@@ -94,13 +94,19 @@ interactions:
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179999997'
+      - '179999994'
       x-ratelimit-reset-requests:
       - 2ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_1b63c3ddb87e4d5bb181479436ea6977
+      - req_b04bbdf8983546c69d85076a95d3206e
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u45
     status:
       code: 200
       message: OK

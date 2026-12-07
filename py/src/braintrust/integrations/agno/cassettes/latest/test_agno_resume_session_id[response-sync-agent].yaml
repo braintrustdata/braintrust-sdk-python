@@ -1,6 +1,6 @@
 interactions:
 - request:
-    body: '{"session_id":"4af7d3d5-546d-48d2-9045-5a304810f69b","run_id":"bf349381-53ba-4987-8a8d-bed11ff48fb8","data":{"agent_id":"author-agent","db_type":null,"model_provider":"OpenAI","model_name":"OpenAIChat","model_id":"gpt-6-luna","parser_model":null,"output_model":null,"has_tools":true,"has_memory":false,"has_learnings":false,"has_reasoning":false,"has_knowledge":false,"has_input_schema":false,"has_output_schema":false,"has_team":false},"sdk_version":"3.2.0","type":"agent"}'
+    body: '{"session_id":"c30ba8c5-2f53-4280-adbf-20444c5850b4","run_id":"14a9d121-85ba-4f8e-a3ea-630d8f6ecab2","data":{"agent_id":"author-agent","db_type":null,"model_provider":"OpenAI","model_name":"OpenAIChat","model_id":"gpt-6-luna","parser_model":null,"output_model":null,"has_tools":true,"has_memory":false,"has_learnings":false,"has_reasoning":false,"has_knowledge":false,"has_input_schema":false,"has_output_schema":false,"has_team":false},"sdk_version":"3.3.0","type":"agent"}'
     headers:
       accept:
       - '*/*'
@@ -15,12 +15,12 @@ interactions:
       host:
       - os-api.agno.com
       user-agent:
-      - agno/3.2.0
+      - agno/3.3.0
     method: POST
     uri: https://os-api.agno.com/telemetry/runs
   response:
     body:
-      string: '{"message":"Run creation acknowledged: bf349381-53ba-4987-8a8d-bed11ff48fb8","status":"success"}'
+      string: '{"message":"Run creation acknowledged: 14a9d121-85ba-4f8e-a3ea-630d8f6ecab2","status":"success"}'
     headers:
       content-length:
       - '96'
@@ -31,7 +31,7 @@ interactions:
       cross-origin-resource-policy:
       - same-origin
       date:
-      - Mon, 16 Nov 2026 15:53:23 GMT
+      - Mon, 07 Dec 2026 18:21:48 GMT
       permissions-policy:
       - camera=(), microphone=(), geolocation=()
       referrer-policy:
@@ -89,11 +89,11 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EktJDbz11TDAvVf7Vy4snUZvyKwqZ\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794844403,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXdMgoIPtO4MWcCShdNy06apgsoZ\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667708,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": null,\n        \"tool_calls\": [\n          {\n
-        \           \"id\": \"call_ZCBAkCK1b5WeYPACYIAXQ58f\",\n            \"type\":
+        \           \"id\": \"call_0IP8s5HqQgJ7AMdAuq3CpCKe\",\n            \"type\":
         \"function\",\n            \"function\": {\n              \"name\": \"get_weather\",\n
         \             \"arguments\": \"{\\\"city\\\":\\\"Paris\\\"}\"\n            }\n
         \         }\n        ],\n        \"refusal\": null,\n        \"annotations\":
@@ -114,7 +114,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5b7ab0f8c3d2388-YYZ
+      - a6658d5a5a8fc109-YYZ
       connection:
       - keep-alive
       content-length:
@@ -122,9 +122,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 16 Nov 2026 15:53:24 GMT
+      - Mon, 07 Dec 2026 18:21:49 GMT
       openai-processing-ms:
-      - '1000'
+      - '453'
       openai-version:
       - '2020-10-01'
       server:
@@ -133,6 +133,8 @@ interactions:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
       - chunked
+      vary:
+      - Origin
       x-content-type-options:
       - nosniff
       x-openai-proxy-wasm:
@@ -150,15 +152,21 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_05d36d07c29e4136ba130a6500d07004
+      - req_0e22e8364a02448099700d85cb76e18a
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u54
     status:
       code: 200
       message: OK
 - request:
     body: '{"messages":[{"role":"developer","content":"Use get_weather to find the
       weather. Report the result briefly."},{"role":"user","content":"What''s the
-      weather in Paris?"},{"role":"assistant","tool_calls":[{"id":"call_ZCBAkCK1b5WeYPACYIAXQ58f","function":{"arguments":"{\"city\":\"Paris\"}","name":"get_weather"},"type":"function"}],"content":""},{"role":"tool","content":"The
-      weather in Paris is 72F and sunny.","tool_call_id":"call_ZCBAkCK1b5WeYPACYIAXQ58f"}],"model":"gpt-6-luna","reasoning_effort":"none","tools":[{"type":"function","function":{"name":"get_weather","description":"Get
+      weather in Paris?"},{"role":"assistant","tool_calls":[{"id":"call_0IP8s5HqQgJ7AMdAuq3CpCKe","function":{"arguments":"{\"city\":\"Paris\"}","name":"get_weather"},"type":"function"}],"content":""},{"role":"tool","content":"The
+      weather in Paris is 72F and sunny.","tool_call_id":"call_0IP8s5HqQgJ7AMdAuq3CpCKe"}],"model":"gpt-6-luna","reasoning_effort":"none","tools":[{"type":"function","function":{"name":"get_weather","description":"Get
       the current weather for a city.","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"],"additionalProperties":false},"external_execution":true}}]}'
     headers:
       accept:
@@ -197,13 +205,13 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EktJEyZ96DcXf2gXxwpO4RmvriwYp\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794844404,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXdNcYpjkvQUq621Cx08kMFYee2E\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667709,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"Paris is currently 72\xB0F and sunny.\",\n
-        \       \"refusal\": null,\n        \"annotations\": []\n      },\n      \"finish_reason\":
-        \"stop\"\n    }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 187,\n    \"completion_tokens\":
-        12,\n    \"total_tokens\": 199,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
+        \"assistant\",\n        \"content\": \"Paris is 72\xB0F and sunny.\",\n        \"refusal\":
+        null,\n        \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
+        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 187,\n    \"completion_tokens\":
+        11,\n    \"total_tokens\": 198,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
         0,\n      \"cache_write_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n
         \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\":
         0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
@@ -219,17 +227,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5b7ab16ce4d2388-YYZ
+      - a6658d5dd809c109-YYZ
       connection:
       - keep-alive
       content-length:
-      - '828'
+      - '818'
       content-type:
       - application/json
       date:
-      - Mon, 16 Nov 2026 15:53:25 GMT
+      - Mon, 07 Dec 2026 18:21:49 GMT
       openai-processing-ms:
-      - '734'
+      - '679'
       openai-version:
       - '2020-10-01'
       server:
@@ -238,6 +246,8 @@ interactions:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
       - chunked
+      vary:
+      - Origin
       x-content-type-options:
       - nosniff
       x-openai-proxy-wasm:
@@ -249,13 +259,19 @@ interactions:
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179999961'
+      - '179999964'
       x-ratelimit-reset-requests:
       - 2ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_a1a9090bcd4846b8a170067951f2aa35
+      - req_e91ee3ea0ff14484a1e421c1adaf7a89
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u53
     status:
       code: 200
       message: OK

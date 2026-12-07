@@ -294,6 +294,108 @@ def test_litellm_streaming_audio(memory_logger, is_async, capture, monkeypatch):
     assert attachment.data == expected_audio
 
 
+TEST_SPEECH_MODEL = "openai/gpt-4o-mini-tts"
+
+
+def _read_speech(is_async: bool, stream: bool, **kwargs) -> bytes:
+    """Call LiteLLM speech and read the whole body the way callers do for each mode."""
+
+    async def _async_read() -> bytes:
+        response = await litellm.aspeech(stream=stream, **kwargs)
+        if not stream:
+            return response.content
+        # The legacy binary response's aiter_bytes() is a coroutine returning the iterator.
+        return b"".join([chunk async for chunk in await response.aiter_bytes()])
+
+    if is_async:
+        return asyncio.run(_async_read())
+    response = litellm.speech(stream=stream, **kwargs)
+    return b"".join(response.iter_bytes()) if stream else response.content
+
+
+@pytest.mark.vcr(match_on=["method", "scheme", "host", "port", "path", "query", "body"])
+@sync_async
+@pytest.mark.parametrize("stream", [False, True], ids=["blocking", "streaming"])
+def test_litellm_speech(memory_logger, is_async, stream):
+    if not version_satisfies(detect_module_version(litellm, ("litellm",)), ">=1.112.0"):
+        pytest.skip("speech(stream=True) and OpenAI speech usage require LiteLLM >=1.112.0")
+
+    audio = _read_speech(
+        is_async,
+        stream,
+        model=TEST_SPEECH_MODEL,
+        input="Hello from Braintrust.",
+        voice="alloy",
+        response_format="mp3",
+    )
+    assert audio
+
+    memory_logger.flush()
+    (span,) = memory_logger.pop()
+    assert span["span_attributes"]["name"] == "Speech"
+    assert span["span_attributes"]["type"] == "llm"
+    assert span["input"] == "Hello from Braintrust."
+    assert span["output"]["type"] == "audio"
+    assert span["output"]["mime_type"] == "audio/mpeg"
+    assert span["output"]["audio_size_bytes"] == len(audio)
+    (attachment,) = memory_logger.upload_attempts
+    assert isinstance(attachment, Attachment)
+    assert attachment.reference["filename"].startswith("generated_speech")
+    assert span["output"]["file"]["file_data"] == attachment.reference
+    assert attachment.data == audio
+    assert span["metrics"]["prompt_tokens"] > 0
+    assert span["metrics"]["completion_tokens"] > 0
+    assert span["metrics"]["duration"] >= 0
+    if stream:
+        assert span["metadata"]["stream"] is True
+        assert 0 <= span["metrics"]["time_to_first_token"] <= span["metrics"]["duration"]
+
+
+@pytest.mark.vcr(match_on=["method", "scheme", "host", "port", "path", "query", "body"])
+@sync_async
+@pytest.mark.parametrize("stream", [False, True], ids=["blocking", "streaming"])
+def test_litellm_speech_default_format(memory_logger, is_async, stream):
+    """Without ``response_format``, the attachment still gets the provider's audio type."""
+    if not version_satisfies(detect_module_version(litellm, ("litellm",)), ">=1.112.0"):
+        pytest.skip("speech(stream=True) requires LiteLLM >=1.112.0")
+
+    audio = _read_speech(is_async, stream, model=TEST_SPEECH_MODEL, input="Hello from Braintrust.", voice="alloy")
+    assert audio
+
+    memory_logger.flush()
+    (span,) = memory_logger.pop()
+    assert span["output"]["mime_type"] == "audio/mpeg"
+    (attachment,) = memory_logger.upload_attempts
+    assert attachment.reference["content_type"] == "audio/mpeg"
+    assert attachment.reference["filename"].endswith(".mp3")
+    assert attachment.data == audio
+
+
+@pytest.mark.vcr(
+    cassette_name="test_litellm_speech[streaming-sync]",
+    match_on=["method", "scheme", "host", "port", "path", "query", "body"],
+)
+def test_litellm_speech_stream_closed_early_ends_span(memory_logger):
+    if not version_satisfies(detect_module_version(litellm, ("litellm",)), ">=1.112.0"):
+        pytest.skip("speech(stream=True) requires LiteLLM >=1.112.0")
+
+    response = litellm.speech(
+        model=TEST_SPEECH_MODEL,
+        input="Hello from Braintrust.",
+        voice="alloy",
+        response_format="mp3",
+        stream=True,
+    )
+    first = next(response.iter_bytes())
+    response.close()
+
+    memory_logger.flush()
+    (span,) = memory_logger.pop()
+    assert span["metadata"]["stream"] is True
+    assert span["output"]["audio_size_bytes"] >= len(first) > 0
+    assert "error" not in span
+
+
 def test_litellm_streaming_audio_transcript_and_timing(memory_logger, monkeypatch, vcr):
     # LiteLLM rejects this recorded OpenAI stream at EOF because it has no finish reason.
     # Replay with OpenAI's client to exercise the tracing wrapper on the real audio deltas.

@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.60.0
+      - OpenAI/Python 3.65.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -39,48 +39,45 @@ interactions:
     uri: https://api.openai.com/v1/responses
   response:
     body:
-      string: "event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"id\":\"resp_012d3a88bd971e96016b0d92fdb53487d29d285ad65e863cac\",\"object\":\"response\",\"created_at\":1796051709,\"status\":\"in_progress\",\"access_programs\":null,\"background\":false,\"completed_at\":null,\"error\":null,\"frequency_penalty\":0.0,\"image\":{\"context_compression\":\"disabled\"},\"incomplete_details\":null,\"input_transformations\":[],\"instructions\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"model\":\"gpt-6-luna\",\"moderation\":null,\"output\":[],\"parallel_tool_calls\":true,\"presence_penalty\":0.0,\"previous_response_id\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":\"24h\",\"reasoning\":{\"context\":\"all_turns\",\"effort\":\"low\",\"mode\":\"standard\",\"summary\":null},\"safety_identifier\":null,\"service_tier\":\"auto\",\"store\":false,\"temperature\":1.0,\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":\"medium\"},\"tool_choice\":{\"type\":\"web_search_preview\"},\"tool_usage\":{\"image_gen\":{\"input_tokens\":0,\"input_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0},\"output_tokens\":0,\"output_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0},\"total_tokens\":0},\"web_search\":{\"num_requests\":0}},\"tools\":[{\"type\":\"web_search_preview\",\"search_content_types\":[\"text\"],\"search_context_size\":\"low\",\"user_location\":{\"type\":\"approximate\",\"city\":null,\"country\":\"US\",\"region\":null,\"timezone\":null}}],\"top_logprobs\":0,\"top_p\":0.98,\"truncation\":\"disabled\",\"usage\":null,\"user\":null,\"metadata\":{}},\"sequence_number\":0}\n\nevent:
-        response.in_progress\ndata: {\"type\":\"response.in_progress\",\"response\":{\"id\":\"resp_012d3a88bd971e96016b0d92fdb53487d29d285ad65e863cac\",\"object\":\"response\",\"created_at\":1796051709,\"status\":\"in_progress\",\"access_programs\":null,\"background\":false,\"completed_at\":null,\"error\":null,\"frequency_penalty\":0.0,\"image\":{\"context_compression\":\"disabled\"},\"incomplete_details\":null,\"input_transformations\":[],\"instructions\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"model\":\"gpt-6-luna\",\"moderation\":null,\"output\":[],\"parallel_tool_calls\":true,\"presence_penalty\":0.0,\"previous_response_id\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":\"24h\",\"reasoning\":{\"context\":\"all_turns\",\"effort\":\"low\",\"mode\":\"standard\",\"summary\":null},\"safety_identifier\":null,\"service_tier\":\"auto\",\"store\":false,\"temperature\":1.0,\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":\"medium\"},\"tool_choice\":{\"type\":\"web_search_preview\"},\"tool_usage\":{\"image_gen\":{\"input_tokens\":0,\"input_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0},\"output_tokens\":0,\"output_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0},\"total_tokens\":0},\"web_search\":{\"num_requests\":0}},\"tools\":[{\"type\":\"web_search_preview\",\"search_content_types\":[\"text\"],\"search_context_size\":\"low\",\"user_location\":{\"type\":\"approximate\",\"city\":null,\"country\":\"US\",\"region\":null,\"timezone\":null}}],\"top_logprobs\":0,\"top_p\":0.98,\"truncation\":\"disabled\",\"usage\":null,\"user\":null,\"metadata\":{}},\"sequence_number\":1}\n\nevent:
-        response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"item\":{\"id\":\"ws_012d3a88bd971e96016b0d92fe709087d2bed85458770f30fe\",\"type\":\"web_search_call\",\"status\":\"in_progress\"},\"output_index\":0,\"sequence_number\":2}\n\nevent:
-        response.web_search_call.in_progress\ndata: {\"type\":\"response.web_search_call.in_progress\",\"item_id\":\"ws_012d3a88bd971e96016b0d92fe709087d2bed85458770f30fe\",\"output_index\":0,\"sequence_number\":3}\n\nevent:
-        response.web_search_call.searching\ndata: {\"type\":\"response.web_search_call.searching\",\"item_id\":\"ws_012d3a88bd971e96016b0d92fe709087d2bed85458770f30fe\",\"output_index\":0,\"sequence_number\":4}\n\nevent:
-        response.web_search_call.completed\ndata: {\"type\":\"response.web_search_call.completed\",\"item_id\":\"ws_012d3a88bd971e96016b0d92fe709087d2bed85458770f30fe\",\"output_index\":0,\"sequence_number\":5}\n\nevent:
-        response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"item\":{\"id\":\"ws_012d3a88bd971e96016b0d92fe709087d2bed85458770f30fe\",\"type\":\"web_search_call\",\"status\":\"completed\",\"action\":{\"type\":\"search\",\"queries\":[\"weather:
-        France, \xCEle-de-France, Paris\"],\"query\":\"weather: France, \xCEle-de-France,
-        Paris\"}},\"output_index\":0,\"sequence_number\":6}\n\nevent: response.output_item.added\ndata:
-        {\"type\":\"response.output_item.added\",\"item\":{\"id\":\"msg_012d3a88bd971e96016b0d92ff7bac87d2b113f206d8da157b\",\"type\":\"message\",\"status\":\"in_progress\",\"content\":[],\"phase\":\"final_answer\",\"role\":\"assistant\"},\"output_index\":1,\"sequence_number\":7}\n\nevent:
-        response.content_part.added\ndata: {\"type\":\"response.content_part.added\",\"content_index\":0,\"item_id\":\"msg_012d3a88bd971e96016b0d92ff7bac87d2b113f206d8da157b\",\"output_index\":1,\"part\":{\"type\":\"output_text\",\"annotations\":[],\"logprobs\":[],\"text\":\"\"},\"sequence_number\":8}\n\nevent:
+      string: "event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"id\":\"resp_021782abf5cc6374016b16f9494bc487d2921f1400a8de6d7a\",\"object\":\"response\",\"created_at\":1796667721,\"status\":\"in_progress\",\"access_programs\":null,\"background\":false,\"completed_at\":null,\"error\":null,\"frequency_penalty\":0.0,\"image\":{\"context_compression\":\"disabled\"},\"incomplete_details\":null,\"input_transformations\":[],\"instructions\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"model\":\"gpt-6-luna\",\"moderation\":null,\"output\":[],\"parallel_tool_calls\":true,\"presence_penalty\":0.0,\"previous_response_id\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":\"24h\",\"reasoning\":{\"context\":\"all_turns\",\"effort\":\"low\",\"mode\":\"standard\",\"summary\":null},\"safety_identifier\":null,\"service_tier\":\"auto\",\"store\":false,\"temperature\":1.0,\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":\"medium\"},\"tool_choice\":{\"type\":\"web_search_preview\"},\"tool_usage\":{\"image_gen\":{\"input_tokens\":0,\"input_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0},\"output_tokens\":0,\"output_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0},\"total_tokens\":0},\"web_search\":{\"num_requests\":0}},\"tools\":[{\"type\":\"web_search_preview\",\"search_content_types\":[\"text\"],\"search_context_size\":\"low\",\"user_location\":{\"type\":\"approximate\",\"city\":null,\"country\":\"US\",\"region\":null,\"timezone\":null}}],\"top_logprobs\":0,\"top_p\":0.98,\"truncation\":\"disabled\",\"usage\":null,\"user\":null,\"metadata\":{}},\"sequence_number\":0}\n\nevent:
+        response.in_progress\ndata: {\"type\":\"response.in_progress\",\"response\":{\"id\":\"resp_021782abf5cc6374016b16f9494bc487d2921f1400a8de6d7a\",\"object\":\"response\",\"created_at\":1796667721,\"status\":\"in_progress\",\"access_programs\":null,\"background\":false,\"completed_at\":null,\"error\":null,\"frequency_penalty\":0.0,\"image\":{\"context_compression\":\"disabled\"},\"incomplete_details\":null,\"input_transformations\":[],\"instructions\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"model\":\"gpt-6-luna\",\"moderation\":null,\"output\":[],\"parallel_tool_calls\":true,\"presence_penalty\":0.0,\"previous_response_id\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":\"24h\",\"reasoning\":{\"context\":\"all_turns\",\"effort\":\"low\",\"mode\":\"standard\",\"summary\":null},\"safety_identifier\":null,\"service_tier\":\"auto\",\"store\":false,\"temperature\":1.0,\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":\"medium\"},\"tool_choice\":{\"type\":\"web_search_preview\"},\"tool_usage\":{\"image_gen\":{\"input_tokens\":0,\"input_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0},\"output_tokens\":0,\"output_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0},\"total_tokens\":0},\"web_search\":{\"num_requests\":0}},\"tools\":[{\"type\":\"web_search_preview\",\"search_content_types\":[\"text\"],\"search_context_size\":\"low\",\"user_location\":{\"type\":\"approximate\",\"city\":null,\"country\":\"US\",\"region\":null,\"timezone\":null}}],\"top_logprobs\":0,\"top_p\":0.98,\"truncation\":\"disabled\",\"usage\":null,\"user\":null,\"metadata\":{}},\"sequence_number\":1}\n\nevent:
+        response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"item\":{\"id\":\"ws_021782abf5cc6374016b16f949dbf087d29861fb59cb367631\",\"type\":\"web_search_call\",\"status\":\"in_progress\"},\"output_index\":0,\"sequence_number\":2}\n\nevent:
+        response.web_search_call.in_progress\ndata: {\"type\":\"response.web_search_call.in_progress\",\"item_id\":\"ws_021782abf5cc6374016b16f949dbf087d29861fb59cb367631\",\"output_index\":0,\"sequence_number\":3}\n\nevent:
+        response.web_search_call.searching\ndata: {\"type\":\"response.web_search_call.searching\",\"item_id\":\"ws_021782abf5cc6374016b16f949dbf087d29861fb59cb367631\",\"output_index\":0,\"sequence_number\":4}\n\nevent:
+        response.web_search_call.completed\ndata: {\"type\":\"response.web_search_call.completed\",\"item_id\":\"ws_021782abf5cc6374016b16f949dbf087d29861fb59cb367631\",\"output_index\":0,\"sequence_number\":5}\n\nevent:
+        response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"item\":{\"id\":\"ws_021782abf5cc6374016b16f949dbf087d29861fb59cb367631\",\"type\":\"web_search_call\",\"status\":\"completed\",\"action\":{\"type\":\"search\",\"queries\":[\"weather:
+        Paris, France\"],\"query\":\"weather: Paris, France\"}},\"output_index\":0,\"sequence_number\":6}\n\nevent:
+        response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"item\":{\"id\":\"msg_021782abf5cc6374016b16f94ab88c87d2aeba82ab68aa04ed\",\"type\":\"message\",\"status\":\"in_progress\",\"content\":[],\"phase\":\"final_answer\",\"role\":\"assistant\"},\"output_index\":1,\"sequence_number\":7}\n\nevent:
+        response.content_part.added\ndata: {\"type\":\"response.content_part.added\",\"content_index\":0,\"item_id\":\"msg_021782abf5cc6374016b16f94ab88c87d2aeba82ab68aa04ed\",\"output_index\":1,\"part\":{\"type\":\"output_text\",\"annotations\":[],\"logprobs\":[],\"text\":\"\"},\"sequence_number\":8}\n\nevent:
         response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"content_index\":0,\"delta\":\"Paris
-        is currently foggy and about **43\xB0F\",\"item_id\":\"msg_012d3a88bd971e96016b0d92ff7bac87d2b113f206d8da157b\",\"logprobs\":[],\"obfuscation\":\"s81gg4V\",\"output_index\":1,\"sequence_number\":9}\n\nevent:
-        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"content_index\":0,\"delta\":\"
-        (6\xB0C)**. Today\",\"item_id\":\"msg_012d3a88bd971e96016b0d92ff7bac87d2b113f206d8da157b\",\"logprobs\":[],\"obfuscation\":\"G\",\"output_index\":1,\"sequence_number\":10}\n\nevent:
+        is currently **0\xB0C (\",\"item_id\":\"msg_021782abf5cc6374016b16f94ab88c87d2aeba82ab68aa04ed\",\"logprobs\":[],\"obfuscation\":\"e91H95\",\"output_index\":1,\"sequence_number\":9}\n\nevent:
+        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"content_index\":0,\"delta\":\"32\xB0F)
+        with freezing fog**. Today\",\"item_id\":\"msg_021782abf5cc6374016b16f94ab88c87d2aeba82ab68aa04ed\",\"logprobs\":[],\"obfuscation\":\"\",\"output_index\":1,\"sequence_number\":10}\n\nevent:
         response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"content_index\":0,\"delta\":\",
-        **Monday, November \",\"item_id\":\"msg_012d3a88bd971e96016b0d92ff7bac87d2b113f206d8da157b\",\"logprobs\":[],\"obfuscation\":\"rVSvAX8S4Is\",\"output_index\":1,\"sequence_number\":11}\n\nevent:
-        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"content_index\":0,\"delta\":\"30**,
-        is chilly, with some sun\",\"item_id\":\"msg_012d3a88bd971e96016b0d92ff7bac87d2b113f206d8da157b\",\"logprobs\":[],\"obfuscation\":\"eB\",\"output_index\":1,\"sequence_number\":12}\n\nevent:
+        Monday, December 7, expect\",\"item_id\":\"msg_021782abf5cc6374016b16f94ab88c87d2aeba82ab68aa04ed\",\"logprobs\":[],\"obfuscation\":\"f7oK\",\"output_index\":1,\"sequence_number\":11}\n\nevent:
         response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"content_index\":0,\"delta\":\"
-        before clouds;\",\"item_id\":\"msg_012d3a88bd971e96016b0d92ff7bac87d2b113f206d8da157b\",\"logprobs\":[],\"obfuscation\":\"L\",\"output_index\":1,\"sequence_number\":13}\n\nevent:
+        some sun through clouds, with a high of **1\xB0C\",\"item_id\":\"msg_021782abf5cc6374016b16f94ab88c87d2aeba82ab68aa04ed\",\"logprobs\":[],\"obfuscation\":\"YX\",\"output_index\":1,\"sequence_number\":12}\n\nevent:
         response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"content_index\":0,\"delta\":\"
-        high **44\xB0F (6\xB0C)**, low **\",\"item_id\":\"msg_012d3a88bd971e96016b0d92ff7bac87d2b113f206d8da157b\",\"logprobs\":[],\"obfuscation\":\"my4R\",\"output_index\":1,\"sequence_number\":14}\n\nevent:
-        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"content_index\":0,\"delta\":\"38\xB0F
-        (4\xB0C)**. \",\"item_id\":\"msg_012d3a88bd971e96016b0d92ff7bac87d2b113f206d8da157b\",\"logprobs\":[],\"obfuscation\":\"Gp\",\"output_index\":1,\"sequence_number\":15}\n\nevent:
-        response.output_text.done\ndata: {\"type\":\"response.output_text.done\",\"content_index\":0,\"item_id\":\"msg_012d3a88bd971e96016b0d92ff7bac87d2b113f206d8da157b\",\"logprobs\":[],\"output_index\":1,\"sequence_number\":16,\"text\":\"Paris
-        is currently foggy and about **43\xB0F (6\xB0C)**. Today, **Monday, November
-        30**, is chilly, with some sun before clouds; high **44\xB0F (6\xB0C)**, low
-        **38\xB0F (4\xB0C)**. \"}\n\nevent: response.content_part.done\ndata: {\"type\":\"response.content_part.done\",\"content_index\":0,\"item_id\":\"msg_012d3a88bd971e96016b0d92ff7bac87d2b113f206d8da157b\",\"output_index\":1,\"part\":{\"type\":\"output_text\",\"annotations\":[],\"logprobs\":[],\"text\":\"Paris
-        is currently foggy and about **43\xB0F (6\xB0C)**. Today, **Monday, November
-        30**, is chilly, with some sun before clouds; high **44\xB0F (6\xB0C)**, low
-        **38\xB0F (4\xB0C)**. \"},\"sequence_number\":17}\n\nevent: response.output_item.done\ndata:
-        {\"type\":\"response.output_item.done\",\"item\":{\"id\":\"msg_012d3a88bd971e96016b0d92ff7bac87d2b113f206d8da157b\",\"type\":\"message\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"annotations\":[],\"logprobs\":[],\"text\":\"Paris
-        is currently foggy and about **43\xB0F (6\xB0C)**. Today, **Monday, November
-        30**, is chilly, with some sun before clouds; high **44\xB0F (6\xB0C)**, low
-        **38\xB0F (4\xB0C)**. \"}],\"phase\":\"final_answer\",\"role\":\"assistant\"},\"output_index\":1,\"sequence_number\":18}\n\nevent:
-        response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_012d3a88bd971e96016b0d92fdb53487d29d285ad65e863cac\",\"object\":\"response\",\"created_at\":1796051709,\"status\":\"completed\",\"access_programs\":null,\"background\":false,\"completed_at\":1796051712,\"error\":null,\"frequency_penalty\":0.0,\"image\":{\"context_compression\":\"disabled\"},\"incomplete_details\":null,\"input_transformations\":[],\"instructions\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"model\":\"gpt-6-luna\",\"moderation\":null,\"output\":[{\"id\":\"ws_012d3a88bd971e96016b0d92fe709087d2bed85458770f30fe\",\"type\":\"web_search_call\",\"status\":\"completed\",\"action\":{\"type\":\"search\",\"queries\":[\"weather:
-        France, \xCEle-de-France, Paris\"],\"query\":\"weather: France, \xCEle-de-France,
-        Paris\"}},{\"id\":\"msg_012d3a88bd971e96016b0d92ff7bac87d2b113f206d8da157b\",\"type\":\"message\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"annotations\":[],\"logprobs\":[],\"text\":\"Paris
-        is currently foggy and about **43\xB0F (6\xB0C)**. Today, **Monday, November
-        30**, is chilly, with some sun before clouds; high **44\xB0F (6\xB0C)**, low
-        **38\xB0F (4\xB0C)**. \"}],\"phase\":\"final_answer\",\"role\":\"assistant\"}],\"parallel_tool_calls\":true,\"presence_penalty\":0.0,\"previous_response_id\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":\"24h\",\"reasoning\":{\"context\":\"all_turns\",\"effort\":\"low\",\"mode\":\"standard\",\"summary\":null},\"safety_identifier\":null,\"service_tier\":\"default\",\"store\":false,\"temperature\":1.0,\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":\"medium\"},\"tool_choice\":{\"type\":\"web_search_preview\"},\"tool_usage\":{\"image_gen\":{\"input_tokens\":0,\"input_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0},\"output_tokens\":0,\"output_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0},\"total_tokens\":0},\"web_search\":{\"num_requests\":1}},\"tools\":[{\"type\":\"web_search_preview\",\"search_content_types\":[\"text\"],\"search_context_size\":\"low\",\"user_location\":{\"type\":\"approximate\",\"city\":null,\"country\":\"US\",\"region\":null,\"timezone\":null}}],\"top_logprobs\":0,\"top_p\":0.98,\"truncation\":\"disabled\",\"usage\":{\"input_tokens\":4751,\"input_tokens_details\":{\"cache_write_tokens\":17,\"cache_write_tokens_details\":{\"ttl_12h_tokens\":0,\"ttl_30m_tokens\":17},\"cached_tokens\":4309},\"output_tokens\":100,\"output_tokens_details\":{\"reasoning_tokens\":30},\"total_tokens\":4851},\"user\":null,\"metadata\":{}},\"sequence_number\":19}\n\n"
+        (34\xB0F)** and low of **\u2212\",\"item_id\":\"msg_021782abf5cc6374016b16f94ab88c87d2aeba82ab68aa04ed\",\"logprobs\":[],\"obfuscation\":\"Tu6LU5Rn\",\"output_index\":1,\"sequence_number\":13}\n\nevent:
+        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"content_index\":0,\"delta\":\"2\xB0C
+        (29\xB0F)**. \",\"item_id\":\"msg_021782abf5cc6374016b16f94ab88c87d2aeba82ab68aa04ed\",\"logprobs\":[],\"obfuscation\":\"OQ\",\"output_index\":1,\"sequence_number\":14}\n\nevent:
+        response.output_text.done\ndata: {\"type\":\"response.output_text.done\",\"content_index\":0,\"item_id\":\"msg_021782abf5cc6374016b16f94ab88c87d2aeba82ab68aa04ed\",\"logprobs\":[],\"output_index\":1,\"sequence_number\":15,\"text\":\"Paris
+        is currently **0\xB0C (32\xB0F) with freezing fog**. Today, Monday, December
+        7, expect some sun through clouds, with a high of **1\xB0C (34\xB0F)** and
+        low of **\u22122\xB0C (29\xB0F)**. \"}\n\nevent: response.content_part.done\ndata:
+        {\"type\":\"response.content_part.done\",\"content_index\":0,\"item_id\":\"msg_021782abf5cc6374016b16f94ab88c87d2aeba82ab68aa04ed\",\"output_index\":1,\"part\":{\"type\":\"output_text\",\"annotations\":[],\"logprobs\":[],\"text\":\"Paris
+        is currently **0\xB0C (32\xB0F) with freezing fog**. Today, Monday, December
+        7, expect some sun through clouds, with a high of **1\xB0C (34\xB0F)** and
+        low of **\u22122\xB0C (29\xB0F)**. \"},\"sequence_number\":16}\n\nevent: response.output_item.done\ndata:
+        {\"type\":\"response.output_item.done\",\"item\":{\"id\":\"msg_021782abf5cc6374016b16f94ab88c87d2aeba82ab68aa04ed\",\"type\":\"message\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"annotations\":[],\"logprobs\":[],\"text\":\"Paris
+        is currently **0\xB0C (32\xB0F) with freezing fog**. Today, Monday, December
+        7, expect some sun through clouds, with a high of **1\xB0C (34\xB0F)** and
+        low of **\u22122\xB0C (29\xB0F)**. \"}],\"phase\":\"final_answer\",\"role\":\"assistant\"},\"output_index\":1,\"sequence_number\":17}\n\nevent:
+        response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_021782abf5cc6374016b16f9494bc487d2921f1400a8de6d7a\",\"object\":\"response\",\"created_at\":1796667721,\"status\":\"completed\",\"access_programs\":null,\"background\":false,\"completed_at\":1796667723,\"error\":null,\"frequency_penalty\":0.0,\"image\":{\"context_compression\":\"disabled\"},\"incomplete_details\":null,\"input_transformations\":[],\"instructions\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"model\":\"gpt-6-luna\",\"moderation\":null,\"output\":[{\"id\":\"ws_021782abf5cc6374016b16f949dbf087d29861fb59cb367631\",\"type\":\"web_search_call\",\"status\":\"completed\",\"action\":{\"type\":\"search\",\"queries\":[\"weather:
+        Paris, France\"],\"query\":\"weather: Paris, France\"}},{\"id\":\"msg_021782abf5cc6374016b16f94ab88c87d2aeba82ab68aa04ed\",\"type\":\"message\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"annotations\":[],\"logprobs\":[],\"text\":\"Paris
+        is currently **0\xB0C (32\xB0F) with freezing fog**. Today, Monday, December
+        7, expect some sun through clouds, with a high of **1\xB0C (34\xB0F)** and
+        low of **\u22122\xB0C (29\xB0F)**. \"}],\"phase\":\"final_answer\",\"role\":\"assistant\"}],\"parallel_tool_calls\":true,\"presence_penalty\":0.0,\"previous_response_id\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":\"24h\",\"reasoning\":{\"context\":\"all_turns\",\"effort\":\"low\",\"mode\":\"standard\",\"summary\":null},\"safety_identifier\":null,\"service_tier\":\"default\",\"store\":false,\"temperature\":1.0,\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":\"medium\"},\"tool_choice\":{\"type\":\"web_search_preview\"},\"tool_usage\":{\"image_gen\":{\"input_tokens\":0,\"input_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0},\"output_tokens\":0,\"output_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0},\"total_tokens\":0},\"web_search\":{\"num_requests\":1}},\"tools\":[{\"type\":\"web_search_preview\",\"search_content_types\":[\"text\"],\"search_context_size\":\"low\",\"user_location\":{\"type\":\"approximate\",\"city\":null,\"country\":\"US\",\"region\":null,\"timezone\":null}}],\"top_logprobs\":0,\"top_p\":0.98,\"truncation\":\"disabled\",\"usage\":{\"input_tokens\":4751,\"input_tokens_details\":{\"cache_write_tokens\":17,\"cache_write_tokens_details\":{\"ttl_12h_tokens\":0,\"ttl_30m_tokens\":17},\"cached_tokens\":4309},\"output_tokens\":96,\"output_tokens_details\":{\"reasoning_tokens\":25},\"total_tokens\":4847},\"user\":null,\"metadata\":{}},\"sequence_number\":18}\n\n"
     headers:
       access-control-expose-headers:
       - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
@@ -91,15 +88,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62ace514c923786-YYZ
+      - a6658da9bfd9b1a2-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 30 Nov 2026 15:15:09 GMT
+      - Mon, 07 Dec 2026 18:22:01 GMT
       openai-processing-ms:
-      - '210'
+      - '250'
       openai-version:
       - '2020-10-01'
       server:
@@ -117,13 +114,13 @@ interactions:
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179994963'
+      - '179994960'
       x-ratelimit-reset-requests:
       - 2ms
       x-ratelimit-reset-tokens:
       - 1ms
       x-request-id:
-      - req_9385f6b78d7947e9a8d9f6abef085793
+      - req_56a50562dcdb4b639f8cadefa4c9b56d
     status:
       code: 200
       message: OK

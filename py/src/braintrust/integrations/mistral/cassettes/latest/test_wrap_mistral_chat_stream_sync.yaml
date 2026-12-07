@@ -16,118 +16,75 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.9.0
+      - mistral-client-python/3.11.0
     method: POST
     uri: https://api.mistral.ai/v1/chat/completions#stream
   response:
     body:
-      string: 'data: {"id":"3f8950ada3c44f71b65003d85ff93449","object":"chat.completion.chunk","created":1796051689,"model":"zai-glm-5-3","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+      string: 'data: {"id":"5a25ab2efb4b49ffb459bf2a4101109b","object":"chat.completion.chunk","created":1796667800,"model":"zai-glm-5-3","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
 
 
-        data: {"id":"3f8950ada3c44f71b65003d85ff93449","object":"chat.completion.chunk","created":1796051689,"model":"zai-glm-5-3","choices":[{"index":0,"delta":{"role":"assistant","index":0,"content":""},"finish_reason":null,"logprobs":null}]}
+        data: {"id":"5a25ab2efb4b49ffb459bf2a4101109b","object":"chat.completion.chunk","created":1796667800,"model":"zai-glm-5-3","choices":[{"index":0,"delta":{"role":"assistant","index":0,"content":""},"finish_reason":null,"logprobs":null}]}
 
 
-        data: {"id":"3f8950ada3c44f71b65003d85ff93449","object":"chat.completion.chunk","created":1796051689,"model":"zai-glm-5-3","choices":[{"index":0,"delta":{"index":0,"content":[{"type":"thinking","thinking":[{"type":"text","text":"The"}],"closed":true}]},"finish_reason":null,"logprobs":{"content":[{"token":"The","logprob":-0.012060930021107197,"bytes":[84,104,101],"token_id":-1,"top_logprobs":[{"token":"The","logprob":-0.012060930021107197,"bytes":[84,104,101],"token_id":-1},{"token":"This","logprob":-5.13706111907959,"bytes":[84,104,105,115],"token_id":-1}]}]}}]}
+        data: {"id":"5a25ab2efb4b49ffb459bf2a4101109b","object":"chat.completion.chunk","created":1796667800,"model":"zai-glm-5-3","choices":[{"index":0,"delta":{"index":0,"content":[{"type":"thinking","thinking":[{"type":"text","text":"The"}],"closed":true}]},"finish_reason":null,"logprobs":{"content":[{"token":"The","logprob":-0.16551581025123596,"bytes":[84,104,101],"token_id":-1,"top_logprobs":[{"token":"The","logprob":-0.16551581025123596,"bytes":[84,104,101],"token_id":-1},{"token":"This","logprob":-1.9155157804489136,"bytes":[84,104,105,115],"token_id":-1}]}]}}]}
 
 
-        data: {"id":"3f8950ada3c44f71b65003d85ff93449","object":"chat.completion.chunk","created":1796051689,"model":"zai-glm-5-3","choices":[{"index":0,"delta":{"index":0,"content":[{"type":"thinking","thinking":[{"type":"text","text":"
-        user is asking a simple math question: 5+5. They explicitly asked me to reply
-        with just the number.\n\n5+5 = 10\n\nThey want just the number, so I should
-        respond with \"10\" only."}],"closed":true},{"type":"text","text":"10"}]},"finish_reason":"stop","logprobs":{"content":[{"token":"
-        user","logprob":-0.011192395351827145,"bytes":[32,117,115,101,114],"token_id":-1,"top_logprobs":[{"token":"
-        user","logprob":-0.011192395351827145,"bytes":[32,117,115,101,114],"token_id":-1},{"token":"
-        question","logprob":-4.511192321777344,"bytes":[32,113,117,101,115,116,105,111,110],"token_id":-1}]},{"token":"
-        is","logprob":-0.509605884552002,"bytes":[32,105,115],"token_id":-1,"top_logprobs":[{"token":"
-        is","logprob":-0.509605884552002,"bytes":[32,105,115],"token_id":-1},{"token":"
-        asks","logprob":-1.259605884552002,"bytes":[32,97,115,107,115],"token_id":-1}]},{"token":"
-        asking","logprob":-0.000024437606043647975,"bytes":[32,97,115,107,105,110,103],"token_id":-1,"top_logprobs":[{"token":"
-        asking","logprob":-0.000024437606043647975,"bytes":[32,97,115,107,105,110,103],"token_id":-1},{"token":"
-        asked","logprob":-11.000024795532227,"bytes":[32,97,115,107,101,100],"token_id":-1}]},{"token":"
-        a","logprob":-0.0990593433380127,"bytes":[32,97],"token_id":-1,"top_logprobs":[{"token":"
-        a","logprob":-0.0990593433380127,"bytes":[32,97],"token_id":-1},{"token":"
-        for","logprob":-2.9740593433380127,"bytes":[32,102,111,114],"token_id":-1}]},{"token":"
-        simple","logprob":-0.015185931697487831,"bytes":[32,115,105,109,112,108,101],"token_id":-1,"top_logprobs":[{"token":"
-        simple","logprob":-0.015185931697487831,"bytes":[32,115,105,109,112,108,101],"token_id":-1},{"token":"
-        very","logprob":-4.265185832977295,"bytes":[32,118,101,114,121],"token_id":-1}]},{"token":"
-        math","logprob":-0.6964261531829834,"bytes":[32,109,97,116,104],"token_id":-1,"top_logprobs":[{"token":"
-        math","logprob":-0.6964261531829834,"bytes":[32,109,97,116,104],"token_id":-1},{"token":"
-        arithmetic","logprob":-0.6964261531829834,"bytes":[32,97,114,105,116,104,109,101,116,105,99],"token_id":-1}]},{"token":"
-        question","logprob":-0.00006186770770000294,"bytes":[32,113,117,101,115,116,105,111,110],"token_id":-1,"top_logprobs":[{"token":"
-        question","logprob":-0.00006186770770000294,"bytes":[32,113,117,101,115,116,105,111,110],"token_id":-1},{"token":"
-        problem","logprob":-9.750061988830566,"bytes":[32,112,114,111,98,108,101,109],"token_id":-1}]},{"token":":","logprob":-0.02159486711025238,"bytes":[58],"token_id":-1,"top_logprobs":[{"token":":","logprob":-0.02159486711025238,"bytes":[58],"token_id":-1},{"token":"
-        and","logprob":-3.896594762802124,"bytes":[32,97,110,100],"token_id":-1}]},{"token":"
-        ","logprob":-0.013716490007936954,"bytes":[32],"token_id":-1,"top_logprobs":[{"token":"
-        ","logprob":-0.013716490007936954,"bytes":[32],"token_id":-1},{"token":" what","logprob":-4.388716697692871,"bytes":[32,119,104,97,116],"token_id":-1}]},{"token":"5","logprob":-3.3378546504536644e-6,"bytes":[53],"token_id":-1,"top_logprobs":[{"token":"5","logprob":-3.3378546504536644e-6,"bytes":[53],"token_id":-1},{"token":"10","logprob":-13.50000286102295,"bytes":[49,48],"token_id":-1}]},{"token":"+","logprob":-0.005248695611953735,"bytes":[43],"token_id":-1,"top_logprobs":[{"token":"+","logprob":-0.005248695611953735,"bytes":[43],"token_id":-1},{"token":"
-        +","logprob":-5.255248546600342,"bytes":[32,43],"token_id":-1}]},{"token":"5","logprob":-4.768370445162873e-7,"bytes":[53],"token_id":-1,"top_logprobs":[{"token":"5","logprob":-4.768370445162873e-7,"bytes":[53],"token_id":-1},{"token":"6","logprob":-16.125,"bytes":[54],"token_id":-1}]},{"token":".","logprob":-0.07727903127670288,"bytes":[46],"token_id":-1,"top_logprobs":[{"token":".","logprob":-0.07727903127670288,"bytes":[46],"token_id":-1},{"token":"
-        =","logprob":-2.8272790908813477,"bytes":[32,61],"token_id":-1}]},{"token":"
-        They","logprob":-0.3583976626396179,"bytes":[32,84,104,101,121],"token_id":-1,"top_logprobs":[{"token":"
-        They","logprob":-0.3583976626396179,"bytes":[32,84,104,101,121],"token_id":-1},{"token":"
-        The","logprob":-1.2333977222442627,"bytes":[32,84,104,101],"token_id":-1}]},{"token":"
-        explicitly","logprob":-1.5182770490646362,"bytes":[32,101,120,112,108,105,99,105,116,108,121],"token_id":-1,"top_logprobs":[{"token":"
-        explicitly","logprob":-1.5182770490646362,"bytes":[32,101,120,112,108,105,99,105,116,108,121],"token_id":-1},{"token":"
-        want","logprob":-0.3932770788669586,"bytes":[32,119,97,110,116],"token_id":-1}]},{"token":"
-        asked","logprob":-0.23822134733200073,"bytes":[32,97,115,107,101,100],"token_id":-1,"top_logprobs":[{"token":"
-        asked","logprob":-0.23822134733200073,"bytes":[32,97,115,107,101,100],"token_id":-1},{"token":"
-        want","logprob":-2.3632214069366455,"bytes":[32,119,97,110,116],"token_id":-1}]},{"token":"
-        me","logprob":-0.05529533699154854,"bytes":[32,109,101],"token_id":-1,"top_logprobs":[{"token":"
-        me","logprob":-0.05529533699154854,"bytes":[32,109,101],"token_id":-1},{"token":"
-        for","logprob":-3.55529522895813,"bytes":[32,102,111,114],"token_id":-1}]},{"token":"
-        to","logprob":0.0,"bytes":[32,116,111],"token_id":-1,"top_logprobs":[{"token":"
-        to","logprob":0.0,"bytes":[32,116,111],"token_id":-1},{"token":" \"","logprob":-16.75,"bytes":[32,34],"token_id":-1}]},{"token":"
-        reply","logprob":-0.00138853897806257,"bytes":[32,114,101,112,108,121],"token_id":-1,"top_logprobs":[{"token":"
-        reply","logprob":-0.00138853897806257,"bytes":[32,114,101,112,108,121],"token_id":-1},{"token":"
-        \"","logprob":-6.6263885498046875,"bytes":[32,34],"token_id":-1}]},{"token":"
-        with","logprob":-8.344646857949556e-7,"bytes":[32,119,105,116,104],"token_id":-1,"top_logprobs":[{"token":"
-        with","logprob":-8.344646857949556e-7,"bytes":[32,119,105,116,104],"token_id":-1},{"token":"
-        \"","logprob":-14.000000953674316,"bytes":[32,34],"token_id":-1}]},{"token":"
-        just","logprob":-0.0001401803019689396,"bytes":[32,106,117,115,116],"token_id":-1,"top_logprobs":[{"token":"
-        just","logprob":-0.0001401803019689396,"bytes":[32,106,117,115,116],"token_id":-1},{"token":"
-        \"","logprob":-8.875140190124512,"bytes":[32,34],"token_id":-1}]},{"token":"
-        the","logprob":-2.0265558760002023e-6,"bytes":[32,116,104,101],"token_id":-1,"top_logprobs":[{"token":"
-        the","logprob":-2.0265558760002023e-6,"bytes":[32,116,104,101],"token_id":-1},{"token":"
-        a","logprob":-13.250001907348633,"bytes":[32,97],"token_id":-1}]},{"token":"
-        number","logprob":-0.00005364274329622276,"bytes":[32,110,117,109,98,101,114],"token_id":-1,"top_logprobs":[{"token":"
-        number","logprob":-0.00005364274329622276,"bytes":[32,110,117,109,98,101,114],"token_id":-1},{"token":"
-        answer","logprob":-9.875053405761719,"bytes":[32,97,110,115,119,101,114],"token_id":-1}]},{"token":".\n\n","logprob":-0.18908485770225525,"bytes":[46,10,10],"token_id":-1,"top_logprobs":[{"token":".\n\n","logprob":-0.18908485770225525,"bytes":[46,10,10],"token_id":-1},{"token":".","logprob":-1.8140848875045776,"bytes":[46],"token_id":-1}]},{"token":"5","logprob":-0.014986544847488403,"bytes":[53],"token_id":-1,"top_logprobs":[{"token":"5","logprob":-0.014986544847488403,"bytes":[53],"token_id":-1},{"token":"The","logprob":-4.389986515045166,"bytes":[84,104,101],"token_id":-1}]},{"token":"+","logprob":-0.07889459282159805,"bytes":[43],"token_id":-1,"top_logprobs":[{"token":"+","logprob":-0.07889459282159805,"bytes":[43],"token_id":-1},{"token":"
-        +","logprob":-2.57889461517334,"bytes":[32,43],"token_id":-1}]},{"token":"5","logprob":-7.152555099310121e-7,"bytes":[53],"token_id":-1,"top_logprobs":[{"token":"5","logprob":-7.152555099310121e-7,"bytes":[53],"token_id":-1},{"token":"10","logprob":-14.750000953674316,"bytes":[49,48],"token_id":-1}]},{"token":"
-        =","logprob":-0.005256284959614277,"bytes":[32,61],"token_id":-1,"top_logprobs":[{"token":"
-        =","logprob":-0.005256284959614277,"bytes":[32,61],"token_id":-1},{"token":"=","logprob":-5.255256175994873,"bytes":[61],"token_id":-1}]},{"token":"
-        ","logprob":-1.1920922133867862e-6,"bytes":[32],"token_id":-1,"top_logprobs":[{"token":"
-        ","logprob":-1.1920922133867862e-6,"bytes":[32],"token_id":-1},{"token":"</think>","logprob":-14.812500953674316,"bytes":[60,47,116,104,105,110,107,62],"token_id":-1}]},{"token":"10","logprob":-0.00001847726889536716,"bytes":[49,48],"token_id":-1,"top_logprobs":[{"token":"10","logprob":-0.00001847726889536716,"bytes":[49,48],"token_id":-1},{"token":"11","logprob":-12.125018119812012,"bytes":[49,49],"token_id":-1}]},{"token":"\n\n","logprob":-0.03030303493142128,"bytes":[10,10],"token_id":-1,"top_logprobs":[{"token":"\n\n","logprob":-0.03030303493142128,"bytes":[10,10],"token_id":-1},{"token":"</think>","logprob":-3.6553030014038086,"bytes":[60,47,116,104,105,110,107,62],"token_id":-1}]},{"token":"They","logprob":-0.23546960949897766,"bytes":[84,104,101,121],"token_id":-1,"top_logprobs":[{"token":"They","logprob":-0.23546960949897766,"bytes":[84,104,101,121],"token_id":-1},{"token":"I","logprob":-2.2354695796966553,"bytes":[73],"token_id":-1}]},{"token":"
-        want","logprob":-0.1895851045846939,"bytes":[32,119,97,110,116],"token_id":-1,"top_logprobs":[{"token":"
-        want","logprob":-0.1895851045846939,"bytes":[32,119,97,110,116],"token_id":-1},{"token":"
-        asked","logprob":-1.9395850896835327,"bytes":[32,97,115,107,101,100],"token_id":-1}]},{"token":"
-        just","logprob":-0.02912825532257557,"bytes":[32,106,117,115,116],"token_id":-1,"top_logprobs":[{"token":"
-        just","logprob":-0.02912825532257557,"bytes":[32,106,117,115,116],"token_id":-1},{"token":"
-        me","logprob":-3.654128313064575,"bytes":[32,109,101],"token_id":-1}]},{"token":"
-        the","logprob":-0.004086121916770935,"bytes":[32,116,104,101],"token_id":-1,"top_logprobs":[{"token":"
-        the","logprob":-0.004086121916770935,"bytes":[32,116,104,101],"token_id":-1},{"token":"
-        \"","logprob":-5.504086017608643,"bytes":[32,34],"token_id":-1}]},{"token":"
-        number","logprob":-0.000040649541915627196,"bytes":[32,110,117,109,98,101,114],"token_id":-1,"top_logprobs":[{"token":"
-        number","logprob":-0.000040649541915627196,"bytes":[32,110,117,109,98,101,114],"token_id":-1},{"token":"
-        answer","logprob":-10.125041007995605,"bytes":[32,97,110,115,119,101,114],"token_id":-1}]},{"token":",","logprob":-0.02279740199446678,"bytes":[44],"token_id":-1,"top_logprobs":[{"token":",","logprob":-0.02279740199446678,"bytes":[44],"token_id":-1},{"token":"
-        as","logprob":-4.147797584533691,"bytes":[32,97,115],"token_id":-1}]},{"token":"
-        so","logprob":-0.03636474907398224,"bytes":[32,115,111],"token_id":-1,"top_logprobs":[{"token":"
-        so","logprob":-0.03636474907398224,"bytes":[32,115,111],"token_id":-1},{"token":"
-        no","logprob":-3.536364793777466,"bytes":[32,110,111],"token_id":-1}]},{"token":"
-        I","logprob":-0.09132947772741318,"bytes":[32,73],"token_id":-1,"top_logprobs":[{"token":"
-        I","logprob":-0.09132947772741318,"bytes":[32,73],"token_id":-1},{"token":"
-        my","logprob":-2.466329574584961,"bytes":[32,109,121],"token_id":-1}]},{"token":"
-        should","logprob":-0.0000393382906622719,"bytes":[32,115,104,111,117,108,100],"token_id":-1,"top_logprobs":[{"token":"
-        should","logprob":-0.0000393382906622719,"bytes":[32,115,104,111,117,108,100],"token_id":-1},{"token":"''ll","logprob":-10.250039100646973,"bytes":[39,108,108],"token_id":-1}]},{"token":"
-        respond","logprob":-2.170220136642456,"bytes":[32,114,101,115,112,111,110,100],"token_id":-1,"top_logprobs":[{"token":"
-        respond","logprob":-2.170220136642456,"bytes":[32,114,101,115,112,111,110,100],"token_id":-1},{"token":"
-        reply","logprob":-0.17022015154361725,"bytes":[32,114,101,112,108,121],"token_id":-1}]},{"token":"
-        with","logprob":-0.00021526881027966738,"bytes":[32,119,105,116,104],"token_id":-1,"top_logprobs":[{"token":"
-        with","logprob":-0.00021526881027966738,"bytes":[32,119,105,116,104],"token_id":-1},{"token":"
-        \"","logprob":-9.000215530395508,"bytes":[32,34],"token_id":-1}]},{"token":"
-        \"","logprob":-0.1487332582473755,"bytes":[32,34],"token_id":-1,"top_logprobs":[{"token":"
-        \"","logprob":-0.1487332582473755,"bytes":[32,34],"token_id":-1},{"token":"
-        just","logprob":-2.023733139038086,"bytes":[32,106,117,115,116],"token_id":-1}]},{"token":"10","logprob":-5.364403477869928e-6,"bytes":[49,48],"token_id":-1,"top_logprobs":[{"token":"10","logprob":-5.364403477869928e-6,"bytes":[49,48],"token_id":-1},{"token":"5","logprob":-12.875005722045898,"bytes":[53],"token_id":-1}]},{"token":"\"","logprob":-0.02977668307721615,"bytes":[34],"token_id":-1,"top_logprobs":[{"token":"\"","logprob":-0.02977668307721615,"bytes":[34],"token_id":-1},{"token":"\".","logprob":-3.5297765731811523,"bytes":[34,46],"token_id":-1}]},{"token":"
-        only","logprob":-0.9151819348335266,"bytes":[32,111,110,108,121],"token_id":-1,"top_logprobs":[{"token":"
-        only","logprob":-0.9151819348335266,"bytes":[32,111,110,108,121],"token_id":-1},{"token":"
-        and","logprob":-0.6651819348335266,"bytes":[32,97,110,100],"token_id":-1}]},{"token":".","logprob":-0.04328089952468872,"bytes":[46],"token_id":-1,"top_logprobs":[{"token":".","logprob":-0.04328089952468872,"bytes":[46],"token_id":-1},{"token":",","logprob":-3.168280839920044,"bytes":[44],"token_id":-1}]},{"token":"</think>","logprob":-0.3502495288848877,"bytes":[60,47,116,104,105,110,107,62],"token_id":-1,"top_logprobs":[{"token":"</think>","logprob":-0.3502495288848877,"bytes":[60,47,116,104,105,110,107,62],"token_id":-1},{"token":"
-        No","logprob":-1.4752495288848877,"bytes":[32,78,111],"token_id":-1}]},{"token":"10","logprob":-0.000023603161025675945,"bytes":[49,48],"token_id":-1,"top_logprobs":[{"token":"10","logprob":-0.000023603161025675945,"bytes":[49,48],"token_id":-1},{"token":"**","logprob":-11.00002384185791,"bytes":[42,42],"token_id":-1}]},{"token":"<|user|>","logprob":-4.887569048150908e-6,"bytes":[60,124,117,115,101,114,124,62],"token_id":-1,"top_logprobs":[{"token":"<|user|>","logprob":-4.887569048150908e-6,"bytes":[60,124,117,115,101,114,124,62],"token_id":-1},{"token":"<tool_call>","logprob":-13.875004768371582,"bytes":[60,116,111,111,108,95,99,97,108,108,62],"token_id":-1}]}]},"response_error":{"format_error":null,"content_validation":["valid_think_chunk","valid_text_chunk"],"tool_calls_validation":[],"extra_tags":[]}}],"usage":{"prompt_tokens":25,"total_tokens":76,"completion_tokens":51,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":48}}}
+        data: {"id":"5a25ab2efb4b49ffb459bf2a4101109b","object":"chat.completion.chunk","created":1796667800,"model":"zai-glm-5-3","choices":[{"index":0,"delta":{"index":0,"content":[{"type":"thinking","thinking":[{"type":"text","text":"
+        user is asking a simple arithmetic question: 5+5. They want just the number
+        as a reply.\n\n5+5 = 10"}],"closed":true},{"type":"text","text":"10"}]},"finish_reason":"stop","logprobs":{"content":[{"token":"
+        user","logprob":-0.0032086102291941643,"bytes":[32,117,115,101,114],"token_id":-1,"top_logprobs":[{"token":"
+        user","logprob":-0.0032086102291941643,"bytes":[32,117,115,101,114],"token_id":-1},{"token":"
+        question","logprob":-5.753208637237549,"bytes":[32,113,117,101,115,116,105,111,110],"token_id":-1}]},{"token":"
+        is","logprob":-0.20978598296642303,"bytes":[32,105,115],"token_id":-1,"top_logprobs":[{"token":"
+        is","logprob":-0.20978598296642303,"bytes":[32,105,115],"token_id":-1},{"token":"
+        asks","logprob":-1.9597859382629395,"bytes":[32,97,115,107,115],"token_id":-1}]},{"token":"
+        asking","logprob":-0.000016331539882230572,"bytes":[32,97,115,107,105,110,103],"token_id":-1,"top_logprobs":[{"token":"
+        asking","logprob":-0.000016331539882230572,"bytes":[32,97,115,107,105,110,103],"token_id":-1},{"token":"
+        asked","logprob":-11.375016212463379,"bytes":[32,97,115,107,101,100],"token_id":-1}]},{"token":"
+        a","logprob":-0.034223657101392746,"bytes":[32,97],"token_id":-1,"top_logprobs":[{"token":"
+        a","logprob":-0.034223657101392746,"bytes":[32,97],"token_id":-1},{"token":"
+        me","logprob":-4.534223556518555,"bytes":[32,109,101],"token_id":-1}]},{"token":"
+        simple","logprob":-0.02370539866387844,"bytes":[32,115,105,109,112,108,101],"token_id":-1,"top_logprobs":[{"token":"
+        simple","logprob":-0.02370539866387844,"bytes":[32,115,105,109,112,108,101],"token_id":-1},{"token":"
+        very","logprob":-3.77370548248291,"bytes":[32,118,101,114,121],"token_id":-1}]},{"token":"
+        arithmetic","logprob":-0.5265340805053711,"bytes":[32,97,114,105,116,104,109,101,116,105,99],"token_id":-1,"top_logprobs":[{"token":"
+        arithmetic","logprob":-0.5265340805053711,"bytes":[32,97,114,105,116,104,109,101,116,105,99],"token_id":-1},{"token":"
+        math","logprob":-0.9015340805053711,"bytes":[32,109,97,116,104],"token_id":-1}]},{"token":"
+        question","logprob":-0.000037431014789035544,"bytes":[32,113,117,101,115,116,105,111,110],"token_id":-1,"top_logprobs":[{"token":"
+        question","logprob":-0.000037431014789035544,"bytes":[32,113,117,101,115,116,105,111,110],"token_id":-1},{"token":":","logprob":-10.50003719329834,"bytes":[58],"token_id":-1}]},{"token":":","logprob":-0.011292943730950356,"bytes":[58],"token_id":-1,"top_logprobs":[{"token":":","logprob":-0.011292943730950356,"bytes":[58],"token_id":-1},{"token":"
+        and","logprob":-4.636292934417725,"bytes":[32,97,110,100],"token_id":-1}]},{"token":"
+        ","logprob":-0.028299223631620407,"bytes":[32],"token_id":-1,"top_logprobs":[{"token":"
+        ","logprob":-0.028299223631620407,"bytes":[32],"token_id":-1},{"token":" what","logprob":-3.653299331665039,"bytes":[32,119,104,97,116],"token_id":-1}]},{"token":"5","logprob":-4.768370445162873e-7,"bytes":[53],"token_id":-1,"top_logprobs":[{"token":"5","logprob":-4.768370445162873e-7,"bytes":[53],"token_id":-1},{"token":"10","logprob":-15.25,"bytes":[49,48],"token_id":-1}]},{"token":"+","logprob":-0.005257945042103529,"bytes":[43],"token_id":-1,"top_logprobs":[{"token":"+","logprob":-0.005257945042103529,"bytes":[43],"token_id":-1},{"token":"
+        +","logprob":-5.255258083343506,"bytes":[32,43],"token_id":-1}]},{"token":"5","logprob":-2.3841855067985307e-7,"bytes":[53],"token_id":-1,"top_logprobs":[{"token":"5","logprob":-2.3841855067985307e-7,"bytes":[53],"token_id":-1},{"token":"6","logprob":-16.125,"bytes":[54],"token_id":-1}]},{"token":".","logprob":-0.021949341520667076,"bytes":[46],"token_id":-1,"top_logprobs":[{"token":".","logprob":-0.021949341520667076,"bytes":[46],"token_id":-1},{"token":"
+        =","logprob":-4.021949291229248,"bytes":[32,61],"token_id":-1}]},{"token":"
+        They","logprob":-1.0579631328582764,"bytes":[32,84,104,101,121],"token_id":-1,"top_logprobs":[{"token":"
+        They","logprob":-1.0579631328582764,"bytes":[32,84,104,101,121],"token_id":-1},{"token":"
+        The","logprob":-0.43296319246292114,"bytes":[32,84,104,101],"token_id":-1}]},{"token":"
+        want","logprob":-0.17263035476207733,"bytes":[32,119,97,110,116],"token_id":-1,"top_logprobs":[{"token":"
+        want","logprob":-0.17263035476207733,"bytes":[32,119,97,110,116],"token_id":-1},{"token":"''ve","logprob":-2.4226303100585938,"bytes":[39,118,101],"token_id":-1}]},{"token":"
+        just","logprob":-0.10128787904977798,"bytes":[32,106,117,115,116],"token_id":-1,"top_logprobs":[{"token":"
+        just","logprob":-0.10128787904977798,"bytes":[32,106,117,115,116],"token_id":-1},{"token":"
+        me","logprob":-2.351287841796875,"bytes":[32,109,101],"token_id":-1}]},{"token":"
+        the","logprob":-0.000021576648578047752,"bytes":[32,116,104,101],"token_id":-1,"top_logprobs":[{"token":"
+        the","logprob":-0.000021576648578047752,"bytes":[32,116,104,101],"token_id":-1},{"token":"
+        a","logprob":-10.750021934509277,"bytes":[32,97],"token_id":-1}]},{"token":"
+        number","logprob":-8.34461570775602e-6,"bytes":[32,110,117,109,98,101,114],"token_id":-1,"top_logprobs":[{"token":"
+        number","logprob":-8.34461570775602e-6,"bytes":[32,110,117,109,98,101,114],"token_id":-1},{"token":"
+        answer","logprob":-11.750008583068848,"bytes":[32,97,110,115,119,101,114],"token_id":-1}]},{"token":"
+        as","logprob":-0.04590689018368721,"bytes":[32,97,115],"token_id":-1,"top_logprobs":[{"token":"
+        as","logprob":-0.04590689018368721,"bytes":[32,97,115],"token_id":-1},{"token":".\n\n","logprob":-3.4209067821502686,"bytes":[46,10,10],"token_id":-1}]},{"token":"
+        a","logprob":-0.2822999060153961,"bytes":[32,97],"token_id":-1,"top_logprobs":[{"token":"
+        a","logprob":-0.2822999060153961,"bytes":[32,97],"token_id":-1},{"token":"
+        the","logprob":-1.4072998762130737,"bytes":[32,116,104,101],"token_id":-1}]},{"token":"
+        reply","logprob":-0.018157804384827614,"bytes":[32,114,101,112,108,121],"token_id":-1,"top_logprobs":[{"token":"
+        reply","logprob":-0.018157804384827614,"bytes":[32,114,101,112,108,121],"token_id":-1},{"token":"
+        response","logprob":-4.018157958984375,"bytes":[32,114,101,115,112,111,110,115,101],"token_id":-1}]},{"token":".\n\n","logprob":-0.16245026886463165,"bytes":[46,10,10],"token_id":-1,"top_logprobs":[{"token":".\n\n","logprob":-0.16245026886463165,"bytes":[46,10,10],"token_id":-1},{"token":".","logprob":-1.9124503135681152,"bytes":[46],"token_id":-1}]},{"token":"5","logprob":-0.0055610002018511295,"bytes":[53],"token_id":-1,"top_logprobs":[{"token":"5","logprob":-0.0055610002018511295,"bytes":[53],"token_id":-1},{"token":"The","logprob":-5.255560874938965,"bytes":[84,104,101],"token_id":-1}]},{"token":"+","logprob":-0.1797490417957306,"bytes":[43],"token_id":-1,"top_logprobs":[{"token":"+","logprob":-0.1797490417957306,"bytes":[43],"token_id":-1},{"token":"
+        +","logprob":-1.8047490119934082,"bytes":[32,43],"token_id":-1}]},{"token":"5","logprob":-5.960462772236497e-7,"bytes":[53],"token_id":-1,"top_logprobs":[{"token":"5","logprob":-5.960462772236497e-7,"bytes":[53],"token_id":-1},{"token":"10","logprob":-15.000000953674316,"bytes":[49,48],"token_id":-1}]},{"token":"
+        =","logprob":-0.0005610798834823072,"bytes":[32,61],"token_id":-1,"top_logprobs":[{"token":"
+        =","logprob":-0.0005610798834823072,"bytes":[32,61],"token_id":-1},{"token":"=","logprob":-7.500561237335205,"bytes":[61],"token_id":-1}]},{"token":"
+        ","logprob":-4.768370445162873e-7,"bytes":[32],"token_id":-1,"top_logprobs":[{"token":"
+        ","logprob":-4.768370445162873e-7,"bytes":[32],"token_id":-1},{"token":" **","logprob":-15.6875,"bytes":[32,42,42],"token_id":-1}]},{"token":"10","logprob":-0.000013828182090946939,"bytes":[49,48],"token_id":-1,"top_logprobs":[{"token":"10","logprob":-0.000013828182090946939,"bytes":[49,48],"token_id":-1},{"token":"11","logprob":-12.62501335144043,"bytes":[49,49],"token_id":-1}]},{"token":"</think>","logprob":-1.7050001621246338,"bytes":[60,47,116,104,105,110,107,62],"token_id":-1,"top_logprobs":[{"token":"</think>","logprob":-1.7050001621246338,"bytes":[60,47,116,104,105,110,107,62],"token_id":-1},{"token":"\n\n","logprob":-0.2050001323223114,"bytes":[10,10],"token_id":-1}]},{"token":"10","logprob":-0.00007557583012385294,"bytes":[49,48],"token_id":-1,"top_logprobs":[{"token":"10","logprob":-0.00007557583012385294,"bytes":[49,48],"token_id":-1},{"token":"**","logprob":-9.625075340270996,"bytes":[42,42],"token_id":-1}]},{"token":"<|user|>","logprob":-6.079655122448457e-6,"bytes":[60,124,117,115,101,114,124,62],"token_id":-1,"top_logprobs":[{"token":"<|user|>","logprob":-6.079655122448457e-6,"bytes":[60,124,117,115,101,114,124,62],"token_id":-1},{"token":"</arg_value>","logprob":-13.375005722045898,"bytes":[60,47,97,114,103,95,118,97,108,117,101,62],"token_id":-1}]}]},"response_error":{"format_error":null,"content_validation":["valid_think_chunk","valid_text_chunk"],"tool_calls_validation":[],"extra_tags":[]}}],"usage":{"prompt_tokens":25,"total_tokens":57,"completion_tokens":32,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":29},"service_tier":"standard"}}
 
 
         data: [DONE]
@@ -142,15 +99,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62acdd06aafac48-YYZ
+      - a6658f989b702706-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 30 Nov 2026 15:14:49 GMT
+      - Mon, 07 Dec 2026 18:23:21 GMT
       mistral-correlation-id:
-      - 01a22d05-de7c-7081-ab87-c3e28f0fbec5
+      - 01a251be-fb97-7da4-8df7-cac6572c14a4
       server:
       - cloudflare
       strict-transport-security:
@@ -160,13 +117,13 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '651'
+      - '707'
       x-kong-proxy-latency:
-      - '52'
+      - '30'
       x-kong-request-id:
-      - 01a22d05-de7c-7081-ab87-c3e28f0fbec5
+      - 01a251be-fb97-7da4-8df7-cac6572c14a4
       x-kong-upstream-latency:
-      - '652'
+      - '708'
       x-max-retry-attempts-reached:
       - 'false'
       x-ratelimit-limit-req-minute:
@@ -176,7 +133,7 @@ interactions:
       x-ratelimit-remaining-req-minute:
       - '998'
       x-ratelimit-remaining-tokens-minute:
-      - '31999928'
+      - '31999913'
     status:
       code: 200
       message: OK

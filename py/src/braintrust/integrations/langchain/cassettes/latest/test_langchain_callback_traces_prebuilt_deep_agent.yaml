@@ -8,8 +8,7 @@ interactions:
       path to the directory to list. Must be absolute, not relative.\",\"type\":\"string\"}},\"required\":[\"path\"],\"type\":\"object\"}}},{\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"description\":\"Reads
       a file from the filesystem. Assume any path the user provides is valid; reading
       a missing file returns an error.\\n\\nUsage:\\n- By default, it reads up to
-      100 lines starting from the beginning of the file. Use `offset`/`limit` to page
-      through large files instead of reading them whole.\\n- A status header, `@@
+      1000 lines starting from the beginning of the file.\\n- A status header, `@@
       field | field | ... @@`, sits above the file content, and every line after it
       is verbatim file content. When content is truncated, there may be an explanation
       before the header. Never include the header when editing.\\n- Speculatively
@@ -21,7 +20,7 @@ interactions:
       For images and PDFs, pagination via `offset`/`limit` is text-only - supply `file_path`
       only\\n- Always read a file before editing it.\",\"parameters\":{\"properties\":{\"file_path\":{\"description\":\"Absolute
       path to the file to read. Must be absolute, not relative.\",\"type\":\"string\"},\"offset\":{\"default\":0,\"description\":\"Line
-      number to start reading from (0-indexed). Use for pagination of large files.\",\"type\":\"integer\"},\"limit\":{\"default\":100,\"description\":\"Maximum
+      number to start reading from (0-indexed). Use for pagination of large files.\",\"type\":\"integer\"},\"limit\":{\"default\":1000,\"description\":\"Maximum
       number of lines to read. Use for pagination of large files.\",\"type\":\"integer\"}},\"required\":[\"file_path\"],\"type\":\"object\"}}},{\"type\":\"function\",\"function\":{\"name\":\"write_file\",\"description\":\"Writes
       content to a file. Creates the file if it does not exist; replaces it entirely
       if it does.\\n\\nUsage:\\n- Use this tool when you intend to create a new file
@@ -31,10 +30,10 @@ interactions:
       path where the file should be written. Must be absolute, not relative.\",\"type\":\"string\"},\"content\":{\"description\":\"The
       text content to write to the file. This parameter is required.\",\"type\":\"string\"}},\"required\":[\"file_path\",\"content\"],\"type\":\"object\"}}},{\"type\":\"function\",\"function\":{\"name\":\"edit_file\",\"description\":\"Performs
       exact string replacements in files.\\n\\nUsage:\\n- You must read the file before
-      editing; this tool errors otherwise.\\n- Preserve the exact source indentation
-      from the read output, and never include the read status header in old_string
-      or new_string.\\n- Prefer editing an existing file over creating a new one.\\n-
-      Only use emojis if the user explicitly requests it.\",\"parameters\":{\"properties\":{\"file_path\":{\"description\":\"Absolute
+      editing.\\n- Preserve the exact source indentation from the read output, and
+      never include the read status header in old_string or new_string.\\n- Prefer
+      editing an existing file over creating a new one.\\n- Only use emojis if the
+      user explicitly requests it.\",\"parameters\":{\"properties\":{\"file_path\":{\"description\":\"Absolute
       path to the file to edit. Must be absolute, not relative.\",\"type\":\"string\"},\"old_string\":{\"description\":\"The
       exact text to find and replace. Must be unique in the file unless replace_all
       is True.\",\"type\":\"string\"},\"new_string\":{\"description\":\"The text to
@@ -119,7 +118,7 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '10507'
+      - '10401'
       content-type:
       - application/json
       host:
@@ -148,14 +147,14 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EktJkb3621j1HBC8RIsLpRDd5o3sF\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794844436,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXe6rvwntbtgBiEyu9G9fVChvFt6\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667754,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"green\",\n        \"refusal\": null,\n
         \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
-        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 2079,\n    \"completion_tokens\":
-        4,\n    \"total_tokens\": 2083,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
-        2065,\n      \"cache_write_tokens\": 11,\n      \"audio_tokens\": 0\n    },\n
+        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 2057,\n    \"completion_tokens\":
+        4,\n    \"total_tokens\": 2061,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
+        2043,\n      \"cache_write_tokens\": 11,\n      \"audio_tokens\": 0\n    },\n
         \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\":
         0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
         0\n    }\n  },\n  \"service_tier\": \"default\",\n  \"system_fingerprint\":
@@ -170,7 +169,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5b7abddf97336ae-YYZ
+      - a6658e7af94836a0-YYZ
       connection:
       - keep-alive
       content-length:
@@ -178,9 +177,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 16 Nov 2026 15:53:56 GMT
+      - Mon, 07 Dec 2026 18:22:35 GMT
       openai-processing-ms:
-      - '483'
+      - '445'
       openai-version:
       - '2020-10-01'
       server:
@@ -189,6 +188,8 @@ interactions:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
       - chunked
+      vary:
+      - Origin
       x-content-type-options:
       - nosniff
       x-openai-proxy-wasm:
@@ -206,7 +207,13 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_f1562d02af7a4d4bb5bd8f3466ceedac
+      - req_0dcce1b5049f41b4be65ca53c9c47868
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u54
     status:
       code: 200
       message: OK

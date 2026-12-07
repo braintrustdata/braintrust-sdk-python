@@ -19,7 +19,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.77.0
+      - pydantic-ai/2.79.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -29,7 +29,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -43,15 +43,15 @@ interactions:
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796051733,\n  \"created_at\":
-        1796051725,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0188682240023fe1016b0d930d78fc87d2bd40d5f88f9e11b7\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667737,\n  \"created_at\":
+        1796667737,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_038c53d3812811cf016b16f959074087d29f16915c568b891d\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"arguments\":
         \"{\\\"operation\\\":\\\"multiply\\\",\\\"a\\\":127,\\\"b\\\":49}\",\n      \"call_id\":
-        \"call_fdadb54cf4bc4d8aa84045f6039f720b\",\n      \"id\": \"fc_0188682240023fe1016b0d9315a23087d289b71780276466c6\",\n
+        \"call_30591230935342208d27588cce12221d\",\n      \"id\": \"fc_038c53d3812811cf016b16f959516487d295cb94885b4a6574\",\n
         \     \"name\": \"calculate\",\n      \"status\": \"completed\",\n      \"type\":
         \"function_call\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\":
         0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\":
@@ -92,7 +92,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62aceb3d97eaae0-YYZ
+      - a6658e0bea1db1e4-YYZ
       connection:
       - keep-alive
       content-length:
@@ -100,9 +100,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:15:33 GMT
+      - Mon, 07 Dec 2026 18:22:17 GMT
       openai-processing-ms:
-      - '8510'
+      - '615'
       openai-version:
       - '2020-10-01'
       server:
@@ -126,13 +126,13 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_12d7b278e0e54628920c41742adca57c
+      - req_a50ebed3c8b346cd8b6988d736e98680
     status:
       code: 200
       message: OK
 - request:
     body: '{"model":"gpt-6-luna","stream":false,"include":["reasoning.encrypted_content"],"input":[{"role":"user","content":"What
-      is 127 multiplied by 49?"},{"name":"calculate","arguments":"{\"operation\":\"multiply\",\"a\":127,\"b\":49}","call_id":"call_fdadb54cf4bc4d8aa84045f6039f720b","type":"function_call","id":"fc_0188682240023fe1016b0d9315a23087d289b71780276466c6"},{"type":"function_call_output","call_id":"call_fdadb54cf4bc4d8aa84045f6039f720b","output":"6223.0"}],"max_output_tokens":200,"prompt_cache_options":{"comparison_response_id":"resp_0188682240023fe1016b0d930d78fc87d2bd40d5f88f9e11b7"},"reasoning":{"effort":"none","context":"all_turns"},"tool_choice":"auto","tools":[{"name":"calculate","parameters":{"additionalProperties":false,"properties":{"operation":{"description":"The
+      is 127 multiplied by 49?"},{"name":"calculate","arguments":"{\"operation\":\"multiply\",\"a\":127,\"b\":49}","call_id":"call_30591230935342208d27588cce12221d","type":"function_call","id":"fc_038c53d3812811cf016b16f959516487d295cb94885b4a6574"},{"type":"function_call_output","call_id":"call_30591230935342208d27588cce12221d","output":"6223.0"}],"max_output_tokens":200,"prompt_cache_options":{"comparison_response_id":"resp_038c53d3812811cf016b16f959074087d29f16915c568b891d"},"reasoning":{"effort":"none","context":"all_turns"},"tool_choice":"auto","tools":[{"name":"calculate","parameters":{"additionalProperties":false,"properties":{"operation":{"description":"The
       mathematical operation (add, subtract, multiply, divide)","type":"string"},"a":{"description":"First
       number","type":"number"},"b":{"description":"Second number","type":"number"}},"required":["operation","a","b"],"type":"object"},"type":"function","description":"Perform
       a mathematical calculation.","strict":true}]}'
@@ -150,7 +150,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.77.0
+      - pydantic-ai/2.79.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -160,7 +160,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -174,21 +174,21 @@ interactions:
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796051745,\n  \"created_at\":
-        1796051734,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0188682240023fe1016b0d9316234487d2a7fc375e13ea001a\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667738,\n  \"created_at\":
+        1796667737,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_038c53d3812811cf016b16f959c15087d29091b3bdb115e9b3\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
-        \         \"text\": \"127 \xD7 49 = 6,223.\",\n          \"type\": \"output_text\"\n
-        \       }\n      ],\n      \"id\": \"msg_0188682240023fe1016b0d9321781c87d2a35c134f6be75610\",\n
+        \         \"text\": \"127 \xD7 49 = **6,223**.\",\n          \"type\": \"output_text\"\n
+        \       }\n      ],\n      \"id\": \"msg_038c53d3812811cf016b16f95a098087d2b73afd783a5faeb6\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_diagnostics\":
         {\n    \"type\": \"cache_hit\"\n  },\n  \"prompt_cache_key\": null,\n  \"prompt_cache_options\":
-        {\n    \"comparison_response_id\": \"resp_0188682240023fe1016b0d930d78fc87d2bd40d5f88f9e11b7\",\n
+        {\n    \"comparison_response_id\": \"resp_038c53d3812811cf016b16f959074087d29f16915c568b891d\",\n
         \   \"mode\": \"implicit\",\n    \"ttl\": \"30m\"\n  },\n  \"prompt_cache_retention\":
         \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\":
         \"none\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
@@ -215,8 +215,8 @@ interactions:
         115,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n
         \     \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n
         \       \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n
-        \   \"output_tokens\": 14,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\":
-        0\n    },\n    \"total_tokens\": 129\n  },\n  \"user\": null,\n  \"metadata\":
+        \   \"output_tokens\": 15,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\":
+        0\n    },\n    \"total_tokens\": 130\n  },\n  \"user\": null,\n  \"metadata\":
         {}\n}"
     headers:
       access-control-expose-headers:
@@ -228,17 +228,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62aceea0a8aaae0-YYZ
+      - a6658e108ca7b1e4-YYZ
       connection:
       - keep-alive
       content-length:
-      - '3234'
+      - '3238'
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:15:45 GMT
+      - Mon, 07 Dec 2026 18:22:18 GMT
       openai-processing-ms:
-      - '11595'
+      - '600'
       openai-version:
       - '2020-10-01'
       server:
@@ -262,7 +262,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_06a67bc65f7e4ff1b0e69b3c1b1bf1f5
+      - req_e8aa9b0c26594eb195fa754fe93b52a7
     status:
       code: 200
       message: OK
