@@ -48,8 +48,8 @@ braintrust = { path = "../../py", editable = true }
 [tool.uv]
 constraint-dependencies = [
     "virtualenv>=21.14.9",
-    "filelock>=4.2.1; python_version>='3.11'",
-    # filelock 4.2 dropped Python 3.10; avoid introducing its vulnerable 4.1 line.
+    "filelock>=4.3.0; python_version>='3.11'",
+    # filelock 4.1.1+ requires Python 3.11, so no patched release exists for 3.10.
     "filelock<4; python_version<'3.11'",
 ]
 
