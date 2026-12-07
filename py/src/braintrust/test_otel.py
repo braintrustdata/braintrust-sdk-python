@@ -423,7 +423,16 @@ def test_detect_environment_classifies_lambda_when_lambda_specific(monkeypatch):
     assert detect_environment() == {"type": "server", "name": "aws_lambda"}
 
 
-def test_braintrust_span_processor_missing_key_raises_on_span_end(tmp_path):
+def _otel_sdk_swallows_processor_errors() -> bool:
+    """opentelemetry-sdk 1.46 catches and logs exceptions raised by span processors."""
+    import importlib.metadata
+
+    from packaging.version import Version
+
+    return Version(importlib.metadata.version("opentelemetry-sdk")) >= Version("1.46.0")
+
+
+def test_braintrust_span_processor_missing_key_raises_on_span_end(tmp_path, caplog):
     if not _check_otel_installed():
         pytest.skip("OpenTelemetry SDK not fully installed, skipping test")
 
@@ -441,9 +450,18 @@ def test_braintrust_span_processor_missing_key_raises_on_span_end(tmp_path):
         tracer = provider.get_tracer("test_tracer")
 
         try:
-            with pytest.raises(ValueError, match="API key is required"):
-                with tracer.start_as_current_span("test_span"):
-                    pass
+            if _otel_sdk_swallows_processor_errors():
+                # The SDK still raises; OTel's multi-span processor logs it instead of propagating.
+                with caplog.at_level("ERROR", logger="opentelemetry.sdk.trace"):
+                    with tracer.start_as_current_span("test_span"):
+                        pass
+                errors = [r for r in caplog.records if r.exc_info and isinstance(r.exc_info[1], ValueError)]
+                assert len(errors) == 1
+                assert "API key is required" in str(errors[0].exc_info[1])
+            else:
+                with pytest.raises(ValueError, match="API key is required"):
+                    with tracer.start_as_current_span("test_span"):
+                        pass
         finally:
             provider.shutdown()
 
