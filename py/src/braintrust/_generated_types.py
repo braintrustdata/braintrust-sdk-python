@@ -961,11 +961,18 @@ class FunctionDataFunctionData5ConfigAgent(TypedDict):
 
 
 class FunctionDataFunctionData5ConfigAgent1(TypedDict):
+    type: Literal['websocket']
+    authentication: NotRequired[Literal['none', 'basic'] | None]
+    credentials_secret: NotRequired[str | None]
+    server_url: str
+
+
+class FunctionDataFunctionData5ConfigAgent2(TypedDict):
     type: Literal['phone']
     phone_number: str
 
 
-class FunctionDataFunctionData5ConfigAgent2(TypedDict):
+class FunctionDataFunctionData5ConfigAgent3(TypedDict):
     type: Literal['sip']
     uri: str
 
@@ -984,6 +991,7 @@ class FunctionDataFunctionData5Config(TypedDict):
         FunctionDataFunctionData5ConfigAgent
         | FunctionDataFunctionData5ConfigAgent1
         | FunctionDataFunctionData5ConfigAgent2
+        | FunctionDataFunctionData5ConfigAgent3
     )
 
 
