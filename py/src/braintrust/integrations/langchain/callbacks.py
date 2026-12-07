@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import sys
 import time
 from collections.abc import Mapping, Sequence
 from typing import Any, TypedDict
@@ -97,16 +98,22 @@ def _provider_from_start(serialized: Mapping[str, Any] | None, metadata: Mapping
 def _run_status_from_error(error: BaseException) -> str | None:
     """Return ``cancelled``/``interrupted`` when the error marks an intentional stop.
 
-    Based on ``langchain_core.tracers.core._run_status_from_error`` (private): LangGraph
-    sets ``ls_run_status`` on its interrupt exceptions, and a task cancelled with an
-    ``ExpectedCancellation`` message is an intended cancel. Unlike upstream, a raised
-    ``ExpectedCancellation`` also counts. A bare ``CancelledError`` or a timeout
+    Based on ``langchain_core.tracers.core._run_status_from_error`` (private): an
+    ``ls_run_status`` attribute on the error, or a task cancelled with an
+    ``ExpectedCancellation`` message. Unlike upstream, LangGraph's ``GraphInterrupt``
+    and a raised ``ExpectedCancellation`` also count. A bare ``CancelledError`` or a timeout
     carries no marker and stays an error, unlike ``Span.__exit__``, which never
     treats ``CancelledError`` as an error.
     """
     status = getattr(error, "ls_run_status", None)
     if status in ("cancelled", "interrupted"):
         return status
+    # LangGraph's ``interrupt()`` raises ``GraphInterrupt``; no released version sets
+    # ``ls_run_status`` on it yet. Look it up rather than import it: if LangGraph
+    # raised the error, ``langgraph.errors`` is already loaded.
+    graph_interrupt = getattr(sys.modules.get("langgraph.errors"), "GraphInterrupt", None)
+    if isinstance(graph_interrupt, type) and isinstance(error, graph_interrupt):
+        return "interrupted"
     cause = error.args[0] if isinstance(error, asyncio.CancelledError) and error.args else error
     if isinstance(cause, _EXPECTED_CANCELLATION_TYPES):
         return "cancelled"

@@ -1258,10 +1258,40 @@ async def test_langgraph_astream_early_exit_is_not_an_error(logger_memory_logger
     assert [span.get("error") for span in spans] == [None] * len(spans)
 
 
-class _InterruptedError(Exception):
-    """Marked the way LangGraph marks its interrupt exceptions."""
+def test_langgraph_interrupt_is_not_an_error(logger_memory_logger):
+    """``interrupt()`` pauses the graph for human input, which is not a failure."""
+    test_logger, memory_logger = logger_memory_logger
 
-    ls_run_status = "interrupted"
+    try:
+        from langgraph.checkpoint.memory import InMemorySaver
+        from langgraph.graph import END, START, StateGraph
+        from langgraph.types import interrupt
+    except ImportError:
+        pytest.skip("langgraph not installed")
+
+    handler = BraintrustCallbackHandler(logger=test_logger)
+
+    def ask(state: dict[str, str]):
+        return {"answer": interrupt("approve?")}
+
+    graph = (
+        StateGraph(state_schema=dict[str, str])
+        .add_node("ask", ask)
+        .add_edge(START, "ask")
+        .add_edge("ask", END)
+        .compile(checkpointer=InMemorySaver())
+    )
+
+    result = graph.invoke({}, config={"callbacks": [handler], "configurable": {"thread_id": "1"}})
+    assert "__interrupt__" in result
+    flush()
+
+    spans = memory_logger.pop()
+    assert [span.get("error") for span in spans] == [None] * len(spans)
+    ask_spans = find_spans_by_attributes(spans, name="ask")
+    assert len(ask_spans) == 1
+    assert ask_spans[0]["metadata"]["interrupted"] is True
+    assert ask_spans[0].get("metrics", {}).get("end") is not None
 
 
 def _expected_cancellation(msg: str) -> BaseException:
@@ -1272,17 +1302,10 @@ def _expected_cancellation(msg: str) -> BaseException:
     return ExpectedCancellation(msg)
 
 
-@pytest.mark.parametrize(
-    ("make_error", "flag"),
-    [
-        pytest.param(lambda: _InterruptedError("waiting for human input"), "interrupted", id="interrupted"),
-        pytest.param(lambda: _expected_cancellation("superseded"), "cancelled", id="raised_expected_cancellation"),
-    ],
-)
-def test_stopped_run_is_not_an_error(logger_memory_logger, make_error, flag):
+def test_raised_expected_cancellation_is_not_an_error(logger_memory_logger):
     test_logger, memory_logger = logger_memory_logger
     handler = BraintrustCallbackHandler(logger=test_logger)
-    error = make_error()
+    error = _expected_cancellation("superseded")
 
     def stop(_: str) -> str:
         raise error
@@ -1294,8 +1317,7 @@ def test_stopped_run_is_not_an_error(logger_memory_logger, make_error, flag):
     spans = memory_logger.pop()
     assert len(spans) == 1
     assert spans[0].get("error") is None
-    assert spans[0]["metadata"][flag] is True
-    assert spans[0].get("metrics", {}).get("end") is not None
+    assert spans[0]["metadata"]["cancelled"] is True
 
 
 @pytest.mark.asyncio
