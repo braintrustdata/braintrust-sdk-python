@@ -1,5 +1,7 @@
+import asyncio
 import json
 import logging
+import sys
 import time
 from collections.abc import Mapping, Sequence
 from typing import Any, TypedDict
@@ -25,6 +27,15 @@ _INSTRUMENTATION = "langchain-auto"
 _INTEGRATION_NAME = "langchain-py"
 
 _logger = logging.getLogger("braintrust.wrappers.langchain")
+
+# ``ExpectedCancellation`` was added in langchain-core 1.9.2.
+_EXPECTED_CANCELLATION_TYPES: tuple[type[BaseException], ...] = ()
+try:
+    from langchain_core.exceptions import ExpectedCancellation
+
+    _EXPECTED_CANCELLATION_TYPES = (ExpectedCancellation,)
+except ImportError:
+    pass
 
 
 def start_span(*args, **kwargs):
@@ -84,11 +95,46 @@ def _provider_from_start(serialized: Mapping[str, Any] | None, metadata: Mapping
     return ls_provider.lower() if isinstance(ls_provider, str) and ls_provider else None
 
 
-def _error_for_span(error: BaseException) -> str | None:
-    """``GeneratorExit`` means the consumer stopped a stream early, which is not a failure."""
+def _run_status_from_error(error: BaseException) -> str | None:
+    """Return ``cancelled``/``interrupted`` when the error marks an intentional stop.
+
+    Based on ``langchain_core.tracers.core._run_status_from_error`` (private): an
+    ``ls_run_status`` attribute on the error, or a task cancelled with an
+    ``ExpectedCancellation`` message. Unlike upstream, LangGraph's ``GraphInterrupt``
+    and a raised ``ExpectedCancellation`` also count. A bare ``CancelledError`` or a timeout
+    carries no marker and stays an error, unlike ``Span.__exit__``, which never
+    treats ``CancelledError`` as an error.
+    """
+    status = getattr(error, "ls_run_status", None)
+    if status in ("cancelled", "interrupted"):
+        return status
+    # LangGraph's ``interrupt()`` raises ``GraphInterrupt``; no released version sets
+    # ``ls_run_status`` on it yet. Look it up rather than import it: if LangGraph
+    # raised the error, ``langgraph.errors`` is already loaded.
+    graph_interrupt = getattr(sys.modules.get("langgraph.errors"), "GraphInterrupt", None)
+    if isinstance(graph_interrupt, type) and isinstance(error, graph_interrupt):
+        return "interrupted"
+    cause = error.args[0] if isinstance(error, asyncio.CancelledError) and error.args else error
+    if isinstance(cause, _EXPECTED_CANCELLATION_TYPES):
+        return "cancelled"
+    return None
+
+
+def _error_fields(error: BaseException) -> dict[str, Any]:
+    """Build the ``error``/``metadata`` fields to end a span with for ``error``.
+
+    ``GeneratorExit`` means the consumer stopped a stream early, and cancelled or
+    interrupted runs were stopped on purpose; none of them are failures. They are
+    flagged as ``metadata.cancelled`` / ``metadata.interrupted``, matching the
+    ``{"cancelled": True}`` that ``Span.__exit__`` logs.
+    """
     if isinstance(error, GeneratorExit):
-        return None
-    return str(error)
+        return {}
+    status = _run_status_from_error(error)
+    if status is not None:
+        return {"metadata": {status: True}}
+    # ``str(CancelledError())`` is empty, so fall back to the type name.
+    return {"error": str(error) or type(error).__name__}
 
 
 def _resolve_name(name: str | None, serialized: Mapping[str, Any] | None, default: str) -> str:
@@ -343,7 +389,7 @@ class BraintrustCallbackHandler(BaseCallbackHandler):
         parent_run_id: UUID | None = None,
         **kwargs: Any,
     ) -> None:
-        self._end_span(run_id, error=_error_for_span(error))
+        self._end_span(run_id, **_error_fields(error))
         self._start_times.pop(run_id, None)
         self._first_token_times.pop(run_id, None)
         self._ttft_ms.pop(run_id, None)
@@ -357,7 +403,7 @@ class BraintrustCallbackHandler(BaseCallbackHandler):
         parent_run_id: UUID | None = None,
         **kwargs: Any,
     ) -> None:
-        self._end_span(run_id, error=_error_for_span(error))
+        self._end_span(run_id, **_error_fields(error))
 
     def on_tool_error(
         self,
@@ -367,7 +413,7 @@ class BraintrustCallbackHandler(BaseCallbackHandler):
         parent_run_id: UUID | None = None,
         **kwargs: Any,
     ) -> None:
-        self._end_span(run_id, error=_error_for_span(error))
+        self._end_span(run_id, **_error_fields(error))
 
     def on_retriever_error(
         self,
@@ -377,7 +423,7 @@ class BraintrustCallbackHandler(BaseCallbackHandler):
         parent_run_id: UUID | None = None,
         **kwargs: Any,
     ) -> None:
-        self._end_span(run_id, error=_error_for_span(error))
+        self._end_span(run_id, **_error_fields(error))
 
     def on_agent_action(
         self,

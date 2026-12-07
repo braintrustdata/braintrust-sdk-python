@@ -1,4 +1,5 @@
 # pyright: reportTypedDictNotRequiredAccess=none
+import asyncio
 import base64
 import contextlib
 import importlib.metadata
@@ -16,7 +17,7 @@ from braintrust.test_helpers import init_test_logger
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.runnables import RunnableConfig, RunnableSerializable
+from langchain_core.runnables import RunnableConfig, RunnableLambda, RunnableSerializable
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 from packaging.version import Version
@@ -1255,3 +1256,98 @@ async def test_langgraph_astream_early_exit_is_not_an_error(logger_memory_logger
     assert len(langgraph_spans) == 1
     assert langgraph_spans[0].get("metrics", {}).get("end") is not None
     assert [span.get("error") for span in spans] == [None] * len(spans)
+
+
+def test_langgraph_interrupt_is_not_an_error(logger_memory_logger):
+    """``interrupt()`` pauses the graph for human input, which is not a failure."""
+    test_logger, memory_logger = logger_memory_logger
+
+    try:
+        from langgraph.checkpoint.memory import InMemorySaver
+        from langgraph.graph import END, START, StateGraph
+        from langgraph.types import interrupt
+    except ImportError:
+        pytest.skip("langgraph not installed")
+
+    handler = BraintrustCallbackHandler(logger=test_logger)
+
+    def ask(state: dict[str, str]):
+        return {"answer": interrupt("approve?")}
+
+    graph = (
+        StateGraph(state_schema=dict[str, str])
+        .add_node("ask", ask)
+        .add_edge(START, "ask")
+        .add_edge("ask", END)
+        .compile(checkpointer=InMemorySaver())
+    )
+
+    result = graph.invoke({}, config={"callbacks": [handler], "configurable": {"thread_id": "1"}})
+    assert "__interrupt__" in result
+    flush()
+
+    spans = memory_logger.pop()
+    assert [span.get("error") for span in spans] == [None] * len(spans)
+    ask_spans = find_spans_by_attributes(spans, name="ask")
+    assert len(ask_spans) == 1
+    assert ask_spans[0]["metadata"]["interrupted"] is True
+    assert ask_spans[0].get("metrics", {}).get("end") is not None
+
+
+def _expected_cancellation(msg: str) -> BaseException:
+    try:
+        from langchain_core.exceptions import ExpectedCancellation
+    except ImportError:
+        pytest.skip("ExpectedCancellation requires langchain-core >= 1.9.2")
+    return ExpectedCancellation(msg)
+
+
+def test_raised_expected_cancellation_is_not_an_error(logger_memory_logger):
+    test_logger, memory_logger = logger_memory_logger
+    handler = BraintrustCallbackHandler(logger=test_logger)
+    error = _expected_cancellation("superseded")
+
+    def stop(_: str) -> str:
+        raise error
+
+    with pytest.raises(type(error)):
+        RunnableLambda(stop).invoke("hi", config={"callbacks": [handler]})
+    flush()
+
+    spans = memory_logger.pop()
+    assert len(spans) == 1
+    assert spans[0].get("error") is None
+    assert spans[0]["metadata"]["cancelled"] is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("make_msg", "error", "cancelled"),
+    [
+        # A bare cancel stays an error; ``str(CancelledError())`` is empty, so the type is logged.
+        pytest.param(lambda: None, "CancelledError", None, id="bare_cancel"),
+        pytest.param(lambda: _expected_cancellation("user stop"), None, True, id="expected_cancellation"),
+    ],
+)
+async def test_cancelled_run(logger_memory_logger, make_msg, error, cancelled):
+    test_logger, memory_logger = logger_memory_logger
+    handler = BraintrustCallbackHandler(logger=test_logger)
+    msg = make_msg()
+    started = asyncio.Event()
+
+    async def slow(_: str) -> str:
+        started.set()
+        await asyncio.sleep(10)
+        return "done"
+
+    task = asyncio.create_task(RunnableLambda(slow).ainvoke("hi", config={"callbacks": [handler]}))
+    await started.wait()
+    task.cancel(msg=msg)
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    flush()
+
+    spans = memory_logger.pop()
+    assert len(spans) == 1
+    assert spans[0].get("error") == error
+    assert spans[0].get("metadata", {}).get("cancelled") == cancelled
