@@ -1,3 +1,4 @@
+import contextlib
 import gzip
 import json
 import os
@@ -420,38 +421,24 @@ async def _consume_text_stream(stream, mode):
 @pytest.mark.vcr
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["sync", "async"])
-async def test_stream_completion_preserves_creation_parent_when_consumed_later(memory_logger, mode):
+@pytest.mark.parametrize("parent_wraps", ["creation", "consumption"])
+async def test_stream_completion_parent(memory_logger, mode, parent_wraps):
+    """A stream span is parented to the span active when the stream was created, not when it is consumed."""
     assert not memory_logger.pop()
 
     client = Client()
-    with logger.start_span(name="stream_parent"):
+    with logger.start_span(name="stream_parent") if parent_wraps == "creation" else contextlib.nullcontext():
         stream = await _start_text_stream(client, mode)
-
-    text = await _consume_text_stream(stream, mode)
-
-    assert "Paris" in text
-    spans = memory_logger.pop()
-    parent_span = find_span_by_name(spans, "stream_parent")
-    stream_span = find_span_by_name(spans, "generate_content_stream")
-    assert stream_span["span_parents"] == [parent_span["span_id"]]
-
-
-@pytest.mark.vcr
-@pytest.mark.asyncio
-@pytest.mark.parametrize("mode", ["sync", "async"])
-async def test_stream_completion_preserves_no_parent_when_consumed_under_parent(memory_logger, mode):
-    assert not memory_logger.pop()
-
-    client = Client()
-    stream = await _start_text_stream(client, mode)
-
-    with logger.start_span(name="consumer_parent"):
+    with logger.start_span(name="stream_parent") if parent_wraps == "consumption" else contextlib.nullcontext():
         text = await _consume_text_stream(stream, mode)
 
     assert "Paris" in text
     spans = memory_logger.pop()
     stream_span = find_span_by_name(spans, "generate_content_stream")
-    assert stream_span.get("span_parents") is None
+    if parent_wraps == "creation":
+        assert stream_span["span_parents"] == [find_span_by_name(spans, "stream_parent")["span_id"]]
+    else:
+        assert stream_span.get("span_parents") is None
 
 
 @pytest.mark.vcr
@@ -1553,18 +1540,50 @@ async def test_interactions_create_stream(memory_logger, mode):
 
 @_needs_interactions
 @pytest.mark.vcr
-def test_interactions_tool_call_and_follow_up(memory_logger):
+@pytest.mark.parametrize(
+    "stream,prompt,location",
+    [
+        pytest.param(False, "What is the weather like in Paris? Use the tool.", "Paris", id="create"),
+        # A long location makes the recording split the streamed arguments across several ``arguments_delta`` events.
+        pytest.param(
+            True,
+            "Use the tool to get the weather for San Francisco, California, United States.",
+            "San Francisco, California, United States",
+            id="stream_function_call_arguments",
+        ),
+    ],
+)
+def test_interactions_tool_call_and_follow_up(memory_logger, stream, prompt, location):
     assert not memory_logger.pop()
 
     client = _v1beta_client()
     tool = _interaction_function_tool()
 
-    first_response = client.interactions.create(
-        model=INTERACTIONS_MODEL,
-        input="What is the weather like in Paris? Use the tool.",
-        tools=[tool],
-    )
-    tool_call = next(output for output in _interaction_outputs(first_response) if output.type == "function_call")
+    if stream:
+        events = list(
+            client.interactions.create(
+                model=INTERACTIONS_MODEL,
+                input=prompt,
+                tools=[tool],
+                generation_config={"stream_function_call_arguments": True},
+                stream=True,
+            )
+        )
+        arguments_deltas = [
+            event for event in events if getattr(getattr(event, "delta", None), "type", None) == "arguments_delta"
+        ]
+        assert len(arguments_deltas) > 1, "recording should split the arguments across several deltas"
+        first_interaction = next(
+            event.interaction for event in reversed(events) if getattr(event, "interaction", None)
+        )
+        tool_call = next(
+            event.step for event in events if getattr(getattr(event, "step", None), "type", None) == "function_call"
+        )
+    else:
+        first_interaction = client.interactions.create(model=INTERACTIONS_MODEL, input=prompt, tools=[tool])
+        tool_call = next(
+            output for output in _interaction_outputs(first_interaction) if output.type == "function_call"
+        )
 
     # Local tool work between the two calls should nest under the still-active tool span.
     with logger.start_span(name="nested_tool_work", type=SpanTypeAttribute.TASK) as nested_tool_work:
@@ -1572,7 +1591,7 @@ def test_interactions_tool_call_and_follow_up(memory_logger):
 
     second_response = client.interactions.create(
         model=INTERACTIONS_MODEL,
-        previous_interaction_id=first_response.id,
+        previous_interaction_id=first_interaction.id,
         input=[
             _function_result_content(
                 type="function_result",
@@ -1584,7 +1603,7 @@ def test_interactions_tool_call_and_follow_up(memory_logger):
         tools=[tool],
     )
 
-    assert first_response.status == "requires_action"
+    assert first_interaction.status == "requires_action"
     assert second_response.status == "completed"
     assert "sunny" in _interaction_outputs(second_response)[-1].text.lower()
 
@@ -1592,19 +1611,23 @@ def test_interactions_tool_call_and_follow_up(memory_logger):
     llm_spans = find_spans_by_type(spans, SpanTypeAttribute.LLM)
     tool_spans = find_spans_by_type(spans, SpanTypeAttribute.TOOL)
 
-    first_span = next(span for span in llm_spans if span["metadata"]["interaction_id"] == first_response.id)
+    first_span = next(span for span in llm_spans if span["metadata"]["interaction_id"] == first_interaction.id)
     second_span = next(span for span in llm_spans if span["metadata"]["interaction_id"] == second_response.id)
     tool_span = find_span_by_name(tool_spans, "get_weather")
 
     assert first_span["output"]["status"] == "requires_action"
     assert first_span["metadata"]["tools"], "interactions tools should be on metadata.tools"
     assert "tools" not in first_span["input"], "tools should not leak into input"
-    assert second_span["metadata"]["previous_interaction_id"] == first_response.id
+    function_call = next(item for item in first_span["output"]["outputs"] if item.get("type") == "function_call")
+    assert function_call["name"] == "get_weather"
+    assert function_call["arguments"] == {"location": location}
+    assert second_span["metadata"]["previous_interaction_id"] == first_interaction.id
     assert second_span["output"]["status"] == "completed"
     assert "sunny" in second_span["output"]["text"].lower()
 
-    assert tool_span["input"] == {"location": "Paris"}
+    assert tool_span["input"] == {"location": location}
     assert tool_span["span_parents"] == [first_span["span_id"]]
+    assert tool_span["output"] == {"forecast": "sunny"}
 
     nested_span = find_span_by_name(spans, "nested_tool_work")
     assert nested_span["span_parents"] == [tool_span["span_id"]]
