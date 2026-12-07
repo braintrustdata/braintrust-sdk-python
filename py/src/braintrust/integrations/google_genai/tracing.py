@@ -3,6 +3,7 @@
 import contextlib
 import contextvars
 import dataclasses
+import json
 import logging
 import time
 from collections.abc import Awaitable, Callable, Iterable
@@ -911,6 +912,9 @@ def _merge_interaction_content_delta(item: dict[str, Any], delta: dict[str, Any]
 
 def _reconstruct_interaction_outputs_from_events(events: list[Any]) -> list[dict[str, Any]]:
     outputs_by_index: dict[int, dict[str, Any]] = {}
+    # With ``stream_function_call_arguments`` the arguments of one call arrive as
+    # several ``arguments_delta`` JSON fragments; join them and parse at the end.
+    arguments_fragments: dict[int, list[str]] = {}
 
     for event in events:
         event_type = getattr(event, "event_type", None)
@@ -929,8 +933,19 @@ def _reconstruct_interaction_outputs_from_events(events: list[Any]) -> list[dict
         elif event_type in {"content.delta", "step.delta"}:
             item = outputs_by_index.setdefault(index, {})
             delta = _materialize_interaction_value(getattr(event, "delta", None)) or {}
-            if isinstance(delta, dict):
+            if not isinstance(delta, dict):
+                continue
+            if delta.get("type") == "arguments_delta":
+                arguments_fragments.setdefault(index, []).append(delta.get("arguments") or "")
+            else:
                 outputs_by_index[index] = _merge_interaction_content_delta(item, delta)
+
+    for index, fragments in arguments_fragments.items():
+        arguments = "".join(fragments)
+        try:
+            outputs_by_index[index]["arguments"] = json.loads(arguments)
+        except ValueError:
+            outputs_by_index[index]["arguments"] = arguments
 
     return [outputs_by_index[index] for index in sorted(outputs_by_index)]
 
