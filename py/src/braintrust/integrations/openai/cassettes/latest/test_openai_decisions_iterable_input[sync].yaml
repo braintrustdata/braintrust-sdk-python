@@ -18,7 +18,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.60.0
+      - OpenAI/Python 3.65.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -28,7 +28,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -53,7 +53,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62acde32c20bef0-YYZ
+      - a6658d525c5ac109-YYZ
       connection:
       - keep-alive
       content-length:
@@ -61,13 +61,13 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:14:52 GMT
+      - Mon, 07 Dec 2026 18:21:47 GMT
       openai-processing-ms:
-      - '79'
+      - '101'
       server:
       - cloudflare
       server-timing-total:
-      - '79.512'
+      - '101.841'
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
@@ -78,8 +78,20 @@ interactions:
       - nosniff
       x-openai-proxy-wasm:
       - v0.1
+      x-ratelimit-limit-requests:
+      - '30000'
+      x-ratelimit-limit-tokens:
+      - '180000000'
+      x-ratelimit-remaining-requests:
+      - '29999'
+      x-ratelimit-remaining-tokens:
+      - '179999808'
+      x-ratelimit-reset-requests:
+      - 2ms
+      x-ratelimit-reset-tokens:
+      - 0s
       x-request-id:
-      - req_027a8f948e8e4d20bd8060dfa3ffbb40
+      - req_d6a4b83ce9a74e869fe7422a070c08fe
     status:
       code: 200
       message: OK

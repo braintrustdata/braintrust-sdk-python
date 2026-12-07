@@ -40,11 +40,11 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EktJ7AxIhyEDy9EzWPom2okdWLHNc\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794844397,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXdI6kxYU0mhBFFM9TKrVZxNmxUR\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667704,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": null,\n        \"tool_calls\": [\n          {\n
-        \           \"id\": \"call_yF05lAixie1RF3xl8jgnTHKA\",\n            \"type\":
+        \           \"id\": \"call_nkHUBvKjgR52J3hSaN9Xr2wm\",\n            \"type\":
         \"function\",\n            \"function\": {\n              \"name\": \"get_weather\",\n
         \             \"arguments\": \"{\\\"city\\\":\\\"Paris\\\"}\"\n            }\n
         \         }\n        ],\n        \"refusal\": null,\n        \"annotations\":
@@ -65,7 +65,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5b7aaeaffae39c9-YYZ
+      - a6658d408b0aab06-YYZ
       connection:
       - keep-alive
       content-length:
@@ -73,9 +73,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 16 Nov 2026 15:53:18 GMT
+      - Mon, 07 Dec 2026 18:21:45 GMT
       openai-processing-ms:
-      - '632'
+      - '634'
       openai-version:
       - '2020-10-01'
       server:
@@ -84,6 +84,8 @@ interactions:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
       - chunked
+      vary:
+      - Origin
       x-content-type-options:
       - nosniff
       x-openai-proxy-wasm:
@@ -101,14 +103,20 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_b2053bb7a25f4470aa0461361efb6b60
+      - req_a8036349a060495e832cd7eefdf7ded2
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u53
     status:
       code: 200
       message: OK
 - request:
     body: '{"messages":[{"role":"developer","content":"Use the get_weather tool to
-      answer questions."},{"role":"user","content":"What''s the weather in Paris?"},{"role":"assistant","tool_calls":[{"id":"call_yF05lAixie1RF3xl8jgnTHKA","function":{"arguments":"{\"city\":\"Paris\"}","name":"get_weather"},"type":"function"}],"content":""},{"role":"tool","content":"The
-      weather in Paris is 72F and sunny.","tool_call_id":"call_yF05lAixie1RF3xl8jgnTHKA"}],"model":"gpt-6-luna","reasoning_effort":"none","tools":[{"type":"function","function":{"name":"get_weather","description":"Return
+      answer questions."},{"role":"user","content":"What''s the weather in Paris?"},{"role":"assistant","tool_calls":[{"id":"call_nkHUBvKjgR52J3hSaN9Xr2wm","function":{"arguments":"{\"city\":\"Paris\"}","name":"get_weather"},"type":"function"}],"content":""},{"role":"tool","content":"The
+      weather in Paris is 72F and sunny.","tool_call_id":"call_nkHUBvKjgR52J3hSaN9Xr2wm"}],"model":"gpt-6-luna","reasoning_effort":"none","tools":[{"type":"function","function":{"name":"get_weather","description":"Return
       the current weather for *city*.","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}}}]}'
     headers:
       accept:
@@ -147,8 +155,8 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EktJ94Y14tX1Sm359doDBZ3mExadW\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794844399,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXdJLySCkfs33dhPcCe0ySOym0Jg\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667705,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"It\u2019s 72\xB0F and sunny in Paris.\",\n
         \       \"refusal\": null,\n        \"annotations\": []\n      },\n      \"finish_reason\":
@@ -169,7 +177,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5b7aaf22d6139c9-YYZ
+      - a6658d463eafab06-YYZ
       connection:
       - keep-alive
       content-length:
@@ -177,9 +185,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 16 Nov 2026 15:53:20 GMT
+      - Mon, 07 Dec 2026 18:21:46 GMT
       openai-processing-ms:
-      - '1026'
+      - '694'
       openai-version:
       - '2020-10-01'
       server:
@@ -188,6 +196,8 @@ interactions:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
       - chunked
+      vary:
+      - Origin
       x-content-type-options:
       - nosniff
       x-openai-proxy-wasm:
@@ -205,7 +215,13 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_d55e37086ab84d21b808ad9c3639ac17
+      - req_8c9fdace5a0b499f966e862a8bd6bde6
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u54
     status:
       code: 200
       message: OK

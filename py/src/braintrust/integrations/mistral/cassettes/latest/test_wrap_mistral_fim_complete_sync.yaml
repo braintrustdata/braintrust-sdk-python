@@ -16,13 +16,13 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.9.0
+      - mistral-client-python/3.11.0
     method: POST
     uri: https://api.mistral.ai/v1/fim/completions
   response:
     body:
-      string: '{"id":"d4c68e27d2ed4dc2af66681fcb95d89a","created":1796051712,"model":"codestral-latest","usage":{"prompt_tokens":22,"total_tokens":38,"completion_tokens":16,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":0},"service_tier":"standard"},"object":"chat.completion","choices":[{"index":0,"finish_reason":"length","message":{"role":"assistant","tool_calls":null,"content":"a
-        + b\n\n\ndef sub(a, b):\n    return a - b\n\n\n"}}]}'
+      string: '{"id":"0083ce1424324988b36a10800537bb40","created":1796667820,"model":"codestral-latest","usage":{"prompt_tokens":22,"total_tokens":27,"completion_tokens":5,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":0},"service_tier":"standard"},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"a
+        + b\n"}}]}'
     headers:
       access-control-allow-origin:
       - '*'
@@ -31,17 +31,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62ace611dc27c8c-YYZ
+      - a6659012dfd0ac1b-YYZ
       connection:
       - keep-alive
       content-length:
-      - '467'
+      - '422'
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:15:12 GMT
+      - Mon, 07 Dec 2026 18:23:40 GMT
       mistral-correlation-id:
-      - 01a22d06-38e6-7539-bca9-2ca3b1d6678c
+      - 01a251bf-4801-7c24-84fb-1841a0fd0842
       server:
       - cloudflare
       strict-transport-security:
@@ -51,13 +51,13 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '197'
+      - '190'
       x-kong-proxy-latency:
-      - '30'
+      - '15'
       x-kong-request-id:
-      - 01a22d06-38e6-7539-bca9-2ca3b1d6678c
+      - 01a251bf-4801-7c24-84fb-1841a0fd0842
       x-kong-upstream-latency:
-      - '199'
+      - '191'
       x-max-retry-attempts-reached:
       - 'false'
       x-ratelimit-limit-req-minute:
@@ -67,9 +67,9 @@ interactions:
       x-ratelimit-remaining-req-minute:
       - '499'
       x-ratelimit-remaining-tokens-minute:
-      - '999962'
+      - '999973'
       x-ratelimit-tokens-query-cost:
-      - '38'
+      - '27'
     status:
       code: 200
       message: OK

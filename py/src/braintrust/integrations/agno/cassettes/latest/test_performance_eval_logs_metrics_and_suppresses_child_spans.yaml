@@ -1,6 +1,6 @@
 interactions:
 - request:
-    body: '{"run_id":"53d7bf18-53de-4c1a-a895-3fb2f3bd3e0e","eval_type":"reliability","data":{"team_id":null,"agent_id":"calculator-agent","model_id":"gpt-6-luna","model_provider":"OpenAI"},"sdk_version":"3.2.0"}'
+    body: '{"run_id":"b3d2b1f6-5fd0-401a-b993-c3636a5836d6","eval_type":"reliability","data":{"team_id":null,"agent_id":"calculator-agent","model_id":"gpt-6-luna","model_provider":"OpenAI"},"sdk_version":"3.3.0"}'
     headers:
       accept:
       - '*/*'
@@ -15,12 +15,12 @@ interactions:
       host:
       - os-api.agno.com
       user-agent:
-      - agno/3.2.0
+      - agno/3.3.0
     method: POST
     uri: https://os-api.agno.com/telemetry/evals
   response:
     body:
-      string: '{"message":"Eval creation acknowledged: 53d7bf18-53de-4c1a-a895-3fb2f3bd3e0e","status":"success"}'
+      string: '{"message":"Eval creation acknowledged: b3d2b1f6-5fd0-401a-b993-c3636a5836d6","status":"success"}'
     headers:
       content-length:
       - '97'
@@ -31,7 +31,7 @@ interactions:
       cross-origin-resource-policy:
       - same-origin
       date:
-      - Mon, 16 Nov 2026 15:53:58 GMT
+      - Mon, 07 Dec 2026 18:22:33 GMT
       permissions-policy:
       - camera=(), microphone=(), geolocation=()
       referrer-policy:
@@ -87,8 +87,8 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EktJn015OhGBlL2tGvTJkRyzLGcKV\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794844439,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXe5U0i92YMVy9RthIsSqdAOR2sw\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667753,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"4\",\n        \"refusal\": null,\n
         \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
@@ -109,7 +109,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5b7abeeabd046b5-YYZ
+      - a6658e73fffbddfa-YYZ
       connection:
       - keep-alive
       content-length:
@@ -117,9 +117,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 16 Nov 2026 15:53:59 GMT
+      - Mon, 07 Dec 2026 18:22:34 GMT
       openai-processing-ms:
-      - '613'
+      - '953'
       openai-version:
       - '2020-10-01'
       server:
@@ -128,6 +128,8 @@ interactions:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
       - chunked
+      vary:
+      - Origin
       x-content-type-options:
       - nosniff
       x-openai-proxy-wasm:
@@ -145,12 +147,18 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_8bb20d9393d34a6c93091521484f369d
+      - req_82df3f2835fd4510ba87e048600057a5
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u63
     status:
       code: 200
       message: OK
 - request:
-    body: '{"session_id":"e7399be6-40d7-45bd-876a-867e78b4c8b2","run_id":"f3b59c81-7bc2-4cd5-a2bd-3f8b0b09db24","data":{"agent_id":"perf-agent","db_type":null,"model_provider":"OpenAI","model_name":"OpenAIChat","model_id":"gpt-6-luna","parser_model":null,"output_model":null,"has_tools":true,"has_memory":false,"has_learnings":false,"has_reasoning":false,"has_knowledge":false,"has_input_schema":false,"has_output_schema":false,"has_team":false},"sdk_version":"3.2.0","type":"agent"}'
+    body: '{"session_id":"4a2e5f36-0cae-4933-8390-98fb5fcf6c49","run_id":"a6ee87fa-9119-42f7-9417-7a1913d912f5","data":{"agent_id":"perf-agent","db_type":null,"model_provider":"OpenAI","model_name":"OpenAIChat","model_id":"gpt-6-luna","parser_model":null,"output_model":null,"has_tools":true,"has_memory":false,"has_learnings":false,"has_reasoning":false,"has_knowledge":false,"has_input_schema":false,"has_output_schema":false,"has_team":false},"sdk_version":"3.3.0","type":"agent"}'
     headers:
       accept:
       - '*/*'
@@ -165,12 +173,12 @@ interactions:
       host:
       - os-api.agno.com
       user-agent:
-      - agno/3.2.0
+      - agno/3.3.0
     method: POST
     uri: https://os-api.agno.com/telemetry/runs
   response:
     body:
-      string: '{"message":"Run creation acknowledged: f3b59c81-7bc2-4cd5-a2bd-3f8b0b09db24","status":"success"}'
+      string: '{"message":"Run creation acknowledged: a6ee87fa-9119-42f7-9417-7a1913d912f5","status":"success"}'
     headers:
       content-length:
       - '96'
@@ -181,7 +189,7 @@ interactions:
       cross-origin-resource-policy:
       - same-origin
       date:
-      - Mon, 16 Nov 2026 15:53:59 GMT
+      - Mon, 07 Dec 2026 18:22:34 GMT
       permissions-policy:
       - camera=(), microphone=(), geolocation=()
       referrer-policy:
@@ -237,8 +245,8 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EktJnm94RHbA10NfFNxU1tgnCgu6g\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794844439,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXe6zVpBQij8ZiTDXhvGnFCDfb4T\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667754,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"4\",\n        \"refusal\": null,\n
         \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
@@ -259,7 +267,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a5b7abf38f9346b5-YYZ
+      - a6658e7abc03ddfa-YYZ
       connection:
       - keep-alive
       content-length:
@@ -267,9 +275,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 16 Nov 2026 15:54:00 GMT
+      - Mon, 07 Dec 2026 18:22:35 GMT
       openai-processing-ms:
-      - '696'
+      - '635'
       openai-version:
       - '2020-10-01'
       server:
@@ -278,6 +286,8 @@ interactions:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
       - chunked
+      vary:
+      - Origin
       x-content-type-options:
       - nosniff
       x-openai-proxy-wasm:
@@ -295,7 +305,13 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_1cd489a8c5ed405a8850151fb88ce78f
+      - req_a2aacbbb7bdc401294ea055aaf67b079
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u45
     status:
       code: 200
       message: OK

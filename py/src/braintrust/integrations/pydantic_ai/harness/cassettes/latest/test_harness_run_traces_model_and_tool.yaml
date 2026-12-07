@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.77.0
+      - pydantic-ai/2.79.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -39,17 +39,17 @@ interactions:
     uri: https://api.openai.com/v1/responses
   response:
     body:
-      string: "{\n  \"id\": \"resp_02256cba0bde72a8016b0d937b0d7487d2a93cf6959c143551\",\n
-        \ \"object\": \"response\",\n  \"created_at\": 1796051835,\n  \"status\":
+      string: "{\n  \"id\": \"resp_03acf2625422e011016b16f99980cc87d2b7f3fc1f32c6bcc8\",\n
+        \ \"object\": \"response\",\n  \"created_at\": 1796667801,\n  \"status\":
         \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796051835,\n  \"error\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667802,\n  \"error\":
         null,\n  \"frequency_penalty\": 0.0,\n  \"image\": {\n    \"context_compression\":
         \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\":
         [],\n  \"instructions\": null,\n  \"max_output_tokens\": 64,\n  \"max_tool_calls\":
         null,\n  \"model\": \"gpt-4.1-mini-2025-04-14\",\n  \"moderation\": null,\n
-        \ \"output\": [\n    {\n      \"id\": \"fc_02256cba0bde72a8016b0d937b9ef087d2afbf546c8c6e6b12\",\n
+        \ \"output\": [\n    {\n      \"id\": \"fc_03acf2625422e011016b16f99a222887d2b7eafcf353393d90\",\n
         \     \"type\": \"function_call\",\n      \"status\": \"completed\",\n      \"arguments\":
-        \"{\\\"text\\\":\\\"hello\\\"}\",\n      \"call_id\": \"call_3b8GInFpWjskJQH86H3TtHp5\",\n
+        \"{\\\"text\\\":\\\"hello\\\"}\",\n      \"call_id\": \"call_NJv1XDrZ0HE63LNizVgHDQoS\",\n
         \     \"name\": \"echo\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n
         \ \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
         null,\n  \"prompt_cache_retention\": \"in_memory\",\n  \"reasoning\": {\n
@@ -84,7 +84,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62ad1607a048140-YYZ
+      - a6658f9e9eb98140-YYZ
       connection:
       - keep-alive
       content-length:
@@ -92,9 +92,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:17:15 GMT
+      - Mon, 07 Dec 2026 18:23:22 GMT
       openai-processing-ms:
-      - '727'
+      - '827'
       openai-version:
       - '2020-10-01'
       server:
@@ -118,13 +118,13 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_0ad498725fb54e369bb543c4cb82b3be
+      - req_f270a86e934c405d910b4d472526763f
     status:
       code: 200
       message: OK
 - request:
     body: '{"model":"gpt-4.1-mini","stream":false,"input":[{"role":"user","content":"Call
-      the echo tool with text ''hello'', then reply with the tool''s exact output."},{"name":"echo","arguments":"{\"text\":\"hello\"}","call_id":"call_3b8GInFpWjskJQH86H3TtHp5","type":"function_call"},{"type":"function_call_output","call_id":"call_3b8GInFpWjskJQH86H3TtHp5","output":"hello"}],"max_output_tokens":64,"temperature":0,"tool_choice":"auto","tools":[{"name":"echo","parameters":{"additionalProperties":false,"properties":{"text":{"type":"string"}},"required":["text"],"type":"object"},"type":"function","description":null,"strict":true}]}'
+      the echo tool with text ''hello'', then reply with the tool''s exact output."},{"name":"echo","arguments":"{\"text\":\"hello\"}","call_id":"call_NJv1XDrZ0HE63LNizVgHDQoS","type":"function_call"},{"type":"function_call_output","call_id":"call_NJv1XDrZ0HE63LNizVgHDQoS","output":"hello"}],"max_output_tokens":64,"temperature":0,"tool_choice":"auto","tools":[{"name":"echo","parameters":{"additionalProperties":false,"properties":{"text":{"type":"string"}},"required":["text"],"type":"object"},"type":"function","description":null,"strict":true}]}'
     headers:
       accept:
       - application/json
@@ -139,7 +139,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.77.0
+      - pydantic-ai/2.79.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -149,7 +149,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -162,15 +162,15 @@ interactions:
     uri: https://api.openai.com/v1/responses
   response:
     body:
-      string: "{\n  \"id\": \"resp_03ff68cd4eb76653016b0d937be35c87d2abdd8fbd91f79eb1\",\n
-        \ \"object\": \"response\",\n  \"created_at\": 1796051835,\n  \"status\":
+      string: "{\n  \"id\": \"resp_0d48395215ed6dd2016b16f99a71f887d294089ac37b64a431\",\n
+        \ \"object\": \"response\",\n  \"created_at\": 1796667802,\n  \"status\":
         \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796051836,\n  \"error\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667803,\n  \"error\":
         null,\n  \"frequency_penalty\": 0.0,\n  \"image\": {\n    \"context_compression\":
         \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\":
         [],\n  \"instructions\": null,\n  \"max_output_tokens\": 64,\n  \"max_tool_calls\":
         null,\n  \"model\": \"gpt-4.1-mini-2025-04-14\",\n  \"moderation\": null,\n
-        \ \"output\": [\n    {\n      \"id\": \"msg_03ff68cd4eb76653016b0d937c621087d2864afd62b6b08d2d\",\n
+        \ \"output\": [\n    {\n      \"id\": \"msg_0d48395215ed6dd2016b16f99af88c87d2a1e8648cb5091ebc\",\n
         \     \"type\": \"message\",\n      \"status\": \"completed\",\n      \"content\":
         [\n        {\n          \"type\": \"output_text\",\n          \"annotations\":
         [],\n          \"logprobs\": [],\n          \"text\": \"hello\"\n        }\n
@@ -208,7 +208,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62ad165caed8140-YYZ
+      - a6658fa4da448140-YYZ
       connection:
       - keep-alive
       content-length:
@@ -216,9 +216,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:17:16 GMT
+      - Mon, 07 Dec 2026 18:23:23 GMT
       openai-processing-ms:
-      - '618'
+      - '709'
       openai-version:
       - '2020-10-01'
       server:
@@ -242,7 +242,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_d9aba44a11d942e3a8b4a5d238f21e8c
+      - req_d36633b186194ce7a83802293edd791c
     status:
       code: 200
       message: OK

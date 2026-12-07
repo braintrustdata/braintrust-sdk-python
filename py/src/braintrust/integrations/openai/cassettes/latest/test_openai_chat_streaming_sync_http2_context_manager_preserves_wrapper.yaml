@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.60.0
+      - OpenAI/Python 3.65.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -39,16 +39,16 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: 'data: {"id":"chatcmpl-EpxPjnKBz9bN1jTIUBiygZj1mgV7f","object":"chat.completion.chunk","created":1796051823,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"role":"assistant","content":"","refusal":null},"finish_reason":null}],"usage":null,"obfuscation":""}
+      string: 'data: {"id":"chatcmpl-EsXftcZrJlB3lUoZaht8IZlNwqlPJ","object":"chat.completion.chunk","created":1796667865,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"role":"assistant","content":"","refusal":null},"finish_reason":null}],"usage":null,"obfuscation":""}
 
 
-        data: {"id":"chatcmpl-EpxPjnKBz9bN1jTIUBiygZj1mgV7f","object":"chat.completion.chunk","created":1796051823,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"24"},"finish_reason":null}],"usage":null,"obfuscation":""}
+        data: {"id":"chatcmpl-EsXftcZrJlB3lUoZaht8IZlNwqlPJ","object":"chat.completion.chunk","created":1796667865,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"24"},"finish_reason":null}],"usage":null,"obfuscation":""}
 
 
-        data: {"id":"chatcmpl-EpxPjnKBz9bN1jTIUBiygZj1mgV7f","object":"chat.completion.chunk","created":1796051823,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":null,"obfuscation":"e9bd7YiamiT5"}
+        data: {"id":"chatcmpl-EsXftcZrJlB3lUoZaht8IZlNwqlPJ","object":"chat.completion.chunk","created":1796667865,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":null,"obfuscation":"7dPesJxv8dr1"}
 
 
-        data: {"id":"chatcmpl-EpxPjnKBz9bN1jTIUBiygZj1mgV7f","object":"chat.completion.chunk","created":1796051823,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[],"usage":{"prompt_tokens":13,"completion_tokens":15,"total_tokens":28,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0},"completion_tokens_details":{"reasoning_tokens":5,"audio_tokens":0,"accepted_prediction_tokens":0,"rejected_prediction_tokens":0}},"obfuscation":"CRmRuIf2xt"}
+        data: {"id":"chatcmpl-EsXftcZrJlB3lUoZaht8IZlNwqlPJ","object":"chat.completion.chunk","created":1796667865,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[],"usage":{"prompt_tokens":13,"completion_tokens":20,"total_tokens":33,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0},"completion_tokens_details":{"reasoning_tokens":10,"audio_tokens":0,"accepted_prediction_tokens":0,"rejected_prediction_tokens":0}},"obfuscation":"rwCWRfSmA"}
 
 
         data: [DONE]
@@ -65,13 +65,13 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62ad11498ffac27-YYZ
+      - a665912cee2eec6f-YYZ
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 30 Nov 2026 15:17:03 GMT
+      - Mon, 07 Dec 2026 18:24:25 GMT
       openai-processing-ms:
-      - '675'
+      - '540'
       openai-version:
       - '2020-10-01'
       server:
@@ -97,7 +97,13 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_2bdb3758bbdf4dc1aa9f8a820215f0f8
+      - req_59d14f984a9346b285c8673c61addc00
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u63
     status:
       code: 200
       message: OK

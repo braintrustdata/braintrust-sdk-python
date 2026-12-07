@@ -35,7 +35,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-raw-response:
       - 'true'
       x-stainless-read-timeout:
@@ -50,19 +50,20 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EpxOoQCGEyWqo1IkdJKt7h7FWRtHQ\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1796051766,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXeVeW29XUHWaCu8seqScbp1ela4\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667779,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"[[ ## answer ## ]]\\nThe page is mostly
-        white, with a small red and orange mark near the upper-left corner.\\n[[ ##
-        completed ## ]]\",\n        \"refusal\": null,\n        \"annotations\": []\n
-        \     },\n      \"finish_reason\": \"stop\"\n    }\n  ],\n  \"usage\": {\n
-        \   \"prompt_tokens\": 168,\n    \"completion_tokens\": 32,\n    \"total_tokens\":
-        200,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"audio_tokens\":
-        0\n    },\n    \"completion_tokens_details\": {\n      \"reasoning_tokens\":
-        0,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\": 0,\n
-        \     \"rejected_prediction_tokens\": 0\n    }\n  },\n  \"service_tier\":
-        \"default\",\n  \"system_fingerprint\": null\n}\n"
+        \"assistant\",\n        \"content\": \"[[ ## answer ## ]]\\nThe image has
+        a mostly white background with a small red-orange mark near the upper-left
+        corner and a tiny dark gray mark just below it.\\n[[ ## completed ## ]]\",\n
+        \       \"refusal\": null,\n        \"annotations\": []\n      },\n      \"finish_reason\":
+        \"stop\"\n    }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 168,\n    \"completion_tokens\":
+        41,\n    \"total_tokens\": 209,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
+        0,\n      \"cache_write_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n
+        \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\":
+        0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
+        0\n    }\n  },\n  \"service_tier\": \"default\",\n  \"system_fingerprint\":
+        null\n}\n"
     headers:
       access-control-expose-headers:
       - X-Request-ID
@@ -73,17 +74,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a62acfb07fcc92b6-YYZ
+      - a6658f1399abac2a-YYZ
       connection:
       - keep-alive
       content-length:
-      - '891'
+      - '972'
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:16:08 GMT
+      - Mon, 07 Dec 2026 18:23:00 GMT
       openai-processing-ms:
-      - '2519'
+      - '836'
       openai-version:
       - '2020-10-01'
       server:
@@ -117,7 +118,13 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_f33195112469459991071d653233b8c9
+      - req_060833b240744ed49582f145242cefe4
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u53
     status:
       code: 200
       message: OK

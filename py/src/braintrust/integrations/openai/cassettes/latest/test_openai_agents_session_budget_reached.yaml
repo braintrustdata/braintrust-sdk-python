@@ -18,7 +18,7 @@ interactions:
       openai-beta:
       - agents=v1
       user-agent:
-      - OpenAI/Python 3.60.0
+      - OpenAI/Python 3.65.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -28,7 +28,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.60.0
+      - 3.65.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -43,68 +43,68 @@ interactions:
     body:
       string: 'event: agent.session.created
 
-        data: {"type":"agent.session.created","event_id":"evt_0dc10bbc3ad64c898bb775ba9ba542803064a3f1291a409aa7","session":{"spend_control":{"limit":1,"consumed":null},"metadata":{},"id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","object":"agent.session","created_at":1796245851,"last_active_at":1796245851,"status":"in_progress","required_actions":[],"error":null,"agent":{"id":"agent_1959c4659a634ddda89ba0da21b205dc8dc74043536b44588d","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":null,"tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"none"},"vault_ids":[],"usage":null,"review":"none"}}
+        data: {"type":"agent.session.created","event_id":"evt_daed527a67164dbf8a4522ef4d4d415da13845cf5f9342a9b9","session":{"spend_control":{"limit":1,"consumed":null},"metadata":{},"id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","object":"agent.session","created_at":1796667736,"last_active_at":1796667736,"status":"in_progress","required_actions":[],"error":null,"agent":{"id":"agent_476d974bd11f4f4ebf60c1f73639cefd06d2c7c39bac46829f","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":null,"tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"none"},"vault_ids":[],"usage":null,"review":"none"}}
 
 
         event: agent.session.turn.created
 
-        data: {"type":"agent.session.turn.created","event_id":"evt_c1ac6021d60691d0b3ea8d82e923a68acee2ac3c1edfee0743","session_id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","turn_id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","turn":{"prompt_cache_options":null,"id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","object":"agent.session.turn","session_id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","agent_id":"agent_1959c4659a634ddda89ba0da21b205dc8dc74043536b44588d","subagent_id":null,"status":"queued","created_at":1796245851,"started_at":null,"completed_at":null,"error":null,"usage":null}}
+        data: {"type":"agent.session.turn.created","event_id":"evt_44ad544a36464558b6be5ab18b041aff72ec76e13e3acd2ddf","session_id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","turn_id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","turn":{"prompt_cache_options":null,"id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","object":"agent.session.turn","session_id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","agent_id":"agent_476d974bd11f4f4ebf60c1f73639cefd06d2c7c39bac46829f","subagent_id":null,"status":"queued","created_at":1796667736,"started_at":null,"completed_at":null,"error":null,"usage":null}}
 
 
         event: agent.session.turn.item.added
 
-        data: {"type":"agent.session.turn.item.added","event_id":"evt_535e7fcc880ce34265faf21c100ca4cca6af12be8d5a37930e","session_id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","turn_id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","output_index":null,"item":{"type":"message","id":"msg_6b331a4f2131af7ce4867645deced6111b1047ec574045b12f","turn_id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","role":"user","content":[{"type":"input_text","text":"Reply
+        data: {"type":"agent.session.turn.item.added","event_id":"evt_ad91d6cd6e90023d12bd18da309ba8904ed491f5e6c30914f7","session_id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","turn_id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","output_index":null,"item":{"type":"message","id":"msg_8e47884172bc0f24d55fcdddb8798d7f431c2a371c78fa7a29","turn_id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","role":"user","content":[{"type":"input_text","text":"Reply
         with exactly OK."}],"status":"completed","phase":null}}
 
 
         event: agent.session.in_progress
 
-        data: {"type":"agent.session.in_progress","event_id":"evt_a0725ac49f4e1026a6e6c60c15cf231099a0fb7e65d37d94d2","session":{"spend_control":{"limit":1,"consumed":null},"metadata":{},"id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","object":"agent.session","created_at":1796245851,"last_active_at":1796245851,"status":"in_progress","required_actions":[],"error":null,"agent":{"id":"agent_1959c4659a634ddda89ba0da21b205dc8dc74043536b44588d","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":null,"tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"none"},"vault_ids":[],"usage":null,"review":"none"}}
+        data: {"type":"agent.session.in_progress","event_id":"evt_08bc003b1ca0e4ff4b9ed985b4bb2d65f66d70af109fc6dbd5","session":{"spend_control":{"limit":1,"consumed":null},"metadata":{},"id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","object":"agent.session","created_at":1796667736,"last_active_at":1796667736,"status":"in_progress","required_actions":[],"error":null,"agent":{"id":"agent_476d974bd11f4f4ebf60c1f73639cefd06d2c7c39bac46829f","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":null,"tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"none"},"vault_ids":[],"usage":null,"review":"none"}}
 
 
         event: agent.session.turn.in_progress
 
-        data: {"type":"agent.session.turn.in_progress","event_id":"evt_0e776d259c0abd9a253331dc740fd7205e24f2c5edbc0830d5","session_id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","turn_id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","turn":{"prompt_cache_options":null,"id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","object":"agent.session.turn","session_id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","agent_id":"agent_1959c4659a634ddda89ba0da21b205dc8dc74043536b44588d","subagent_id":null,"status":"in_progress","created_at":1796245851,"started_at":1796245853,"completed_at":null,"error":null,"usage":null}}
+        data: {"type":"agent.session.turn.in_progress","event_id":"evt_dd70f3284d297d2b3beb9c7ecd96bb3a16611201e241931155","session_id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","turn_id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","turn":{"prompt_cache_options":null,"id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","object":"agent.session.turn","session_id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","agent_id":"agent_476d974bd11f4f4ebf60c1f73639cefd06d2c7c39bac46829f","subagent_id":null,"status":"in_progress","created_at":1796667736,"started_at":1796667738,"completed_at":null,"error":null,"usage":null}}
 
 
         event: agent.session.turn.item.added
 
-        data: {"type":"agent.session.turn.item.added","event_id":"evt_edf5d0771f8a862ec7eefecb04ca917a4b99e26b6c62585b95","session_id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","turn_id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","output_index":0,"item":{"type":"message","id":"msg_0ed8ea5a97f4750d016b10895eb4a087d1832e399b23e60a77","turn_id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","role":"assistant","content":[],"status":"in_progress","phase":"final_answer"}}
+        data: {"type":"agent.session.turn.item.added","event_id":"evt_6a29ff6262ebae26a9853c24c5626f3758b0bc726b84c9194e","session_id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","turn_id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","output_index":0,"item":{"type":"message","id":"msg_0171e65cc1878e77016b16f968014c87d1a8e28187ed37b363","turn_id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","role":"assistant","content":[],"status":"in_progress","phase":"final_answer"}}
 
 
         event: agent.session.turn.content_part.added
 
-        data: {"type":"agent.session.turn.content_part.added","event_id":"evt_463121279139600359a2b4b07da3e1f94d5e7d35857f874e76","session_id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","turn_id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","item_id":"msg_0ed8ea5a97f4750d016b10895eb4a087d1832e399b23e60a77","output_index":0,"content_index":0,"part":{"type":"output_text","text":""}}
+        data: {"type":"agent.session.turn.content_part.added","event_id":"evt_7b346baeccab4a1f102de8b97423e91aee8d1bc719c5158563","session_id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","turn_id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","item_id":"msg_0171e65cc1878e77016b16f968014c87d1a8e28187ed37b363","output_index":0,"content_index":0,"part":{"type":"output_text","text":""}}
 
 
         event: agent.session.turn.output_text.delta
 
-        data: {"type":"agent.session.turn.output_text.delta","event_id":"evt_b7a0b46c9638e07f5f7ae314aae0fa372ab627d5eb01246847","session_id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","turn_id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","item_id":"msg_0ed8ea5a97f4750d016b10895eb4a087d1832e399b23e60a77","output_index":0,"content_index":0,"delta":"OK"}
+        data: {"type":"agent.session.turn.output_text.delta","event_id":"evt_58c832730107f7913f662c2cd9bedc7447ae2ce792e41496ff","session_id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","turn_id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","item_id":"msg_0171e65cc1878e77016b16f968014c87d1a8e28187ed37b363","output_index":0,"content_index":0,"delta":"OK"}
 
 
         event: agent.session.turn.output_text.done
 
-        data: {"type":"agent.session.turn.output_text.done","event_id":"evt_fa07f3d0d9ad1ae137d76c322f92eeb71ada63960c6f3f639f","session_id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","turn_id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","item_id":"msg_0ed8ea5a97f4750d016b10895eb4a087d1832e399b23e60a77","output_index":0,"content_index":0,"text":"OK"}
+        data: {"type":"agent.session.turn.output_text.done","event_id":"evt_5455864f9139476702ffbac483eb87e954ca822072d0a2ae5d","session_id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","turn_id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","item_id":"msg_0171e65cc1878e77016b16f968014c87d1a8e28187ed37b363","output_index":0,"content_index":0,"text":"OK"}
 
 
         event: agent.session.turn.content_part.done
 
-        data: {"type":"agent.session.turn.content_part.done","event_id":"evt_a316540523b02a357011878a87e1ce8bed8e98504df42f31d4","session_id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","turn_id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","item_id":"msg_0ed8ea5a97f4750d016b10895eb4a087d1832e399b23e60a77","output_index":0,"content_index":0,"part":{"type":"output_text","text":"OK"}}
+        data: {"type":"agent.session.turn.content_part.done","event_id":"evt_d87a1fdd28668798d4197aa6d34598ef839184a8c6fec49e6c","session_id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","turn_id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","item_id":"msg_0171e65cc1878e77016b16f968014c87d1a8e28187ed37b363","output_index":0,"content_index":0,"part":{"type":"output_text","text":"OK"}}
 
 
         event: agent.session.turn.item.done
 
-        data: {"type":"agent.session.turn.item.done","event_id":"evt_9de1ad1316f0397e488266e82362ba027afea72806365a5843","session_id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","turn_id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","output_index":0,"item":{"type":"message","id":"msg_0ed8ea5a97f4750d016b10895eb4a087d1832e399b23e60a77","turn_id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","role":"assistant","status":"completed","content":[{"type":"output_text","text":"OK"}],"phase":"final_answer"}}
+        data: {"type":"agent.session.turn.item.done","event_id":"evt_000957e3d0442fdb8f7921fea968faa0dd313505978c26170a","session_id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","turn_id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","output_index":0,"item":{"type":"message","id":"msg_0171e65cc1878e77016b16f968014c87d1a8e28187ed37b363","turn_id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","role":"assistant","status":"completed","content":[{"type":"output_text","text":"OK"}],"phase":"final_answer"}}
 
 
         event: agent.session.turn.completed
 
-        data: {"type":"agent.session.turn.completed","event_id":"evt_860b1341a149f371217725ce801da24a1cc045973baa01798e","session_id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","turn_id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","turn":{"prompt_cache_options":null,"id":"turn_0ffa91d4524d7a50806b10895b5ec481939d70f09cb5e2e174","object":"agent.session.turn","session_id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","agent_id":"agent_1959c4659a634ddda89ba0da21b205dc8dc74043536b44588d","subagent_id":null,"status":"completed","created_at":1796245851,"started_at":1796245853,"completed_at":1796245855,"error":null,"usage":null},"usage":null}
+        data: {"type":"agent.session.turn.completed","event_id":"evt_f26f5d9e43e4ffd381396ee1b5f3e0481b8a6f29d81ba0e510","session_id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","turn_id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","turn":{"prompt_cache_options":null,"id":"turn_0e055f76ee5eb051806b16f958db548193857afa9f2387b755","object":"agent.session.turn","session_id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","agent_id":"agent_476d974bd11f4f4ebf60c1f73639cefd06d2c7c39bac46829f","subagent_id":null,"status":"completed","created_at":1796667736,"started_at":1796667738,"completed_at":1796667752,"error":null,"usage":null},"usage":null}
 
 
         event: agent.session.budget_reached
 
-        data: {"type":"agent.session.budget_reached","event_id":"evt_cf9b7e835af84fcc6f5e176a372052c1ff6f11c5e0fef8c408","session":{"spend_control":{"limit":1,"consumed":9},"metadata":{},"id":"sess_0ffa91d4524d7a50806b10895b5ebc8193b48ed96eef9ac71c","object":"agent.session","created_at":1796245851,"last_active_at":1796245855,"status":"budget_reached","required_actions":[],"error":null,"agent":{"id":"agent_1959c4659a634ddda89ba0da21b205dc8dc74043536b44588d","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":null,"tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"none"},"vault_ids":[],"usage":null,"review":"none"}}
+        data: {"type":"agent.session.budget_reached","event_id":"evt_84f78e43716c2651d37b8e7dfca156c181a889ad3c97e54b9c","session":{"spend_control":{"limit":1,"consumed":9},"metadata":{},"id":"sess_0e055f76ee5eb051806b16f958db4c8193989ba052c5d87c90","object":"agent.session","created_at":1796667736,"last_active_at":1796667752,"status":"budget_reached","required_actions":[],"error":null,"agent":{"id":"agent_476d974bd11f4f4ebf60c1f73639cefd06d2c7c39bac46829f","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":null,"tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"none"},"vault_ids":[],"usage":null,"review":"none"}}
 
 
         '
@@ -121,15 +121,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a63d5218af5b55e0-YYZ
+      - a6658e0abb2e96b9-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream
       date:
-      - Wed, 02 Dec 2026 21:10:51 GMT
+      - Mon, 07 Dec 2026 18:22:17 GMT
       openai-processing-ms:
-      - '336'
+      - '294'
       openai-version:
       - '2020-10-01'
       server:
@@ -145,7 +145,7 @@ interactions:
       x-openai-proxy-wasm:
       - v0.1
       x-request-id:
-      - req_3e23692d159a4fc8bca9e8f905bba8f3
+      - req_4e8d685eb28c44999743256264309e38
     status:
       code: 201
       message: Created

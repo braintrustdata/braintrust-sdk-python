@@ -20,23 +20,21 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EpxQ7ZV0LVhj41VFLWfgLvcKCrjgw\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1796051847,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EsXgFylePcdom9t8EvwQ7CfgEAN3t\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796667887,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"The differences are \\\\(4, 6, 8, 10\\\\),
-        increasing by 2 each time. A natural pattern is multiplying each counting
-        number by the next one:\\n\\n\\\\[\\n2=1\\\\cdot2,\\\\quad 6=2\\\\cdot3,\\\\quad
-        12=3\\\\cdot4,\\\\quad 20=4\\\\cdot5,\\\\quad 30=5\\\\cdot6.\\n\\\\]\\n\\nSo,
-        starting with \\\\(n=1\\\\), the \\\\(n\\\\)th term is\\n\\n\\\\[\\n\\\\boxed{a_n=n(n+1)}.\\n\\\\]\\n\\nAs
-        with any finite sequence, other patterns could be made to fit, but this is
-        the simplest natural one.\",\n        \"refusal\": null,\n        \"annotations\":
-        []\n      },\n      \"finish_reason\": \"stop\"\n    }\n  ],\n  \"usage\":
-        {\n    \"prompt_tokens\": 41,\n    \"completion_tokens\": 200,\n    \"total_tokens\":
-        241,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"cache_write_tokens\":
-        0,\n      \"audio_tokens\": 0\n    },\n    \"completion_tokens_details\":
-        {\n      \"reasoning_tokens\": 47,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\":
-        0,\n      \"rejected_prediction_tokens\": 0\n    }\n  },\n  \"service_tier\":
-        \"default\",\n  \"system_fingerprint\": null\n}\n"
+        \"assistant\",\n        \"content\": \"The differences are \\\\(4, 6, 8, 10,\\\\ldots\\\\),
+        increasing by 2 each time. The terms also follow \\\\(2=1\\\\cdot2,\\\\ 6=2\\\\cdot3,\\\\
+        12=3\\\\cdot4,\\\\ldots\\\\).\\n\\nSo, taking the first term as \\\\(n=1\\\\),
+        the formula is\\n\\\\[\\na_n=n(n+1).\\n\\\\]\",\n        \"refusal\": null,\n
+        \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
+        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 41,\n    \"completion_tokens\":
+        153,\n    \"total_tokens\": 194,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
+        0,\n      \"cache_write_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n
+        \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 55,\n      \"audio_tokens\":
+        0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
+        0\n    }\n  },\n  \"service_tier\": \"default\",\n  \"system_fingerprint\":
+        null\n}\n"
     headers:
       access-control-expose-headers:
       - X-Request-ID
@@ -45,13 +43,13 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '1225'
+      - '1025'
       content-type:
       - application/json
       date:
-      - Mon, 30 Nov 2026 15:17:28 GMT
+      - Mon, 07 Dec 2026 18:24:49 GMT
       openai-processing-ms:
-      - '1692'
+      - '1863'
       openai-version:
       - '2020-10-01'
       server:
@@ -78,6 +76,12 @@ interactions:
       - 2ms
       x-ratelimit-reset-tokens:
       - 0s
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u53
     status:
       code: 200
       message: OK
