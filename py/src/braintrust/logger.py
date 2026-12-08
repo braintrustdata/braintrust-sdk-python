@@ -1361,6 +1361,7 @@ class _HTTPBackgroundLogger:
             if self._max_request_size_result is not None:
                 return self._max_request_size_result
             server_limit: int | None = None
+            conn = None
             try:
                 conn = self.api_conn.get()
                 info = conn.get_json("version")
@@ -1380,11 +1381,14 @@ class _HTTPBackgroundLogger:
                 )
             elif valid_server_limit is not None:
                 max_request_size = valid_server_limit
-            self._max_request_size_result = {
+            result = {
                 "max_request_size": max_request_size,
                 "can_use_overflow": can_use_overflow,
             }
-            return self._max_request_size_result
+            # A forced login during the fetch replaced the server; fetch again next flush.
+            if conn is None or conn is self.api_conn.get():
+                self._max_request_size_result = result
+            return result
 
     def flush(self, batch_size: int | None = None):
         if batch_size is None:
@@ -1686,9 +1690,9 @@ class _HTTPBackgroundLogger:
     # Should only be called by BraintrustState.
     def internal_replace_api_conn(self, api_conn: HTTPConnection):
         self.api_conn = LazyValue(lambda: api_conn, use_mutex=False)
-        # The cached payload limit came from the previous server's /version.
-        with self._max_request_size_lock:
-            self._max_request_size_result = None
+        # The cached payload limit came from the previous server's /version. Skip
+        # _max_request_size_lock: a first flush holds it while it waits for login.
+        self._max_request_size_result = None
 
     def set_masking_function(self, masking_function: Callable[[Any], Any] | None):
         """Set or update the masking function."""

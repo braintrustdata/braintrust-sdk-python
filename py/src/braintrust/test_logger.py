@@ -2824,8 +2824,9 @@ def test_upload_retry_uses_api_key_from_forced_login(monkeypatch):
     monkeypatch.delenv("BRAINTRUST_API_URL", raising=False)
     monkeypatch.delenv("BRAINTRUST_ORG_NAME", raising=False)
     with _Logs3Server() as server:
+        monkeypatch.setenv("BRAINTRUST_APP_URL", server.url)
+        monkeypatch.setenv("BRAINTRUST_API_KEY", "key-a")
         state = BraintrustState()
-        state.login(app_url=server.url, api_key="key-a")
         bg_logger = state.global_bg_logger()
         bg_logger.sync_flush = True
         server.failed_logs3_tokens.add("Bearer key-a")
@@ -2835,7 +2836,11 @@ def test_upload_retry_uses_api_key_from_forced_login(monkeypatch):
         )
 
         bg_logger.log(LazyValue(lambda: {"id": "row", "dataset_id": "dataset"}, use_mutex=False))
-        bg_logger.flush()
+        # The first flush logs in lazily, and that login rebinds this uploader mid-flush.
+        flush = threading.Thread(target=bg_logger.flush, daemon=True)
+        flush.start()
+        flush.join(10)
+        assert not flush.is_alive(), "first flush deadlocked on lazy login"
         bg_logger.log(LazyValue(lambda: {"id": "row2", "dataset_id": "dataset"}, use_mutex=False))
         bg_logger.flush()
 
