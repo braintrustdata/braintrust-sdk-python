@@ -1356,7 +1356,7 @@ class _HTTPBackgroundLogger:
 
     def _cached_max_request_size(self) -> dict[str, Any] | None:
         # A forced login can switch servers, so a limit read from /version only
-        # applies to the connection it was read from.
+        # applies to the connection it was read from. A preset limit has no api_conn.
         result = self._max_request_size_result
         if result is None:
             return None
@@ -1392,12 +1392,15 @@ class _HTTPBackgroundLogger:
                 )
             elif valid_server_limit is not None:
                 max_request_size = valid_server_limit
-            self._max_request_size_result = {
+            result = {
                 "max_request_size": max_request_size,
                 "can_use_overflow": can_use_overflow,
                 "api_conn": conn,
             }
-            return self._max_request_size_result
+            # Login failed, so there is no server limit yet; fetch it on the next flush.
+            if conn is not None:
+                self._max_request_size_result = result
+            return result
 
     def flush(self, batch_size: int | None = None):
         if batch_size is None:

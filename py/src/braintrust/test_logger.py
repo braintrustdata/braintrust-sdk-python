@@ -2886,6 +2886,22 @@ def test_payload_limit_follows_forced_login(monkeypatch, login_at_read):
         assert bg_logger._get_max_request_size()["max_request_size"] == 1_000
 
 
+def test_payload_limit_fetched_after_failed_lazy_login(monkeypatch):
+    monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "1")
+    for var in ("BRAINTRUST_API_URL", "BRAINTRUST_ORG_NAME", "BRAINTRUST_API_KEY"):
+        monkeypatch.delenv(var, raising=False)
+    with _Logs3Server() as server:
+        server.payload_limits["Bearer key-b"] = 1_000
+        state = BraintrustState()
+        bg_logger = state.global_bg_logger()
+        # Without an API key the lazy login fails, so the uploader falls back to the default limit.
+        bg_logger._get_max_request_size()
+
+        state.login(app_url=server.url, api_key="key-b")
+
+        assert bg_logger._get_max_request_size()["max_request_size"] == 1_000
+
+
 def test_span_start_span_with_explicit_parent(with_memory_logger):
     """Test that span.start_span() with explicit parent doesn't inherit from context.
 
