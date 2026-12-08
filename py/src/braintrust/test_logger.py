@@ -12,7 +12,7 @@ import os
 import sys
 import threading
 import time
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import TestCase
 from unittest.mock import MagicMock, call, patch
@@ -2782,7 +2782,10 @@ class _Logs3Handler(BaseHTTPRequestHandler):
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
         status, body = 200, {}
         if self.path == "/api/apikey/login":
-            body = {"org_info": [{"id": "org-id", "name": "org", "api_url": self.server.url}]}
+            if self.headers["Authorization"] in self.server.rejected_login_tokens:
+                status = 401
+            else:
+                body = {"org_info": [{"id": "org-id", "name": "org", "api_url": self.server.url}]}
         else:
             token = self.headers["Authorization"]
             self.server.requests.append((self.path, token))
@@ -2790,6 +2793,9 @@ class _Logs3Handler(BaseHTTPRequestHandler):
                 status = 503
             if self.path == "/version" and token in self.server.payload_limits:
                 body = {"logs3_payload_max_bytes": self.server.payload_limits[token]}
+            if self.path == "/version" and self.server.on_version is not None:
+                on_version, self.server.on_version = self.server.on_version, None
+                on_version()
         payload = json.dumps(body).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
@@ -2812,6 +2818,8 @@ class _Logs3Server(ThreadingHTTPServer):
         self.requests: list[tuple[str, str]] = []
         self.failed_logs3_tokens: set[str] = set()
         self.payload_limits: dict[str, int] = {}
+        self.rejected_login_tokens: set[str] = set()
+        self.on_version: Callable[[], object] | None = None
 
     def __enter__(self):
         threading.Thread(target=self.serve_forever, daemon=True).start()
@@ -2832,11 +2840,6 @@ def test_upload_retry_uses_api_key_from_forced_login(monkeypatch):
         state = BraintrustState()
         bg_logger = state.global_bg_logger()
         bg_logger.sync_flush = True
-        server.failed_logs3_tokens.add("Bearer key-a")
-        # Re-login while the failed upload waits to retry.
-        monkeypatch.setattr(
-            logger.time, "sleep", lambda _: state.login(app_url=server.url, api_key="key-b", force_login=True)
-        )
 
         bg_logger.log(LazyValue(lambda: {"id": "row", "dataset_id": "dataset"}, use_mutex=False))
         # The first flush logs in lazily, and that login rebinds this uploader mid-flush.
@@ -2844,12 +2847,22 @@ def test_upload_retry_uses_api_key_from_forced_login(monkeypatch):
         flush.start()
         flush.join(10)
         assert not flush.is_alive(), "first flush deadlocked on lazy login"
+
+        server.failed_logs3_tokens.add("Bearer key-a")
+        # Re-login while the failed upload waits to retry.
+        monkeypatch.setattr(
+            logger.time, "sleep", lambda _: state.login(app_url=server.url, api_key="key-b", force_login=True)
+        )
         bg_logger.log(LazyValue(lambda: {"id": "row2", "dataset_id": "dataset"}, use_mutex=False))
+        bg_logger.flush()
+        bg_logger.log(LazyValue(lambda: {"id": "row3", "dataset_id": "dataset"}, use_mutex=False))
         bg_logger.flush()
 
         assert state.global_bg_logger() is bg_logger
+        # The limit read during the lazy login is reused; the forced login reads it again.
         assert server.requests == [
             ("/version", "Bearer key-a"),
+            ("/logs3", "Bearer key-a"),
             ("/logs3", "Bearer key-a"),
             ("/logs3", "Bearer key-b"),
             ("/version", "Bearer key-b"),
@@ -2857,9 +2870,7 @@ def test_upload_retry_uses_api_key_from_forced_login(monkeypatch):
         ]
 
 
-@pytest.mark.parametrize("login_at_read", [1, 2], ids=["during_version_fetch", "after_version_fetch"])
-def test_payload_limit_follows_forced_login(monkeypatch, login_at_read):
-    """A forced login that races the payload-limit lookup must not leave the old server's limit cached."""
+def test_payload_limit_follows_forced_login_during_version_fetch(monkeypatch):
     monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "1")
     monkeypatch.delenv("BRAINTRUST_API_URL", raising=False)
     monkeypatch.delenv("BRAINTRUST_ORG_NAME", raising=False)
@@ -2868,33 +2879,25 @@ def test_payload_limit_follows_forced_login(monkeypatch, login_at_read):
         state = BraintrustState()
         state.login(app_url=server.url, api_key="key-a")
         bg_logger = state.global_bg_logger()
-        conn_a = bg_logger.api_conn.get()
-        reads = []
+        # Switch to key-b's server while key-a's /version request is in flight.
+        server.on_version = lambda: state.login(app_url=server.url, api_key="key-b", force_login=True)
+        bg_logger._get_max_request_size()
 
-        # Land the forced login while the uploader is reading its connection.
-        def read_conn():
-            reads.append(None)
-            if len(reads) == login_at_read:
-                state.login(app_url=server.url, api_key="key-b", force_login=True)
-            return conn_a
-
-        bg_logger.api_conn = MagicMock(get=read_conn)
-        for _ in range(login_at_read):
-            bg_logger._get_max_request_size()
-
-        assert state.login_token == "key-b"
         assert bg_logger._get_max_request_size()["max_request_size"] == 1_000
 
 
 def test_payload_limit_fetched_after_failed_lazy_login(monkeypatch):
     monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "1")
-    for var in ("BRAINTRUST_API_URL", "BRAINTRUST_ORG_NAME", "BRAINTRUST_API_KEY"):
-        monkeypatch.delenv(var, raising=False)
+    monkeypatch.delenv("BRAINTRUST_API_URL", raising=False)
+    monkeypatch.delenv("BRAINTRUST_ORG_NAME", raising=False)
     with _Logs3Server() as server:
+        monkeypatch.setenv("BRAINTRUST_APP_URL", server.url)
+        monkeypatch.setenv("BRAINTRUST_API_KEY", "key-a")
+        server.rejected_login_tokens.add("Bearer key-a")
         server.payload_limits["Bearer key-b"] = 1_000
         state = BraintrustState()
         bg_logger = state.global_bg_logger()
-        # Without an API key the lazy login fails, so the uploader falls back to the default limit.
+        # The lazy login is rejected, so the uploader falls back to the default limit.
         bg_logger._get_max_request_size()
 
         state.login(app_url=server.url, api_key="key-b")

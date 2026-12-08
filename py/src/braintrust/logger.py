@@ -1355,13 +1355,14 @@ class _HTTPBackgroundLogger:
                         raise
 
     def _cached_max_request_size(self) -> dict[str, Any] | None:
-        # A forced login can switch servers, so a limit read from /version only
-        # applies to the connection it was read from. A preset limit has no api_conn.
+        # Logging in rebinds api_conn, possibly to another server, so a limit (or
+        # the fallback after a failed login) is reused only while api_conn is the
+        # one it was read through. Preset limits have no api_conn.
         result = self._max_request_size_result
         if result is None:
             return None
-        conn = result.get("api_conn")
-        return result if conn is None or conn is self.api_conn.get() else None
+        api_conn = result.get("api_conn")
+        return result if api_conn is None or api_conn is self.api_conn else None
 
     def _get_max_request_size(self) -> dict[str, Any]:
         result = self._cached_max_request_size()
@@ -1372,9 +1373,10 @@ class _HTTPBackgroundLogger:
             if result is not None:
                 return result
             server_limit: int | None = None
+            api_conn = self.api_conn
             conn = None
             try:
-                conn = self.api_conn.get()
+                conn = api_conn.get()
                 info = conn.get_json("version")
                 limit = info.get("logs3_payload_max_bytes")
                 if isinstance(limit, (int, float)) and int(limit) > 0:
@@ -1392,15 +1394,17 @@ class _HTTPBackgroundLogger:
                 )
             elif valid_server_limit is not None:
                 max_request_size = valid_server_limit
-            result = {
+            # A lazy login inside api_conn.get() rebinds this uploader to the same
+            # connection; keep the limit rather than fetching it again next flush.
+            current = self.api_conn
+            if conn is not None and current is not api_conn and current.get() is conn:
+                api_conn = current
+            self._max_request_size_result = {
                 "max_request_size": max_request_size,
                 "can_use_overflow": can_use_overflow,
-                "api_conn": conn,
+                "api_conn": api_conn,
             }
-            # Login failed, so there is no server limit yet; fetch it on the next flush.
-            if conn is not None:
-                self._max_request_size_result = result
-            return result
+            return self._max_request_size_result
 
     def flush(self, batch_size: int | None = None):
         if batch_size is None:
