@@ -283,8 +283,11 @@ def test_queued_login_requires_force_to_switch_credentials(
             if force_login or not conflicts:
                 second.result(5)
             else:
-                with pytest.raises(Exception, match="force_login=True"):
+                with pytest.raises(Exception, match="force_login=True") as exc_info:
                     second.result(5)
+                if changed_param == "api_key":
+                    assert first_options["api_key"] not in str(exc_info.value)
+                    assert changed_value not in str(exc_info.value)
         assert request.call_count == (2 if force_login else 1)
     expected = second_state if force_login else first_state
     assert (state.app_url, state.login_token, state.org_name) == (
