@@ -2780,18 +2780,22 @@ def test_login_during_active_span_preserves_context_manager(with_memory_logger):
 class _Logs3Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        status, body = 200, {}
         if self.path == "/api/apikey/login":
-            status, body = 200, {"org_info": [{"id": "org-id", "name": "org", "api_url": self.server.url}]}
+            body = {"org_info": [{"id": "org-id", "name": "org", "api_url": self.server.url}]}
         else:
             token = self.headers["Authorization"]
-            self.server.logs3_tokens.append(token)
-            status, body = (503 if token in self.server.failed_logs3_tokens else 200), {}
+            self.server.requests.append((self.path, token))
+            if self.path == "/logs3" and token in self.server.failed_logs3_tokens:
+                status = 503
         payload = json.dumps(body).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
+
+    do_GET = do_POST
 
     def log_message(self, *_args):
         pass
@@ -2803,7 +2807,7 @@ class _Logs3Server(ThreadingHTTPServer):
     def __init__(self):
         super().__init__(("127.0.0.1", 0), _Logs3Handler)
         self.url = f"http://127.0.0.1:{self.server_port}"
-        self.logs3_tokens: list[str] = []
+        self.requests: list[tuple[str, str]] = []
         self.failed_logs3_tokens: set[str] = set()
 
     def __enter__(self):
@@ -2832,9 +2836,17 @@ def test_upload_retry_uses_api_key_from_forced_login(monkeypatch):
 
         bg_logger.log(LazyValue(lambda: {"id": "row", "dataset_id": "dataset"}, use_mutex=False))
         bg_logger.flush()
+        bg_logger.log(LazyValue(lambda: {"id": "row2", "dataset_id": "dataset"}, use_mutex=False))
+        bg_logger.flush()
 
         assert state.global_bg_logger() is bg_logger
-        assert server.logs3_tokens == ["Bearer key-a", "Bearer key-b"]
+        assert server.requests == [
+            ("/version", "Bearer key-a"),
+            ("/logs3", "Bearer key-a"),
+            ("/logs3", "Bearer key-b"),
+            ("/version", "Bearer key-b"),
+            ("/logs3", "Bearer key-b"),
+        ]
 
 
 def test_span_start_span_with_explicit_parent(with_memory_logger):

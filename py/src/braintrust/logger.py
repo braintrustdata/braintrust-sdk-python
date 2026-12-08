@@ -1686,6 +1686,9 @@ class _HTTPBackgroundLogger:
     # Should only be called by BraintrustState.
     def internal_replace_api_conn(self, api_conn: HTTPConnection):
         self.api_conn = LazyValue(lambda: api_conn, use_mutex=False)
+        # The cached payload limit came from the previous server's /version.
+        with self._max_request_size_lock:
+            self._max_request_size_result = None
 
     def set_masking_function(self, masking_function: Callable[[Any], Any] | None):
         """Set or update the masking function."""
