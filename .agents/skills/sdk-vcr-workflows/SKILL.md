@@ -21,16 +21,8 @@ Open these references when the task needs them:
 
 - Record mode: `once` locally, `none` in CI. A local pass that silently recorded new traffic can still fail in CI.
 - Cassettes are per version: `integrations/<provider>/cassettes/<version>/` (e.g. `latest/`, `1.71.0/`). Nox sets `BRAINTRUST_TEST_PACKAGE_VERSION`; `integrations/conftest.py` resolves the directory. Without the env var (raw pytest), cassettes fall back to base `cassettes/` — so always record through nox.
-- Never add per-test `vcr_cassette_dir` / `cassette_library_dir` fixtures.
+- Don't add per-test `vcr_cassette_dir` / `cassette_library_dir` fixtures: they bypass the version-aware resolution, so every matrix version would read the same cassettes.
 - Other locations: `py/src/braintrust/cassettes/`, `py/src/braintrust/wrappers/cassettes/`, `py/src/braintrust/devserver/cassettes/`. Keep cassettes next to their tests and move them with the tests.
-
-## Standard Workflow
-
-1. Identify the exact failing test, then reproduce with the exact nox session and version from `py/noxfile.py`.
-2. For a bug, add or update a focused failing cassette-backed test first.
-3. Decide whether the test can reuse an existing cassette or needs a new one.
-4. Record only the narrowest affected test, then inspect the cassette diff.
-5. Re-run the provider session in replay (`--vcr-record=none`). Expand only if shared code changed.
 
 ## Choosing Coverage
 
@@ -58,7 +50,7 @@ Claude Agent SDK talks to the bundled `claude` subprocess over stdin/stdout; `in
 
 Re-record only when behavior intentionally changed: the traced request/response shape changed, the provider behavior under test changed, the old cassette covered the wrong scenario, or you are adding a new focused regression. If unsure, ask the user.
 
-Never re-record to mask an unexplained failure, fix a flake you don't understand, paper over a version mismatch, or as a broad suite refresh when one scenario changed. A large cassette diff needs an explanation.
+Don't re-record to mask an unexplained failure, fix a flake you don't understand, paper over a version mismatch, or as a broad suite refresh when one scenario changed: the new recording would bake the problem into the expected behavior. A large cassette diff needs an explanation.
 
 When a live recording fails: on auth errors stop and ask for a key; never hand-write a cassette; delete cassettes that captured 429/402 error responses; restore hand-authored or drifted cassettes with `git checkout`. Then check `git status` for ` D` entries. Details and traps: [references/recording-failures.md](references/recording-failures.md).
 
@@ -75,10 +67,10 @@ When a live recording fails: on auth errors stop and ask for a key; never hand-w
 - `sdk-ci-triage` — the entry point is a GitHub Actions failure, even if the fix involves VCR.
 - `sdk-dependency-updates` — re-recording `latest` cassettes after a provider version bump.
 
-## Validation Checklist
+## Done When
 
-- Exact provider session and version reproduced; red → green for bugs.
-- Cassette-backed test over mocks/fakes, or a stated reason why not.
-- Narrowest recording; cassette diff inspected; no ` D` entries left behind.
-- Provider session re-run in replay mode after recording.
-- Subprocess auto-instrument coverage checked if patching or `auto_instrument()` changed.
+- Bugs are reproduced with the exact nox session and version from `py/noxfile.py`, red → green.
+- Coverage is cassette-backed, or the PR states why a cassette is impractical.
+- Only the narrowest affected test was recorded, the cassette diff was inspected, and no ` D` entries are left behind.
+- The provider session passes in replay (`--vcr-record=none`) after recording, plus any other sessions that read shared code you changed.
+- Subprocess auto-instrument coverage was checked if patching or `auto_instrument()` changed.

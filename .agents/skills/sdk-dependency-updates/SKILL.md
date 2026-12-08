@@ -19,9 +19,8 @@ If the bump exposes an SDK or integration bug that needs code changes, use `sdk-
 
 ## Read First
 
-Always read:
+The workflow and its scripts define the labels and pins you are reviewing:
 
-- `AGENTS.md`
 - `.github/workflows/dependency-updates.yml`
 - `.github/workflows/checks.yaml`
 - `py/pyproject.toml`
@@ -206,7 +205,7 @@ Method:
   - the types and shapes it serializes: response and usage fields, streaming event types, content blocks
 - Look for new public surfaces worth tracing, and new response or usage fields not yet captured.
 - Check `min_version`/`max_version` on the integration and any gates in `py/src/braintrust/integrations/versioning.py`. Fixes must keep every matrix version working: prefer feature detection, and remember patchers skip targets that don't exist.
-- For many packages, fan the research out in parallel with one subagent per group of packages. Scope each to scratch dirs: no nox runs or edits in the PR worktree while cassettes are being recorded there.
+- Each package's research is independent, so when many packages bumped, parallel subagents (one per group of packages) save time. Scope each to scratch dirs: no nox runs or edits in the PR worktree while cassettes are being recorded there.
 
 Classify each package's findings:
 

@@ -7,67 +7,37 @@ description: Triage and reproduce Braintrust Python SDK CI failures. Use when as
 
 Use this skill when the task is about GitHub Actions failures in the Braintrust Python SDK repo.
 
-This repo's CI is heavily matrixed. Do not guess which local command matches a failing job. Start from the workflow, map the failing job to the exact nox shard or workflow step, then reproduce the narrowest failing command locally.
+CI here is heavily matrixed, so a job name rarely tells you which local command failed. The goal is to map the failing job to the exact workflow step, nox session, provider version, and Python version, reproduce that locally, and fix the root cause. Triage is done when the exact failing command passes locally and you can explain why it failed. Broaden to more sessions only when the fix touches shared code; a full local run is slow and rarely reproduces one job.
 
-## Read First
+## Where Things Live
 
-Always read:
-
-- `AGENTS.md`
-- `.github/workflows/checks.yaml`
-- `py/noxfile.py`
-- `py/scripts/nox-matrix.py`
-- `py/scripts/session-weights.json`
-
-Read when relevant:
-
-- `.github/workflows/adk-py-test.yaml`
-- `.github/workflows/langchain-py-test.yaml`
-- `py/src/braintrust/conftest.py` for VCR behavior
-- the provider test file named in the failing logs
-- the provider integration package under `py/src/braintrust/integrations/<provider>/`
-- `py/Makefile` when the failure is in lint, build, or wheel-related steps
+- `.github/workflows/checks.yaml`: job definitions, the Python/OS/shard matrix, and the exact commands CI runs
+- `py/noxfile.py`: session names, parametrized versions, and what each session installs
+- `py/scripts/nox-matrix.py` and `py/scripts/session-weights.json`: how sessions are filtered by Python/OS compatibility and assigned to shards
+- `py/nox_session_constraints.py`: per-session Python limits, such as `min_python` for one version
+- `.github/workflows/adk-py-test.yaml`, `.github/workflows/langchain-py-test.yaml`: reusable workflows for the separate packages under `integrations/`
+- `py/src/braintrust/conftest.py`: VCR record modes and test fixtures
+- `py/Makefile`: lint, build, and wheel targets
 
 ## CI Shape In This Repo
 
-`checks.yaml` currently has these main categories:
+`checks.yaml` has these jobs:
 
-- `lint`: pre-commit diff-based checks
-- `ensure-pinned-actions`: workflow hygiene
+- `lint`: pre-commit on the PR diff
+- `ensure-pinned-actions`: checks that workflow actions are pinned to SHAs
+- `api-codegen`: tests the API client generator and checks committed output (`make -C py test-api-codegen check-api-client-codegen`)
 - `static_checks`: Ubuntu-only Python matrix for `pylint` and `test_types`
 - `smoke`: install/import matrix across Python and OS
 - `nox`: provider and core test matrix, sharded through `py/scripts/nox-matrix.py`
-- `adk-py`: reusable workflow for ADK coverage
-- `langchain-py`: reusable workflow for LangChain coverage
+- `adk-py`, `langchain-py`: reusable workflows for the `integrations/` packages
 - `upload-wheel`: builds the wheel and runs the `test_wheel` smoke tests against it
+- `checks-passed`: aggregates the jobs above into one pass/fail result
 
-The most common failure source is still the `nox` matrix job, but `pylint` and `test_types` failures now surface through `static_checks`, not through `nox`.
-
-## Standard Workflow
-
-1. Identify the failing PR, run, or job.
-2. Inspect the failing job logs with `gh`.
-3. Determine which workflow branch failed:
-   - `lint`
-   - `static_checks`
-   - `smoke`
-   - `nox`
-   - reusable workflow (`adk-py`, `langchain-py`)
-   - `upload-wheel`
-4. For `nox` failures, map the matrix job to the exact nox session and pinned provider version from the logs.
-5. For `static_checks` failures, identify whether `pylint` or `test_types` failed under the reported Python version.
-6. Reproduce the narrowest failing command locally.
-7. Fix the bug.
-8. Re-run the narrowest failing command first.
-9. Expand only if shared code changed.
-
-Do not start by running the whole suite locally unless the failure genuinely spans many sessions.
+The most common failure source is the `nox` matrix job; `pylint` and `test_types` failures surface through `static_checks`, not `nox`.
 
 ## GitHub CLI Playbook
 
-Use `gh` first; do not manually browse logs when the CLI can answer the question directly.
-
-Common starting points:
+`gh` answers most log questions faster than the web UI:
 
 ```bash
 gh pr checks <pr-number> --repo braintrustdata/braintrust-sdk-python
@@ -90,6 +60,18 @@ When you already know the job id and want raw logs:
 gh api repos/braintrustdata/braintrust-sdk-python/actions/jobs/<job-id>/logs
 ```
 
+## Reproducing On The Job's Python
+
+`mise exec python@<version>` does not change the interpreter nox runs on: `mise.toml` activates `py/.venv`, so `nox`, `uv run`, and `mise exec python@<version> -- nox` all use `py/.venv`'s Python. CI builds `py/.venv` with the matrix Python, so a failure that only happens on one Python version won't reproduce this way. Run nox from an interpreter of that version with its own envdir instead:
+
+```bash
+mise install python@3.10
+env -u VIRTUAL_ENV uvx --python "$(mise where python@3.10)/bin/python3.10" --from nox \
+  nox -f ./py/noxfile.py -s "<session>" --envdir <scratch>/nox310
+```
+
+`uvx` is on `PATH` only in a mise-activated shell; otherwise prefix the command with `mise exec --`.
+
 ## How To Triage By Job Type
 
 ### `nox` matrix jobs
@@ -100,29 +82,18 @@ Job names look like this:
 nox (3.10, ubuntu-24.04, 0)
 ```
 
-That means:
-
-- Python `3.10`
-- OS `ubuntu-24.04`
-- shard `0` out of 4
-
-The workflow runs:
+That means Python `3.10`, OS `ubuntu-24.04`, shard `0` of 6. The workflow runs:
 
 ```bash
-mise exec python@<python-version> -- python ./py/scripts/nox-matrix.py <shard> 4 \
-  --exclude-session pylint \
-  --exclude-session test_types
+mise exec python@<python-version> -- python ./py/scripts/nox-matrix.py <shard> 6 \
+  --python-version '<python-version>' --os '<os>' \
+  --exclude-static-checks \
+  --exclude-session test_api_codegen
 ```
 
-Use a dry run first to see which sessions belong to the shard:
+Add `--dry-run` to list the shard's sessions. Pass the job's `--python-version` and `--os`: the script drops sessions incompatible with them, and without the flags it uses your local interpreter and platform, so the shard can differ from CI's.
 
-```bash
-mise exec python@3.10 -- python ./py/scripts/nox-matrix.py 0 4 --dry-run \
-  --exclude-session pylint \
-  --exclude-session test_types
-```
-
-Then inspect the failing logs to find the exact session name, for example:
+Then find the exact session in the failing logs, for example:
 
 ```text
 nox > Running session test_google_genai(1.30.0)
@@ -130,73 +101,44 @@ nox > Running session test_google_genai(1.30.0)
 nox > Session test_google_genai(1.30.0) failed.
 ```
 
-Now reproduce the exact session locally from `py/`:
+Reproduce that session from `py/`, narrowing with `-- -k` if the logs name a test:
 
 ```bash
 cd py
 nox -s "test_google_genai(1.30.0)"
-```
-
-If the logs show a narrower failing test, use `-- -k` on the session:
-
-```bash
-cd py
 nox -s "test_google_genai(1.30.0)" -- -k "interactions"
 ```
 
-Do not substitute `latest` for an older pinned version from CI.
+Use the pinned version from the logs, not `latest`: older pins are where missing APIs and version gates show up. If the failure is specific to one Python version, see [Reproducing On The Job's Python](#reproducing-on-the-jobs-python).
 
 ### `lint`
 
-The lint job currently runs pre-commit against the PR diff:
-
-```bash
-mise exec -- pre-commit run --from-ref origin/<base> --to-ref HEAD
-```
-
-For local reproduction, use the same shape when possible:
+The lint job runs pre-commit against the PR diff; reproduce it the same way:
 
 ```bash
 mise exec -- pre-commit run --from-ref origin/main --to-ref HEAD
 ```
 
-If the failure is really from SDK linting, also check:
-
-```bash
-cd py
-make lint
-make pylint
-```
+`cd py && make lint` runs the hooks on all files and then `pylint`.
 
 ### `static_checks`
 
-The `static_checks` job is an Ubuntu-only Python matrix that runs `pylint` and `test_types` together for each configured Python version.
-
-Local equivalents:
+The `static_checks` job runs `pylint` and `test_types` for each configured Python version:
 
 ```bash
-mise exec python@3.10 -- nox -f ./py/noxfile.py -s pylint test_types
+mise exec python@<python-version> -- uv run --project ./py nox -f ./py/noxfile.py -s pylint test_types
 ```
 
-If only one of the two sessions failed in CI, narrow locally to that specific session:
-
-```bash
-mise exec python@3.10 -- nox -f ./py/noxfile.py -s pylint
-mise exec python@3.10 -- nox -f ./py/noxfile.py -s test_types
-```
+Locally, `cd py && nox -s pylint` or `nox -s test_types` reproduces most failures. A failure on one Python version only, such as a vendor package whose `latest` pin requires a newer Python, needs that interpreter; see [Reproducing On The Job's Python](#reproducing-on-the-jobs-python).
 
 ### `smoke`
 
-The smoke job validates install + import across OS and Python versions.
-
-Local equivalents:
+The smoke job validates install and import across OS and Python versions, so failures here happen before any tests start:
 
 ```bash
 mise exec python@3.10 -- uv sync --project ./py --all-extras
-mise exec python@3.10 -- uv run --active --no-project python -c 'import braintrust'
+mise exec python@3.10 -- uv run --project ./py python -c 'import braintrust'
 ```
-
-Use this path when CI fails before tests even start.
 
 ### `upload-wheel`
 
@@ -209,13 +151,13 @@ make build
 make test-wheel
 ```
 
-Remember that build rewrites `py/src/braintrust/version.py` temporarily.
+The build rewrites `py/src/braintrust/version.py` temporarily.
 
 `make test-wheel` runs the `test_wheel` nox session, which runs `py/tests/wheel/test_wheel.py` against the wheel in `dist/`. It is a non-default session (`nox -l` shows it with `- `), so a bare `nox`/`make test` and the sharded `nox` matrix skip it, and it fails if `dist/` has no wheel or more than one. Colocated tests are kept out of the wheel by `py/_build_hooks.py`. If `test_does_not_ship_tests` fails, a new test-only module or data file needs excluding there or in `[tool.setuptools.*]` in `py/pyproject.toml`. If `test_all_modules_import` fails, a shipped module imports a file or module that is missing from the wheel. `braintrust.test_helpers` is deliberately shipped because downstream test suites import it.
 
 ### Reusable workflows (`adk-py`, `langchain-py`)
 
-Read the reusable workflow file and map it back to the exact nox or make command it runs. Then reproduce that command locally rather than guessing from the job name alone.
+These test the separate packages under `integrations/` with `uv sync`, `ruff check`, and `pytest` run from that package's directory, not through `py/noxfile.py`. Read the workflow file for the exact commands and run them from the same directory.
 
 ## Common Failure Patterns In This Repo
 
@@ -245,7 +187,6 @@ Symptoms:
 
 Checklist:
 
-- do not rely on packages outside the active nox session
 - read the session in `py/noxfile.py` to see what gets installed
 - remember `test_core` intentionally runs without vendor packages
 
@@ -259,10 +200,9 @@ Symptoms:
 
 Checklist:
 
-- read `py/src/braintrust/conftest.py`
-- remember local default is `record_mode="once"`, CI is `record_mode="none"`
-- only re-record cassettes when behavior intentionally changed
-- prefer a narrow `-- -k <test>` rerun under the exact nox session
+- local default is `record_mode="once"` and CI is `record_mode="none"` (`py/src/braintrust/conftest.py`), so a local run may have silently recorded a cassette that was never committed
+- re-record only when behavior intentionally changed; a re-record otherwise hides the regression
+- rerun narrowly with `-- -k <test>` under the exact nox session
 
 ### 4. Auto-instrument / import-order regressions
 
@@ -291,30 +231,6 @@ Checklist:
 - avoid assuming POSIX-only shell behavior in Python-facing logic
 - inspect path normalization and file handling code first when Windows alone fails
 
-## Reproduction Rules
-
-- Reproduce the exact failing session before broadening.
-- Use the exact provider version shown in CI logs.
-- Use `cd py` for SDK test commands.
-- Use `mise` as the source of truth for Python versions and environment.
-- If the failure is in `nox`, do not jump straight to `make test-core` unless logs suggest shared/core fallout.
-
-Preferred progression:
-
-```bash
-# 1. Inspect the failing shard
-mise exec python@3.10 -- python ./py/scripts/nox-matrix.py 0 4 --dry-run \
-  --exclude-session pylint \
-  --exclude-session test_types
-
-# 2. Reproduce the exact session
-cd py
-nox -s "test_google_genai(1.30.0)"
-
-# 3. Narrow further if needed
-nox -s "test_google_genai(1.30.0)" -- -k "interactions"
-```
-
 ## What To Report Back
 
 When answering a CI-triage question, report:
@@ -334,16 +250,3 @@ The root cause is that the tests import a symbol that does not exist in google-g
 You can reproduce it locally with `cd py && nox -s "test_google_genai(1.30.0)"`.
 The fix is to gate the behavior for older versions or stop assuming the newer API exists in the pinned minimum version.
 ```
-
-## Pitfalls
-
-Avoid these common mistakes:
-
-- guessing the session from the provider name without checking `py/noxfile.py`
-- forgetting that CI excludes `pylint` and `test_types` from the sharded `nox` job
-- reproducing with `latest` when CI failed on an older pinned version
-- running from repo root when the real SDK command belongs in `py/`
-- fixing the symptom in tests without understanding the provider-version contract
-- re-recording cassettes when the behavior change was not intentional
-- broadening to many sessions before the exact failing command is green
-- assuming local globally-installed packages match the nox environment
