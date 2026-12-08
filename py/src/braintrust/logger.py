@@ -822,8 +822,7 @@ class BraintrustState:
                 )
             }
         )
-        # Keep the existing uploader and its queue, but send future uploads
-        # with the new credentials. A logger created later picks them up lazily.
+        # Rebind the live uploader, keeping its queue, to the new credentials.
         if other._api_conn is not None and self._global_bg_logger.has_succeeded:
             self._global_bg_logger.get().internal_replace_api_conn(other._api_conn)
 
@@ -1355,9 +1354,7 @@ class _HTTPBackgroundLogger:
                         raise
 
     def _cached_max_request_size(self) -> dict[str, Any] | None:
-        # Logging in rebinds api_conn, possibly to another server, so a limit (or
-        # the fallback after a failed login) is reused only while api_conn is the
-        # one it was read through. Preset limits have no api_conn.
+        # Logging in rebinds api_conn, possibly to another server. Preset limits have no api_conn.
         result = self._max_request_size_result
         if result is None:
             return None
@@ -1394,8 +1391,7 @@ class _HTTPBackgroundLogger:
                 )
             elif valid_server_limit is not None:
                 max_request_size = valid_server_limit
-            # A lazy login inside api_conn.get() rebinds this uploader to the same
-            # connection; keep the limit rather than fetching it again next flush.
+            # A lazy login inside api_conn.get() rebinds us to the same connection.
             current = self.api_conn
             if conn is not None and current is not api_conn and current.get() is conn:
                 api_conn = current
@@ -1609,8 +1605,7 @@ class _HTTPBackgroundLogger:
             start_time = time.time()
             resp = None
             error = None
-            # Read the connection on every attempt so retries use credentials
-            # from a forced login that happened while this batch was waiting.
+            # Per attempt, so a retry uses credentials from a forced login.
             conn = self.api_conn.get()
             try:
                 if overflow_rows:

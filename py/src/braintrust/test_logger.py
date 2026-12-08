@@ -2842,7 +2842,6 @@ def test_upload_retry_uses_api_key_from_forced_login(monkeypatch):
         bg_logger.sync_flush = True
 
         bg_logger.log(LazyValue(lambda: {"id": "row", "dataset_id": "dataset"}, use_mutex=False))
-        # The first flush logs in lazily, and that login rebinds this uploader mid-flush.
         flush = threading.Thread(target=bg_logger.flush, daemon=True)
         flush.start()
         flush.join(10)
@@ -2859,7 +2858,6 @@ def test_upload_retry_uses_api_key_from_forced_login(monkeypatch):
         bg_logger.flush()
 
         assert state.global_bg_logger() is bg_logger
-        # The limit read during the lazy login is reused; the forced login reads it again.
         assert server.requests == [
             ("/version", "Bearer key-a"),
             ("/logs3", "Bearer key-a"),
@@ -2870,37 +2868,24 @@ def test_upload_retry_uses_api_key_from_forced_login(monkeypatch):
         ]
 
 
-def test_payload_limit_follows_forced_login_during_version_fetch(monkeypatch):
-    monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "1")
-    monkeypatch.delenv("BRAINTRUST_API_URL", raising=False)
-    monkeypatch.delenv("BRAINTRUST_ORG_NAME", raising=False)
-    with _Logs3Server() as server:
-        server.payload_limits.update({"Bearer key-a": 5_000_000, "Bearer key-b": 1_000})
-        state = BraintrustState()
-        state.login(app_url=server.url, api_key="key-a")
-        bg_logger = state.global_bg_logger()
-        # Switch to key-b's server while key-a's /version request is in flight.
-        server.on_version = lambda: state.login(app_url=server.url, api_key="key-b", force_login=True)
-        bg_logger._get_max_request_size()
-
-        assert bg_logger._get_max_request_size()["max_request_size"] == 1_000
-
-
-def test_payload_limit_fetched_after_failed_lazy_login(monkeypatch):
+def test_payload_limit_follows_login(monkeypatch):
     monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "1")
     monkeypatch.delenv("BRAINTRUST_API_URL", raising=False)
     monkeypatch.delenv("BRAINTRUST_ORG_NAME", raising=False)
     with _Logs3Server() as server:
         monkeypatch.setenv("BRAINTRUST_APP_URL", server.url)
         monkeypatch.setenv("BRAINTRUST_API_KEY", "key-a")
+        server.payload_limits.update({"Bearer key-a": 5_000_000, "Bearer key-b": 1_000})
         server.rejected_login_tokens.add("Bearer key-a")
-        server.payload_limits["Bearer key-b"] = 1_000
         state = BraintrustState()
         bg_logger = state.global_bg_logger()
-        # The lazy login is rejected, so the uploader falls back to the default limit.
         bg_logger._get_max_request_size()
 
-        state.login(app_url=server.url, api_key="key-b")
+        server.rejected_login_tokens.clear()
+        state.login(app_url=server.url, api_key="key-a")
+        # Switch to key-b's server while key-a's /version is in flight.
+        server.on_version = lambda: state.login(app_url=server.url, api_key="key-b", force_login=True)
+        bg_logger._get_max_request_size()
 
         assert bg_logger._get_max_request_size()["max_request_size"] == 1_000
 
