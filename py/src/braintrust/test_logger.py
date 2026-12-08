@@ -12,7 +12,8 @@ import os
 import sys
 import threading
 import time
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import TestCase
 from unittest.mock import MagicMock, call, patch
 
@@ -2774,6 +2775,119 @@ def test_login_during_active_span_preserves_context_manager(with_memory_logger):
         # Continue with nested spans to ensure context manager still works
         with experiment.start_span(name="s2") as span2:
             span2.log(input="two")
+
+
+class _Logs3Handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        status, body = 200, {}
+        if self.path == "/api/apikey/login":
+            if self.headers["Authorization"] in self.server.rejected_login_tokens:
+                status = 401
+            else:
+                body = {"org_info": [{"id": "org-id", "name": "org", "api_url": self.server.url}]}
+        else:
+            token = self.headers["Authorization"]
+            self.server.requests.append((self.path, token))
+            if self.path == "/logs3" and token in self.server.failed_logs3_tokens:
+                status = 503
+            if self.path == "/version" and token in self.server.payload_limits:
+                body = {"logs3_payload_max_bytes": self.server.payload_limits[token]}
+            if self.path == "/version" and self.server.on_version is not None:
+                on_version, self.server.on_version = self.server.on_version, None
+                on_version()
+        payload = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    do_GET = do_POST
+
+    def log_message(self, *_args):
+        pass
+
+
+class _Logs3Server(ThreadingHTTPServer):
+    """Local Braintrust app/API that records the credential used for each upload."""
+
+    def __init__(self):
+        super().__init__(("127.0.0.1", 0), _Logs3Handler)
+        self.url = f"http://127.0.0.1:{self.server_port}"
+        self.requests: list[tuple[str, str]] = []
+        self.failed_logs3_tokens: set[str] = set()
+        self.payload_limits: dict[str, int] = {}
+        self.rejected_login_tokens: set[str] = set()
+        self.on_version: Callable[[], object] | None = None
+
+    def __enter__(self):
+        threading.Thread(target=self.serve_forever, daemon=True).start()
+        return self
+
+    def __exit__(self, *args):
+        self.shutdown()
+        return super().__exit__(*args)
+
+
+def test_upload_retry_uses_api_key_from_forced_login(monkeypatch):
+    monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "1")
+    monkeypatch.delenv("BRAINTRUST_API_URL", raising=False)
+    monkeypatch.delenv("BRAINTRUST_ORG_NAME", raising=False)
+    with _Logs3Server() as server:
+        monkeypatch.setenv("BRAINTRUST_APP_URL", server.url)
+        monkeypatch.setenv("BRAINTRUST_API_KEY", "key-a")
+        state = BraintrustState()
+        bg_logger = state.global_bg_logger()
+        bg_logger.sync_flush = True
+
+        bg_logger.log(LazyValue(lambda: {"id": "row", "dataset_id": "dataset"}, use_mutex=False))
+        flush = threading.Thread(target=bg_logger.flush, daemon=True)
+        flush.start()
+        flush.join(10)
+        assert not flush.is_alive(), "first flush deadlocked on lazy login"
+
+        server.failed_logs3_tokens.add("Bearer key-a")
+        # Re-login while the failed upload waits to retry.
+        monkeypatch.setattr(
+            logger.time, "sleep", lambda _: state.login(app_url=server.url, api_key="key-b", force_login=True)
+        )
+        bg_logger.log(LazyValue(lambda: {"id": "row2", "dataset_id": "dataset"}, use_mutex=False))
+        bg_logger.flush()
+        bg_logger.log(LazyValue(lambda: {"id": "row3", "dataset_id": "dataset"}, use_mutex=False))
+        bg_logger.flush()
+
+        assert state.global_bg_logger() is bg_logger
+        assert server.requests == [
+            ("/version", "Bearer key-a"),
+            ("/logs3", "Bearer key-a"),
+            ("/logs3", "Bearer key-a"),
+            ("/logs3", "Bearer key-b"),
+            ("/version", "Bearer key-b"),
+            ("/logs3", "Bearer key-b"),
+        ]
+
+
+def test_payload_limit_follows_login(monkeypatch):
+    monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "1")
+    monkeypatch.delenv("BRAINTRUST_API_URL", raising=False)
+    monkeypatch.delenv("BRAINTRUST_ORG_NAME", raising=False)
+    with _Logs3Server() as server:
+        monkeypatch.setenv("BRAINTRUST_APP_URL", server.url)
+        monkeypatch.setenv("BRAINTRUST_API_KEY", "key-a")
+        server.payload_limits.update({"Bearer key-a": 5_000_000, "Bearer key-b": 1_000})
+        server.rejected_login_tokens.add("Bearer key-a")
+        state = BraintrustState()
+        bg_logger = state.global_bg_logger()
+        bg_logger._get_max_request_size()
+
+        server.rejected_login_tokens.clear()
+        state.login(app_url=server.url, api_key="key-a")
+        # Switch to key-b's server while key-a's /version is in flight.
+        server.on_version = lambda: state.login(app_url=server.url, api_key="key-b", force_login=True)
+        bg_logger._get_max_request_size()
+
+        assert bg_logger._get_max_request_size()["max_request_size"] == 1_000
 
 
 def test_span_start_span_with_explicit_parent(with_memory_logger):
