@@ -3881,6 +3881,10 @@ class WindowedAutomationConfig(TypedDict):
     """
     Optional calculation and lifecycle policy that gate scheduled delivery
     """
+    slack_threading: NotRequired[bool | None]
+    """
+    Use Slack threads for notifications from direct threshold alerts. New alerts default to true. Existing alerts with no setting post separate messages.
+    """
     window: WindowedAutomationConfigWindow
     loop: NotRequired[WindowedAutomationConfigLoop | None]
     """
