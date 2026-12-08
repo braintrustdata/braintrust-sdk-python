@@ -822,6 +822,10 @@ class BraintrustState:
                 )
             }
         )
+        # Keep the existing uploader and its queue, but send future uploads
+        # with the new credentials. A logger created later picks them up lazily.
+        if other._api_conn is not None and self._global_bg_logger.has_succeeded:
+            self._global_bg_logger.get().internal_replace_api_conn(other._api_conn)
 
     def login(
         self,
@@ -1559,7 +1563,6 @@ class _HTTPBackgroundLogger:
         obj_response.raise_for_status()
 
     def _submit_logs_request(self, items: Sequence[LogItemWithMeta], max_request_size_result: dict[str, Any]):
-        conn = self.api_conn.get()
         dataStr = construct_logs3_data(items)
         data_bytes = dataStr.encode("utf-8")
         payload_bytes = len(data_bytes)
@@ -1586,6 +1589,9 @@ class _HTTPBackgroundLogger:
             start_time = time.time()
             resp = None
             error = None
+            # Read the connection on every attempt so retries use credentials
+            # from a forced login that happened while this batch was waiting.
+            conn = self.api_conn.get()
             try:
                 if overflow_rows:
                     if overflow_upload is None:
@@ -2738,9 +2744,6 @@ def login_to_state(
         proxy_connection = state.proxy_conn()
         proxy_connection.set_token(api_key)
         proxy_connection.make_long_lived()
-
-    # Replace the global logger's api_conn with this one.
-    state.login_replace_api_conn(conn)
 
     return state
 
