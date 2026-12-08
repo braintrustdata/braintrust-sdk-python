@@ -2788,6 +2788,8 @@ class _Logs3Handler(BaseHTTPRequestHandler):
             self.server.requests.append((self.path, token))
             if self.path == "/logs3" and token in self.server.failed_logs3_tokens:
                 status = 503
+            if self.path == "/version" and token in self.server.payload_limits:
+                body = {"logs3_payload_max_bytes": self.server.payload_limits[token]}
         payload = json.dumps(body).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
@@ -2809,6 +2811,7 @@ class _Logs3Server(ThreadingHTTPServer):
         self.url = f"http://127.0.0.1:{self.server_port}"
         self.requests: list[tuple[str, str]] = []
         self.failed_logs3_tokens: set[str] = set()
+        self.payload_limits: dict[str, int] = {}
 
     def __enter__(self):
         threading.Thread(target=self.serve_forever, daemon=True).start()
@@ -2852,6 +2855,35 @@ def test_upload_retry_uses_api_key_from_forced_login(monkeypatch):
             ("/version", "Bearer key-b"),
             ("/logs3", "Bearer key-b"),
         ]
+
+
+@pytest.mark.parametrize("login_at_read", [1, 2], ids=["during_version_fetch", "after_version_fetch"])
+def test_payload_limit_follows_forced_login(monkeypatch, login_at_read):
+    """A forced login that races the payload-limit lookup must not leave the old server's limit cached."""
+    monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "1")
+    monkeypatch.delenv("BRAINTRUST_API_URL", raising=False)
+    monkeypatch.delenv("BRAINTRUST_ORG_NAME", raising=False)
+    with _Logs3Server() as server:
+        server.payload_limits.update({"Bearer key-a": 5_000_000, "Bearer key-b": 1_000})
+        state = BraintrustState()
+        state.login(app_url=server.url, api_key="key-a")
+        bg_logger = state.global_bg_logger()
+        conn_a = bg_logger.api_conn.get()
+        reads = []
+
+        # Land the forced login while the uploader is reading its connection.
+        def read_conn():
+            reads.append(None)
+            if len(reads) == login_at_read:
+                state.login(app_url=server.url, api_key="key-b", force_login=True)
+            return conn_a
+
+        bg_logger.api_conn = MagicMock(get=read_conn)
+        for _ in range(login_at_read):
+            bg_logger._get_max_request_size()
+
+        assert state.login_token == "key-b"
+        assert bg_logger._get_max_request_size()["max_request_size"] == 1_000
 
 
 def test_span_start_span_with_explicit_parent(with_memory_logger):
