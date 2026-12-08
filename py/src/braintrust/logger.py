@@ -836,15 +836,18 @@ class BraintrustState:
                 # We have already logged in. If any provided login inputs disagree
                 # with our existing settings, raise an Exception warning the user to
                 # try again with `force_login=True`.
-                def check_updated_param(varname, arg, orig):
+                def check_updated_param(varname, arg, orig, secret=False):
                     if arg is not None and orig is not None and arg != orig:
+                        mismatch = (
+                            f"{varname} than original" if secret else f"{varname} ({arg}) than original ({orig})"
+                        )
                         raise Exception(
-                            f"Re-logging in with different {varname} ({arg}) than original ({orig}). To force re-login, pass `force_login=True`"
+                            f"Re-logging in with different {mismatch}. To force re-login, pass `force_login=True`"
                         )
 
                 sanitized_api_key = HTTPConnection.sanitize_token(api_key) if api_key else None
                 check_updated_param("app_url", app_url, self.app_url)
-                check_updated_param("api_key", sanitized_api_key, self.login_token)
+                check_updated_param("api_key", sanitized_api_key, self.login_token, secret=True)
                 check_updated_param("org_name", org_name, self.org_name)
                 return
 

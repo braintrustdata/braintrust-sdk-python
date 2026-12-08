@@ -2756,6 +2756,19 @@ def test_parent_context_with_otel_ids(with_memory_logger, reset_id_generator_sta
     assert parent_log["span_id"] in child_log.get("span_parents", [])
 
 
+def test_login_mismatch_error_does_not_include_api_keys():
+    state = BraintrustState()
+    state.logged_in = True
+    state.login_token = "original-api-key"
+
+    with pytest.raises(Exception) as exc_info:
+        state.login(api_key="different-api-key")
+
+    assert str(exc_info.value) == (
+        "Re-logging in with different api_key than original. To force re-login, pass `force_login=True`"
+    )
+
+
 def test_login_during_active_span_preserves_context_manager(with_memory_logger):
     """Test nested spans with login triggered during span execution.
 
