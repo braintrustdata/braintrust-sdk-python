@@ -15,11 +15,11 @@ The instrumentation spec is the authority for span shape, allowed fields, metric
 gh api repos/braintrustdata/braintrust-spec/contents/skills/instrumentation-spec/references/instrumentation-guide.md --jq .content | base64 --decode
 ```
 
-There is no `docs/instrumentation-guide.md` in that repo; it moved in July 2026. Read the spec sections and feature files that cover the span shape you are changing before you write code. Do not invent new top-level span fields, metric keys, or span types; change the spec first.
+There is no `docs/instrumentation-guide.md` in that repo; it moved in July 2026. Read the spec sections and feature files that cover the span shape you are changing before you write code. New top-level span fields, metric keys, or span types go into the spec first, because the spec is shared with the other Braintrust SDKs.
 
-## Read First
+## Where Things Live
 
-Always: `integrations/base.py`, `integrations/versioning.py`, `integrations/__init__.py`, `integrations/utils.py`, `pyproject.toml`, `noxfile.py`.
+Shared primitives: `integrations/base.py`, `integrations/versioning.py`, `integrations/__init__.py`, `integrations/utils.py`, plus `pyproject.toml` and `noxfile.py` for matrix and session wiring.
 
 Existing integration: `integrations/<provider>/{__init__,integration,patchers,tracing,test_*}.py`.
 
@@ -35,7 +35,7 @@ References in this skill (open when the task needs them):
 
 ## Version And CI Routing
 
-Never guess versions or session names:
+Versions and session names are generated from config, so look them up rather than inferring them from names:
 
 - `pyproject.toml` `[tool.braintrust.matrix]` — supported provider versions, what `latest` resolves to
 - `pyproject.toml` `[tool.braintrust.cassette-dirs]` — versioned cassette directory ownership
@@ -52,16 +52,11 @@ When changing version-gated behavior: identify every matrix version, check `min_
 - **Anthropic** — compact constructor patching, small public surface, multimodal image-vs-document attachment payloads
 - **Google GenAI** — multimodal tracing, generated media, output-side attachments, nested materialization that preserves non-attachment values
 
-## Default Workflow
+## Order Of Work
 
-1. Read the spec section(s) covering the affected span shape.
-2. Read the provider package + shared primitives.
-3. Define span shape (`type`, `name`, `input`, `output`, `metadata`, `metrics`, `error`) before writing patchers. See [references/span-design.md](references/span-design.md).
-4. Pick the public API surface to patch — prefer stable public entry points over internal helpers.
-5. Implement patchers, then tracing helpers.
-6. For behavior changes: add/update a failing test first, then fix (red → green). Cassette-backed if the provider payload triggers the bug.
-7. Run the narrowest nox session first. Expand only if shared code changed.
-8. Consolidate tests (see [Testing Rules](#testing-rules)) before handoff.
+Settle the span shape (`type`, `name`, `input`, `output`, `metadata`, `metrics`, `error`) against the spec before writing patchers, since the shape decides which surfaces need patching and what tracing extracts. See [references/span-design.md](references/span-design.md). Prefer stable public entry points over internal helpers as patch targets; internal helpers move between provider releases.
+
+The change is done when red → green holds for behavior changes (cassette-backed if a provider payload triggers the bug), the narrowest nox session passes on every matrix version the change affects, and the touched tests are consolidated (see [Testing Rules](#testing-rules)). Expand to more sessions only if shared code changed.
 
 ## Route The Task
 
@@ -82,13 +77,13 @@ Shared logic goes in `integrations/utils.py`, not copies. Check it and neighbori
 
 Declarative setup on the `BaseIntegration` subclass: `name`, `import_names`, `patchers`. Use `min_version`/`max_version` only when feature detection isn't enough. Prefer `detect_module_version(...)` / `version_satisfies(...)` / `make_specifier(...)`. Let `BaseIntegration.resolve_patchers()` reject duplicate patcher ids.
 
-- Provider errors MUST propagate. Never swallow or rewrap.
+- Let provider errors propagate unchanged. Callers handle the provider's own exception types, so swallowing or rewrapping changes their control flow.
 - Preserve return types, iterator/async-iterator semantics, generator/subclass behavior. Keep sync and async traced schemas aligned.
-- Setup / teardown / patching MUST be idempotent (rely on the base patcher marker).
+- Keep setup, teardown, and patching idempotent by relying on the base patcher marker: `setup_<provider>()`, `wrap_*()`, and `auto_instrument()` can all run in the same process.
 - Instrumentation failures (extraction, normalization) must never raise into the user's call path. But do not wrap `span.log(...)` / `span.set_attributes(...)` in try/except — they are boundary-safe.
 - Treat provider inputs/results/events/headers as untrusted. Don't mutate third-party objects.
 - Only instrument AI-generation-relevant ops (LLM calls, embeddings, tool exec, media gen, agent runs).
-- Explicit provider batch tracing helpers (`start_<provider>_batch_trace`, `complete_<provider>_batch_trace`, etc.) MUST be exported from `braintrust.integrations.<provider>` (not re-exported from top-level `py/src/braintrust/__init__.py`).
+- Export explicit provider batch tracing helpers (`start_<provider>_batch_trace`, `complete_<provider>_batch_trace`, etc.) from `braintrust.integrations.<provider>`; don't re-export them from top-level `py/src/braintrust/__init__.py`.
 - Do not over-serialize. `span.log` already runs `bt_safe_deep_copy` (pydantic, dataclasses, attachments). Log readable dicts/lists/scalars and materialized attachments; no JSON dumps/loads or recursive conversion in tracing code.
 - Every `llm` span has `metadata.model` and `metadata.provider` (whose pricing applies, not the framework name).
 - Before writing a usage mapper in a framework integration, check the underlying provider's `tracing.py` for a compatible parser. Reuse it when the payload shape matches, and verify reported usage details against the recording. For example, the OpenAI parser maps Responses `cache_write_tokens` to `prompt_cache_creation_tokens`.
@@ -109,7 +104,7 @@ Tests live in the provider package. Red → green for bug fixes.
 - **Assert on emitted spans**, not just provider return values: `type`, `name`, `input`/`output` shape, `metadata.model`/`provider`/`tools`, required `metrics`, parent/child order for agentic APIs, `context.span_origin.instrumentation.name`, attachments, error logging.
 - **Streaming:** assert the provider iterator still works and the final span has aggregated `output` + `time_to_first_token`. Follow [references/streaming-lifecycle.md](references/streaming-lifecycle.md) for exit-path coverage.
 - **Cassettes** live in `integrations/<provider>/cassettes/<version>/`; `integrations/conftest.py` resolves the version dir — never add per-test `vcr_cassette_dir` fixtures. Re-record only when behavior intentionally changed. Sanitize binary media in request and response bodies.
-- **Consolidate before handoff (required, do not wait to be asked).** For every test file you touched, merge tests that differ only in inputs into one `@pytest.mark.parametrize` test, and delete tests whose assertions another test already makes (for example a sync test that a parametrized sync/async test covers). Keep the red → green regression test. Then run `make check-unused-cassettes INTEGRATIONS="<provider>"` and delete cassettes no test reads. In the handoff, list the tests merged or removed and the test count before and after.
+- **Consolidate before handoff.** CI runs each test on every matrix version, so redundant tests multiply runtime and cassettes. For every test file you touched, merge tests that differ only in inputs into one `@pytest.mark.parametrize` test, and delete tests whose assertions another test already makes (for example a sync test that a parametrized sync/async test covers). Keep the red → green regression test. Then run `make check-unused-cassettes INTEGRATIONS="<provider>"` and delete cassettes no test reads. In the handoff, list the tests merged or removed and the test count before and after.
 
 ## Commands
 
@@ -132,4 +127,3 @@ Also run the subprocess auto-instrument test if patchers, setup, import timing, 
 - Tool definitions in `input` instead of `metadata.tools`; prompt provenance outside `metadata.prompt`.
 - Framework name in `metadata.provider`; per-chunk spans for streamed calls; double-counting tokens across framework + provider spans.
 - Missing `internal={"instrumentation": "<provider>-auto"}` on integration spans, or leaking it onto nested user spans.
-- Handing off with redundant or overlapping tests.

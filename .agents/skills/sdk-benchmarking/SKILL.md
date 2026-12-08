@@ -7,34 +7,16 @@ description: Run, compare, and extend Braintrust Python SDK pyperf benchmarks. U
 
 Use this skill for benchmark work in the Braintrust Python SDK repository.
 
-Benchmark support already exists in `py/benchmarks/`. Use the current repo workflow, not commit archaeology, once you have identified the relevant benchmark surface.
+The goal is a saved before/after comparison for the hot path you changed. Start from the nearest existing module in `py/benchmarks/benches/`, and add or update a `bench_*.py` module only if the suite doesn't cover the changed path.
 
-## Read First
+## Where Things Live
 
-Always read:
-
-- `AGENTS.md`
-- `CONTRIBUTING.md`
-- `py/Makefile`
-- `py/benchmarks/__main__.py`
-- `py/benchmarks/_utils.py`
-- `py/benchmarks/benches/__init__.py`
-
-Read when relevant:
-
-- `py/benchmarks/benches/bench_bt_json.py` for the module pattern
-- `py/benchmarks/fixtures.py` for shared payload builders
-- `py/pyproject.toml` when benchmarking the optional `orjson` fast path (see `[project.optional-dependencies]`)
-- `references/benchmark-patterns.md` in this skill for command and module templates
-
-## Workflow
-
-1. Identify the hot path or API surface that changed.
-2. Find the nearest existing benchmark module under `py/benchmarks/benches/`.
-3. Run the narrowest useful benchmark first.
-4. Add or update a `bench_*.py` module only if the current suite does not cover the changed path.
-5. Reuse or extend `py/benchmarks/fixtures.py` for realistic shared payloads instead of inlining bulky test data.
-6. Save before/after results and compare them when the task is about regression detection or improvement claims.
+- `py/Makefile`: `bench` and `bench-compare` targets
+- `py/benchmarks/__main__.py`, `py/benchmarks/_utils.py`, `py/benchmarks/benches/__init__.py`: runner, auto-discovery, and shared helpers
+- `py/benchmarks/benches/bench_bt_json.py`: the module pattern
+- `py/benchmarks/fixtures.py`: shared payload builders
+- `py/pyproject.toml` `[project.optional-dependencies]`: the `performance` extra for the optional `orjson` fast path
+- [references/benchmark-patterns.md](references/benchmark-patterns.md): command and module templates
 
 ## Commands
 
@@ -87,9 +69,8 @@ Keep fixture builders deterministic and focused on representative data shapes.
 
 ## Validation
 
-- Run the narrowest affected benchmark first.
-- Use `BENCH_ARGS="--fast"` for quick local sanity checks while iterating.
-- Save JSON outputs and use `make bench-compare` for baseline versus branch comparisons.
+- Use `BENCH_ARGS="--fast"` for quick sanity checks while iterating; its numbers are rough, so don't base performance claims on them.
+- Back performance claims with saved JSON outputs compared through `make bench-compare`.
 - If you changed code paths that also have correctness tests, run the smallest relevant test target in addition to the benchmark.
 
 ## Pitfalls
