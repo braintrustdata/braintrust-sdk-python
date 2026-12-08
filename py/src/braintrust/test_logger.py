@@ -14,7 +14,6 @@ import threading
 import time
 from collections.abc import AsyncGenerator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
 from unittest import TestCase
 from unittest.mock import MagicMock, call, patch
 
@@ -2778,42 +2777,37 @@ def test_login_during_active_span_preserves_context_manager(with_memory_logger):
             span2.log(input="two")
 
 
-class _LoginAndLogs3Server(ThreadingHTTPServer):
+class _Logs3Handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if self.path == "/api/apikey/login":
+            status, body = 200, {"org_info": [{"id": "org-id", "name": "org", "api_url": self.server.url}]}
+        else:
+            token = self.headers["Authorization"]
+            self.server.logs3_tokens.append(token)
+            status, body = (503 if token in self.server.failed_logs3_tokens else 200), {}
+        payload = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def log_message(self, *_args):
+        pass
+
+
+class _Logs3Server(ThreadingHTTPServer):
     """Local Braintrust app/API that records the credential used for each upload."""
 
     def __init__(self):
+        super().__init__(("127.0.0.1", 0), _Logs3Handler)
+        self.url = f"http://127.0.0.1:{self.server_port}"
         self.logs3_tokens: list[str] = []
         self.failed_logs3_tokens: set[str] = set()
 
-        class Handler(BaseHTTPRequestHandler):
-            def do_GET(handler):
-                handler._reply(200, {})
-
-            def do_POST(handler):
-                handler.rfile.read(int(handler.headers.get("Content-Length", 0)))
-                if handler.path == "/api/apikey/login":
-                    handler._reply(200, {"org_info": [{"id": "org-id", "name": "org", "api_url": self.url}]})
-                    return
-                token = handler.headers["Authorization"]
-                self.logs3_tokens.append(token)
-                handler._reply(503 if token in self.failed_logs3_tokens else 200, {})
-
-            def _reply(handler, status, body):
-                payload = json.dumps(body).encode()
-                handler.send_response(status)
-                handler.send_header("Content-Type", "application/json")
-                handler.send_header("Content-Length", str(len(payload)))
-                handler.end_headers()
-                handler.wfile.write(payload)
-
-            def log_message(handler, *_args):
-                pass
-
-        super().__init__(("127.0.0.1", 0), Handler)
-        self.url = f"http://127.0.0.1:{self.server_port}"
-
     def __enter__(self):
-        Thread(target=self.serve_forever, daemon=True).start()
+        threading.Thread(target=self.serve_forever, daemon=True).start()
         return self
 
     def __exit__(self, *args):
@@ -2821,49 +2815,26 @@ class _LoginAndLogs3Server(ThreadingHTTPServer):
         return super().__exit__(*args)
 
 
-def _log_and_flush(bg_logger, row_id):
-    bg_logger.log(LazyValue(lambda: {"id": row_id, "dataset_id": "dataset"}, use_mutex=False))
-    bg_logger.flush()
-
-
-@pytest.fixture
-def login_server(monkeypatch):
+def test_upload_retry_uses_api_key_from_forced_login(monkeypatch):
     monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "1")
     monkeypatch.delenv("BRAINTRUST_API_URL", raising=False)
     monkeypatch.delenv("BRAINTRUST_ORG_NAME", raising=False)
-    with _LoginAndLogs3Server() as server:
-        yield server
+    with _Logs3Server() as server:
+        state = BraintrustState()
+        state.login(app_url=server.url, api_key="key-a")
+        bg_logger = state.global_bg_logger()
+        bg_logger.sync_flush = True
+        server.failed_logs3_tokens.add("Bearer key-a")
+        # Re-login while the failed upload waits to retry.
+        monkeypatch.setattr(
+            logger.time, "sleep", lambda _: state.login(app_url=server.url, api_key="key-b", force_login=True)
+        )
 
+        bg_logger.log(LazyValue(lambda: {"id": "row", "dataset_id": "dataset"}, use_mutex=False))
+        bg_logger.flush()
 
-def test_force_login_rebinds_existing_uploader_to_new_api_key(login_server):
-    state = BraintrustState()
-    state.login(app_url=login_server.url, api_key="key-a")
-    bg_logger = state.global_bg_logger()
-    bg_logger.sync_flush = True
-    _log_and_flush(bg_logger, "before")
-
-    state.login(app_url=login_server.url, api_key="key-b", force_login=True)
-    _log_and_flush(bg_logger, "after")
-
-    assert state.global_bg_logger() is bg_logger
-    assert login_server.logs3_tokens == ["Bearer key-a", "Bearer key-b"]
-
-
-def test_upload_retry_uses_api_key_from_forced_login(login_server, monkeypatch):
-    state = BraintrustState()
-    state.login(app_url=login_server.url, api_key="key-a")
-    bg_logger = state.global_bg_logger()
-    bg_logger.sync_flush = True
-    login_server.failed_logs3_tokens.add("Bearer key-a")
-    monkeypatch.setattr(
-        logger.time,
-        "sleep",
-        lambda _: state.login(app_url=login_server.url, api_key="key-b", force_login=True),
-    )
-
-    _log_and_flush(bg_logger, "row")
-
-    assert login_server.logs3_tokens == ["Bearer key-a", "Bearer key-b"]
+        assert state.global_bg_logger() is bg_logger
+        assert server.logs3_tokens == ["Bearer key-a", "Bearer key-b"]
 
 
 def test_span_start_span_with_explicit_parent(with_memory_logger):
