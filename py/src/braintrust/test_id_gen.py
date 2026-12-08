@@ -1,4 +1,5 @@
 import os
+import time
 import uuid
 
 import pytest
@@ -56,6 +57,20 @@ def test_otel_id_generator():
         assert len(id1) == len(id2) == expected_length
         assert _is_hex(id1)
         assert _is_hex(id2)
+
+
+def test_otel_trace_id_is_undashed_uuidv7():
+    # Root span IDs are UUIDv7 so traces sort by creation time while staying valid OTel trace IDs.
+    generator = id_gen.OTELIDGenerator()
+    before_ms = time.time_ns() // 1_000_000
+    trace_id = generator.get_trace_id()
+    after_ms = time.time_ns() // 1_000_000
+
+    parsed = uuid.UUID(hex=trace_id)
+    assert parsed.version == 7
+    assert parsed.variant == uuid.RFC_4122
+    assert parsed.hex == trace_id
+    assert before_ms <= int(trace_id[:12], 16) <= after_ms
 
 
 def test_id_get_env_var(reset_id_generator_state):
