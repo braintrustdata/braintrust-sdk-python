@@ -172,6 +172,9 @@ def test_mask_api_key():
         ("ﬁle ２０２６", "file-2026"),
         ("emoji 🚀 test", "emoji-test"),
         ("Привет 测试", ""),
+        ("R&amp;D", "r-d"),
+        ("Jos&#233; &#x41;", "jose-a"),
+        ("don&#39;t", "dont"),
     ],
 )
 def test_slugify(text, expected):
