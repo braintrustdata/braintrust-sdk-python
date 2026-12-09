@@ -48,17 +48,11 @@ class UUIDGenerator(IDGenerator):
         return True
 
 
-def time_ordered_trace_id():
-    """Return a 32-hex-char trace ID that sorts by creation time.
-
-    The high 64 bits follow the UUIDv7 layout: a 48-bit Unix millisecond timestamp,
-    the version nibble 7, the marker bits 10 and 10 random bits, so the hex form
-    matches ^[0-9a-f]{12}7[89ab]. The low 64 bits are fully random and
-    deliberately omit the UUID variant bits, because OpenTelemetry's
-    TraceIdRatioBased sampler and W3C Trace Context read them as uniformly random.
-    """
+def uuid7_hex():
+    """Return an RFC 9562 UUIDv7 as 32 lowercase hex characters without dashes."""
     unix_ms = time.time_ns() // 1_000_000
-    value = (unix_ms & 0xFFFFFFFFFFFF) << 80 | 0x7 << 76 | 0b10 << 74 | secrets.randbits(74)
+    rand = secrets.randbits(74)
+    value = (unix_ms & 0xFFFFFFFFFFFF) << 80 | 0x7 << 76 | (rand >> 62) << 64 | 0b10 << 62 | (rand & ((1 << 62) - 1))
     return f"{value:032x}"
 
 
@@ -72,7 +66,8 @@ class OTELIDGenerator(IDGenerator):
         return secrets.token_hex(8)
 
     def get_trace_id(self):
-        return time_ordered_trace_id()
+        # UUIDv7 bytes as 32 hex chars: a valid OTel trace ID that sorts by creation time
+        return uuid7_hex()
 
     def share_root_span_id(self):
         return False
