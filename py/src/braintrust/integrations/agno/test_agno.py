@@ -361,9 +361,8 @@ async def test_agno_resume_stream_cleanup(memory_logger, async_mode, vcr_cassett
         del stream
         gc.collect()
         if async_mode and consume:
-            # The event loop schedules finalization of the nested async generator.
-            await asyncio.sleep(0)
-            await asyncio.sleep(0)
+            # Finish the nested model generator before reading its span.
+            await asyncio.get_running_loop().shutdown_asyncgens()
         assert logger.current_span() is parent
         with start_span(name="after"):
             pass
