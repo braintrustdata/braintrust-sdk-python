@@ -1699,6 +1699,32 @@ def test_logged_rows_stay_within_server_nesting_limit(field, with_memory_logger)
         assert _row_nesting(row) <= SERVER_MAX_ROW_NESTING
 
 
+def _deep_pydantic_model():
+    pydantic = pytest.importorskip("pydantic")
+
+    class Payload(pydantic.BaseModel):
+        data: dict
+
+    return Payload(data=_nested(150))
+
+
+def _deep_namedtuple():
+    import collections
+
+    return collections.namedtuple("Payload", ["data"])(_nested(150))
+
+
+@pytest.mark.parametrize("make_value", [_deep_pydantic_model, _deep_namedtuple], ids=["pydantic", "namedtuple"])
+def test_converted_values_stay_within_server_nesting_limit(make_value, with_memory_logger):
+    """Objects converted to plain containers (model_dump(), JSON round-trips) are depth-capped too."""
+    logger = init_test_logger(__name__)
+    with logger.start_span(name="span") as span:
+        span.log(output=make_value())
+
+    (row,) = with_memory_logger.pop()
+    assert _row_nesting(row) <= SERVER_MAX_ROW_NESTING
+
+
 def test_logged_values_within_server_nesting_limit_are_kept(with_memory_logger):
     logger = init_test_logger(__name__)
     with logger.start_span(name="span") as span:

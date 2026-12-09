@@ -692,13 +692,12 @@ class TestBTJsonAttachments(TestCase):
         except ImportError:
             self.skipTest("Pydantic not available")
 
-    def test_bt_safe_deep_copy_circular_in_pydantic_deferred_to_bt_dumps(self):
-        """Test that circular references inside Pydantic model results bypass bt_safe_deep_copy detection.
+    def test_bt_safe_deep_copy_circular_in_pydantic_is_replaced(self):
+        """Test that circular references inside Pydantic model results are replaced, as in plain dicts.
 
-        Current behavior: model_dump() preserves the circular structure (with different object
-        identity). bt_safe_deep_copy passes it through, and bt_dumps catches it at serialization.
-        This differs from plain dicts where circular refs are caught and replaced with
-        '<circular reference>'.
+        model_dump() returns a fresh outer dict but keeps the original circular dict inside it.
+        bt_safe_deep_copy walks the dump like any other container, so the cycle becomes
+        '<circular reference>' and the result serializes.
         """
         try:
             from pydantic import BaseModel
@@ -714,17 +713,11 @@ class TestBTJsonAttachments(TestCase):
 
         model = ModelWithObject(data=circular)
 
-        # bt_safe_deep_copy passes through the circular structure from model_dump()
         result = bt_safe_deep_copy({"model": model})
-        self.assertIsInstance(result["model"], dict)
-        # model_dump() preserves circular structure but NOT object identity
-        self.assertIsInstance(result["model"]["data"]["self"], dict)
-        self.assertEqual(result["model"]["data"]["self"]["value"], 1)
-
-        # bt_dumps catches the circular reference at serialization time
-        with self.assertRaises(ValueError) as ctx:
-            bt_dumps(result)
-        self.assertIn("Circular reference", str(ctx.exception))
+        self.assertEqual(
+            result, {"model": {"data": {"value": 1, "self": {"value": 1, "self": "<circular reference>"}}}}
+        )
+        bt_dumps(result)
 
     def test_bt_safe_deep_copy_pydantic_with_attachment_field(self):
         """Test Pydantic model with a Braintrust Attachment field.

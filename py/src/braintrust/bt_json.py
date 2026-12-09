@@ -220,9 +220,14 @@ def bt_safe_deep_copy(obj: Any, max_depth: int = MAX_DEPTH):
             try:
                 # Dataclass fields go back through this walker so nested attachments keep
                 # their identity and share its cycle/depth tracking.
-                return _to_bt_safe(v, _deep_copy_object, depth + 1)
+                converted = _to_bt_safe(v, _deep_copy_object, depth + 1)
             except Exception:
                 return f"<non-sanitizable: {type(v).__name__}>"
+            # Other conversions (model_dump(), dict(), JSON round-trips) return fresh
+            # containers that haven't been walked, so cap them from this object's depth.
+            if type(converted) in (dict, list) and not dataclasses.is_dataclass(v):
+                return _deep_copy_object(converted, depth)
+            return converted
         finally:
             visited_discard(obj_id)
 
