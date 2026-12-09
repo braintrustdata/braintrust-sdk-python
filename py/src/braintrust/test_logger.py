@@ -1661,6 +1661,121 @@ def test_span_log_with_extremely_deep_nesting(with_memory_logger):
     assert "nested" in logged_output
 
 
+# Braintrust fails a logs request (500) when a row has containers more than this many
+# levels below it; measured against the API by logging ever deeper `output` values.
+SERVER_MAX_ROW_NESTING = 98
+
+
+def _row_nesting(value, depth=0):
+    if isinstance(value, dict):
+        return max([depth, *(_row_nesting(v, depth + 1) for v in value.values())])
+    if isinstance(value, list):
+        return max([depth, *(_row_nesting(v, depth + 1) for v in value)])
+    return depth - 1
+
+
+def _nested(levels):
+    root = current = {"level": 0}
+    for i in range(1, levels):
+        current["nested"] = current = {"level": i}
+    return root
+
+
+@pytest.mark.parametrize("field", ["input", "output", "expected", "metadata"])
+def test_logged_rows_stay_within_server_nesting_limit(field, with_memory_logger):
+    """Values nested deeper than Braintrust accepts are cut off, so the rest of the request still lands."""
+    experiment = init_test_exp("deep-nesting")
+    logger = init_test_logger(__name__)
+
+    with logger.start_span(name="span") as span:
+        span.log(**{field: _nested(150)})
+    experiment.log(**{"input": "row", "output": "row", "scores": {}, field: _nested(150)})
+    with experiment.start_span(name="span", **{field: _nested(150)}):
+        pass
+
+    logs = with_memory_logger.pop()
+    assert logs
+    for row in logs:
+        assert _row_nesting(row) <= SERVER_MAX_ROW_NESTING
+
+
+def _deep_pydantic_model():
+    pydantic = pytest.importorskip("pydantic")
+
+    class Payload(pydantic.BaseModel):
+        data: dict
+
+    return Payload(data=_nested(150))
+
+
+def _deep_namedtuple():
+    import collections
+
+    return collections.namedtuple("Payload", ["data"])(_nested(150))
+
+
+@pytest.mark.parametrize("make_value", [_deep_pydantic_model, _deep_namedtuple], ids=["pydantic", "namedtuple"])
+def test_converted_values_stay_within_server_nesting_limit(make_value, with_memory_logger):
+    """Objects converted to plain containers (model_dump(), JSON round-trips) are depth-capped too."""
+    logger = init_test_logger(__name__)
+    with logger.start_span(name="span") as span:
+        span.log(output=make_value())
+
+    (row,) = with_memory_logger.pop()
+    assert _row_nesting(row) <= SERVER_MAX_ROW_NESTING
+
+
+def test_converted_model_values_are_json_safe_and_keep_other_values(with_memory_logger):
+    """A model's dump gets the same container, key, and float handling as other logged values.
+
+    Other leaf values (bytes, attachments) are left for serialization and upload to handle.
+    """
+    pydantic = pytest.importorskip("pydantic")
+
+    class Part(pydantic.BaseModel):
+        model_config = {"arbitrary_types_allowed": True}
+
+        signature: bytes
+        pair: tuple
+        scores: dict
+        nan: float
+        files: tuple
+
+    attachment = Attachment(data=b"hi", filename="a.txt", content_type="text/plain")
+    logger = init_test_logger(__name__)
+    with logger.start_span(name="span") as span:
+        span.log(
+            output=Part(
+                signature=b"\x12\xaa",
+                pair=(1, {"a": 2}),
+                scores={1: "int key", "b": 2},
+                nan=float("nan"),
+                files=(attachment,),
+            )
+        )
+
+    (row,) = with_memory_logger.pop()
+    assert row["output"] == {
+        "signature": b"\x12\xaa",
+        "pair": [1, {"a": 2}],
+        "scores": {"1": "int key", "b": 2},
+        "nan": "NaN",
+        "files": [attachment],
+    }
+    found = []
+    braintrust.logger._extract_attachments(row, found)  # What the HTTP logger uploads.
+    assert found == [attachment]
+
+
+def test_logged_values_within_server_nesting_limit_are_kept(with_memory_logger):
+    logger = init_test_logger(__name__)
+    with logger.start_span(name="span") as span:
+        span.log(output=_nested(90))
+
+    (row,) = with_memory_logger.pop()
+    assert row["output"] == _nested(90)
+
+
 def test_span_log_handles_unstringifiable_object_gracefully(with_memory_logger):
     """Test that span.log() handles objects whose __str__ and __repr__ raise without raising itself."""
     logger = init_test_logger(__name__)
