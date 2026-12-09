@@ -389,6 +389,11 @@ def _chunks(items: list[Any], size: int) -> Iterable[list[Any]]:
         yield items[start : start + size]
 
 
+def _send_chunk_size(queue_maxsize: int) -> int:
+    """Rows per log-and-flush: SEND_CHUNK_ROWS, or less if BRAINTRUST_QUEUE_SIZE is set lower."""
+    return max(1, min(SEND_CHUNK_ROWS, queue_maxsize))
+
+
 def _upload_attachments(attachments: list[Any]) -> list[str]:
     """Upload attachments, returning one message per failure instead of raising."""
     errors = []
@@ -511,7 +516,7 @@ def _send_to_braintrust(rows: list[dict[str, Any]], *, api_key: str, app_url: st
     # Raise on failure instead of printing, and keep the publisher thread idle
     # so the explicit flushes below send everything, in order.
     bg_logger.sync_flush = True
-    for chunk in _chunks(rows, SEND_CHUNK_ROWS):
+    for chunk in _chunks(rows, _send_chunk_size(bg_logger.queue_maxsize)):
         bg_logger.log(*(LazyValue(lambda row=row: row, use_mutex=False) for row in chunk))
         bg_logger.flush()
 

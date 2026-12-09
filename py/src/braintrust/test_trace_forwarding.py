@@ -382,6 +382,9 @@ def test_rows_are_sent_in_chunks_below_the_log_queue_limit():
     # The HTTP logger's queue silently drops its oldest rows past its size.
     assert forwarding.SEND_CHUNK_ROWS < DEFAULT_QUEUE_SIZE
     assert list(forwarding._chunks(list(range(7)), 3)) == [[0, 1, 2], [3, 4, 5], [6]]
+    # A smaller configured BRAINTRUST_QUEUE_SIZE caps the chunk too.
+    assert forwarding._send_chunk_size(DEFAULT_QUEUE_SIZE) == forwarding.SEND_CHUNK_ROWS
+    assert forwarding._send_chunk_size(1_000) == 1_000
 
 
 def test_span_count_counts_distinct_child_spans_and_all_writes_are_forwarded(pytester):
