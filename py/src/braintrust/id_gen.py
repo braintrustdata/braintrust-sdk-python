@@ -1,4 +1,5 @@
 import secrets
+import time
 import uuid
 from abc import ABC, abstractmethod
 
@@ -47,6 +48,14 @@ class UUIDGenerator(IDGenerator):
         return True
 
 
+def uuid7_hex():
+    """Return an RFC 9562 UUIDv7 as 32 lowercase hex characters without dashes."""
+    unix_ms = time.time_ns() // 1_000_000
+    rand = secrets.randbits(74)
+    value = (unix_ms & 0xFFFFFFFFFFFF) << 80 | 0x7 << 76 | (rand >> 62) << 64 | 0b10 << 62 | (rand & ((1 << 62) - 1))
+    return f"{value:032x}"
+
+
 class OTELIDGenerator(IDGenerator):
     """ID generator that generates OpenTelemetry-compatible IDs. We use this to have ids that can
     seamlessly flow between Braintrust and OpenTelemetry.
@@ -57,8 +66,8 @@ class OTELIDGenerator(IDGenerator):
         return secrets.token_hex(8)
 
     def get_trace_id(self):
-        # Generate 16 random bytes and convert to hex
-        return secrets.token_hex(16)
+        # UUIDv7 bytes as 32 hex chars: a valid OTel trace ID that sorts by creation time
+        return uuid7_hex()
 
     def share_root_span_id(self):
         return False
