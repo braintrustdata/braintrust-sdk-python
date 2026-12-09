@@ -119,24 +119,46 @@ def _copy_row(value: Any) -> Any:
     return value
 
 
+def _export_like_logger(rows: list[dict[str, Any]], customizers: tuple[Any, ...]) -> list[dict[str, Any]]:
+    """Merge rows and run a logger's export hooks (e.g. masking) on them, as the logger does before sending."""
+    from braintrust.merge_row_batch import merge_row_batch
+    from braintrust.span_customizer import _customize_span_export
+
+    exported = []
+    for row in merge_row_batch([_copy_row(row) for row in rows]):
+        logged_at = row.pop(_LOGGED_AT_KEY, None)
+        row = _customize_span_export(row, customizers)
+        if logged_at is not None:
+            row[_LOGGED_AT_KEY] = logged_at
+        exported.append(row)
+    return exported
+
+
 class _Capture:
     """Rows logged to memory loggers while this capture is active, copied before the memory logger mutates them.
 
-    Each row also records when it was logged, under ``_LOGGED_AT_KEY``.
+    Each row also records when it was logged, under ``_LOGGED_AT_KEY``. Rows from a logger
+    with export hooks (such as a masking function) come out of ``rows()`` merged and passed
+    through those hooks, as that logger would send them.
     """
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._records: list[Any] = []
         self._logged_at: dict[int, float] = {}
+        self._loggers: dict[int, Any] = {}
+        self._customizers: dict[int, tuple[Any, ...]] = {}
         self._rows: dict[int, dict[str, Any] | None] = {}
 
-    def add(self, records: Iterable[Any]) -> None:
+    def add(self, records: Iterable[Any], logger: Any = None) -> None:
         now = time.time()
+        customizers = tuple(getattr(logger, "_export_customizers", ()))
         with self._lock:
             for record in records:
                 self._records.append(record)
                 self._logged_at[id(record)] = now
+                self._loggers[id(record)] = logger
+                self._customizers[id(record)] = customizers
 
     def snapshot(self) -> None:
         with self._lock:
@@ -150,12 +172,37 @@ class _Capture:
                     continue
                 row[_LOGGED_AT_KEY] = self._logged_at[id(record)]
                 self._rows[id(record)] = row
+                # The logger applies its hooks when it exports (pop/flush). Tests often clear
+                # masking before they end, so fall back to the hooks set when the row was logged.
+                current = tuple(getattr(self._loggers[id(record)], "_export_customizers", ()))
+                if current:
+                    self._customizers[id(record)] = current
 
     def rows(self) -> list[dict[str, Any]]:
         self.snapshot()
         with self._lock:
-            rows = [self._rows[id(record)] for record in self._records]
-        return [row for row in rows if row is not None]
+            captured = [(self._rows[id(record)], self._customizers[id(record)]) for record in self._records]
+        # Keep each hooked group where its first row was, so updates stay in order.
+        ordered: list[Any] = []
+        groups: dict[tuple[int, ...], list[dict[str, Any]]] = {}
+        for row, customizers in captured:
+            if row is None:
+                continue
+            if not customizers:
+                ordered.append(row)
+                continue
+            key = tuple(id(customizer) for customizer in customizers)
+            if key not in groups:
+                groups[key] = []
+                ordered.append((customizers, groups[key]))
+            groups[key].append(row)
+        rows: list[dict[str, Any]] = []
+        for item in ordered:
+            if isinstance(item, dict):
+                rows.append(item)
+            else:
+                rows.extend(_export_like_logger(item[1], item[0]))
+        return rows
 
 
 _active_capture: _Capture | None = None
@@ -186,7 +233,7 @@ def _patch_memory_logger() -> None:
     def log(self, *args):
         capture = _active_capture
         if capture is not None:
-            capture.add(args)
+            capture.add(args, self)
         return original_log(self, *args)
 
     def flush(self, *args, **kwargs):

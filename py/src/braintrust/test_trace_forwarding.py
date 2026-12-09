@@ -222,6 +222,93 @@ def test_subprocess_spans_are_forwarded_with_the_test(pytester):
     assert attachment.reference["filename"] == "child.txt"
 
 
+def test_forwarded_spans_are_masked_like_the_logger_would_send_them(pytester):
+    _, sent = _run(
+        pytester,
+        """
+        import braintrust
+
+        def redact(value):
+            if isinstance(value, str):
+                return value.replace("secret", "REDACTED")
+            if isinstance(value, dict):
+                return {k: redact(v) for k, v in value.items()}
+            return value
+
+        def broken(value):
+            if value == "safe":
+                return value
+            raise TypeError("hidden detail")
+
+        def test_pops(memory_logger):
+            braintrust.set_masking_function(redact)
+            try:
+                with init_test_logger("inner-project").start_span(name="parent", input={"q": "a secret query"}) as span:
+                    with span.start_span(name="child") as child:
+                        child.log(output={"response": "secret data"})
+                assert memory_logger.pop()
+            finally:
+                braintrust.set_masking_function(None)
+
+        def test_never_pops(memory_logger):
+            # Masking is cleared before the test ends, so only the logger's setting
+            # while the span was logged can mask it.
+            braintrust.set_masking_function(redact)
+            try:
+                with init_test_logger("inner-project").start_span(name="unpopped") as span:
+                    span.log(input="secret input")
+            finally:
+                braintrust.set_masking_function(None)
+
+        def test_masking_fails(memory_logger):
+            braintrust.set_masking_function(broken)
+            try:
+                with init_test_logger("inner-project").start_span(name="broken") as span:
+                    span.log(input="hidden input", output="safe")
+                assert memory_logger.pop()
+            finally:
+                braintrust.set_masking_function(None)
+        """,
+        passed=3,
+    )
+
+    rows = sent[0]
+    spans = [row for row in rows if row["span_parents"] is not None]
+    assert "secret" not in repr(spans) and "hidden" not in repr(spans)
+    assert _with_input(rows, "parent")["input"] == {"q": "a REDACTED query"}
+    assert next(row["output"] for row in _span_rows(rows, "child") if "output" in row) == {"response": "REDACTED data"}
+    assert _with_input(rows, "unpopped")["input"] == "REDACTED input"
+    broken = _with_input(rows, "broken")
+    assert broken["input"] == "ERROR: Failed to mask field 'input' - TypeError"
+    assert broken["output"] == "safe"
+    assert not any(forwarding._LOGGED_AT_KEY in row for row in spans)
+
+
+def test_subprocess_spans_are_masked_before_spooling(pytester):
+    _, sent = _run(
+        pytester,
+        '''
+        CHILD = """
+        import braintrust
+        from braintrust import logger
+        from braintrust.test_helpers import init_test_logger
+
+        with logger._internal_with_memory_background_logger() as memory_logger:
+            braintrust.set_masking_function(lambda value: "MASKED" if value == "secret" else value)
+            with init_test_logger("child-project").start_span(name="child-span") as span:
+                span.log(input="secret")
+            assert memory_logger.pop()
+        """
+
+        def test_runs_child():
+            subprocess.run([sys.executable, "-c", textwrap.dedent(CHILD)], check=True)
+        ''',
+        passed=1,
+    )
+
+    assert _with_input(sent[0], "child-span")["input"] == "MASKED"
+
+
 def test_send_failure_is_reported_without_failing_the_run(pytester):
     def fail(rows):
         raise RuntimeError("braintrust is down")
