@@ -1,7 +1,9 @@
 import inspect
 import json
+import re
 import sys
 import threading
+import unicodedata
 import urllib.parse
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -120,6 +122,19 @@ def mask_api_key(api_key: str) -> str:
     if len(api_key) <= 4:
         return "*" * len(api_key)
     return api_key[:2] + "*" * (len(api_key) - 4) + api_key[-2:]
+
+
+_SLUG_LETTERS = str.maketrans(
+    {"æ": "ae", "ð": "d", "ø": "o", "þ": "th", "ß": "ss", "đ": "d", "ħ": "h", "ı": "i", "ł": "l", "œ": "oe", "ŧ": "t"}
+)
+
+
+def slugify(text: str) -> str:
+    """Match python-slugify's defaults for Latin text; other scripts become separators."""
+    text = unicodedata.normalize("NFKD", text).lower().translate(_SLUG_LETTERS)
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = re.sub(r"(?<=\d),(?=\d)", "", text)
+    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
 
 
 def _urljoin(*parts: str) -> str:

@@ -16,14 +16,13 @@ import zipfile
 from typing import Any
 
 import requests
-import slugify
 from braintrust.framework import _classifier_name, _evals, _scorer_name, _set_lazy_load
 
 from .. import api_conn, login, org_id, proxy_conn
 from ..framework2 import ProjectIdCache, global_
 from ..generated_types import IfExists
 from ..parameters import serialize_remote_eval_parameters_container
-from ..util import add_azure_blob_headers
+from ..util import add_azure_blob_headers, slugify
 from ._deprecation import add_deprecated_parser
 
 
@@ -322,7 +321,7 @@ def _collect_evaluator_defs(
             {
                 "project_id": project_id,
                 "name": f"Eval {eval_name} sandbox",
-                "slug": slugify.slugify(f"{source_stem}-{eval_name}-sandbox"),
+                "slug": slugify(f"{source_stem}-{eval_name}-sandbox"),
                 "description": f"Sandbox eval {eval_name}",
                 "function_data": {
                     "type": "code",

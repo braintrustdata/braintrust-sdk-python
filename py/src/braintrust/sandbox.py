@@ -1,16 +1,11 @@
-# PEP 810: defer these imports until first use on Python 3.15+. Ignored on older versions.
-__lazy_modules__ = {"slugify"}
-
 import dataclasses
 import sys
 from collections.abc import Sequence
 from typing import Any, Literal, cast
 
-import slugify
-
 from .generated_types import IfExists
 from .logger import BraintrustState, _state
-from .util import response_raise_for_status
+from .util import response_raise_for_status, slugify
 
 
 @dataclasses.dataclass
@@ -121,7 +116,7 @@ def register_sandbox(
     function_defs: list[dict[str, Any]] = []
     slug_to_eval_name: dict[str, str] = {}
     for eval_name, evaluator_definition in evaluator_definitions.items():
-        slug = slugify.slugify(eval_name)
+        slug = slugify(eval_name)
         slug_to_eval_name[slug] = eval_name
         function_def: dict[str, Any] = {
             "project_id": project_id,

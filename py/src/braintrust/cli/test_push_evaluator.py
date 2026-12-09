@@ -2,8 +2,6 @@
 
 from unittest.mock import MagicMock
 
-import slugify
-
 from ..test_helpers import assert_dict_matches
 from .push import _collect_evaluator_defs
 
@@ -40,7 +38,7 @@ class TestCollectEvaluatorDefs:
             {
                 "project_id": "project-123",
                 "name": "Eval my_eval sandbox",
-                "slug": slugify.slugify("my_eval-my_eval-sandbox"),
+                "slug": "my-eval-my-eval-sandbox",
                 "function_type": "sandbox",
                 "function_data": {
                     "type": "code",
@@ -118,7 +116,7 @@ class TestCollectEvaluatorDefs:
         functions = []
         _collect_evaluator_defs(mock_project_ids, functions, "bundle-1", "replace", "path/to/my-eval.py", evaluators)
 
-        assert functions[0]["slug"] == slugify.slugify("my-eval-Test Eval-sandbox")
+        assert functions[0]["slug"] == "my-eval-test-eval-sandbox"
         assert functions[0]["metadata"]["_bt_sandbox_group_name"] == "my-eval"
 
     def test_bundle_id_none(self, mock_project_ids):
