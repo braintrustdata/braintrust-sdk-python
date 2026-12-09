@@ -867,7 +867,8 @@ def test_masking_remains_logger_local_and_runs_on_merged_manual_records(
     assert other["input"] is None
     assert other["output"] == "customized output"
 
-    background.set_masking_function(lambda _: "replacement")
+    # Object fields (metadata, metrics, context) must stay objects for Braintrust to accept the row.
+    background.set_masking_function(lambda value: value if isinstance(value, dict) else "replacement")
     assert export(background)["input"] == "replacement"
     background.set_masking_function(None)
     unmasked = export(background)
