@@ -1,10 +1,13 @@
 import inspect
 import json
+import re
 import sys
 import threading
+import unicodedata
 import urllib.parse
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from html.entities import name2codepoint
 from typing import Any, Generic, Literal, TypedDict, TypeVar, get_args
 
 from requests import HTTPError, Response
@@ -120,6 +123,58 @@ def mask_api_key(api_key: str) -> str:
     if len(api_key) <= 4:
         return "*" * len(api_key)
     return api_key[:2] + "*" * (len(api_key) - 4) + api_key[-2:]
+
+
+_SLUG_LETTERS = str.maketrans(
+    {
+        "Æ": "AE",
+        "æ": "ae",
+        "Ð": "D",
+        "ð": "d",
+        "Ø": "O",
+        "ø": "o",
+        "Þ": "TH",
+        "þ": "th",
+        "ẞ": "SS",
+        "ß": "ss",
+        "Đ": "D",
+        "đ": "d",
+        "Ħ": "H",
+        "ħ": "h",
+        "ı": "i",
+        "Ł": "L",
+        "ł": "l",
+        "Œ": "OE",
+        "œ": "oe",
+        "Ŧ": "T",
+        "ŧ": "t",
+    }
+)
+_HTML_NAMED_ENTITY = re.compile(r"&(%s);" % "|".join(name2codepoint))
+_HTML_DECIMAL_ENTITY = re.compile(r"&#(\d+);")
+_HTML_HEX_ENTITY = re.compile(r"&#x([\da-fA-F]+);")
+
+
+def _decode_html_entities(text: str) -> str:
+    text = _HTML_NAMED_ENTITY.sub(lambda m: chr(name2codepoint[m.group(1)]), text)
+    try:
+        text = _HTML_DECIMAL_ENTITY.sub(lambda m: chr(int(m.group(1))), text)
+    except (ValueError, OverflowError):
+        pass
+    try:
+        text = _HTML_HEX_ENTITY.sub(lambda m: chr(int(m.group(1), 16)), text)
+    except (ValueError, OverflowError):
+        pass
+    return text
+
+
+def slugify(text: str) -> str:
+    """Match python-slugify's defaults for Latin text; other scripts become separators."""
+    text = unicodedata.normalize("NFKD", text.replace("'", "-")).translate(_SLUG_LETTERS)
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = unicodedata.normalize("NFKD", _decode_html_entities(text)).lower().replace("'", "")
+    text = re.sub(r"(?<=\d),(?=\d)", "", text)
+    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
 
 
 def _urljoin(*parts: str) -> str:

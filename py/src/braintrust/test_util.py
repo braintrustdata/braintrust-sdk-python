@@ -2,7 +2,7 @@ import unittest
 
 import pytest
 
-from .util import LazyValue, mask_api_key, merge_dicts_with_paths
+from .util import LazyValue, mask_api_key, merge_dicts_with_paths, slugify
 
 
 class TestLazyValue(unittest.TestCase):
@@ -159,6 +159,26 @@ def test_mask_api_key():
     assert mask_api_key("12345") == "12*45"
     for i in ["", "1", "12", "123", "1234"]:
         assert mask_api_key(i) == "*" * len(i)
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("my_eval-my_eval-sandbox", "my-eval-my-eval-sandbox"),
+        ("  --Q&A: don't stop!--  ", "q-a-don-t-stop"),
+        ("1,000 rows", "1000-rows"),
+        ("Café naïve résumé", "cafe-naive-resume"),
+        ("Straße Łódź Ærøskøbing Œuvre", "strasse-lodz-aeroskobing-oeuvre"),
+        ("ﬁle ２０２６", "file-2026"),
+        ("emoji 🚀 test", "emoji-test"),
+        ("Привет 测试", ""),
+        ("R&amp;D", "r-d"),
+        ("Jos&#233; &#x41;", "jose-a"),
+        ("don&#39;t", "dont"),
+    ],
+)
+def test_slugify(text, expected):
+    assert slugify(text) == expected
 
 
 class TestTagsSetUnionMerge:
