@@ -11,6 +11,7 @@ import uuid
 
 import pytest
 from braintrust import _test_trace_forwarding as forwarding
+from braintrust.bt_json import bt_safe_deep_copy
 from braintrust.logger import Attachment
 
 
@@ -529,12 +530,14 @@ def test_row_content_is_forwarded_unchanged(pytester):
     )
 
     rows = sent[0]
-    # Braintrust may reject these rows; the forwarder still sends them exactly as logged.
-    deep = next(row for row in _span_rows(rows, "deep") if "output" in row)["output"]
-    depth = 0
-    while isinstance(deep, dict):
-        depth, deep = depth + 1, deep["next"]
-    assert (depth, deep) == (150, "leaf")
+    # The forwarder sends rows exactly as the SDK logged them, even ones Braintrust may reject.
+    # The SDK caps nesting when it logs (copying from the row down), so compare with that copy.
+    deep = "leaf"
+    for _ in range(150):
+        deep = {"next": deep}
+    logged = bt_safe_deep_copy({"output": deep})["output"]
+    assert logged != deep  # The cap applies, so this checks the forwarder adds no changes of its own.
+    assert next(row for row in _span_rows(rows, "deep") if "output" in row)["output"] == logged
     eval_row = next(row for row in rows if row.get("span_attributes", {}).get("type") == "eval")
     assert eval_row["origin"]["object_id"] == "fake-dataset"
 
