@@ -119,8 +119,11 @@ class _MaskingCustomizer(SpanCustomizer):
                 if field in ("scores", "metrics"):
                     del data[field]
                     data["error"] = f"{data['error']}; {message}" if "error" in data else message
+                elif field in ("metadata", "context"):
+                    # Braintrust rejects the whole request when these aren't objects.
+                    data[field] = {"error": message}
                 else:
-                    data[field] = {"error": message} if field == "metadata" else message
+                    data[field] = message
         return data
 
 

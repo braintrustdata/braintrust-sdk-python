@@ -2682,6 +2682,8 @@ def test_masking_function_with_error(with_memory_logger, with_simulate_login):
     assert isinstance(record["input"], str)
     assert isinstance(record["expected"], str)
     assert isinstance(record["metadata"]["error"], str)
+    # Braintrust rejects the whole request when context isn't an object, as with metadata.
+    assert record["context"] == {"error": "ERROR: Failed to mask field 'context' - TypeError"}
     assert record["output"] == "safe output"
     assert record["tags"] == ["untouched"]
     assert "scores" not in record
