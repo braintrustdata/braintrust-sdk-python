@@ -1839,7 +1839,9 @@ class TestAnthropicBatchTracing:
         requests = _make_batch_requests(LATEST_MODEL)
         raw_client = _get_client()
         batch = raw_client.messages.batches.create(requests=requests)
+        deadline = time.time() + 15 * 60
         while batch.processing_status != "ended":
+            assert time.time() < deadline, f"batch {batch.id} did not end within 15 minutes"
             if not vcr_cassette.write_protected:
                 time.sleep(10)
             batch = raw_client.messages.batches.retrieve(batch.id)
