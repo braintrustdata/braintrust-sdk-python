@@ -2483,6 +2483,10 @@ class ProjectSettings(TypedDict):
     """
     Whether new and reactivated informational Patterns send alerts, independent of `pattern_alert_min_severity`. Unset or null sends alerts for informational Patterns.
     """
+    pattern_auto_investigate_min_severity: NotRequired[Literal['high', 'medium', 'low'] | None]
+    """
+    Lowest severity that starts an investigation when a Pattern opens or reopens. Unset or null disables automatic investigations.
+    """
     pattern_sources: NotRequired[Sequence[ProjectSettingsPatternSource] | None]
     """
     Sources outside Braintrust that Patterns reads alongside this project's logs, each through a project MCP server. Up to 10 sources can be enabled.
@@ -3880,6 +3884,10 @@ class WindowedAutomationConfig(TypedDict):
     threshold: NotRequired[WindowedAutomationConfigThreshold | None]
     """
     Optional calculation and lifecycle policy that gate scheduled delivery
+    """
+    slack_threading: NotRequired[bool | None]
+    """
+    Use Slack threads for notifications from direct threshold alerts. New alerts default to true. Existing alerts with no setting post separate messages.
     """
     window: WindowedAutomationConfigWindow
     loop: NotRequired[WindowedAutomationConfigLoop | None]

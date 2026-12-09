@@ -7840,6 +7840,18 @@
             ],
             "description": "Whether new and reactivated informational Patterns send alerts, independent of `pattern_alert_min_severity`. Unset or null sends alerts for informational Patterns."
           },
+          "pattern_auto_investigate_min_severity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "description": "Lowest severity that starts an investigation when a Pattern opens or reopens. Unset or null disables automatic investigations."
+          },
           "pattern_sources": {
             "type": [
               "array",
@@ -11354,6 +11366,10 @@
               "policy"
             ],
             "description": "Optional calculation and lifecycle policy that gate scheduled delivery"
+          },
+          "slack_threading": {
+            "type": "boolean",
+            "description": "Use Slack threads for notifications from direct threshold alerts. New alerts default to true. Existing alerts with no setting post separate messages."
           },
           "window": {
             "type": "object",
