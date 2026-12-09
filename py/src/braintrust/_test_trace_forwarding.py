@@ -70,7 +70,6 @@ DEFAULT_APP_URL = "https://www.braintrust.dev"
 PLUGIN_NAME = "braintrust-test-trace-forwarder"
 
 _OBJECT_ID_KEYS = ("project_id", "log_id", "experiment_id", "dataset_id", "prompt_session_id", "org_id")
-_MAX_ERROR_CHARS = 20_000
 _ATTACHMENT_MARKER = "__braintrust_test_traces_attachment__"
 _LOGGED_AT_KEY = "__braintrust_test_traces_logged_at__"
 # Span names from braintrust.integrations.anthropic.batch.
@@ -78,10 +77,6 @@ _ANTHROPIC_BATCH_SPAN_NAME = "anthropic.batch"
 _ANTHROPIC_BATCH_CHILD_SPAN_NAME = "anthropic.messages.create"
 # Metadata key on a replayed batch span holding the provider-reported timing from the recording.
 RECORDED_BATCH_TIMING_KEY = "recorded_batch_timing"
-# Braintrust returns a 500 for a whole logs request when any field nests past about
-# 100 levels (some tests log 200-deep values); deeper subtrees become this marker.
-MAX_NESTING_DEPTH = 64
-TRUNCATED_NESTING = f"<nested deeper than {MAX_NESTING_DEPTH} levels; truncated by the test trace forwarder>"
 
 # Rows per log-and-flush. The HTTP logger's queue silently drops its oldest rows
 # past DEFAULT_QUEUE_SIZE (25,000), so a whole session can't be queued at once.
@@ -92,6 +87,8 @@ SEND_CHUNK_ROWS = 5_000
 class SendResult:
     url: str
     attachment_errors: list[str] = dataclasses.field(default_factory=list)
+    # One "<test nodeid>: <error>" line per test with rows Braintrust rejected.
+    rejected: list[str] = dataclasses.field(default_factory=list)
 
 
 Sender = Callable[[list[dict[str, Any]]], SendResult]
@@ -358,26 +355,7 @@ def _error_text(reports: list[pytest.TestReport]) -> str | None:
     texts = [f"[{r.when}] {r.longreprtext}" for r in reports if r.failed and r.longreprtext]
     if not texts:
         return None
-    text = "\n\n".join(texts)
-    return text if len(text) <= _MAX_ERROR_CHARS else text[:_MAX_ERROR_CHARS] + "\n... (truncated)"
-
-
-def _truncate_nesting(value: Any, remaining: int = MAX_NESTING_DEPTH) -> Any:
-    if isinstance(value, (dict, list)) and remaining <= 0:
-        return TRUNCATED_NESTING
-    if isinstance(value, dict):
-        return {k: _truncate_nesting(v, remaining - 1) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_truncate_nesting(v, remaining - 1) for v in value]
-    return value
-
-
-def _is_uuid(value: Any) -> bool:
-    try:
-        uuid.UUID(str(value))
-    except ValueError:
-        return False
-    return True
+    return "\n\n".join(texts)
 
 
 def _iso(ts: float) -> str:
@@ -392,6 +370,33 @@ def _chunks(items: list[Any], size: int) -> Iterable[list[Any]]:
 def _send_chunk_size(queue_maxsize: int) -> int:
     """Rows per log-and-flush: SEND_CHUNK_ROWS, or less if BRAINTRUST_QUEUE_SIZE is set lower."""
     return max(1, min(SEND_CHUNK_ROWS, queue_maxsize))
+
+
+def _error_message(error: BaseException) -> str:
+    sub_errors = getattr(error, "exceptions", None)
+    if sub_errors:
+        return "; ".join(_error_message(e) for e in sub_errors)
+    return str(error)
+
+
+def _send_isolating_rejections(
+    rows: list[dict[str, Any]], send: Callable[[list[dict[str, Any]]], None]
+) -> list[tuple[dict[str, Any], str]]:
+    """Send rows; when a request fails, split it until only the rows Braintrust rejects are left.
+
+    Braintrust rejects a whole logs request for one bad row (for example an
+    origin.object_id that isn't a UUID, or a value nested ~100 levels deep), which would
+    otherwise drop every other row sent with it. Rows are resent in order, so updates
+    to a span still apply after its first write.
+    """
+    try:
+        send(rows)
+        return []
+    except Exception as e:  # pylint: disable=broad-except
+        if len(rows) == 1:
+            return [(rows[0], _error_message(e))]
+    half = len(rows) // 2
+    return _send_isolating_rejections(rows[:half], send) + _send_isolating_rejections(rows[half:], send)
 
 
 def _upload_attachments(attachments: list[Any]) -> list[str]:
@@ -465,8 +470,9 @@ def _rewrite_test_spans(
 ) -> list[dict[str, Any]]:
     """Turn one test's captured rows into spans of a single trace under the test's root span.
 
-    Below the root, spans should look as if an instrumented app logged them; only what
-    Braintrust would reject, or what only makes sense inside a test, is changed.
+    Below the root, spans should look as if an instrumented app logged them. Content is
+    sent as logged; only ids, parents, and replayed batch timing are adjusted to fit the
+    test's trace. Rows Braintrust rejects are reported, not altered.
     """
     trace_id = trace_id or uuid.uuid4().hex
     root_span_id = root_span_id or uuid.uuid4().hex[:16]
@@ -488,13 +494,6 @@ def _rewrite_test_spans(
         # (top-level spans, or tests that pass a fake remote parent) hang off the test root.
         parents = [p for p in row.get("span_parents") or [] if p in captured_span_ids]
         row["span_parents"] = parents or [root_span_id]
-        # Tests point origins at fake datasets/experiments, and Braintrust rejects the
-        # whole logs request when origin.object_id isn't a UUID.
-        origin = row.get("origin")
-        if isinstance(origin, dict) and "object_id" in origin and not _is_uuid(origin["object_id"]):
-            del row["origin"]
-        for key, value in row.items():
-            row[key] = _truncate_nesting(value)
     return spans
 
 
@@ -516,9 +515,26 @@ def _send_to_braintrust(rows: list[dict[str, Any]], *, api_key: str, app_url: st
     # Raise on failure instead of printing, and keep the publisher thread idle
     # so the explicit flushes below send everything, in order.
     bg_logger.sync_flush = True
-    for chunk in _chunks(rows, _send_chunk_size(bg_logger.queue_maxsize)):
-        bg_logger.log(*(LazyValue(lambda row=row: row, use_mutex=False) for row in chunk))
+    num_tries = bg_logger.num_tries
+
+    def send(batch: list[dict[str, Any]]) -> None:
+        bg_logger.log(*(LazyValue(lambda row=row: row, use_mutex=False) for row in batch))
         bg_logger.flush()
+
+    def send_once(batch: list[dict[str, Any]]) -> None:
+        # The chunk already had its retries; a split request that still fails is a rejection.
+        bg_logger.num_tries = 1
+        try:
+            send(batch)
+        finally:
+            bg_logger.num_tries = num_tries
+
+    rejected_rows: list[tuple[dict[str, Any], str]] = []
+    for chunk in _chunks(rows, _send_chunk_size(bg_logger.queue_maxsize)):
+        try:
+            send(chunk)
+        except Exception:  # pylint: disable=broad-except
+            rejected_rows.extend(_send_isolating_rejections(chunk, send_once))
 
     # Attachment.upload() logs in with the global state. Tests are done, so
     # point it at the forwarder's state while uploading.
@@ -528,8 +544,18 @@ def _send_to_braintrust(rows: list[dict[str, Any]], *, api_key: str, app_url: st
         attachment_errors = _upload_attachments(attachments)
     finally:
         logger._state = previous_state
+    test_names = {
+        row["root_span_id"]: row["span_attributes"]["name"] for row in rows if row.get("span_parents") is None
+    }
+    errors_by_test: dict[str, list[str]] = {}
+    for row, error in rejected_rows:
+        test = test_names.get(row.get("root_span_id"), "<unknown test>")
+        if error not in errors_by_test.setdefault(test, []):
+            errors_by_test[test].append(error)
     return SendResult(
-        url=f"{state.app_public_url}/app/{state.org_name}/p/{project_name}/logs", attachment_errors=attachment_errors
+        url=f"{state.app_public_url}/app/{state.org_name}/p/{project_name}/logs",
+        attachment_errors=attachment_errors,
+        rejected=[f"{test}: {'; '.join(errors)}" for test, errors in errors_by_test.items()],
     )
 
 
@@ -591,12 +617,17 @@ class TraceForwarder:
             f" (filter: metadata.run_id = '{self.run_id}')",
         )
         if result.attachment_errors:
-            shown = "; ".join(result.attachment_errors[:3])
-            more = f" (+{len(result.attachment_errors) - 3} more)" if len(result.attachment_errors) > 3 else ""
             self._report(
                 session,
-                f"braintrust test traces: {len(result.attachment_errors)} attachments failed to upload: {shown}{more}",
+                f"braintrust test traces: {len(result.attachment_errors)} attachments failed to upload: "
+                + "; ".join(result.attachment_errors),
             )
+        if result.rejected:
+            self._report(
+                session, f"braintrust test traces: Braintrust rejected rows from {len(result.rejected)} tests:"
+            )
+            for line in result.rejected:
+                self._report(session, f"  {line}")
         self._write_github_summary(result.url)
 
     def _report(self, session: pytest.Session, line: str) -> None:

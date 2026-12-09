@@ -415,57 +415,77 @@ def test_span_count_counts_distinct_child_spans_and_all_writes_are_forwarded(pyt
     assert len({row["id"] for row in once}) == 1
 
 
-def test_origins_pointing_at_fake_objects_are_dropped(pytester):
+def test_row_content_is_forwarded_unchanged(pytester):
     _, sent = _run(
         pytester,
         """
         from braintrust.framework import Eval, EvalCase
         from braintrust.logger import _internal_get_global_state
 
-        REAL_DATASET_ID = "8b9f1c2e-4a5d-4e6f-9a0b-1c2d3e4f5a6b"
-
-        def test_eval_with_origins(memory_logger):
-            init_test_logger("inner-project")
+        def test_unusual_content(memory_logger):
+            project_logger = init_test_logger("inner-project")
+            deep = "leaf"
+            for _ in range(150):
+                deep = {"next": deep}
+            with project_logger.start_span(name="deep") as span:
+                span.log(output=deep)
             Eval(
                 "origin-eval",
-                data=[
-                    EvalCase(input=1, origin={"object_type": "dataset", "object_id": "fake-dataset", "id": "row-1"}),
-                    EvalCase(input=2, origin={"object_type": "dataset", "object_id": REAL_DATASET_ID, "id": "row-2"}),
-                ],
+                data=[EvalCase(input=1, origin={"object_type": "dataset", "object_id": "fake-dataset", "id": "row-1"})],
                 task=lambda value: value,
                 scores=[lambda input, output: 1],
-                parent=init_test_logger("inner-project").export(),
+                parent=project_logger.export(),
                 state=_internal_get_global_state(),
             )
         """,
         passed=1,
     )
 
-    evals = {row["input"]: row for row in sent[0] if row.get("span_attributes", {}).get("type") == "eval"}
-    # Braintrust rejects the whole logs request when origin.object_id isn't a UUID.
-    assert "origin" not in evals[1]
-    assert evals[2]["origin"]["object_id"] == "8b9f1c2e-4a5d-4e6f-9a0b-1c2d3e4f5a6b"
+    rows = sent[0]
+    # Braintrust may reject these rows; the forwarder still sends them exactly as logged.
+    deep = next(row for row in _span_rows(rows, "deep") if "output" in row)["output"]
+    depth = 0
+    while isinstance(deep, dict):
+        depth, deep = depth + 1, deep["next"]
+    assert (depth, deep) == (150, "leaf")
+    eval_row = next(row for row in rows if row.get("span_attributes", {}).get("type") == "eval")
+    assert eval_row["origin"]["object_id"] == "fake-dataset"
 
 
-def test_values_nested_past_the_server_limit_are_truncated(pytester):
-    _, sent = _run(
+def test_a_rejected_row_only_loses_itself():
+    rows = [{"n": n} for n in range(10)]
+    sent: list[int] = []
+
+    def send(batch):
+        if any(row["n"] in (3, 7) for row in batch):
+            raise RuntimeError(f"rejected batch of {len(batch)}")
+        sent.extend(row["n"] for row in batch)
+
+    rejected = forwarding._send_isolating_rejections(rows, send)
+    assert sent == [0, 1, 2, 4, 5, 6, 8, 9]  # Everything else arrives, in order.
+    assert [(row["n"], error) for row, error in rejected] == [(3, "rejected batch of 1"), (7, "rejected batch of 1")]
+
+
+def test_rejected_rows_are_reported_per_test(pytester):
+    result, _ = _run(
         pytester,
         """
-        def test_deep(memory_logger):
-            value = "leaf"
-            for _ in range(150):
-                value = {"next": value}
-            with init_test_logger("inner-project").start_span(name="deep") as span:
-                span.log(input={"shallow": [1, 2]}, output=value)
+        def test_logs(memory_logger):
+            with init_test_logger("inner-project").start_span(name="span"):
+                pass
         """,
+        sender=lambda rows: forwarding.SendResult(
+            url="https://example.test/logs",
+            rejected=["test_a.py::test_one: origin.object_id isn't a UUID", "test_b.py::test_two: 500"],
+        ),
         passed=1,
     )
 
-    row = next(row for row in _span_rows(sent[0], "deep") if "output" in row)
-    # Braintrust returns a 500 for the whole logs request past roughly 100 levels.
-    depth, value = 0, row["output"]
-    while isinstance(value, dict):
-        depth, value = depth + 1, value["next"]
-    assert depth == forwarding.MAX_NESTING_DEPTH
-    assert value == forwarding.TRUNCATED_NESTING
-    assert row["input"] == {"shallow": [1, 2]}
+    result.stdout.fnmatch_lines(
+        [
+            "*braintrust test traces: sent 1 tests*",
+            "*braintrust test traces: Braintrust rejected rows from 2 tests:",
+            "*  test_a.py::test_one: origin.object_id isn't a UUID",
+            "*  test_b.py::test_two: 500",
+        ]
+    )
