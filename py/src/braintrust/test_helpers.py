@@ -3,14 +3,21 @@ import os
 from contextlib import contextmanager
 
 import pytest
-from braintrust import _test_trace_forwarding, logger
+from braintrust import logger
 from braintrust.logger import BaseAttachment, ObjectMetadata, OrgProjectMetadata, ProjectExperimentMetadata
 from braintrust.util import LazyValue
 
 
 # In a subprocess of a test session that forwards traces (e.g. auto-instrument
 # scripts), capture this process's memory-logger rows for the parent to forward.
-_test_trace_forwarding.install_child()
+# This module ships in the wheel but _test_trace_forwarding doesn't, so the hook
+# only runs from the source tree.
+try:
+    from braintrust import _test_trace_forwarding
+except ImportError:
+    pass
+else:
+    _test_trace_forwarding.install_child()
 
 # Fake API key for testing only - this will not work with actual API calls
 TEST_ORG_ID = "test-org-id"
