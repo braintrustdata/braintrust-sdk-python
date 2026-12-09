@@ -56,6 +56,8 @@ API_KEY_ENV = "BRAINTRUST_TEST_TRACES_API_KEY"
 PROJECT_ENV = "BRAINTRUST_TEST_TRACES_PROJECT"
 APP_URL_ENV = "BRAINTRUST_TEST_TRACES_APP_URL"
 RUN_ID_ENV = "BRAINTRUST_TEST_TRACES_RUN_ID"
+# On pull_request events GITHUB_SHA is a temporary merge commit; CI sets this to the PR head.
+GIT_SHA_ENV = "BRAINTRUST_TEST_TRACES_GIT_SHA"
 # Set by the parent for child processes.
 SPOOL_DIR_ENV = "BRAINTRUST_TEST_TRACES_SPOOL_DIR"
 TEST_TOKEN_ENV = "BRAINTRUST_TEST_TRACES_TEST_TOKEN"
@@ -279,7 +281,7 @@ def _session_metadata(run_id: str) -> dict[str, Any]:
         "python_version": platform.python_version(),
         "os": sys.platform,
         "ci": bool(env.get("CI") or env.get("GITHUB_ACTIONS")),
-        "git_sha": env.get("GITHUB_SHA") or _git("rev-parse", "HEAD"),
+        "git_sha": env.get(GIT_SHA_ENV) or env.get("GITHUB_SHA") or _git("rev-parse", "HEAD"),
         "git_branch": env.get("GITHUB_HEAD_REF") or env.get("GITHUB_REF_NAME") or _git("branch", "--show-current"),
     }
     if env.get("GITHUB_RUN_ID"):

@@ -273,3 +273,13 @@ def test_install_child_is_a_noop_outside_a_forwarding_session(monkeypatch):
     monkeypatch.setenv(forwarding.TEST_TOKEN_ENV, "token")
     monkeypatch.setenv(forwarding.PARENT_PID_ENV, str(os.getpid()))
     assert forwarding.install_child() is False
+
+
+def test_git_sha_prefers_the_pr_head_over_the_github_merge_commit(monkeypatch):
+    # On pull_request events GITHUB_SHA is a temporary merge commit, so CI passes the PR head.
+    monkeypatch.setenv("GITHUB_SHA", "merge-commit-sha")
+    monkeypatch.setenv(forwarding.GIT_SHA_ENV, "pr-head-sha")
+    assert forwarding._session_metadata("run")["git_sha"] == "pr-head-sha"
+
+    monkeypatch.delenv(forwarding.GIT_SHA_ENV)
+    assert forwarding._session_metadata("run")["git_sha"] == "merge-commit-sha"
