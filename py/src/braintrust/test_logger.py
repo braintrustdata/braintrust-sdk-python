@@ -1725,20 +1725,46 @@ def test_converted_values_stay_within_server_nesting_limit(make_value, with_memo
     assert _row_nesting(row) <= SERVER_MAX_ROW_NESTING
 
 
-def test_converted_model_values_keep_their_python_types(with_memory_logger):
-    """Capping a model's dump leaves its leaf values (bytes, tuples) for serialization to handle, as before."""
+def test_converted_model_values_are_json_safe_and_keep_other_values(with_memory_logger):
+    """A model's dump gets the same container, key, and float handling as other logged values.
+
+    Other leaf values (bytes, attachments) are left for serialization and upload to handle.
+    """
     pydantic = pytest.importorskip("pydantic")
 
     class Part(pydantic.BaseModel):
+        model_config = {"arbitrary_types_allowed": True}
+
         signature: bytes
         pair: tuple
+        scores: dict
+        nan: float
+        files: tuple
 
+    attachment = Attachment(data=b"hi", filename="a.txt", content_type="text/plain")
     logger = init_test_logger(__name__)
     with logger.start_span(name="span") as span:
-        span.log(output={"parts": [Part(signature=b"\x12\xaa", pair=(1, {"a": 2}))]})
+        span.log(
+            output=Part(
+                signature=b"\x12\xaa",
+                pair=(1, {"a": 2}),
+                scores={1: "int key", "b": 2},
+                nan=float("nan"),
+                files=(attachment,),
+            )
+        )
 
     (row,) = with_memory_logger.pop()
-    assert row["output"] == {"parts": [{"signature": b"\x12\xaa", "pair": (1, {"a": 2})}]}
+    assert row["output"] == {
+        "signature": b"\x12\xaa",
+        "pair": [1, {"a": 2}],
+        "scores": {"1": "int key", "b": 2},
+        "nan": "NaN",
+        "files": [attachment],
+    }
+    found = []
+    braintrust.logger._extract_attachments(row, found)  # What the HTTP logger uploads.
+    assert found == [attachment]
 
 
 def test_logged_values_within_server_nesting_limit_are_kept(with_memory_logger):

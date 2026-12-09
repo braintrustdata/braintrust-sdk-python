@@ -140,6 +140,49 @@ def _dataclass_to_dict(v: Any, copy_field: Callable[[Any, int], Any], depth: int
 MAX_DEPTH = 96
 
 
+# Slow-path versions of _deep_copy_object's inline float and key handling, for values
+# _to_bt_safe converts into new containers. Module-level so bt_safe_deep_copy stays cheap to call.
+def _json_safe_float(v: float) -> Any:
+    if math.isnan(v):
+        return "NaN"
+    if math.isinf(v):
+        return "Infinity" if v > 0 else "-Infinity"
+    return v
+
+
+def _json_safe_key(k: Any) -> str:
+    if type(k) is str:
+        return k
+    try:
+        return str(k)
+    except Exception:
+        return f"<non-stringifiable-key: {type(k).__name__}>"
+
+
+def _cap_converted(v: Any, depth: int, max_depth: int, visited: set[int]) -> Any:
+    # Give containers, keys, and floats the same JSON-safe handling as _deep_copy_object
+    # (and bound nesting and break cycles), so attachment extraction and bt_dumps can rely
+    # on them. Other leaf values (bytes, datetimes, attachments) are left as the conversion
+    # returned them, for bt_dumps and the attachment uploader to handle.
+    tv = type(v)
+    if tv is float or isinstance(v, float):
+        return _json_safe_float(v)
+    if not (tv is dict or tv is list or tv is tuple or isinstance(v, set)):
+        return v
+    if depth >= max_depth:
+        return "<max depth exceeded>"
+    obj_id = id(v)
+    if obj_id in visited:
+        return "<circular reference>"
+    visited.add(obj_id)
+    try:
+        if tv is dict:
+            return {_json_safe_key(k): _cap_converted(x, depth + 1, max_depth, visited) for k, x in v.items()}
+        return [_cap_converted(x, depth + 1, max_depth, visited) for x in v]
+    finally:
+        visited.discard(obj_id)
+
+
 @overload
 def bt_safe_deep_copy(
     obj: Mapping[str, Any],
@@ -226,28 +269,8 @@ def bt_safe_deep_copy(obj: Any, max_depth: int = MAX_DEPTH):
             # Other conversions (model_dump(), dict(), JSON round-trips) return fresh
             # containers that haven't been walked, so cap them from this object's depth.
             if not dataclasses.is_dataclass(v):
-                return _cap_converted(converted, depth)
+                return _cap_converted(converted, depth, max_depth, visited)
             return converted
-        finally:
-            visited_discard(obj_id)
-
-    def _cap_converted(v: Any, depth: int) -> Any:
-        # Only bound the nesting and break cycles. Leaf values (bytes, datetimes, ...) are left
-        # as the conversion returned them, for bt_dumps to serialize when the row is sent.
-        tv = type(v)
-        if tv is not dict and tv is not list and tv is not tuple:
-            return v
-        if depth >= max_depth:
-            return "<max depth exceeded>"
-        obj_id = id(v)
-        if obj_id in visited:
-            return "<circular reference>"
-        visited_add(obj_id)
-        try:
-            if tv is dict:
-                return {k: _cap_converted(x, depth + 1) for k, x in v.items()}
-            items = [_cap_converted(x, depth + 1) for x in v]
-            return items if tv is list else tuple(items)
         finally:
             visited_discard(obj_id)
 
