@@ -59,18 +59,27 @@ def test_otel_id_generator():
         assert _is_hex(id2)
 
 
-def test_otel_trace_id_is_undashed_uuidv7():
-    # Root span IDs are UUIDv7 so traces sort by creation time while staying valid OTel trace IDs.
+def test_otel_trace_id_is_time_ordered():
+    # Root span IDs start with the creation time and the UUIDv7 version nibble so traces sort by creation time.
     generator = id_gen.OTELIDGenerator()
     before_ms = time.time_ns() // 1_000_000
     trace_id = generator.get_trace_id()
     after_ms = time.time_ns() // 1_000_000
 
-    parsed = uuid.UUID(hex=trace_id)
-    assert parsed.version == 7
-    assert parsed.variant == uuid.RFC_4122
-    assert parsed.hex == trace_id
+    assert len(trace_id) == 32
+    assert _is_hex(trace_id)
+    assert trace_id[12] == "7"
     assert before_ms <= int(trace_id[:12], 16) <= after_ms
+
+
+def test_otel_trace_id_low_bits_stay_uniform():
+    # OpenTelemetry's TraceIdRatioBased sampler compares the low 64 bits to a threshold, so fixed bits
+    # there would make a 10% sampler drop every trace.
+    generator = id_gen.OTELIDGenerator()
+    total = 20_000
+    threshold = int(0.1 * (1 << 64))
+    sampled = sum(int(generator.get_trace_id()[16:], 16) < threshold for _ in range(total))
+    assert abs(sampled / total - 0.1) < 0.02
 
 
 def test_id_get_env_var(reset_id_generator_state):
