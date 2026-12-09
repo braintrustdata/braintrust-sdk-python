@@ -225,9 +225,29 @@ def bt_safe_deep_copy(obj: Any, max_depth: int = MAX_DEPTH):
                 return f"<non-sanitizable: {type(v).__name__}>"
             # Other conversions (model_dump(), dict(), JSON round-trips) return fresh
             # containers that haven't been walked, so cap them from this object's depth.
-            if type(converted) in (dict, list) and not dataclasses.is_dataclass(v):
-                return _deep_copy_object(converted, depth)
+            if not dataclasses.is_dataclass(v):
+                return _cap_converted(converted, depth)
             return converted
+        finally:
+            visited_discard(obj_id)
+
+    def _cap_converted(v: Any, depth: int) -> Any:
+        # Only bound the nesting and break cycles. Leaf values (bytes, datetimes, ...) are left
+        # as the conversion returned them, for bt_dumps to serialize when the row is sent.
+        tv = type(v)
+        if tv is not dict and tv is not list and tv is not tuple:
+            return v
+        if depth >= max_depth:
+            return "<max depth exceeded>"
+        obj_id = id(v)
+        if obj_id in visited:
+            return "<circular reference>"
+        visited_add(obj_id)
+        try:
+            if tv is dict:
+                return {k: _cap_converted(x, depth + 1) for k, x in v.items()}
+            items = [_cap_converted(x, depth + 1) for x in v]
+            return items if tv is list else tuple(items)
         finally:
             visited_discard(obj_id)
 

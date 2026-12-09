@@ -1725,6 +1725,22 @@ def test_converted_values_stay_within_server_nesting_limit(make_value, with_memo
     assert _row_nesting(row) <= SERVER_MAX_ROW_NESTING
 
 
+def test_converted_model_values_keep_their_python_types(with_memory_logger):
+    """Capping a model's dump leaves its leaf values (bytes, tuples) for serialization to handle, as before."""
+    pydantic = pytest.importorskip("pydantic")
+
+    class Part(pydantic.BaseModel):
+        signature: bytes
+        pair: tuple
+
+    logger = init_test_logger(__name__)
+    with logger.start_span(name="span") as span:
+        span.log(output={"parts": [Part(signature=b"\x12\xaa", pair=(1, {"a": 2}))]})
+
+    (row,) = with_memory_logger.pop()
+    assert row["output"] == {"parts": [{"signature": b"\x12\xaa", "pair": (1, {"a": 2})}]}
+
+
 def test_logged_values_within_server_nesting_limit_are_kept(with_memory_logger):
     logger = init_test_logger(__name__)
     with logger.start_span(name="span") as span:
