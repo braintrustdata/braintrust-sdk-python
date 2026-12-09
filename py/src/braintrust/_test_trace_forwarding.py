@@ -41,6 +41,7 @@ import datetime
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -100,9 +101,12 @@ Sender = Callable[[list[dict[str, Any]]], SendResult]
 def _copy_row(value: Any) -> Any:
     """Copy a row's containers, keeping real attachment objects so they can still be uploaded."""
     from braintrust.logger import Attachment, BaseAttachment, ExternalAttachment
+    from braintrust.span_customizer import _StrippedSpanExportData
 
     if isinstance(value, dict):
-        return {k: _copy_row(v) for k, v in value.items()}
+        copied = {k: _copy_row(v) for k, v in value.items()}
+        # A record a span customizer failed on keeps its marker, so it isn't masked or merged.
+        return _StrippedSpanExportData(copied) if isinstance(value, _StrippedSpanExportData) else copied
     if isinstance(value, (list, tuple)):
         return [_copy_row(v) for v in value]
     if isinstance(value, Attachment):
@@ -426,24 +430,116 @@ def _error_message(error: BaseException) -> str:
     return str(error)
 
 
-def _send_isolating_rejections(
-    rows: list[dict[str, Any]], send: Callable[[list[dict[str, Any]]], None]
+# Requests per session spent splitting failed requests to find the rows Braintrust rejects.
+# One rejected row in a full chunk costs about 2 * log2(SEND_CHUNK_ROWS) ~= 26 requests.
+ISOLATION_REQUEST_BUDGET = 250
+
+
+class _ServiceUnavailable(Exception):
+    """Braintrust couldn't take rows at all (unreachable, auth, rate limit, outage), so sending stops."""
+
+
+def _leaf_errors(error: BaseException) -> list[BaseException]:
+    sub_errors = getattr(error, "exceptions", None)
+    return [leaf for e in sub_errors for leaf in _leaf_errors(e)] if sub_errors else [error]
+
+
+def _is_service_failure(error: BaseException) -> bool:
+    """Whether a failed send says nothing about its rows, so resending them in parts would fail the same way."""
+
+    def failed_for_service(leaf: BaseException) -> bool:
+        message = str(leaf)
+        if not message.startswith("log request failed"):
+            return False  # For example, a row that couldn't be serialized.
+        status = re.search(r" Error: (\d{3}): ", message)
+        if status is None:
+            return True  # No response: unreachable or timed out.
+        code = int(status.group(1))
+        # 500 is a rejection: Braintrust answers it for some invalid rows, such as ones nested too deep.
+        return code in (401, 403, 404, 408, 429) or code >= 502
+
+    return all(failed_for_service(leaf) for leaf in _leaf_errors(error))
+
+
+@dataclasses.dataclass
+class _IsolationBudget:
+    requests: int
+
+
+def _isolate_rejections(
+    rows: list[dict[str, Any]],
+    send: Callable[[list[dict[str, Any]]], None],
+    error: BaseException,
+    budget: _IsolationBudget,
 ) -> list[tuple[dict[str, Any], str]]:
-    """Send rows; when a request fails, split it until only the rows Braintrust rejects are left.
+    """Rows failed together with ``error``: split them until only the rows Braintrust rejects are left.
 
     Braintrust rejects a whole logs request for one bad row (for example an
     origin.object_id that isn't a UUID, or a value nested ~100 levels deep), which would
-    otherwise drop every other row sent with it. Rows are resent in order, so updates
-    to a span still apply after its first write.
+    otherwise drop every other row sent with it. Parts are resent in order, so updates
+    to a span still apply after its first write. Once the budget is spent, a failed
+    request's rows are all reported as rejected. Raises _ServiceUnavailable if Braintrust
+    stops taking rows at all.
     """
-    try:
-        send(rows)
-        return []
-    except Exception as e:  # pylint: disable=broad-except
-        if len(rows) == 1:
-            return [(rows[0], _error_message(e))]
+    if _is_service_failure(error):
+        raise _ServiceUnavailable(_error_message(error)) from error
+    if len(rows) == 1:
+        return [(rows[0], _error_message(error))]
     half = len(rows) // 2
-    return _send_isolating_rejections(rows[:half], send) + _send_isolating_rejections(rows[half:], send)
+    rejected: list[tuple[dict[str, Any], str]] = []
+    for part in (rows[:half], rows[half:]):
+        if budget.requests <= 0:
+            message = f"{_error_message(error)} (in a request of {len(rows)} rows; not split further)"
+            rejected.extend((row, message) for row in part)
+            continue
+        budget.requests -= 1
+        try:
+            send(part)
+        except Exception as e:  # pylint: disable=broad-except
+            rejected.extend(_isolate_rejections(part, send, e, budget))
+    return rejected
+
+
+def _send_rows(
+    bg_logger: Any, rows: list[dict[str, Any]], isolation_budget: int = ISOLATION_REQUEST_BUDGET
+) -> list[tuple[dict[str, Any], str]]:
+    """Send rows through an HTTP background logger, returning the rows Braintrust rejected and why."""
+    from braintrust.util import LazyValue
+
+    # Raise on failure instead of printing, and keep the publisher thread idle
+    # so the explicit flushes below send everything, in order.
+    bg_logger.sync_flush = True
+    num_tries = bg_logger.num_tries
+
+    def send(batch: list[dict[str, Any]]) -> None:
+        # The logger merges rows in place, so a failed send must not change the rows a retry sends.
+        copies = [_copy_row(row) for row in batch]
+        bg_logger.log(*(LazyValue(lambda row=row: row, use_mutex=False) for row in copies))
+        bg_logger.flush()
+
+    def send_once(batch: list[dict[str, Any]]) -> None:
+        # The chunk already had its retries; a split request that still fails is a rejection.
+        bg_logger.num_tries = 1
+        try:
+            send(batch)
+        finally:
+            bg_logger.num_tries = num_tries
+
+    budget = _IsolationBudget(isolation_budget)
+    rejected: list[tuple[dict[str, Any], str]] = []
+    sent = 0
+    for chunk in _chunks(rows, _send_chunk_size(bg_logger.queue_maxsize)):
+        try:
+            try:
+                send(chunk)
+            except Exception as e:  # pylint: disable=broad-except
+                rejected.extend(_isolate_rejections(chunk, send_once, e, budget))
+        except _ServiceUnavailable as e:
+            raise _ServiceUnavailable(
+                f"Braintrust stopped taking rows after {sent} of {len(rows)} were sent: {e}"
+            ) from e
+        sent += len(chunk)
+    return rejected
 
 
 def _upload_attachments(attachments: list[Any]) -> list[str]:
@@ -523,11 +619,32 @@ def _rewrite_test_spans(
     """
     trace_id = trace_id or uuid.uuid4().hex
     root_span_id = root_span_id or uuid.uuid4().hex[:16]
-    # Dataset inserts and deletes aren't spans.
-    spans = [row for row in rows if row.get("span_id") and not row.get("_object_delete")]
+
+    def row_key(row: dict[str, Any]) -> tuple[Any, ...]:
+        return (*(row.get(key) for key in _OBJECT_ID_KEYS), row.get("id"))
+
+    rows = [row for row in rows if not row.get("_object_delete")]
+    span_id_by_row = {row_key(row): row["span_id"] for row in rows if row.get("span_id")}
+    spans = []
+    for row in rows:
+        if not row.get("span_id"):
+            # update_span(id, ...) and log_feedback() write updates with only the row id.
+            # Updates to captured spans get the span's id; dataset rows aren't spans.
+            if row_key(row) not in span_id_by_row:
+                continue
+            row["span_id"] = span_id_by_row[row_key(row)]
+        spans.append(row)
     _rebase_replayed_batch_timing(spans, window_start, window_end)
 
-    captured_span_ids = {row["span_id"] for row in spans}
+    captured_span_ids = set(span_id_by_row.values())
+    # Keep links between captured spans; spans whose parent was never logged here
+    # (top-level spans, or tests that pass a fake remote parent) hang off the test root.
+    # Every write to a span gets the parents from the first write that has them.
+    parents_by_span: dict[str, list[str]] = {}
+    for row in spans:
+        if "span_parents" in row and row["span_id"] not in parents_by_span:
+            parents = [p for p in row["span_parents"] or [] if p in captured_span_ids]
+            parents_by_span[row["span_id"]] = parents or [root_span_id]
     trace_namespace = uuid.UUID(trace_id)
     for row in spans:
         row.pop(_LOGGED_AT_KEY, None)
@@ -537,10 +654,7 @@ def _rewrite_test_spans(
         # Tests that log fixed ids would otherwise merge into rows from earlier runs.
         row["id"] = str(uuid.uuid5(trace_namespace, str(row["id"])))
         row["root_span_id"] = trace_id
-        # Keep links between captured spans; spans whose parent was never logged here
-        # (top-level spans, or tests that pass a fake remote parent) hang off the test root.
-        parents = [p for p in row.get("span_parents") or [] if p in captured_span_ids]
-        row["span_parents"] = parents or [root_span_id]
+        row["span_parents"] = parents_by_span.get(row["span_id"], [root_span_id])
     return spans
 
 
@@ -559,29 +673,7 @@ def _send_to_braintrust(rows: list[dict[str, Any]], *, api_key: str, app_url: st
         logger._extract_attachments(row, attachments)
 
     bg_logger = logger._HTTPBackgroundLogger(LazyValue(state.api_conn, use_mutex=True))
-    # Raise on failure instead of printing, and keep the publisher thread idle
-    # so the explicit flushes below send everything, in order.
-    bg_logger.sync_flush = True
-    num_tries = bg_logger.num_tries
-
-    def send(batch: list[dict[str, Any]]) -> None:
-        bg_logger.log(*(LazyValue(lambda row=row: row, use_mutex=False) for row in batch))
-        bg_logger.flush()
-
-    def send_once(batch: list[dict[str, Any]]) -> None:
-        # The chunk already had its retries; a split request that still fails is a rejection.
-        bg_logger.num_tries = 1
-        try:
-            send(batch)
-        finally:
-            bg_logger.num_tries = num_tries
-
-    rejected_rows: list[tuple[dict[str, Any], str]] = []
-    for chunk in _chunks(rows, _send_chunk_size(bg_logger.queue_maxsize)):
-        try:
-            send(chunk)
-        except Exception:  # pylint: disable=broad-except
-            rejected_rows.extend(_send_isolating_rejections(chunk, send_once))
+    rejected_rows = _send_rows(bg_logger, rows)
 
     # Attachment.upload() logs in with the global state. Tests are done, so
     # point it at the forwarder's state while uploading.

@@ -5,14 +5,22 @@ whose sender records the rows instead of sending them, so nothing here talks
 to Braintrust.
 """
 
+import contextlib
+import json
 import os
+import socket
 import textwrap
 import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 
 import pytest
 from braintrust import _test_trace_forwarding as forwarding
+from braintrust import logger
 from braintrust.bt_json import bt_safe_deep_copy
 from braintrust.logger import Attachment
+from braintrust.span_customizer import _StrippedSpanExportData
+from braintrust.util import LazyValue
 
 
 pytest_plugins = ["pytester"]
@@ -503,6 +511,70 @@ def test_span_count_counts_distinct_child_spans_and_all_writes_are_forwarded(pyt
     assert len({row["id"] for row in once}) == 1
 
 
+def test_updates_by_row_id_are_forwarded_with_their_span(pytester):
+    _, sent = _run(
+        pytester,
+        """
+        def test_updates(memory_logger):
+            project_logger = init_test_logger("inner-project")
+            with project_logger.start_span(name="parent") as parent:
+                with parent.start_span(name="updated") as span:
+                    pass
+            project_logger.update_span(span.id, output="updated later")
+            span.log_feedback(scores={"accuracy": 1})
+
+            experiment = init_test_exp("inner-experiment", "inner-project")
+            with experiment.start_span(name="experiment-span") as experiment_span:
+                pass
+            experiment.update_span(experiment_span.id, output="experiment updated")
+        """,
+        passed=1,
+    )
+
+    rows = sent[0]
+    parent = _span(rows, "parent")
+    updated = _span_rows(rows, "updated")
+    assert {"updated later", None} == {row.get("output") for row in updated}
+    assert {"accuracy": 1} in [row.get("scores") for row in updated]
+    assert len({row["id"] for row in updated}) == 1
+    assert all(row["span_parents"] == [parent["span_id"]] for row in updated)
+    assert all(row["root_span_id"] == parent["root_span_id"] for row in updated)
+    assert "experiment updated" in [row.get("output") for row in _span_rows(rows, "experiment-span")]
+
+
+def test_records_a_span_customizer_failed_on_are_forwarded_as_the_logger_sends_them(pytester):
+    _, sent = _run(
+        pytester,
+        """
+        import braintrust
+        from braintrust.span_customizer import SpanCustomizer, set_span_customizers
+
+        class Failing(SpanCustomizer):
+            def on_span_export(self, data):
+                raise ValueError("hidden detail")
+
+        def test_customizer_fails(memory_logger):
+            set_span_customizers([Failing()])
+            braintrust.set_masking_function(lambda value: "MASKED")
+            try:
+                with init_test_logger("inner-project").start_span(name="failed") as span:
+                    span.log(output="hidden output")
+                assert memory_logger.pop()
+            finally:
+                braintrust.set_masking_function(None)
+                set_span_customizers(None)
+        """,
+        passed=1,
+    )
+
+    spans = [row for row in sent[0] if row["span_parents"] is not None]
+    assert spans and "hidden" not in repr(spans)
+    # The logger sends these records unmasked and unmerged, keeping their diagnostic and timing.
+    assert all(isinstance(row, _StrippedSpanExportData) for row in spans)
+    assert all(row["context"] == {"customizer_error": True} for row in spans)
+    assert all(isinstance(row["metrics"], dict) for row in spans if "metrics" in row)
+
+
 def test_row_content_is_forwarded_unchanged(pytester):
     _, sent = _run(
         pytester,
@@ -551,9 +623,108 @@ def test_a_rejected_row_only_loses_itself():
             raise RuntimeError(f"rejected batch of {len(batch)}")
         sent.extend(row["n"] for row in batch)
 
-    rejected = forwarding._send_isolating_rejections(rows, send)
+    rejected = forwarding._isolate_rejections(
+        rows, send, RuntimeError("rejected batch of 10"), forwarding._IsolationBudget(100)
+    )
     assert sent == [0, 1, 2, 4, 5, 6, 8, 9]  # Everything else arrives, in order.
     assert [(row["n"], error) for row, error in rejected] == [(3, "rejected batch of 1"), (7, "rejected batch of 1")]
+
+
+class _CountingConnection(logger.HTTPConnection):
+    def __init__(self, base_url):
+        super().__init__(base_url)
+        self.posts = 0
+
+    def post(self, *args, **kwargs):
+        self.posts += 1
+        return super().post(*args, **kwargs)
+
+
+def _http_logger(connection):
+    bg_logger = logger._HTTPBackgroundLogger(LazyValue(lambda: connection, use_mutex=False))
+    bg_logger.num_tries = 1
+    bg_logger._max_request_size_result = {"max_request_size": 6_000_000, "can_use_overflow": False}
+    return bg_logger
+
+
+@contextlib.contextmanager
+def _logs_server(status_for_rows):
+    """A local /logs3 endpoint: ``status_for_rows(rows)`` picks each request's status; accepted rows are kept."""
+    accepted = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            rows = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["rows"]
+            status = status_for_rows(rows)
+            if status == 200:
+                accepted.extend(rows)
+            body = b"{}" if status == 200 else b"rejected"
+            self.send_response(status)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        connection = _CountingConnection(f"http://127.0.0.1:{server.server_port}")
+        try:
+            yield _http_logger(connection), connection, accepted
+        finally:
+            connection.session.close()
+            server.shutdown()
+            thread.join(timeout=5)
+
+
+def _log_rows(n):
+    return [{"id": f"row-{i}", "project_id": "p", "log_id": "g", "input": i} for i in range(n)]
+
+
+def test_a_rejected_update_does_not_lose_the_span_start_it_would_merge_into():
+    start = {"id": "span", "project_id": "p", "log_id": "g", "input": "fine"}
+    update = {"id": "span", "project_id": "p", "log_id": "g", "output": "invalid", "_is_merge": True}
+    other = {"id": "other", "project_id": "p", "log_id": "g", "input": "fine"}
+
+    with _logs_server(lambda rows: 400 if "invalid" in json.dumps(rows) else 200) as (bg_logger, _, accepted):
+        rejected = forwarding._send_rows(bg_logger, [start, update, other])
+
+    # Sending merges the update into the start row; retries must still send the start as captured.
+    assert [row for row, _ in rejected] == [update]
+    assert "400: rejected" in rejected[0][1]
+    assert sorted((row["id"], row.get("input"), row.get("output")) for row in accepted) == [
+        ("other", "fine", None),
+        ("span", "fine", None),
+    ]
+    assert start == {"id": "span", "project_id": "p", "log_id": "g", "input": "fine"}
+
+
+def test_a_braintrust_outage_stops_sending_instead_of_splitting_requests():
+    with _logs_server(lambda rows: 503) as (bg_logger, connection, _):
+        with pytest.raises(forwarding._ServiceUnavailable, match="after 0 of 64 were sent.*503: rejected"):
+            forwarding._send_rows(bg_logger, _log_rows(64))
+    assert connection.posts == 1
+
+
+def test_unreachable_braintrust_stops_sending_instead_of_splitting_requests():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    connection = _CountingConnection(f"http://127.0.0.1:{port}")
+    with pytest.raises(forwarding._ServiceUnavailable, match="after 0 of 64 were sent"):
+        forwarding._send_rows(_http_logger(connection), _log_rows(64))
+    assert connection.posts == 1
+
+
+def test_splitting_rejected_requests_stops_when_the_budget_is_spent():
+    # A 500 can mean one invalid row, so it's split, but only within the budget.
+    with _logs_server(lambda rows: 500) as (bg_logger, connection, _):
+        rejected = forwarding._send_rows(bg_logger, _log_rows(64), isolation_budget=4)
+    assert connection.posts == 1 + 4
+    assert sorted(row["id"] for row, _ in rejected) == sorted(row["id"] for row in _log_rows(64))
+    assert all("500: rejected" in error for _, error in rejected)
 
 
 def test_rejected_rows_are_reported_per_test(pytester):
