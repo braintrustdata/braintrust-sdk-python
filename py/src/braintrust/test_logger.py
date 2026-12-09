@@ -1661,6 +1661,53 @@ def test_span_log_with_extremely_deep_nesting(with_memory_logger):
     assert "nested" in logged_output
 
 
+# Braintrust fails a logs request (500) when a row has containers more than this many
+# levels below it; measured against the API by logging ever deeper `output` values.
+SERVER_MAX_ROW_NESTING = 98
+
+
+def _row_nesting(value, depth=0):
+    if isinstance(value, dict):
+        return max([depth, *(_row_nesting(v, depth + 1) for v in value.values())])
+    if isinstance(value, list):
+        return max([depth, *(_row_nesting(v, depth + 1) for v in value)])
+    return depth - 1
+
+
+def _nested(levels):
+    root = current = {"level": 0}
+    for i in range(1, levels):
+        current["nested"] = current = {"level": i}
+    return root
+
+
+@pytest.mark.parametrize("field", ["input", "output", "expected", "metadata"])
+def test_logged_rows_stay_within_server_nesting_limit(field, with_memory_logger):
+    """Values nested deeper than Braintrust accepts are cut off, so the rest of the request still lands."""
+    experiment = init_test_exp("deep-nesting")
+    logger = init_test_logger(__name__)
+
+    with logger.start_span(name="span") as span:
+        span.log(**{field: _nested(150)})
+    experiment.log(**{"input": "row", "output": "row", "scores": {}, field: _nested(150)})
+    with experiment.start_span(name="span", **{field: _nested(150)}):
+        pass
+
+    logs = with_memory_logger.pop()
+    assert logs
+    for row in logs:
+        assert _row_nesting(row) <= SERVER_MAX_ROW_NESTING
+
+
+def test_logged_values_within_server_nesting_limit_are_kept(with_memory_logger):
+    logger = init_test_logger(__name__)
+    with logger.start_span(name="span") as span:
+        span.log(output=_nested(90))
+
+    (row,) = with_memory_logger.pop()
+    assert row["output"] == _nested(90)
+
+
 def test_span_log_handles_unstringifiable_object_gracefully(with_memory_logger):
     """Test that span.log() handles objects whose __str__ and __repr__ raise without raising itself."""
     logger = init_test_logger(__name__)

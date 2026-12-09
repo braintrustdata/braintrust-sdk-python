@@ -134,6 +134,12 @@ def _dataclass_to_dict(v: Any, copy_field: Callable[[Any, int], Any], depth: int
     return result
 
 
+# Braintrust fails a whole logs request (HTTP 500) when a row has containers more than
+# about 98 levels below it, which drops every other row sent with it. Log records are
+# copied from the row down, so stop a few levels short of that.
+MAX_DEPTH = 96
+
+
 @overload
 def bt_safe_deep_copy(
     obj: Mapping[str, Any],
@@ -153,7 +159,7 @@ def bt_safe_deep_copy(
     obj: Any,
     max_depth: int = ...,
 ) -> Any: ...
-def bt_safe_deep_copy(obj: Any, max_depth: int = 200):
+def bt_safe_deep_copy(obj: Any, max_depth: int = MAX_DEPTH):
     """
     Creates a deep copy of the given object and converts rich objects to Braintrust-safe representations. See `_to_bt_safe` for more details.
 

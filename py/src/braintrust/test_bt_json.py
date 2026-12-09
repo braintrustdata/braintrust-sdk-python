@@ -8,7 +8,7 @@ from typing import Any
 from unittest import TestCase
 
 import pytest
-from braintrust.bt_json import bt_dumps, bt_safe_deep_copy
+from braintrust.bt_json import MAX_DEPTH, bt_dumps, bt_safe_deep_copy
 from braintrust.logger import Attachment, ExternalAttachment, ReadonlyAttachment
 from braintrust.test_helpers import DataclassAttachment, with_memory_logger  # noqa: F401
 
@@ -298,11 +298,11 @@ class TestBTJson(TestCase):
         self.assertEqual(result["nested"]["also_empty"], {})
 
     def test_deep_copy_exactly_max_depth(self):
-        """Test behavior at exactly MAX_DEPTH (200)."""
-        # Create nested structure at depth 199 (just under limit)
+        """Test behavior just under MAX_DEPTH."""
+        # Create nested structure one level under the limit
         nested = {"level": 0}
         current = nested
-        for i in range(1, 199):
+        for i in range(1, MAX_DEPTH - 1):
             current["child"] = {"level": i}
             current = current["child"]
 
@@ -318,14 +318,14 @@ class TestBTJson(TestCase):
         while "child" in current_result:
             current_result = current_result["child"]
             depth_reached += 1
-        self.assertEqual(depth_reached, 198)  # 199 levels total (0 to 198)
+        self.assertEqual(depth_reached, MAX_DEPTH - 2)  # MAX_DEPTH - 1 levels total
 
     def test_deep_copy_exceeds_max_depth(self):
-        """Test behavior exceeding MAX_DEPTH (200)."""
-        # Create nested structure at depth 201 (exceeds limit)
+        """Test behavior exceeding MAX_DEPTH."""
+        # Create nested structure past the limit
         nested = {"level": 0}
         current = nested
-        for i in range(1, 201):
+        for i in range(1, MAX_DEPTH + 1):
             current["child"] = {"level": i}
             current = current["child"]
 
@@ -346,7 +346,7 @@ class TestBTJson(TestCase):
                 break
 
         self.assertTrue(truncation_found, f"Expected truncation marker at depth {depth_reached}")
-        self.assertLessEqual(depth_reached, 200)  # Should truncate at or before MAX_DEPTH
+        self.assertLessEqual(depth_reached, MAX_DEPTH)  # Should truncate at or before MAX_DEPTH
 
     def test_deep_copy_non_stringifiable_keys(self):
         """Test dict with keys that can't be converted to string."""
