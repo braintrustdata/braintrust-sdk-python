@@ -1114,10 +1114,13 @@ async def test_workflow_logging_flushes_before_persisting_log_markers(
     assert all(count > 0 for count in marker_flush_counts)
 
 
+ACTIVE_DATASET_ID = "b2e94d17-6a3c-4f58-8b0e-1c7d5f2a9e64"  # Braintrust object IDs are UUIDs.
+
+
 @pytest.mark.asyncio
 async def test_workflow_dataset_rows_preserve_dataset_origin(monkeypatch, with_memory_logger, with_simulate_login):
     project_metadata = ObjectMetadata(id="test-project", name="test-project", full_info={})
-    dataset_metadata = ObjectMetadata(id="active-dataset", name="test-dataset", full_info={})
+    dataset_metadata = ObjectMetadata(id=ACTIVE_DATASET_ID, name="test-dataset", full_info={})
     dataset = Dataset(
         lazy_metadata=LazyValue(
             lambda: ProjectDatasetMetadata(project=project_metadata, dataset=dataset_metadata),
@@ -1167,7 +1170,7 @@ async def test_workflow_dataset_rows_preserve_dataset_origin(monkeypatch, with_m
     root = next(log for log in with_memory_logger.pop() if not log["span_parents"])
     assert root["origin"] == {
         "object_type": "dataset",
-        "object_id": "active-dataset",
+        "object_id": ACTIVE_DATASET_ID,
         "id": "dataset-row",
         "_xact_id": "dataset-xact",
         "created": "2026-06-02T00:00:00.000Z",

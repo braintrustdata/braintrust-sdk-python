@@ -57,9 +57,12 @@ def make_dataset(dataset_id, row):
     return dataset, patch.object(dataset, "_refetch", return_value=[row])
 
 
+# Braintrust object IDs are UUIDs; anything else is rejected when the row is sent.
+SOURCE_PROJECT_ID = "3f6c2a8e-5b1d-4c7a-9e2f-8d4b6a1c0e57"
+ACTIVE_DATASET_ID = "b2e94d17-6a3c-4f58-8b0e-1c7d5f2a9e64"
 SOURCE_ORIGIN = {
     "object_type": "project_logs",
-    "object_id": "source-project",
+    "object_id": SOURCE_PROJECT_ID,
     "id": "source-row",
     "_xact_id": "source-xact",
     "created": "2026-06-01T00:00:00.000Z",
@@ -185,7 +188,7 @@ async def test_dataset_row_origin_precedes_preserved_source_origin():
         "created": "2026-06-02T00:00:00.000Z",
         "origin": SOURCE_ORIGIN,
     }
-    dataset, patched_refetch = make_dataset("active-dataset", row)
+    dataset, patched_refetch = make_dataset(ACTIVE_DATASET_ID, row)
     streamed_events = []
 
     evaluator = Evaluator(
@@ -210,7 +213,7 @@ async def test_dataset_row_origin_precedes_preserved_source_origin():
 
     expected_origin = {
         "object_type": "dataset",
-        "object_id": "active-dataset",
+        "object_id": ACTIVE_DATASET_ID,
         "id": "dataset-row",
         "_xact_id": "dataset-xact",
         "created": "2026-06-02T00:00:00.000Z",
@@ -227,7 +230,7 @@ async def test_incomplete_dataset_row_origin_falls_back_to_preserved_source_orig
         "created": "2026-06-02T00:00:00.000Z",
         "origin": SOURCE_ORIGIN,
     }
-    dataset, patched_refetch = make_dataset("active-dataset", row)
+    dataset, patched_refetch = make_dataset(ACTIVE_DATASET_ID, row)
     evaluator = Evaluator(
         project_name="test-project",
         eval_name="test-evaluator",
