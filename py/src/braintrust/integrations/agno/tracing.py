@@ -1416,6 +1416,24 @@ async def _model_aresponse_wrapper(wrapped: Any, instance: Any, args: Any, kwarg
         return result
 
 
+@contextmanager
+def _trace_model_response_stream(span: Any, start: float):
+    collected_chunks: list[Any] = []
+    closed = None
+    with span:
+        try:
+            yield collected_chunks
+        except GeneratorExit as exc:
+            closed = exc
+            span.log(metadata={"cancelled": True})
+        aggregated = _aggregate_response_stream_chunks(collected_chunks)
+        span.log(output=aggregated, metrics=extract_streaming_metrics(aggregated, start))
+
+    # Let the generator close normally after the span has finished.
+    if closed is not None:
+        raise closed
+
+
 def _model_response_stream_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any):
     model_name = _get_model_name(instance)
     input, metadata_extras = _split_model_call(args, kwargs, ["messages"])
@@ -1423,22 +1441,18 @@ def _model_response_stream_wrapper(wrapped: Any, instance: Any, args: Any, kwarg
 
     def _trace_stream():
         start = time.time()
-        with start_span(
+        span = start_span(
             name=f"{model_name}.response_stream",
             type=SpanTypeAttribute.LLM,
             input=input,
             metadata={**metadata_extras, **extract_metadata(instance, "model")},
-        ) as span:
-            first = True
-            collected_chunks = []
+        )
+        with _trace_model_response_stream(span, start) as collected_chunks:
             for chunk in wrapped(*args, **kwargs):
-                if first:
+                if not collected_chunks:
                     span.log(metrics={"time_to_first_token": time.time() - start})
-                    first = False
                 collected_chunks.append(chunk)
                 yield chunk
-            aggregated = _aggregate_response_stream_chunks(collected_chunks)
-            span.log(output=aggregated, metrics=extract_streaming_metrics(aggregated, start))
 
     return _trace_stream()
 
@@ -1450,22 +1464,18 @@ def _model_aresponse_stream_wrapper(wrapped: Any, instance: Any, args: Any, kwar
 
     async def _trace_astream():
         start = time.time()
-        with start_span(
+        span = start_span(
             name=f"{model_name}.aresponse_stream",
             type=SpanTypeAttribute.LLM,
             input=input,
             metadata={**metadata_extras, **extract_metadata(instance, "model")},
-        ) as span:
-            first = True
-            collected_chunks = []
+        )
+        with _trace_model_response_stream(span, start) as collected_chunks:
             async for chunk in wrapped(*args, **kwargs):
-                if first:
+                if not collected_chunks:
                     span.log(metrics={"time_to_first_token": time.time() - start})
-                    first = False
                 collected_chunks.append(chunk)
                 yield chunk
-            aggregated = _aggregate_response_stream_chunks(collected_chunks)
-            span.log(output=aggregated, metrics=extract_streaming_metrics(aggregated, start))
 
     return _trace_astream()
 

@@ -360,6 +360,9 @@ async def test_agno_resume_stream_cleanup(memory_logger, async_mode, vcr_cassett
                 stream.close()
         del stream
         gc.collect()
+        if async_mode and consume:
+            # Finish the nested model generator before reading its span.
+            await asyncio.get_running_loop().shutdown_asyncgens()
         assert logger.current_span() is parent
         with start_span(name="after"):
             pass
@@ -370,6 +373,17 @@ async def test_agno_resume_stream_cleanup(memory_logger, async_mode, vcr_cassett
     assert root["metadata"]["session_id"] == paused.session_id
     assert "end" in root["metrics"]
     assert bool(root["output"].get("content")) == consume
+    model_stream_name = "OpenAI.aresponse_stream" if async_mode else "OpenAI.response_stream"
+    model_spans = [span for span in spans if span["span_attributes"]["name"] == model_stream_name]
+    if consume:
+        (model_span,) = model_spans
+        assert model_span.get("error") is None
+        assert model_span["metadata"]["cancelled"] is True
+        assert model_span["output"]["content"]
+        assert "end" in model_span["metrics"]
+        assert "time_to_first_token" in model_span["metrics"]
+    else:
+        assert not model_spans
     after = next(s for s in spans if s["span_attributes"]["name"] == "after")
     assert after["span_parents"] == [parent.span_id]
     gc.collect()
