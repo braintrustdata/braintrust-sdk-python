@@ -52,12 +52,13 @@ def time_ordered_trace_id():
     """Return a 32-hex-char trace ID that sorts by creation time.
 
     The high 64 bits follow the UUIDv7 layout: a 48-bit Unix millisecond timestamp,
-    the version nibble 7 and 12 random bits. The low 64 bits are fully random and
+    the version nibble 7, the marker bits 10 and 10 random bits, so the hex form
+    matches ^[0-9a-f]{12}7[89ab]. The low 64 bits are fully random and
     deliberately omit the UUID variant bits, because OpenTelemetry's
     TraceIdRatioBased sampler and W3C Trace Context read them as uniformly random.
     """
     unix_ms = time.time_ns() // 1_000_000
-    value = (unix_ms & 0xFFFFFFFFFFFF) << 80 | 0x7 << 76 | secrets.randbits(76)
+    value = (unix_ms & 0xFFFFFFFFFFFF) << 80 | 0x7 << 76 | 0b10 << 74 | secrets.randbits(74)
     return f"{value:032x}"
 
 

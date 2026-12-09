@@ -60,7 +60,8 @@ def test_otel_id_generator():
 
 
 def test_otel_trace_id_is_time_ordered():
-    # Root span IDs start with the creation time and the UUIDv7 version nibble so traces sort by creation time.
+    # Root span IDs start with the creation time, the UUIDv7 version nibble and the [89ab] marker so traces
+    # sort by creation time and can be recognized.
     generator = id_gen.OTELIDGenerator()
     before_ms = time.time_ns() // 1_000_000
     trace_id = generator.get_trace_id()
@@ -69,6 +70,7 @@ def test_otel_trace_id_is_time_ordered():
     assert len(trace_id) == 32
     assert _is_hex(trace_id)
     assert trace_id[12] == "7"
+    assert trace_id[13] in "89ab"
     assert before_ms <= int(trace_id[:12], 16) <= after_ms
 
 
