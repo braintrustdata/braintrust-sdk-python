@@ -3,12 +3,17 @@ import os
 from unittest.mock import MagicMock
 
 import pytest
-from braintrust import _test_cassette_usage
+from braintrust import _test_cassette_usage, _test_trace_forwarding
 from braintrust.framework2 import ProjectIdCache
 
 
 # Record cassette reads when check-unused-cassettes.py is collecting usage.
 _test_cassette_usage.install()
+
+
+def pytest_configure(config):
+    # Send memory-logger spans to Braintrust when BRAINTRUST_TEST_TRACES_API_KEY is set.
+    _test_trace_forwarding.install(config)
 
 
 def _skip_reason(report) -> str:

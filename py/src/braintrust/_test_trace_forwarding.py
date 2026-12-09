@@ -1,0 +1,507 @@
+"""Forward spans captured by the test suite's memory loggers to a real Braintrust project.
+
+Tests capture spans in ``_MemoryBackgroundLogger`` (the ``memory_logger``
+fixtures) and assert on them locally. When ``BRAINTRUST_TEST_TRACES_API_KEY`` is
+set, this plugin also keeps a copy of every row a test logs and, once the pytest
+session finishes, sends them to ``BRAINTRUST_TEST_TRACES_PROJECT`` (default
+``sdk-python-tests``) in that key's org. Each test becomes one trace: a root span
+named after the test node id, scored ``passed`` 1/0, with the test's own spans
+underneath. Only tests that emitted spans, or failed, are forwarded.
+
+Design constraints:
+
+- Rows are sent after the whole session, never during a test. In CI the VCR
+  record mode is ``none`` and vcrpy patches HTTP clients process-wide, so a
+  request to Braintrust while a cassette is active would fail as a cassette miss.
+- The forwarder logs in with its own ``BraintrustState`` and registers the
+  project itself: tests reset the global state after each test, and
+  ``init_test_logger`` permanently replaces ``_compute_logger_metadata``.
+  ``Attachment.upload()`` always uses the global state, so the global state is
+  swapped for the forwarder's while sending.
+- It reads a dedicated env var rather than ``BRAINTRUST_API_KEY``, which some
+  tests read and change behavior on.
+- Rows are copied before the memory logger's ``pop()``/``flush()`` run, because
+  those merge rows in place and replace attachments with references.
+- Captured rows point at fake project/experiment ids, so they are re-homed to
+  the real project's logs. Row ids get the per-test trace id as a prefix, so
+  tests that use fixed ids can't merge into rows from other runs.
+
+Subprocesses: auto-instrument tests run scripts in a child Python process with
+its own memory logger. :mod:`braintrust.test_helpers` calls
+:func:`install_child` at import; in a child of a forwarding session it captures
+the child's rows and, at exit, writes them to a spool directory keyed by the
+parent's current test, which the parent reads when that test finishes.
+"""
+
+import atexit
+import base64
+import datetime
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import uuid
+from collections.abc import Callable, Iterable
+from typing import Any
+
+import pytest
+
+
+API_KEY_ENV = "BRAINTRUST_TEST_TRACES_API_KEY"
+PROJECT_ENV = "BRAINTRUST_TEST_TRACES_PROJECT"
+APP_URL_ENV = "BRAINTRUST_TEST_TRACES_APP_URL"
+RUN_ID_ENV = "BRAINTRUST_TEST_TRACES_RUN_ID"
+# Set by the parent for child processes.
+SPOOL_DIR_ENV = "BRAINTRUST_TEST_TRACES_SPOOL_DIR"
+TEST_TOKEN_ENV = "BRAINTRUST_TEST_TRACES_TEST_TOKEN"
+PARENT_PID_ENV = "BRAINTRUST_TEST_TRACES_PARENT_PID"
+
+DEFAULT_PROJECT = "sdk-python-tests"
+DEFAULT_APP_URL = "https://www.braintrust.dev"
+PLUGIN_NAME = "braintrust-test-trace-forwarder"
+
+_OBJECT_ID_KEYS = ("project_id", "log_id", "experiment_id", "dataset_id", "prompt_session_id", "org_id")
+_MAX_ERROR_CHARS = 20_000
+_ATTACHMENT_MARKER = "__braintrust_test_traces_attachment__"
+
+Sender = Callable[[list[dict[str, Any]]], str]
+
+
+# Capture ---------------------------------------------------------------------
+
+
+def _copy_row(value: Any) -> Any:
+    """Copy a row's containers, keeping attachment objects so they can still be uploaded."""
+    from braintrust.logger import Attachment
+
+    if isinstance(value, dict):
+        return {k: _copy_row(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_copy_row(v) for v in value]
+    if isinstance(value, Attachment):
+        try:
+            value.data  # Read file-backed data now; temp files may be gone by session end.
+        except Exception:  # pylint: disable=broad-except
+            pass
+    return value
+
+
+class _Capture:
+    """Rows logged to memory loggers while this capture is active, copied before the memory logger mutates them."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._records: list[Any] = []
+        self._rows: dict[int, dict[str, Any] | None] = {}
+
+    def add(self, records: Iterable[Any]) -> None:
+        with self._lock:
+            self._records.extend(records)
+
+    def snapshot(self) -> None:
+        with self._lock:
+            for record in self._records:
+                if id(record) in self._rows:
+                    continue
+                try:
+                    self._rows[id(record)] = _copy_row(record.get())
+                except Exception:  # pylint: disable=broad-except
+                    self._rows[id(record)] = None
+
+    def rows(self) -> list[dict[str, Any]]:
+        self.snapshot()
+        with self._lock:
+            rows = [self._rows[id(record)] for record in self._records]
+        return [row for row in rows if row is not None]
+
+
+_active_capture: _Capture | None = None
+
+
+def _patch_memory_logger() -> None:
+    from braintrust.logger import _MemoryBackgroundLogger
+
+    if getattr(_MemoryBackgroundLogger, "_bt_trace_forwarding", False):
+        return
+    original_log = _MemoryBackgroundLogger.log
+    original_flush = _MemoryBackgroundLogger.flush
+    original_pop = _MemoryBackgroundLogger.pop
+
+    def log(self, *args):
+        capture = _active_capture
+        if capture is not None:
+            capture.add(args)
+        return original_log(self, *args)
+
+    def flush(self, *args, **kwargs):
+        capture = _active_capture
+        if capture is not None:
+            capture.snapshot()
+        return original_flush(self, *args, **kwargs)
+
+    def pop(self):
+        capture = _active_capture
+        if capture is not None:
+            capture.snapshot()
+        return original_pop(self)
+
+    _MemoryBackgroundLogger.log = log
+    _MemoryBackgroundLogger.flush = flush
+    _MemoryBackgroundLogger.pop = pop
+    _MemoryBackgroundLogger._bt_trace_forwarding = True
+
+
+# Child-process spooling ----------------------------------------------------------
+
+
+def _encode_attachments(value: Any) -> Any:
+    from braintrust.logger import Attachment, BaseAttachment
+
+    if isinstance(value, dict):
+        return {k: _encode_attachments(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_encode_attachments(v) for v in value]
+    if isinstance(value, Attachment):
+        try:
+            data = base64.b64encode(value.data).decode("ascii")
+        except Exception:  # pylint: disable=broad-except
+            return value.reference
+        return {_ATTACHMENT_MARKER: {"reference": value.reference, "data": data}}
+    if isinstance(value, BaseAttachment):
+        return value.reference
+    return value
+
+
+def _decode_attachments(value: Any) -> Any:
+    from braintrust.logger import Attachment
+
+    if isinstance(value, dict):
+        encoded = value.get(_ATTACHMENT_MARKER)
+        if isinstance(encoded, dict) and len(value) == 1:
+            reference = encoded["reference"]
+            attachment = Attachment(
+                data=base64.b64decode(encoded["data"]),
+                filename=reference["filename"],
+                content_type=reference["content_type"],
+            )
+            attachment._reference = dict(reference)  # Keep the key the row already points at.
+            return attachment
+        return {k: _decode_attachments(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_decode_attachments(v) for v in value]
+    return value
+
+
+def _write_spool(capture: _Capture, spool_dir: str, token: str) -> None:
+    from braintrust.bt_json import bt_dumps
+
+    rows = capture.rows()
+    if not rows:
+        return
+    path = os.path.join(spool_dir, f"{token}-{os.getpid()}-{uuid.uuid4().hex[:8]}.jsonl")
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            for row in rows:
+                f.write(bt_dumps(_encode_attachments(row)) + "\n")
+    except Exception as e:  # pylint: disable=broad-except
+        print(f"braintrust test traces: could not write child spans: {e}", file=sys.stderr)
+
+
+def _read_spool(spool_dir: str, token: str) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        names = sorted(n for n in os.listdir(spool_dir) if n.startswith(f"{token}-"))
+    except OSError:
+        return rows
+    for name in names:
+        path = os.path.join(spool_dir, name)
+        try:
+            with open(path, encoding="utf-8") as f:
+                rows.extend(_decode_attachments(json.loads(line)) for line in f if line.strip())
+        except Exception:  # pylint: disable=broad-except
+            pass
+        finally:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+    return rows
+
+
+def install_child() -> bool:
+    """In a child process of a forwarding session, capture memory-logger rows and spool them at exit."""
+    global _active_capture
+    spool_dir = os.environ.get(SPOOL_DIR_ENV)
+    token = os.environ.get(TEST_TOKEN_ENV)
+    if not spool_dir or not token or os.environ.get(PARENT_PID_ENV) == str(os.getpid()):
+        return False
+    if _active_capture is not None:
+        return True
+    _patch_memory_logger()
+    capture = _Capture()
+    _active_capture = capture
+    atexit.register(_write_spool, capture, spool_dir, token)
+    return True
+
+
+# Parent pytest plugin ---------------------------------------------------------------
+
+
+class _TestRun:
+    def __init__(self, item: pytest.Item):
+        self.item = item
+        self.token = uuid.uuid4().hex
+        self.start = time.time()
+        self.end = self.start
+        self.capture = _Capture()
+        self.reports: list[pytest.TestReport] = []
+
+
+def _git(*args: str) -> str | None:
+    try:
+        out = subprocess.run(["git", *args], capture_output=True, text=True, timeout=5, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout.strip() or None
+
+
+def _session_metadata(run_id: str) -> dict[str, Any]:
+    env = os.environ
+    metadata: dict[str, Any] = {
+        "run_id": run_id,
+        "nox_session": env.get("NOX_CURRENT_SESSION"),
+        "package_version": env.get("BRAINTRUST_TEST_PACKAGE_VERSION"),
+        "python_version": platform.python_version(),
+        "os": sys.platform,
+        "ci": bool(env.get("CI") or env.get("GITHUB_ACTIONS")),
+        "git_sha": env.get("GITHUB_SHA") or _git("rev-parse", "HEAD"),
+        "git_branch": env.get("GITHUB_HEAD_REF") or env.get("GITHUB_REF_NAME") or _git("branch", "--show-current"),
+    }
+    if env.get("GITHUB_RUN_ID"):
+        server = env.get("GITHUB_SERVER_URL", "https://github.com")
+        metadata["github_run_url"] = f"{server}/{env.get('GITHUB_REPOSITORY')}/actions/runs/{env['GITHUB_RUN_ID']}"
+        metadata["github_job"] = env.get("GITHUB_JOB")
+    ref = env.get("GITHUB_REF", "")
+    if ref.startswith("refs/pull/"):
+        metadata["pr_number"] = ref.split("/")[2]
+    return {k: v for k, v in metadata.items() if v is not None}
+
+
+def _outcome(reports: list[pytest.TestReport]) -> str:
+    if any(r.failed for r in reports):
+        return "failed"
+    if any(r.skipped for r in reports):
+        return "xfailed" if any(hasattr(r, "wasxfail") for r in reports) else "skipped"
+    return "passed"
+
+
+def _error_text(reports: list[pytest.TestReport]) -> str | None:
+    texts = [f"[{r.when}] {r.longreprtext}" for r in reports if r.failed and r.longreprtext]
+    if not texts:
+        return None
+    text = "\n\n".join(texts)
+    return text if len(text) <= _MAX_ERROR_CHARS else text[:_MAX_ERROR_CHARS] + "\n... (truncated)"
+
+
+def _iso(ts: float) -> str:
+    return datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc).isoformat()
+
+
+def _send_to_braintrust(rows: list[dict[str, Any]], *, api_key: str, app_url: str, project_name: str) -> str:
+    from braintrust import logger
+    from braintrust.util import LazyValue
+
+    state = logger.login_to_state(app_url=app_url, api_key=api_key)
+    project = state.api_client().projects.post_project(body={"name": project_name, "org_name": state.org_name})
+    for row in rows:
+        row["project_id"] = project["id"]
+        row["log_id"] = "g"
+
+    bg_logger = logger._HTTPBackgroundLogger(LazyValue(state.api_conn, use_mutex=True))
+    # Raise on failure instead of printing, and keep the publisher thread idle
+    # so the explicit flush below sends everything.
+    bg_logger.sync_flush = True
+    bg_logger.log(*(LazyValue(lambda row=row: row, use_mutex=False) for row in rows))
+    # Attachment.upload() logs in with the global state. Tests are done, so
+    # point it at the forwarder's state while flushing.
+    previous_state = logger._state
+    logger._state = state
+    try:
+        bg_logger.flush()
+    finally:
+        logger._state = previous_state
+    return f"{state.app_public_url}/app/{state.org_name}/p/{project_name}/logs"
+
+
+class TraceForwarder:
+    def __init__(self, api_key: str, *, sender: Sender | None = None):
+        self._project_name = os.environ.get(PROJECT_ENV) or DEFAULT_PROJECT
+        app_url = os.environ.get(APP_URL_ENV) or DEFAULT_APP_URL
+        self._sender: Sender = sender or (
+            lambda rows: _send_to_braintrust(rows, api_key=api_key, app_url=app_url, project_name=self._project_name)
+        )
+        self.run_id = os.environ.get(RUN_ID_ENV) or uuid.uuid4().hex[:12]
+        self._session_metadata = _session_metadata(self.run_id)
+        self._lock = threading.Lock()
+        self._rows: list[dict[str, Any]] = []
+        self._num_tests = 0
+        self._spool_dir: str | None = None
+        self._saved_env: dict[str, str | None] = {}
+
+    # Session setup/teardown
+
+    def _set_env(self, name: str, value: str | None) -> None:
+        self._saved_env.setdefault(name, os.environ.get(name))
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value
+
+    def _restore_env(self) -> None:
+        for name, value in self._saved_env.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+        self._saved_env.clear()
+
+    def pytest_sessionstart(self, session: pytest.Session) -> None:
+        _patch_memory_logger()
+        self._spool_dir = tempfile.mkdtemp(prefix="bt-test-traces-")
+        self._set_env(SPOOL_DIR_ENV, self._spool_dir)
+        self._set_env(PARENT_PID_ENV, str(os.getpid()))
+
+    @pytest.hookimpl(trylast=True)
+    def pytest_sessionfinish(self, session: pytest.Session) -> None:
+        self._restore_env()
+        if self._spool_dir:
+            shutil.rmtree(self._spool_dir, ignore_errors=True)
+        if not self._rows:
+            return
+
+        try:
+            url = self._sender(self._rows)
+        except Exception as e:  # pylint: disable=broad-except
+            # Forwarding is best-effort: a Braintrust outage must not fail the test run.
+            self._report(session, f"braintrust test traces: forwarding failed: {e}")
+            return
+        self._report(
+            session,
+            f"braintrust test traces: sent {self._num_tests} tests ({len(self._rows)} rows) to {url}"
+            f" (filter: metadata.run_id = '{self.run_id}')",
+        )
+        self._write_github_summary(url)
+
+    def _report(self, session: pytest.Session, line: str) -> None:
+        reporter = session.config.pluginmanager.get_plugin("terminalreporter")
+        if reporter is not None:
+            reporter.write_line(line)
+        else:
+            print(line, file=sys.stderr)
+
+    def _write_github_summary(self, url: str) -> None:
+        summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+        if not summary_path:
+            return
+        meta = self._session_metadata
+        label = " ".join(str(meta[k]) for k in ("nox_session", "python_version", "os") if meta.get(k))
+        try:
+            with open(summary_path, "a", encoding="utf-8") as f:
+                f.write(
+                    f"- Braintrust test traces ({label or 'pytest'}): {self._num_tests} tests,"
+                    f" [project logs]({url.replace(' ', '%20')}), filter `metadata.run_id = '{self.run_id}'`\n"
+                )
+        except OSError:
+            pass
+
+    # Per-test capture
+
+    @pytest.hookimpl(hookwrapper=True)
+    def pytest_runtest_protocol(self, item: pytest.Item, nextitem: pytest.Item | None):
+        global _active_capture
+        run = _TestRun(item)
+        previous_capture = _active_capture
+        previous_token = os.environ.get(TEST_TOKEN_ENV)
+        _active_capture = run.capture
+        os.environ[TEST_TOKEN_ENV] = run.token
+        try:
+            yield
+        finally:
+            _active_capture = previous_capture
+            if previous_token is None:
+                os.environ.pop(TEST_TOKEN_ENV, None)
+            else:
+                os.environ[TEST_TOKEN_ENV] = previous_token
+            run.end = time.time()
+            self._finish(run)
+
+    @pytest.hookimpl(hookwrapper=True)
+    def pytest_runtest_makereport(self, item: pytest.Item, call: pytest.CallInfo[None]):
+        outcome = yield
+        capture_run = getattr(item, "_bt_trace_forwarding_reports", None)
+        if capture_run is None:
+            capture_run = []
+            item._bt_trace_forwarding_reports = capture_run
+        capture_run.append(outcome.get_result())
+
+    def _finish(self, run: _TestRun) -> None:
+        run.reports = getattr(run.item, "_bt_trace_forwarding_reports", [])
+        rows = run.capture.rows()
+        if self._spool_dir:
+            rows.extend(_read_spool(self._spool_dir, run.token))
+        # Dataset inserts and deletes aren't spans.
+        spans = [row for row in rows if row.get("span_id") and not row.get("_object_delete")]
+
+        outcome = _outcome(run.reports)
+        if not spans and outcome != "failed":
+            return
+
+        trace_id = uuid.uuid4().hex
+        root_span_id = uuid.uuid4().hex[:16]
+        for row in spans:
+            for key in _OBJECT_ID_KEYS:
+                row.pop(key, None)
+            row["id"] = f"{trace_id}:{row['id']}"
+            row["root_span_id"] = trace_id
+            if not row.get("span_parents"):
+                row["span_parents"] = [root_span_id]
+
+        item = run.item
+        root: dict[str, Any] = {
+            "id": f"{trace_id}:{root_span_id}",
+            "span_id": root_span_id,
+            "root_span_id": trace_id,
+            "span_parents": None,
+            "created": _iso(run.start),
+            "span_attributes": {"name": item.nodeid, "type": "task"},
+            "input": {"nodeid": item.nodeid, "file": item.location[0], "test": item.name},
+            "output": {"outcome": outcome, "span_count": len(spans)},
+            "scores": {"passed": 1 if outcome in ("passed", "xfailed") else 0},
+            "metrics": {"start": run.start, "end": run.end},
+            "metadata": {**self._session_metadata, "test_nodeid": item.nodeid, "outcome": outcome},
+            "tags": [outcome],
+            "_is_merge": False,
+        }
+        error = _error_text(run.reports)
+        if error:
+            root["error"] = error
+
+        with self._lock:
+            self._rows.append(root)
+            self._rows.extend(spans)
+            self._num_tests += 1
+
+
+def install(config: pytest.Config) -> TraceForwarder | None:
+    """Register the forwarder if ``BRAINTRUST_TEST_TRACES_API_KEY`` is set."""
+    api_key = os.environ.get(API_KEY_ENV)
+    if not api_key or config.pluginmanager.has_plugin(PLUGIN_NAME):
+        return None
+    forwarder = TraceForwarder(api_key)
+    config.pluginmanager.register(forwarder, PLUGIN_NAME)
+    return forwarder
