@@ -35,6 +35,7 @@ parent's current test, which the parent reads when that test finishes.
 
 import atexit
 import base64
+import dataclasses
 import datetime
 import json
 import os
@@ -70,16 +71,31 @@ PLUGIN_NAME = "braintrust-test-trace-forwarder"
 _OBJECT_ID_KEYS = ("project_id", "log_id", "experiment_id", "dataset_id", "prompt_session_id", "org_id")
 _MAX_ERROR_CHARS = 20_000
 _ATTACHMENT_MARKER = "__braintrust_test_traces_attachment__"
+# Braintrust returns a 500 for a whole logs request when any field nests past about
+# 100 levels (some tests log 200-deep values); deeper subtrees become this marker.
+MAX_NESTING_DEPTH = 64
+TRUNCATED_NESTING = f"<nested deeper than {MAX_NESTING_DEPTH} levels; truncated by the test trace forwarder>"
 
-Sender = Callable[[list[dict[str, Any]]], str]
+# Rows per log-and-flush. The HTTP logger's queue silently drops its oldest rows
+# past DEFAULT_QUEUE_SIZE (25,000), so a whole session can't be queued at once.
+SEND_CHUNK_ROWS = 5_000
+
+
+@dataclasses.dataclass
+class SendResult:
+    url: str
+    attachment_errors: list[str] = dataclasses.field(default_factory=list)
+
+
+Sender = Callable[[list[dict[str, Any]]], SendResult]
 
 
 # Capture ---------------------------------------------------------------------
 
 
 def _copy_row(value: Any) -> Any:
-    """Copy a row's containers, keeping attachment objects so they can still be uploaded."""
-    from braintrust.logger import Attachment
+    """Copy a row's containers, keeping real attachment objects so they can still be uploaded."""
+    from braintrust.logger import Attachment, BaseAttachment, ExternalAttachment
 
     if isinstance(value, dict):
         return {k: _copy_row(v) for k, v in value.items()}
@@ -90,6 +106,12 @@ def _copy_row(value: Any) -> Any:
             value.data  # Read file-backed data now; temp files may be gone by session end.
         except Exception:  # pylint: disable=broad-except
             pass
+    elif isinstance(value, BaseAttachment) and not isinstance(value, ExternalAttachment):
+        # Test doubles such as test_helpers.DataclassAttachment can't upload; keep their reference.
+        try:
+            return value.reference
+        except Exception:  # pylint: disable=broad-except
+            return None
     return value
 
 
@@ -310,34 +332,79 @@ def _error_text(reports: list[pytest.TestReport]) -> str | None:
     return text if len(text) <= _MAX_ERROR_CHARS else text[:_MAX_ERROR_CHARS] + "\n... (truncated)"
 
 
+def _truncate_nesting(value: Any, remaining: int = MAX_NESTING_DEPTH) -> Any:
+    if isinstance(value, (dict, list)) and remaining <= 0:
+        return TRUNCATED_NESTING
+    if isinstance(value, dict):
+        return {k: _truncate_nesting(v, remaining - 1) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_truncate_nesting(v, remaining - 1) for v in value]
+    return value
+
+
+def _is_uuid(value: Any) -> bool:
+    try:
+        uuid.UUID(str(value))
+    except ValueError:
+        return False
+    return True
+
+
 def _iso(ts: float) -> str:
     return datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc).isoformat()
 
 
-def _send_to_braintrust(rows: list[dict[str, Any]], *, api_key: str, app_url: str, project_name: str) -> str:
+def _chunks(items: list[Any], size: int) -> Iterable[list[Any]]:
+    for start in range(0, len(items), size):
+        yield items[start : start + size]
+
+
+def _upload_attachments(attachments: list[Any]) -> list[str]:
+    """Upload attachments, returning one message per failure instead of raising."""
+    errors = []
+    for attachment in attachments:
+        try:
+            result = attachment.upload()
+            if result["upload_status"] == "error":
+                raise RuntimeError(result.get("error_message"))
+        except Exception as e:  # pylint: disable=broad-except
+            errors.append(f"{attachment.reference.get('filename')}: {e}")
+    return errors
+
+
+def _send_to_braintrust(rows: list[dict[str, Any]], *, api_key: str, app_url: str, project_name: str) -> SendResult:
     from braintrust import logger
     from braintrust.util import LazyValue
 
     state = logger.login_to_state(app_url=app_url, api_key=api_key)
     project = state.api_client().projects.post_project(body={"name": project_name, "org_name": state.org_name})
+    attachments: list[Any] = []
     for row in rows:
         row["project_id"] = project["id"]
         row["log_id"] = "g"
+        # Swap attachments for references here and upload them after the rows,
+        # so an upload failure can't be mistaken for the rows failing to send.
+        logger._extract_attachments(row, attachments)
 
     bg_logger = logger._HTTPBackgroundLogger(LazyValue(state.api_conn, use_mutex=True))
     # Raise on failure instead of printing, and keep the publisher thread idle
-    # so the explicit flush below sends everything.
+    # so the explicit flushes below send everything, in order.
     bg_logger.sync_flush = True
-    bg_logger.log(*(LazyValue(lambda row=row: row, use_mutex=False) for row in rows))
+    for chunk in _chunks(rows, SEND_CHUNK_ROWS):
+        bg_logger.log(*(LazyValue(lambda row=row: row, use_mutex=False) for row in chunk))
+        bg_logger.flush()
+
     # Attachment.upload() logs in with the global state. Tests are done, so
-    # point it at the forwarder's state while flushing.
+    # point it at the forwarder's state while uploading.
     previous_state = logger._state
     logger._state = state
     try:
-        bg_logger.flush()
+        attachment_errors = _upload_attachments(attachments)
     finally:
         logger._state = previous_state
-    return f"{state.app_public_url}/app/{state.org_name}/p/{project_name}/logs"
+    return SendResult(
+        url=f"{state.app_public_url}/app/{state.org_name}/p/{project_name}/logs", attachment_errors=attachment_errors
+    )
 
 
 class TraceForwarder:
@@ -387,17 +454,24 @@ class TraceForwarder:
             return
 
         try:
-            url = self._sender(self._rows)
+            result = self._sender(self._rows)
         except Exception as e:  # pylint: disable=broad-except
             # Forwarding is best-effort: a Braintrust outage must not fail the test run.
             self._report(session, f"braintrust test traces: forwarding failed: {e}")
             return
         self._report(
             session,
-            f"braintrust test traces: sent {self._num_tests} tests ({len(self._rows)} rows) to {url}"
+            f"braintrust test traces: sent {self._num_tests} tests ({len(self._rows)} rows) to {result.url}"
             f" (filter: metadata.run_id = '{self.run_id}')",
         )
-        self._write_github_summary(url)
+        if result.attachment_errors:
+            shown = "; ".join(result.attachment_errors[:3])
+            more = f" (+{len(result.attachment_errors) - 3} more)" if len(result.attachment_errors) > 3 else ""
+            self._report(
+                session,
+                f"braintrust test traces: {len(result.attachment_errors)} attachments failed to upload: {shown}{more}",
+            )
+        self._write_github_summary(result.url)
 
     def _report(self, session: pytest.Session, line: str) -> None:
         reporter = session.config.pluginmanager.get_plugin("terminalreporter")
@@ -465,13 +539,25 @@ class TraceForwarder:
 
         trace_id = uuid.uuid4().hex
         root_span_id = uuid.uuid4().hex[:16]
+        captured_span_ids = {row["span_id"] for row in spans}
         for row in spans:
             for key in _OBJECT_ID_KEYS:
                 row.pop(key, None)
             row["id"] = f"{trace_id}:{row['id']}"
             row["root_span_id"] = trace_id
-            if not row.get("span_parents"):
-                row["span_parents"] = [root_span_id]
+            # Keep links between captured spans; spans whose parent was never logged here
+            # (top-level spans, or tests that pass a fake remote parent) hang off the test root.
+            parents = [p for p in row.get("span_parents") or [] if p in captured_span_ids]
+            row["span_parents"] = parents or [root_span_id]
+            # Tests point origins at fake datasets/experiments, and Braintrust rejects the
+            # whole logs request when origin.object_id isn't a UUID.
+            origin = row.get("origin")
+            if isinstance(origin, dict) and "object_id" in origin and not _is_uuid(origin["object_id"]):
+                del row["origin"]
+            for key, value in row.items():
+                row[key] = _truncate_nesting(value)
+        # Every write to a span is forwarded and merges by row id, so count distinct ids.
+        span_count = len({row["id"] for row in spans})
 
         item = run.item
         root: dict[str, Any] = {
@@ -482,7 +568,7 @@ class TraceForwarder:
             "created": _iso(run.start),
             "span_attributes": {"name": item.nodeid, "type": "task"},
             "input": {"nodeid": item.nodeid, "file": item.location[0], "test": item.name},
-            "output": {"outcome": outcome, "span_count": len(spans)},
+            "output": {"outcome": outcome, "span_count": span_count},
             "scores": {"passed": 1 if outcome in ("passed", "xfailed") else 0},
             "metrics": {"start": run.start, "end": run.end},
             "metadata": {**self._session_metadata, "test_nodeid": item.nodeid, "outcome": outcome},

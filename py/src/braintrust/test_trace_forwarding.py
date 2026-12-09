@@ -52,7 +52,7 @@ def _run(pytester, body, sender=None, **outcomes):
 
     def record(rows):
         sent.append(rows)
-        return "https://example.test/p/sdk-python-tests/logs"
+        return forwarding.SendResult(url="https://example.test/p/sdk-python-tests/logs")
 
     forwarder = forwarding.TraceForwarder("unused-api-key", sender=sender or record)
     pytester.makepyfile(test_inner=INNER_PREAMBLE + textwrap.dedent(body))
@@ -112,7 +112,7 @@ def test_each_test_becomes_a_trace_under_a_root_span(pytester):
     assert root["tags"] == ["passed"]
     assert root["metadata"]["run_id"] == "run-123"
     assert root["metadata"]["test_nodeid"] == "test_inner.py::test_nested"
-    assert root["output"] == {"outcome": "passed", "span_count": 5}
+    assert root["output"] == {"outcome": "passed", "span_count": 2}
     assert root["metrics"]["start"] <= root["metrics"]["end"]
 
     trace_id = root["root_span_id"]
@@ -283,3 +283,180 @@ def test_git_sha_prefers_the_pr_head_over_the_github_merge_commit(monkeypatch):
 
     monkeypatch.delenv(forwarding.GIT_SHA_ENV)
     assert forwarding._session_metadata("run")["git_sha"] == "merge-commit-sha"
+
+
+def test_spans_with_uncaptured_parents_attach_to_the_test_root(pytester):
+    _, sent = _run(
+        pytester,
+        """
+        import braintrust
+        from braintrust.span_identifier_v3 import SpanComponentsV3, SpanObjectTypeV3
+
+        def test_remote_parent(memory_logger):
+            init_test_logger("inner-project")
+            remote = SpanComponentsV3(
+                object_type=SpanObjectTypeV3.PROJECT_LOGS,
+                object_id="inner-project",
+                row_id="remote-row",
+                span_id="0123456789abcdef",
+                root_span_id="abcdef0123456789abcdef0123456789",
+            )
+            with braintrust.start_span(name="under-remote", parent=remote.to_str()) as span:
+                with span.start_span(name="nested"):
+                    pass
+        """,
+        passed=1,
+    )
+
+    rows = sent[0]
+    root = _roots(rows)["test_remote_parent"]
+    under_remote, nested = _span(rows, "under-remote"), _span(rows, "nested")
+    # The remote parent was never logged, so the span hangs off the test root instead.
+    for row in _span_rows(rows, "under-remote"):
+        assert row["span_parents"] == [root["span_id"]]
+    assert nested["span_parents"] == [under_remote["span_id"]]
+
+
+def test_test_only_attachments_are_forwarded_as_references(pytester):
+    _, sent = _run(
+        pytester,
+        """
+        from braintrust.test_helpers import DataclassAttachment
+
+        def test_fake_attachment(memory_logger):
+            with init_test_logger("inner-project").start_span(name="fake-attachment") as span:
+                span.log(output=DataclassAttachment("fake-key"))
+        """,
+        passed=1,
+    )
+
+    output = next(row for row in _span_rows(sent[0], "fake-attachment") if "output" in row)["output"]
+    assert output == {
+        "type": "braintrust_attachment",
+        "key": "fake-key",
+        "filename": "file.txt",
+        "content_type": "text/plain",
+    }
+
+
+def test_attachment_upload_failures_are_collected_not_raised():
+    from braintrust.logger import ExternalAttachment
+    from braintrust.test_helpers import DataclassAttachment
+
+    external = ExternalAttachment(url="s3://bucket/key", filename="file.pdf", content_type="application/pdf")
+    # DataclassAttachment.upload() always raises.
+    errors = forwarding._upload_attachments([external, DataclassAttachment("fake-key")])
+    assert len(errors) == 1
+    assert errors[0].startswith("file.txt: ")
+
+
+def test_attachment_upload_failures_are_reported_with_the_success_line(pytester):
+    result, _ = _run(
+        pytester,
+        """
+        def test_logs(memory_logger):
+            with init_test_logger("inner-project").start_span(name="span"):
+                pass
+        """,
+        sender=lambda rows: forwarding.SendResult(url="https://example.test/logs", attachment_errors=["a.png: boom"]),
+        passed=1,
+    )
+
+    result.stdout.fnmatch_lines(
+        [
+            "*braintrust test traces: sent 1 tests*",
+            "*braintrust test traces: 1 attachments failed to upload: a.png: boom*",
+        ]
+    )
+
+
+def test_rows_are_sent_in_chunks_below_the_log_queue_limit():
+    from braintrust.queue import DEFAULT_QUEUE_SIZE
+
+    # The HTTP logger's queue silently drops its oldest rows past its size.
+    assert forwarding.SEND_CHUNK_ROWS < DEFAULT_QUEUE_SIZE
+    assert list(forwarding._chunks(list(range(7)), 3)) == [[0, 1, 2], [3, 4, 5], [6]]
+
+
+def test_span_count_counts_distinct_child_spans_and_all_writes_are_forwarded(pytester):
+    _, sent = _run(
+        pytester,
+        """
+        def test_writes(memory_logger):
+            project_logger = init_test_logger("inner-project")
+            with project_logger.start_span(name="written-often") as span:
+                span.log(input="first")
+                span.log(output="second")
+                span.log(metadata={"third": True})
+            with project_logger.start_span(name="written-once"):
+                pass
+        """,
+        passed=1,
+    )
+
+    rows = sent[0]
+    root = _roots(rows)["test_writes"]
+    assert root["output"]["span_count"] == 2
+    often, once = _span_rows(rows, "written-often"), _span_rows(rows, "written-once")
+    # Start, three logs, and end for one span; start and end for the other. Every write is
+    # forwarded under the span's row id so the updates merge into one stored span.
+    assert len(often) == 5
+    assert len({row["id"] for row in often}) == 1
+    assert len(once) == 2
+    assert len({row["id"] for row in once}) == 1
+
+
+def test_origins_pointing_at_fake_objects_are_dropped(pytester):
+    _, sent = _run(
+        pytester,
+        """
+        from braintrust.framework import Eval, EvalCase
+        from braintrust.logger import _internal_get_global_state
+
+        REAL_DATASET_ID = "8b9f1c2e-4a5d-4e6f-9a0b-1c2d3e4f5a6b"
+
+        def test_eval_with_origins(memory_logger):
+            init_test_logger("inner-project")
+            Eval(
+                "origin-eval",
+                data=[
+                    EvalCase(input=1, origin={"object_type": "dataset", "object_id": "fake-dataset", "id": "row-1"}),
+                    EvalCase(input=2, origin={"object_type": "dataset", "object_id": REAL_DATASET_ID, "id": "row-2"}),
+                ],
+                task=lambda value: value,
+                scores=[lambda input, output: 1],
+                parent=init_test_logger("inner-project").export(),
+                state=_internal_get_global_state(),
+            )
+        """,
+        passed=1,
+    )
+
+    evals = {row["input"]: row for row in sent[0] if row.get("span_attributes", {}).get("type") == "eval"}
+    # Braintrust rejects the whole logs request when origin.object_id isn't a UUID.
+    assert "origin" not in evals[1]
+    assert evals[2]["origin"]["object_id"] == "8b9f1c2e-4a5d-4e6f-9a0b-1c2d3e4f5a6b"
+
+
+def test_values_nested_past_the_server_limit_are_truncated(pytester):
+    _, sent = _run(
+        pytester,
+        """
+        def test_deep(memory_logger):
+            value = "leaf"
+            for _ in range(150):
+                value = {"next": value}
+            with init_test_logger("inner-project").start_span(name="deep") as span:
+                span.log(input={"shallow": [1, 2]}, output=value)
+        """,
+        passed=1,
+    )
+
+    row = next(row for row in _span_rows(sent[0], "deep") if "output" in row)
+    # Braintrust returns a 500 for the whole logs request past roughly 100 levels.
+    depth, value = 0, row["output"]
+    while isinstance(value, dict):
+        depth, value = depth + 1, value["next"]
+    assert depth == forwarding.MAX_NESTING_DEPTH
+    assert value == forwarding.TRUNCATED_NESTING
+    assert row["input"] == {"shallow": [1, 2]}
