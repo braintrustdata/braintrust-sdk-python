@@ -1833,6 +1833,55 @@ class TestAnthropicBatchTracing:
             assert child_updates[0]["output"]["role"] == "assistant"
 
     @pytest.mark.vcr(**({"cassette_name": "TestBatchesResultsSpans.test_batches_results_produces_span[sync]"}))
+    def test_forwarded_replayed_batch_uses_current_run_timing(self, memory_logger, vcr_cassette):
+        from braintrust import _test_trace_forwarding as forwarding
+
+        requests = _make_batch_requests(LATEST_MODEL)
+        raw_client = _get_client()
+        batch = raw_client.messages.batches.create(requests=requests)
+        while batch.processing_status != "ended":
+            if not vcr_cassette.write_protected:
+                time.sleep(10)
+            batch = raw_client.messages.batches.retrieve(batch.id)
+        entries = list(raw_client.messages.batches.results(batch.id))
+        recorded_start, recorded_end = batch.created_at.timestamp(), batch.ended_at.timestamp()
+
+        capture = forwarding._Capture()
+        window_start = time.time()
+        with forwarding._capturing(capture):
+            with start_span(name="outer-workflow"):
+                complete_anthropic_batch_trace(batch=batch, results=entries, requests=requests)
+        window_end = time.time()
+
+        # Live tracing is unchanged: the SDK reports the provider's batch timing.
+        logged = memory_logger.pop()
+        logged_task = find_span_by_name(logged, "anthropic.batch")
+        assert logged_task["metrics"]["start"] == recorded_start
+        if vcr_cassette.write_protected:
+            assert recorded_end < window_start  # Replayed from a batch recorded earlier.
+
+        # Forwarded spans look like a batch that ran during this test, as a live app would log it.
+        spans = forwarding._rewrite_test_spans(capture.rows(), window_start=window_start, window_end=window_end)
+        batch_span_ids = {
+            row["span_id"]
+            for row in spans
+            if row.get("span_attributes", {}).get("name") in ("anthropic.batch", "anthropic.messages.create")
+        }
+        assert len(batch_span_ids) == 3
+        for row in spans:
+            for key in ("start", "end"):
+                if key in row.get("metrics", {}):
+                    assert window_start <= row["metrics"][key] <= window_end
+
+        # The provider-reported batch duration is kept on the batch span.
+        task_start = next(row for row in spans if row.get("span_attributes", {}).get("name") == "anthropic.batch")
+        assert task_start["metadata"][forwarding.RECORDED_BATCH_TIMING_KEY] == {
+            "start": recorded_start,
+            "end": recorded_end,
+            "duration_s": recorded_end - recorded_start,
+        }
+
+    @pytest.mark.vcr(**({"cassette_name": "TestBatchesResultsSpans.test_batches_results_produces_span[sync]"}))
     def test_incomplete_and_invalid_context_handling(self, memory_logger, vcr_cassette):
         assert not memory_logger.pop()
 

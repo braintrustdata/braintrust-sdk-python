@@ -35,6 +35,7 @@ parent's current test, which the parent reads when that test finishes.
 
 import atexit
 import base64
+import contextlib
 import dataclasses
 import datetime
 import json
@@ -71,6 +72,12 @@ PLUGIN_NAME = "braintrust-test-trace-forwarder"
 _OBJECT_ID_KEYS = ("project_id", "log_id", "experiment_id", "dataset_id", "prompt_session_id", "org_id")
 _MAX_ERROR_CHARS = 20_000
 _ATTACHMENT_MARKER = "__braintrust_test_traces_attachment__"
+_LOGGED_AT_KEY = "__braintrust_test_traces_logged_at__"
+# Span names from braintrust.integrations.anthropic.batch.
+_ANTHROPIC_BATCH_SPAN_NAME = "anthropic.batch"
+_ANTHROPIC_BATCH_CHILD_SPAN_NAME = "anthropic.messages.create"
+# Metadata key on a replayed batch span holding the provider-reported timing from the recording.
+RECORDED_BATCH_TIMING_KEY = "recorded_batch_timing"
 # Braintrust returns a 500 for a whole logs request when any field nests past about
 # 100 levels (some tests log 200-deep values); deeper subtrees become this marker.
 MAX_NESTING_DEPTH = 64
@@ -116,16 +123,23 @@ def _copy_row(value: Any) -> Any:
 
 
 class _Capture:
-    """Rows logged to memory loggers while this capture is active, copied before the memory logger mutates them."""
+    """Rows logged to memory loggers while this capture is active, copied before the memory logger mutates them.
+
+    Each row also records when it was logged, under ``_LOGGED_AT_KEY``.
+    """
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._records: list[Any] = []
+        self._logged_at: dict[int, float] = {}
         self._rows: dict[int, dict[str, Any] | None] = {}
 
     def add(self, records: Iterable[Any]) -> None:
+        now = time.time()
         with self._lock:
-            self._records.extend(records)
+            for record in records:
+                self._records.append(record)
+                self._logged_at[id(record)] = now
 
     def snapshot(self) -> None:
         with self._lock:
@@ -133,9 +147,12 @@ class _Capture:
                 if id(record) in self._rows:
                     continue
                 try:
-                    self._rows[id(record)] = _copy_row(record.get())
+                    row = _copy_row(record.get())
                 except Exception:  # pylint: disable=broad-except
                     self._rows[id(record)] = None
+                    continue
+                row[_LOGGED_AT_KEY] = self._logged_at[id(record)]
+                self._rows[id(record)] = row
 
     def rows(self) -> list[dict[str, Any]]:
         self.snapshot()
@@ -145,6 +162,19 @@ class _Capture:
 
 
 _active_capture: _Capture | None = None
+
+
+@contextlib.contextmanager
+def _capturing(capture: _Capture):
+    """Send memory-logger writes to ``capture`` while the block runs."""
+    global _active_capture
+    _patch_memory_logger()
+    previous = _active_capture
+    _active_capture = capture
+    try:
+        yield capture
+    finally:
+        _active_capture = previous
 
 
 def _patch_memory_logger() -> None:
@@ -372,6 +402,97 @@ def _upload_attachments(attachments: list[Any]) -> list[str]:
     return errors
 
 
+def _rebase_replayed_batch_timing(spans: list[dict[str, Any]], window_start: float, window_end: float) -> None:
+    """Give replayed Anthropic batch spans the timing they'd have had in this run.
+
+    The batch wrapper times the batch from the provider's created_at/ended_at. On a
+    cassette replay those are from when the cassette was recorded, days before the test,
+    so the trace would stretch from then to now. Each start/end is set to when the SDK
+    actually logged that write during the test, which is what a live app would see for a
+    batch that finished promptly. The recorded provider timing is kept on the batch span
+    under ``metadata[RECORDED_BATCH_TIMING_KEY]``. Batches whose timing already falls in
+    the test's window (recorded live) are left alone.
+    """
+    names: dict[str, str] = {}
+    parents: dict[str, list[str]] = {}
+    for row in spans:
+        name = (row.get("span_attributes") or {}).get("name")
+        if name:
+            names[row["span_id"]] = name
+        if row.get("span_parents"):
+            parents.setdefault(row["span_id"], row["span_parents"])
+    tasks = {span_id for span_id, name in names.items() if name == _ANTHROPIC_BATCH_SPAN_NAME}
+    if not tasks:
+        return
+    batch_span_ids = tasks | {
+        span_id
+        for span_id, name in names.items()
+        if name == _ANTHROPIC_BATCH_CHILD_SPAN_NAME and set(parents.get(span_id, ())) & tasks
+    }
+
+    rows_by_span: dict[str, list[dict[str, Any]]] = {}
+    for row in spans:
+        if row["span_id"] in batch_span_ids:
+            rows_by_span.setdefault(row["span_id"], []).append(row)
+
+    for span_id, rows in rows_by_span.items():
+        timed = [(key, row) for row in rows for key in ("start", "end") if key in (row.get("metrics") or {})]
+        recorded = {key: [row["metrics"][key] for k, row in timed if k == key] for key in ("start", "end")}
+        if all(window_start <= row["metrics"][key] <= window_end for key, row in timed):
+            continue
+        for key, row in timed:
+            if _LOGGED_AT_KEY in row:
+                row["metrics"][key] = row[_LOGGED_AT_KEY]
+        if span_id in tasks and recorded["start"] and recorded["end"]:
+            start, end = min(recorded["start"]), max(recorded["end"])
+            start_row = next(row for key, row in timed if key == "start")
+            metadata = start_row.setdefault("metadata", {})
+            metadata[RECORDED_BATCH_TIMING_KEY] = {"start": start, "end": end, "duration_s": end - start}
+
+
+def _rewrite_test_spans(
+    rows: list[dict[str, Any]],
+    *,
+    window_start: float,
+    window_end: float,
+    trace_id: str | None = None,
+    root_span_id: str | None = None,
+) -> list[dict[str, Any]]:
+    """Turn one test's captured rows into spans of a single trace under the test's root span.
+
+    Below the root, spans should look as if an instrumented app logged them; only what
+    Braintrust would reject, or what only makes sense inside a test, is changed.
+    """
+    trace_id = trace_id or uuid.uuid4().hex
+    root_span_id = root_span_id or uuid.uuid4().hex[:16]
+    # Dataset inserts and deletes aren't spans.
+    spans = [row for row in rows if row.get("span_id") and not row.get("_object_delete")]
+    _rebase_replayed_batch_timing(spans, window_start, window_end)
+
+    captured_span_ids = {row["span_id"] for row in spans}
+    trace_namespace = uuid.UUID(trace_id)
+    for row in spans:
+        row.pop(_LOGGED_AT_KEY, None)
+        for key in _OBJECT_ID_KEYS:
+            row.pop(key, None)
+        # A fresh UUID per row, the same for every write to it so updates still merge.
+        # Tests that log fixed ids would otherwise merge into rows from earlier runs.
+        row["id"] = str(uuid.uuid5(trace_namespace, str(row["id"])))
+        row["root_span_id"] = trace_id
+        # Keep links between captured spans; spans whose parent was never logged here
+        # (top-level spans, or tests that pass a fake remote parent) hang off the test root.
+        parents = [p for p in row.get("span_parents") or [] if p in captured_span_ids]
+        row["span_parents"] = parents or [root_span_id]
+        # Tests point origins at fake datasets/experiments, and Braintrust rejects the
+        # whole logs request when origin.object_id isn't a UUID.
+        origin = row.get("origin")
+        if isinstance(origin, dict) and "object_id" in origin and not _is_uuid(origin["object_id"]):
+            del row["origin"]
+        for key, value in row.items():
+            row[key] = _truncate_nesting(value)
+    return spans
+
+
 def _send_to_braintrust(rows: list[dict[str, Any]], *, api_key: str, app_url: str, project_name: str) -> SendResult:
     from braintrust import logger
     from braintrust.util import LazyValue
@@ -499,16 +620,13 @@ class TraceForwarder:
 
     @pytest.hookimpl(hookwrapper=True)
     def pytest_runtest_protocol(self, item: pytest.Item, nextitem: pytest.Item | None):
-        global _active_capture
         run = _TestRun(item)
-        previous_capture = _active_capture
         previous_token = os.environ.get(TEST_TOKEN_ENV)
-        _active_capture = run.capture
         os.environ[TEST_TOKEN_ENV] = run.token
         try:
-            yield
+            with _capturing(run.capture):
+                yield
         finally:
-            _active_capture = previous_capture
             if previous_token is None:
                 os.environ.pop(TEST_TOKEN_ENV, None)
             else:
@@ -530,38 +648,20 @@ class TraceForwarder:
         rows = run.capture.rows()
         if self._spool_dir:
             rows.extend(_read_spool(self._spool_dir, run.token))
-        # Dataset inserts and deletes aren't spans.
-        spans = [row for row in rows if row.get("span_id") and not row.get("_object_delete")]
-
         outcome = _outcome(run.reports)
-        if not spans and outcome != "failed":
-            return
-
         trace_id = uuid.uuid4().hex
         root_span_id = uuid.uuid4().hex[:16]
-        captured_span_ids = {row["span_id"] for row in spans}
-        for row in spans:
-            for key in _OBJECT_ID_KEYS:
-                row.pop(key, None)
-            row["id"] = f"{trace_id}:{row['id']}"
-            row["root_span_id"] = trace_id
-            # Keep links between captured spans; spans whose parent was never logged here
-            # (top-level spans, or tests that pass a fake remote parent) hang off the test root.
-            parents = [p for p in row.get("span_parents") or [] if p in captured_span_ids]
-            row["span_parents"] = parents or [root_span_id]
-            # Tests point origins at fake datasets/experiments, and Braintrust rejects the
-            # whole logs request when origin.object_id isn't a UUID.
-            origin = row.get("origin")
-            if isinstance(origin, dict) and "object_id" in origin and not _is_uuid(origin["object_id"]):
-                del row["origin"]
-            for key, value in row.items():
-                row[key] = _truncate_nesting(value)
+        spans = _rewrite_test_spans(
+            rows, window_start=run.start, window_end=run.end, trace_id=trace_id, root_span_id=root_span_id
+        )
+        if not spans and outcome != "failed":
+            return
         # Every write to a span is forwarded and merges by row id, so count distinct ids.
         span_count = len({row["id"] for row in spans})
 
         item = run.item
         root: dict[str, Any] = {
-            "id": f"{trace_id}:{root_span_id}",
+            "id": str(uuid.uuid4()),
             "span_id": root_span_id,
             "root_span_id": trace_id,
             "span_parents": None,

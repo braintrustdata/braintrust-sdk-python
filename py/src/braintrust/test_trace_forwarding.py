@@ -7,6 +7,7 @@ to Braintrust.
 
 import os
 import textwrap
+import uuid
 
 import pytest
 from braintrust import _test_trace_forwarding as forwarding
@@ -122,9 +123,14 @@ def test_each_test_becomes_a_trace_under_a_root_span(pytester):
     assert outer["span_parents"] == [root["span_id"]]
     assert inner["span_parents"] == [outer["span_id"]]
     for row in spans:
-        assert row["id"].startswith(f"{trace_id}:")
+        # Row ids are remapped to fresh UUIDs, like any SDK-logged row, so fixed ids in tests
+        # can't collide across runs; every write to a span keeps one id so updates merge.
+        assert str(uuid.UUID(row["id"])) == row["id"]
         # Fake object ids are stripped; the sender adds the real project's.
         assert not set(forwarding._OBJECT_ID_KEYS) & set(row)
+        assert forwarding._LOGGED_AT_KEY not in row
+    assert str(uuid.UUID(root["id"])) == root["id"]
+    assert len({row["id"] for row in _span_rows(spans, "inner")}) == 1
 
     failed = roots["test_fails_without_spans"]
     assert failed["scores"] == {"passed": 0}
