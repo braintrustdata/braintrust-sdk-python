@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 import zlib
+from functools import partial
 
 import openai
 import pytest
@@ -2254,10 +2255,31 @@ async def test_openai_audio_transcription(memory_logger, is_async, monkeypatch, 
     assert "seconds" not in span["metrics"]
 
 
+@pytest.fixture
+def replay_speech(vcr, request):
+    # The Speech API is retiring. Keep these tests on the recorded provider
+    # responses even when the rest of the suite is re-recorded.
+    if request.config.getoption("--disable-vcr"):
+        pytest.skip("Speech API tests require cassette replay")
+    return partial(vcr.use_cassette, record_mode="none")
+
+
+@pytest.fixture
+def replay_speech_capture(replay_speech):
+    with replay_speech("test_openai_audio_speech_capture"):
+        yield
+
+
+@pytest.fixture
+def replay_speech_request_error(replay_speech, vcr_cassette_name):
+    with replay_speech(vcr_cassette_name):
+        yield
+
+
 @sync_async
 @pytest.mark.asyncio
 @pytest.mark.parametrize("capture", [False, True])
-@pytest.mark.vcr(cassette_name="test_openai_audio_speech_capture")
+@pytest.mark.usefixtures("replay_speech_capture")
 async def test_openai_audio_speech_capture(memory_logger, monkeypatch, is_async, capture):
     monkeypatch.setenv("BRAINTRUST_CAPTURE_AGENT_AUDIO_ATTACHMENTS", str(capture).lower())
     monkeypatch.setenv("BRAINTRUST_CAPTURE_USER_AUDIO_ATTACHMENTS", str(not capture).lower())
@@ -2339,7 +2361,7 @@ async def _consume_speech(is_async, response, consumption, tmp_path):
         ("full", False),
     ],
 )
-@pytest.mark.vcr(cassette_name="test_openai_audio_speech_capture")
+@pytest.mark.usefixtures("replay_speech_capture")
 async def test_openai_streaming_speech_preserves_consumption_and_parent(
     memory_logger, monkeypatch, tmp_path, is_async, capture, consumption
 ):
@@ -2403,7 +2425,7 @@ async def test_openai_streaming_speech_preserves_consumption_and_parent(
 
 @sync_async
 @pytest.mark.asyncio
-@pytest.mark.vcr
+@pytest.mark.usefixtures("replay_speech_request_error")
 async def test_openai_streaming_speech_request_error(memory_logger, is_async):
     # A real provider rejection: the request fails before any audio streams.
     client = wrap_openai(_client(is_async))
@@ -2429,7 +2451,7 @@ async def test_openai_streaming_speech_request_error(memory_logger, is_async):
 
 @sync_async
 @pytest.mark.asyncio
-@pytest.mark.vcr(cassette_name="test_openai_audio_speech_capture")
+@pytest.mark.usefixtures("replay_speech_capture")
 async def test_openai_streaming_speech_errors_omit_partial_attachments(memory_logger, monkeypatch, is_async):
     monkeypatch.setenv("BRAINTRUST_CAPTURE_AGENT_AUDIO_ATTACHMENTS", "true")
     client = wrap_openai(_client(is_async))
@@ -2459,7 +2481,7 @@ async def test_openai_streaming_speech_errors_omit_partial_attachments(memory_lo
 @sync_async
 @pytest.mark.asyncio
 @pytest.mark.parametrize("consume_one", [False, True])
-@pytest.mark.vcr(cassette_name="test_openai_audio_speech_capture")
+@pytest.mark.usefixtures("replay_speech_capture")
 async def test_abandoned_speech_response_finalizes_without_partial_audio(
     memory_logger, monkeypatch, is_async, consume_one
 ):
