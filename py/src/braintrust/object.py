@@ -12,7 +12,7 @@ def ensure_dataset_record(r: DatasetEvent, legacy: bool) -> DatasetEvent:
 
 
 def ensure_legacy_dataset_record(r: DatasetEvent) -> DatasetEvent:
-    if "output" in r:
+    if "output" in r or "expected" not in r:
         return r
     row = r.copy()
     row["output"] = row.pop("expected")
@@ -20,7 +20,7 @@ def ensure_legacy_dataset_record(r: DatasetEvent) -> DatasetEvent:
 
 
 def ensure_new_dataset_record(r: DatasetEvent) -> DatasetEvent:
-    if "expected" in r:
+    if "expected" in r or "output" not in r:
         return r
     row = r.copy()
     row["expected"] = row.pop("output")
