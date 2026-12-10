@@ -8,6 +8,17 @@ from braintrust.logger import BaseAttachment, ObjectMetadata, OrgProjectMetadata
 from braintrust.util import LazyValue
 
 
+# In a subprocess of a test session that forwards traces (e.g. auto-instrument
+# scripts), capture this process's memory-logger rows for the parent to forward.
+# This module ships in the wheel but _test_trace_forwarding doesn't, so the hook
+# only runs from the source tree.
+try:
+    from braintrust import _test_trace_forwarding
+except ImportError:
+    pass
+else:
+    _test_trace_forwarding.install_child()
+
 # Fake API key for testing only - this will not work with actual API calls
 TEST_ORG_ID = "test-org-id"
 TEST_ORG_NAME = "test-org-name"

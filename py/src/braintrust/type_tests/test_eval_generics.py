@@ -148,7 +148,7 @@ async def test_eval_origin_types():
     """EvalCase, dictionary inputs, and EvalResult expose row origins."""
     origin: ObjectReference = {
         "object_type": "project_logs",
-        "object_id": "source-project",
+        "object_id": "3f6c2a8e-5b1d-4c7a-9e2f-8d4b6a1c0e57",
         "id": "source-row",
     }
 

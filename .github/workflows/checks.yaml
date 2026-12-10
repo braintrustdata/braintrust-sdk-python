@@ -151,6 +151,14 @@ jobs:
             huggingface-transformers-${{ runner.os }}-${{ runner.arch }}-
       - name: Run nox tests (shard ${{ matrix.shard }}/6)
         shell: bash
+        env:
+          # Send test spans to Braintrust (see py/src/braintrust/_test_trace_forwarding.py).
+          # The secret is empty on fork PRs, which turns forwarding off.
+          BRAINTRUST_TEST_TRACES_API_KEY: ${{ secrets.BRAINTRUST_TEST_TRACES_API_KEY }}
+          # One filter value for every job in this workflow run.
+          BRAINTRUST_TEST_TRACES_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          # GITHUB_SHA is a temporary merge commit on pull_request events; record the PR head.
+          BRAINTRUST_TEST_TRACES_GIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           mise exec python@${{ matrix.python-version }} -- python ./py/scripts/nox-matrix.py ${{ matrix.shard }} 6 \
             --python-version '${{ matrix.python-version }}' --os '${{ matrix.os }}' \
