@@ -132,14 +132,17 @@ def test_sync_wait_traces_cursor_owned_model_turn(memory_logger, tmp_path):
     # Braintrust's total also includes cache tokens omitted from Cursor's total.
     usage = result.usage
     assert usage is not None
-    assert task_span["metrics"]["prompt_tokens"] == (
-        usage.input_tokens + usage.cache_read_tokens + usage.cache_write_tokens
-    )
-    assert task_span["metrics"]["tokens"] == (
-        usage.input_tokens + usage.output_tokens + usage.cache_read_tokens + usage.cache_write_tokens
-    )
-    assert task_span["metrics"]["completion_tokens"] == usage.output_tokens
-    assert task_span["metrics"]["prompt_cached_tokens"] == usage.cache_read_tokens
+    prompt_tokens = usage.input_tokens + usage.cache_read_tokens + usage.cache_write_tokens
+    expected_usage = {
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": usage.output_tokens,
+        "tokens": prompt_tokens + usage.output_tokens,
+        "prompt_cached_tokens": usage.cache_read_tokens,
+        "prompt_cache_creation_tokens": usage.cache_write_tokens,
+    }
+    for metric, total in expected_usage.items():
+        assert sum(span["metrics"].get(metric, 0) for span in spans) == total
+        assert task_span["metadata"]["usage"][metric] == total
     assert llm_span["metrics"]["time_to_first_token"] >= 0
     allowed_metrics = {
         "start",
@@ -366,7 +369,9 @@ def test_resume_send_observe_finalizes_trace(memory_logger, tmp_path):
             run = resumed.send("Reply with exactly: cursor resumed tracing complete")
             observed = list(run.observe())
 
-    assert any(event.result_is_full for event in observed)
+    terminal = next(event for event in observed if event.result_is_full)
+    assert terminal.result is not None
+    usage = cursor_sdk.types.TokenUsage.from_json(terminal.result["usage"])
     spans = memory_logger.pop()
     task_spans = find_spans_by_type(spans, SpanTypeAttribute.TASK)
     llm_spans = find_spans_by_type(spans, SpanTypeAttribute.LLM)
@@ -379,6 +384,11 @@ def test_resume_send_observe_finalizes_trace(memory_logger, tmp_path):
         "cursor initial tracing complete",
         "cursor resumed tracing complete",
     }
+    resumed_span = next(span for span in task_spans if span.get("output") == "cursor resumed tracing complete")
+    expected_tokens = usage.input_tokens + usage.output_tokens + usage.cache_read_tokens + usage.cache_write_tokens
+    assert expected_tokens > 0
+    assert resumed_span["metrics"]["tokens"] == expected_tokens
+    assert resumed_span["metadata"]["usage"]["tokens"] == expected_tokens
 
 
 @pytest.mark.vcr
