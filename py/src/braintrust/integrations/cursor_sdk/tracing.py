@@ -107,9 +107,13 @@ def _content_blocks(message: Any) -> Any:
 
 
 def _non_negative_int(value: Any) -> int | None:
-    if not _is_supported_metric_value(value):
+    # ObserveRun can deliver raw protobuf JSON with integer counts as strings.
+    if not isinstance(value, str) and not _is_supported_metric_value(value):
         return None
-    result = int(value)
+    try:
+        result = int(value)
+    except (ValueError, OverflowError):
+        return None
     return result if result >= 0 else None
 
 
@@ -210,7 +214,7 @@ class CursorRunTracker:
         self.turn_count = 0
         self.tools: dict[str, _ToolState] = {}
         self.summary_span: Any = None
-        self.aggregate_metrics: dict[str, int] = {}
+        self.turn_metrics: dict[str, int] = {}
         # `observe()` is a second, independent stream over the same run, so an
         # observed run can redeliver events already seen via `_apply_event_state`.
         self.seen_events: set[tuple[Any, Any]] = set()
@@ -289,7 +293,7 @@ class CursorRunTracker:
             return
         metrics: dict[str, Any] = dict(_usage_metrics(usage))
         for key, value in metrics.items():
-            self.aggregate_metrics[key] = self.aggregate_metrics.get(key, 0) + value
+            self.turn_metrics[key] = self.turn_metrics.get(key, 0) + value
         metrics["time_to_first_token"] = self.turn_ttft
         _log_and_end_span(
             self.llm_span,
@@ -411,12 +415,23 @@ class CursorRunTracker:
         target = run or self.run
         output = getattr(target, "result", None) or _value(result, "result")
         usage = getattr(target, "usage", None) or _value(result, "usage")
-        metrics = _usage_metrics(usage) if usage is not None else dict(self.aggregate_metrics)
+        terminal_metrics = _usage_metrics(usage)
+        # Trace totals sum metrics across spans. Only count terminal usage on the
+        # parent when it was not already recorded on model turns.
+        remaining_metrics = {}
+        for key, total in terminal_metrics.items():
+            recorded = self.turn_metrics.get(key, 0)
+            if total > recorded or key not in self.turn_metrics:
+                remaining_metrics[key] = total - recorded
+
+        run_usage = self.turn_metrics | terminal_metrics
         event: dict[str, Any] = {}
         if output:
             event["output"] = output
-        if metrics:
-            event["metrics"] = metrics
+        if remaining_metrics:
+            event["metrics"] = remaining_metrics
+        if run_usage:
+            event["metadata"] = {"usage": run_usage}
         status = str(_value(result, "status") or getattr(target, "status", "")).lower()
         if cancelled or status.endswith(_ERROR_STATUS_SUFFIXES):
             event["error"] = f"Cursor run {('cancelled' if cancelled else status)}"

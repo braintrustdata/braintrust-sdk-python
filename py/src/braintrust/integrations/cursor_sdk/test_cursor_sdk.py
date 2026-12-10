@@ -369,7 +369,9 @@ def test_resume_send_observe_finalizes_trace(memory_logger, tmp_path):
             run = resumed.send("Reply with exactly: cursor resumed tracing complete")
             observed = list(run.observe())
 
-    assert any(event.result_is_full for event in observed)
+    terminal = next(event for event in observed if event.result_is_full)
+    assert terminal.result is not None
+    usage = cursor_sdk.types.TokenUsage.from_json(terminal.result["usage"])
     spans = memory_logger.pop()
     task_spans = find_spans_by_type(spans, SpanTypeAttribute.TASK)
     llm_spans = find_spans_by_type(spans, SpanTypeAttribute.LLM)
@@ -383,7 +385,10 @@ def test_resume_send_observe_finalizes_trace(memory_logger, tmp_path):
         "cursor resumed tracing complete",
     }
     resumed_span = next(span for span in task_spans if span.get("output") == "cursor resumed tracing complete")
-    assert resumed_span["metrics"]["tokens"] == resumed_span["metadata"]["usage"]["tokens"] > 0
+    expected_tokens = usage.input_tokens + usage.output_tokens + usage.cache_read_tokens + usage.cache_write_tokens
+    assert expected_tokens > 0
+    assert resumed_span["metrics"]["tokens"] == expected_tokens
+    assert resumed_span["metadata"]["usage"]["tokens"] == expected_tokens
 
 
 @pytest.mark.vcr
