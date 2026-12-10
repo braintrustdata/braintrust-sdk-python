@@ -597,6 +597,47 @@ def test_litellm_decisions_metrics(memory_logger, is_async):
     )
 
 
+@pytest.mark.parametrize(
+    "is_async",
+    [
+        pytest.param(
+            is_async, id=variant, marks=pytest.mark.vcr(cassette_name=f"test_litellm_decisions_metrics[{variant}]")
+        )
+        for is_async, variant in ((False, "sync"), (True, "async"))
+    ],
+)
+def test_litellm_router_decisions(memory_logger, is_async):
+    # litellm.Router reads ``decisions``/``adecisions`` from the ``litellm.decisions``
+    # module, not from ``litellm``: patching only the top-level names leaves Router
+    # calls untraced. Same request as the direct call above.
+    if not version_satisfies(detect_module_version(litellm, ("litellm",)), ">=1.105.0"):
+        pytest.skip("Decisions requires LiteLLM >=1.105.0")
+
+    model = f"openai/{DECISIONS_MODEL}"
+    router = litellm.Router(model_list=[{"model_name": model, "litellm_params": {"model": model}}])
+    start = time.time()
+    response = _run(
+        is_async,
+        router.decisions,
+        router.adecisions,
+        model=model,
+        input=DECISIONS_INPUT,
+        questions=DECISIONS_QUESTIONS,
+        safety_identifier="do-not-log-this-identifier",
+    )
+    end = time.time()
+
+    assert_decisions_span(
+        memory_logger.pop(),
+        response,
+        name="Decision",
+        model=model,
+        instrumentation="litellm-auto",
+        start=start,
+        end=end,
+    )
+
+
 @pytest.mark.vcr(match_on=["method", "scheme", "host", "port", "path", "query", "body"])
 @sync_async
 def test_litellm_decisions_image(memory_logger, is_async):
@@ -806,6 +847,29 @@ def test_litellm_systemone_metrics(memory_logger, is_async):
     }
     assert span["output"] == {
         "answers": [{"id": "positive", "type": "noul", "noul": response.answers["positive"].noul}]
+    }
+
+
+@pytest.mark.vcr(
+    cassette_name="test_litellm_systemone_metrics[async]",
+    match_on=["method", "scheme", "host", "port", "path", "query", "body"],
+)
+@sync_async
+def test_litellm_router_systemone(memory_logger, is_async):
+    # Like ``decisions``, litellm.Router reads ``systemone`` from its submodule.
+    if not version_satisfies(detect_module_version(litellm, ("litellm",)), ">=1.105.0"):
+        pytest.skip("System One requires LiteLLM >=1.105.0")
+
+    model = f"openai/{DECISIONS_MODEL}"
+    questions = {"positive": {"type": "noul", "instructions": "Is the sentiment positive?"}}
+    router = litellm.Router(model_list=[{"model_name": model, "litellm_params": {"model": model}}])
+    response = _run(
+        is_async, router.systemone, router.asystemone, model=model, state=DECISIONS_INPUT, questions=questions
+    )
+    span = _assert_decision_media_span(memory_logger, response, model)
+    assert span["input"] == {
+        "state": DECISIONS_INPUT,
+        "questions": [{"id": "positive", **questions["positive"]}],
     }
 
 
@@ -1502,3 +1566,11 @@ class TestAutoInstrumentLiteLLM:
     def test_auto_instrument_litellm(self):
         """Test auto_instrument patches LiteLLM, creates spans, and uninstrument works."""
         verify_autoinstrument_script("test_auto_litellm.py")
+
+    def test_manual_wrap_litellm_router(self):
+        """wrap_litellm(litellm) and setup(target=litellm) trace Router Decisions with one span each."""
+        verify_autoinstrument_script("test_manual_wrap_litellm_router.py")
+
+    def test_setup_with_litellm_target_traces_router_decisions_once(self):
+        """setup(target=litellm) wraps the submodule attributes, not the top-level names a second time."""
+        verify_autoinstrument_script("test_manual_wrap_litellm_setup_target.py")
