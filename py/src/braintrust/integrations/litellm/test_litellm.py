@@ -35,11 +35,10 @@ from openai import AsyncOpenAI, AsyncStream, OpenAI, Stream
 
 TEST_ORG_ID = "test-org-litellm-py-tracing"
 PROJECT_NAME = "test-project-litellm-py-tracing"
-# Keep the legacy recordings on models shipped in the 1.74.0 wheel.
+# Use bundled chat and transcription models for the legacy recordings.
 LEGACY_CASSETTES = os.getenv("BRAINTRUST_TEST_PACKAGE_VERSION") == "1.74.0"
 LATEST_TEST_MODEL = "gpt-6-luna"
 TEST_MODEL = "gpt-4.1-mini" if LEGACY_CASSETTES else LATEST_TEST_MODEL
-TEST_IMAGE_MODEL = "gpt-image-1" if LEGACY_CASSETTES else "gpt-image-2.6-flare"
 TEST_TRANSCRIPTION_MODEL = "whisper-1" if LEGACY_CASSETTES else "gpt-transcribe"
 COMPLETION_REASONING_PARAMS = (
     {} if LEGACY_CASSETTES else {"reasoning_effort": "none", "allowed_openai_params": ["reasoning_effort"]}
@@ -1026,19 +1025,25 @@ def test_litellm_moderation(memory_logger, is_async):
     assert "This is a test message" in str(span["input"])
 
 
-@pytest.mark.vcr(before_record_response=sanitize_generated_images)
+@pytest.mark.vcr(
+    before_record_response=sanitize_generated_images,
+    match_on=["method", "scheme", "host", "port", "path", "query", "body"],
+)
 @sync_async
 def test_litellm_image_generation(memory_logger, is_async):
     assert not memory_logger.pop()
 
     # Distinct prompts per variant to match the recorded [sync]/[async] cassettes.
     prompt = "A tiny blue square on a white background" if is_async else "A tiny red square on a white background"
+    # The 1.74.0 catalog lacks this model. The prefix routes to OpenAI
+    # while keeping the model sent to the API identical to the recording.
+    model = "openai/gpt-image-2.6-flare" if LEGACY_CASSETTES else "gpt-image-2.6-flare"
 
     response = _run(
         is_async,
         litellm.image_generation,
         litellm.aimage_generation,
-        model=TEST_IMAGE_MODEL,
+        model=model,
         prompt=prompt,
         size="1024x1024",
     )
@@ -1050,7 +1055,7 @@ def test_litellm_image_generation(memory_logger, is_async):
     spans = memory_logger.pop()
     assert len(spans) == 1
     span = spans[0]
-    assert span["metadata"]["model"] == TEST_IMAGE_MODEL
+    assert span["metadata"]["model"] == model
     assert span["metadata"]["provider"] == "openai"
     assert span["input"] == prompt
     assert span["output"]["images_count"] == 1
