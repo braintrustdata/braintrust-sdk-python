@@ -8,7 +8,8 @@ from typing import Any
 ALLOWED_ORIGINS: list[str | re.Pattern] = [
     "https://www.braintrust.dev",
     "https://www.braintrustdata.com",
-    re.compile(r"https://.*\.preview\.braintrust\.dev"),
+    # Match one or more DNS labels before the preview suffix.
+    re.compile(r"https://(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+preview\.braintrust\.dev"),
 ]
 
 ALLOWED_HEADERS = [

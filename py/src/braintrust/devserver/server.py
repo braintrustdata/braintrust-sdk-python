@@ -26,6 +26,7 @@ except ModuleNotFoundError as e:
     )
 
 from ..bt_json import bt_dumps
+from ..env import resolve_app_url
 from ..framework import (
     EvalAsync,
     EvalHooks,
@@ -94,7 +95,7 @@ class CheckAuthorizedMiddleware(BaseHTTPMiddleware):
 
                 state = await cached_login(
                     api_key=ctx.token,
-                    app_url=ctx.app_origin,
+                    app_url=resolve_app_url(),
                     org_name=org_name,
                 )
                 ctx.state = state

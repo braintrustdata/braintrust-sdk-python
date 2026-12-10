@@ -112,6 +112,39 @@ def test_cors_preflight_allows_gateway_header(client):
     assert "x-bt-use-gateway" in allowed, f"x-bt-use-gateway not found in access-control-allow-headers: {allowed}"
 
 
+@pytest.mark.parametrize("configured_app_url", [None, "https://app.example.test"])
+@pytest.mark.parametrize(
+    "origin",
+    [None, "https://legit.preview.braintrust.dev", "https://custom.example.test"],
+)
+def test_devserver_authentication_uses_configured_app_url(client, monkeypatch, configured_app_url, origin):
+    from braintrust.devserver import server
+    from braintrust.logger import BraintrustState
+
+    monkeypatch.setenv("WHITELISTED_ORIGIN", "https://custom.example.test")
+    if configured_app_url is None:
+        monkeypatch.delenv("BRAINTRUST_APP_URL", raising=False)
+    else:
+        monkeypatch.setenv("BRAINTRUST_APP_URL", configured_app_url)
+
+    login_calls = []
+
+    async def capture_login(*, api_key, app_url, org_name):
+        login_calls.append((api_key, app_url, org_name))
+        return BraintrustState()
+
+    monkeypatch.setattr(server, "cached_login", capture_login)
+    headers = {"x-bt-auth-token": "test-token", "x-bt-org-name": "test-org"}
+    if origin is not None:
+        headers["origin"] = origin
+
+    response = client.get("/list", headers=headers)
+
+    assert response.status_code == 200
+    assert login_calls == [("test-token", configured_app_url or "https://www.braintrust.dev", "test-org")]
+    assert response.headers.get("access-control-allow-origin") == origin
+
+
 @pytest.mark.vcr
 def test_devserver_list_evaluators(client, api_key, org_name):
     """Test listing evaluators endpoint."""

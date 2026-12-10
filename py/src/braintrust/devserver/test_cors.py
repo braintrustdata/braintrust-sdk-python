@@ -7,9 +7,25 @@ from braintrust.devserver.cors import check_origin, create_cors_middleware
 class TestCorsOriginValidation(unittest.TestCase):
     def test_check_origin_allows_legitimate_preview_origin(self):
         self.assertTrue(check_origin("https://legit.preview.braintrust.dev"))
+        self.assertTrue(check_origin("https://branch-123.team.preview.braintrust.dev"))
 
     def test_check_origin_rejects_preview_suffix_bypass(self):
         self.assertFalse(check_origin("https://evil.preview.braintrust.dev.attacker.com"))
+
+    def test_check_origin_rejects_invalid_preview_origins(self):
+        for origin in (
+            "https://.preview.braintrust.dev",
+            "https://branch..preview.braintrust.dev",
+            "https://-branch.preview.braintrust.dev",
+            "https://legit.preview.braintrust.dev:8443",
+            "https://legit.preview.braintrust.dev/path",
+            "https://legit.preview.braintrust.dev?query",
+            "https://legit.preview.braintrust.dev#fragment",
+            "http://legit.preview.braintrust.dev",
+            "null",
+        ):
+            with self.subTest(origin=origin):
+                self.assertFalse(check_origin(origin))
 
     def test_options_response_does_not_reflect_disallowed_origin(self):
         async def app(scope, receive, send):
