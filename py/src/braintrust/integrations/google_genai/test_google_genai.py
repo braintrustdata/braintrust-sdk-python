@@ -288,7 +288,7 @@ async def test_automatic_continuation(memory_logger, mode, vcr_cassette, vcr_cas
     """A continued generation is traced as one merged model response."""
     client = Client()
     kwargs = dict(
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         contents=(
             "Write a complete graduate textbook on algebraic geometry, with detailed proofs and exercises for each "
             "chapter. Continue for at least 100 pages without summarizing or stopping early."
@@ -309,7 +309,7 @@ async def test_automatic_continuation(memory_logger, mode, vcr_cassette, vcr_cas
     spans = memory_logger.pop()
     assert len(spans) == 1
     assert spans[0]["span_attributes"]["type"] == "llm"
-    assert spans[0]["metadata"]["model"] == "gemini-4-argon"
+    assert spans[0]["metadata"]["model"] == "gemini-4-carbon"
     assert spans[0]["metadata"]["provider"] == "google"
     assert spans[0]["context"]["span_origin"]["instrumentation"]["name"] == "google-genai-auto"
     assert spans[0]["metrics"]["tokens"] == response.usage_metadata.total_token_count
