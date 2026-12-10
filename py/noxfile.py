@@ -457,13 +457,9 @@ def test_mcp_interop(session):
     )
 
 
-# LiteLLM >= 1.102.0 fetches model_prices_and_context_window.json from GitHub on
-# import. Recording that lands a ~3MB blob in the cassette, so force the bundled
-# copy instead and keep the fetch off the wire.
-#
-# Only safe where the tests stick to chat completions: the bundled map of an
-# older LiteLLM does not know newer model names, and test_litellm(1.74.0) fails
-# provider resolution for gpt-image-1-mini under it. Scoped to DSPy for now.
+# LiteLLM fetches its model catalog from GitHub on import. Use the bundled
+# catalog for replays so routing and capabilities do not depend on that fetch.
+# The LiteLLM tests register newer models missing from older bundled catalogs.
 _LITELLM_LOCAL_COST_MAP = {"LITELLM_LOCAL_MODEL_COST_MAP": "True"}
 
 
@@ -476,7 +472,7 @@ def test_litellm(session, version):
     # Auxiliary deps (openai upper-bounded, fastapi, orjson) are locked in the lockfile.
     _install_group_locked(session, "test-litellm")
     _install_matrix_dep(session, "litellm", version)
-    _run_tests(session, f"{INTEGRATION_DIR}/litellm/test_litellm.py", version=version)
+    _run_tests(session, f"{INTEGRATION_DIR}/litellm/test_litellm.py", version=version, env=_LITELLM_LOCAL_COST_MAP)
 
 
 # CLI bundling started in 0.1.10 - older versions require external Claude Code installation.

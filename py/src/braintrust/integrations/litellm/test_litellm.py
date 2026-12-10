@@ -15,6 +15,7 @@ import pytest
 from braintrust import Attachment, logger
 from braintrust.conftest import get_vcr_config, sanitize_generated_images
 from braintrust.integrations.litellm import patch_litellm, tracing, wrap_litellm
+from braintrust.integrations.litellm.test_utils import register_replay_models
 from braintrust.integrations.test_decisions import (
     DECISIONS_INPUT,
     DECISIONS_MODEL,
@@ -43,6 +44,11 @@ TEST_CACHE_MODEL = TEST_TEXT_MODEL
 TEST_CACHEABLE_PROMPT = "Braintrust LiteLLM prompt caching regression context. " * 400
 TEST_AUDIO_FILE = os.path.join(os.path.dirname(__file__), "..", "..", "fixtures", "test_audio.wav")
 TEST_TRANSCRIPTION_FILE = str(Path(TEST_AUDIO_FILE).with_name("test_speech.wav"))
+
+
+@pytest.fixture(scope="module", autouse=True)
+def register_models():
+    register_replay_models()
 
 
 @pytest.fixture(scope="module")
