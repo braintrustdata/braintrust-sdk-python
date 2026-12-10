@@ -80,6 +80,7 @@ Unless noted otherwise, every example below uses `braintrust.auto_instrument()`.
 | `openrouter/` | OpenRouter chat completion routed to OpenAI |
 | `otel/` | OpenTelemetry interop — `BraintrustSpanProcessor`, filtering, distributed tracing |
 | `pydantic_ai/` | Pydantic AI agent run inside a `start_span` for a permalink |
+| [`simulation/`](simulation/) | Run a hosted LiveKit conversation under an eval task using the Simulation API |
 | `strands/` | Strands `Agent` against `gpt-4o-mini` |
 | `temporal/` | Distributed Temporal workflow tracing via `BraintrustPlugin` |
 
