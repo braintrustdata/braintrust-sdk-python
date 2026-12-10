@@ -58,9 +58,8 @@ TEST_PDF_DATA_URL = (
     "data:application/pdf;base64,"
     "JVBERi0xLjAKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PmVuZG9iagoyIDAgb2JqCjw8L1R5cGUvUGFnZXMvS2lkc1szIDAgUl0vQ291bnQgMT4+ZW5kb2JqCjMgMCBvYmoKPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCA2MTIgNzkyXT4+ZW5kb2JqCnhyZWYKMCA0CjAwMDAwMDAwMDAgNjU1MzUgZg0KMDAwMDAwMDAxMCAwMDAwMCBuDQowMDAwMDAwMDUzIDAwMDAwIG4NCjAwMDAwMDAxMDIgMDAwMDAgbg0KdHJhaWxlcgo8PC9TaXplIDQvUm9vdCAxIDAgUj4+CnN0YXJ0eHJlZgoxNDkKJUVPRg=="
 )
-AUDIO_TRANSCRIPTION_MODEL = "voxtral-mini-2507"
-AUDIO_TRANSCRIPTION_RESPONSE_MODELS = {AUDIO_TRANSCRIPTION_MODEL, "voxtral-mini-latest"}
-SPEECH_MODEL = "voxtral-mini-tts-latest"
+AUDIO_TRANSCRIPTION_MODEL = "voxtral-mini-transcribe-3"
+SPEECH_MODEL = "voxtral-mini-tts-3"
 SPEECH_VOICE_ID = "en_paul_neutral"
 TEST_AUDIO_FILE = Path(__file__).resolve().parents[2] / "fixtures" / "test_audio.wav"
 
@@ -85,14 +84,15 @@ def _assert_speech_output_attachment(span):
 
 def _assert_transcription_usage(span):
     metrics = span["metrics"]
+    usage = span["metadata"]["contrib.mistral.usage"]
     assert "prompt_audio_seconds" not in metrics
-    assert metrics["usage_seconds"] == span["metadata"]["contrib.mistral.usage"]["prompt_audio_seconds"] == 1
-    assert metrics["tokens"] == metrics["prompt_tokens"] + metrics["completion_tokens"]
-    details = span["metadata"]["contrib.mistral.usage"]["prompt_tokens_details"]
-    if "audio_tokens" in details:
-        assert metrics["prompt_audio_tokens"] == details["audio_tokens"] <= metrics["prompt_tokens"]
-    else:
-        assert "prompt_audio_tokens" not in metrics
+    assert metrics["usage_seconds"] == usage["prompt_audio_seconds"] == 1
+    # voxtral-mini-transcribe-3 bills by audio duration: it reports zero prompt and
+    # total tokens and no completion tokens or token details.
+    assert metrics["prompt_tokens"] == usage["prompt_tokens"] == 0
+    assert metrics["tokens"] == usage["total_tokens"] == 0
+    assert "completion_tokens" not in metrics
+    assert "prompt_audio_tokens" not in metrics
 
 
 def _assert_transcription_complete_span(span, response_text, start, end):
@@ -100,11 +100,10 @@ def _assert_transcription_complete_span(span, response_text, start, end):
     assert span["input"]["file"].reference["filename"] == TEST_AUDIO_FILE.name
     assert span["input"]["file"].reference["content_type"] == "audio/wav"
     assert span["metadata"]["provider"] == "mistral"
-    assert span["metadata"]["model"] in AUDIO_TRANSCRIPTION_RESPONSE_MODELS
+    assert span["metadata"]["model"] == AUDIO_TRANSCRIPTION_MODEL
     assert span["output"] == response_text
     _assert_transcription_usage(span)
-    assert span["metrics"]["tokens"] > 0
-    assert_metrics_are_valid(span["metrics"], start, end)
+    assert start <= span["metrics"]["start"] <= span["metrics"]["end"] <= end
 
 
 def _assert_speech_complete_span(span, start, end):
@@ -1012,14 +1011,14 @@ def test_wrap_mistral_audio_transcriptions_stream_sync(memory_logger):
     assert len(spans) == 1
     span = spans[0]
     assert span["metadata"]["provider"] == "mistral"
-    assert span["metadata"]["model"] in AUDIO_TRANSCRIPTION_RESPONSE_MODELS
+    assert span["metadata"]["model"] == AUDIO_TRANSCRIPTION_MODEL
     assert span["metadata"]["stream"] == True
     assert span["metadata"]["contrib.mistral.request_id"] == stream.response.headers["x-kong-request-id"]
     assert span["output"] == final_text
     _assert_transcription_usage(span)
     if final_text:
         assert span["metrics"]["time_to_first_token"] >= 0
-    assert_metrics_are_valid(span["metrics"], start, end)
+    assert start <= span["metrics"]["start"] <= span["metrics"]["end"] <= end
 
 
 @pytest.mark.asyncio

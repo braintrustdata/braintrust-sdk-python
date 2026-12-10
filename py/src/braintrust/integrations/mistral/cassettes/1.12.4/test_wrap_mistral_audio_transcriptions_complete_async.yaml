@@ -1,15 +1,15 @@
 interactions:
 - request:
     body: !!binary |
-      LS03ZDYzYjliNjUyMGMwZGI3ZjE4Y2RiNDcxYzQ1ODgwYg0KQ29udGVudC1EaXNwb3NpdGlvbjog
-      Zm9ybS1kYXRhOyBuYW1lPSJtb2RlbCINCg0Kdm94dHJhbC1taW5pLTI1MDcNCi0tN2Q2M2I5YjY1
-      MjBjMGRiN2YxOGNkYjQ3MWM0NTg4MGINCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsg
-      bmFtZT0ic3RyZWFtIg0KDQpmYWxzZQ0KLS03ZDYzYjliNjUyMGMwZGI3ZjE4Y2RiNDcxYzQ1ODgw
-      Yg0KQ29udGVudC1EaXNwb3NpdGlvbjogZm9ybS1kYXRhOyBuYW1lPSJkaWFyaXplIg0KDQpmYWxz
-      ZQ0KLS03ZDYzYjliNjUyMGMwZGI3ZjE4Y2RiNDcxYzQ1ODgwYg0KQ29udGVudC1EaXNwb3NpdGlv
-      bjogZm9ybS1kYXRhOyBuYW1lPSJmaWxlIjsgZmlsZW5hbWU9InRlc3RfYXVkaW8ud2F2Ig0KQ29u
-      dGVudC1UeXBlOiBhdWRpby93YXYNCg0KUklGRiR9AABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAAC
-      ABAAZGF0YQB9AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      LS1lYjNmOGZlNDZkMWY0MjZjOWNiODc5OTgzOTBiNzJmNA0KQ29udGVudC1EaXNwb3NpdGlvbjog
+      Zm9ybS1kYXRhOyBuYW1lPSJtb2RlbCINCg0Kdm94dHJhbC1taW5pLXRyYW5zY3JpYmUtMw0KLS1l
+      YjNmOGZlNDZkMWY0MjZjOWNiODc5OTgzOTBiNzJmNA0KQ29udGVudC1EaXNwb3NpdGlvbjogZm9y
+      bS1kYXRhOyBuYW1lPSJzdHJlYW0iDQoNCmZhbHNlDQotLWViM2Y4ZmU0NmQxZjQyNmM5Y2I4Nzk5
+      ODM5MGI3MmY0DQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImRpYXJpemUi
+      DQoNCmZhbHNlDQotLWViM2Y4ZmU0NmQxZjQyNmM5Y2I4Nzk5ODM5MGI3MmY0DQpDb250ZW50LURp
+      c3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImZpbGUiOyBmaWxlbmFtZT0idGVzdF9hdWRpby53
+      YXYiDQpDb250ZW50LVR5cGU6IGF1ZGlvL3dhdg0KDQpSSUZGJH0AAFdBVkVmbXQgEAAAAAEAAQCA
+      PgAAAH0AAAIAEABkYXRhAH0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
       AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
       AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
       AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
@@ -570,82 +570,73 @@ interactions:
       AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
       AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
       AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0KLS03ZDYzYjliNjUyMGMwZGI3ZjE4
-      Y2RiNDcxYzQ1ODgwYi0tDQo=
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADQotLWViM2Y4ZmU0NmQx
+      ZjQyNmM5Y2I4Nzk5ODM5MGI3MmY0LS0NCg==
     headers:
-      Accept:
+      accept:
       - application/json
-      Accept-Encoding:
+      accept-encoding:
       - gzip, deflate
-      Connection:
+      connection:
       - keep-alive
-      Content-Length:
-      - '32507'
-      Content-Type:
-      - multipart/form-data; boundary=7d63b9b6520c0db7f18cdb471c45880b
-      Host:
+      content-length:
+      - '32515'
+      content-type:
+      - multipart/form-data; boundary=eb3f8fe46d1f426c9cb87998390b72f4
+      host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/2.3.2
+      - mistral-client-python/1.12.4
     method: POST
     uri: https://api.mistral.ai/v1/audio/transcriptions
   response:
     body:
-      string: "{\"model\":\"voxtral-mini-2507\",\"text\":\"El 14 de diciembre de 1945,
-        el presidente de la Rep\xFAblica, Juan Manuel A. de la R\xFAa, firm\xF3 un
-        acuerdo con el gobierno de Chile, en el que se prometi\xF3 que se realizar\xEDa
-        una reforma de la Constituci\xF3n.\",\"language\":null,\"segments\":[],\"usage\":{\"prompt_audio_seconds\":1,\"prompt_tokens\":3,\"total_tokens\":432,\"completion_tokens\":54,\"prompt_tokens_details\":{\"cached_tokens\":368}},\"finish_reason\":null}"
+      string: '{"model":"voxtral-mini-transcribe-3","text":"","language":null,"segments":[],"usage":{"prompt_audio_seconds":1,"prompt_tokens":0,"total_tokens":0,"request_count":1}}'
     headers:
-      CF-RAY:
-      - 9ebed0230834aac8-YYZ
-      Connection:
-      - keep-alive
-      Content-Type:
-      - application/json
-      Date:
-      - Tue, 14 Apr 2026 01:07:20 GMT
-      Server:
-      - cloudflare
-      Strict-Transport-Security:
-      - max-age=15552000; includeSubDomains; preload
-      Transfer-Encoding:
-      - chunked
-      X-Content-Type-Options:
-      - nosniff
       access-control-allow-origin:
       - '*'
       alt-svc:
       - h3=":443"; ma=86400
       cf-cache-status:
       - DYNAMIC
+      cf-ray:
+      - a6794cb31dee61e8-YYZ
+      connection:
+      - keep-alive
       content-length:
-      - '436'
+      - '165'
+      content-type:
+      - application/json
+      date:
+      - Thu, 10 Dec 2026 03:52:56 GMT
       mistral-correlation-id:
-      - 019d8987-5244-712d-bbc2-64185d9be568
-      set-cookie:
-      - __cf_bm=.0f_V2PwVUM07RUwQe7_t3dHs7HQ7ytMCtv2EBUR0fs-1776128840.1687093-1.0.1.1-cstwebSD70MueRRzg3yiu7jpUsVZeelH18Y7xSxWoxoBs243w9zt1mZZz6KxlyP6pO14AkJIl3DVLwvvhGMT9B6nB1Syq4w2XbQ0XVqY4y5I75ZbCmSxP7VNo8xeMVGM;
-        HttpOnly; Secure; Path=/; Domain=mistral.ai; Expires=Tue, 14 Apr 2026 01:37:20
-        GMT
-      - _cfuvid=oW3TNbQMkqyUOtAN6mVU_F0cVfdOwp2uHmfKmAhdv0A-1776128840.1687093-1.0.1.1-c8wB1yHsoabcnmstyhV4SHv95UArc6epYrZUkyQ_miY;
-        HttpOnly; SameSite=None; Secure; Path=/; Domain=mistral.ai
+      - 01a25e15-2c49-7f4d-ae57-5e849b38ce38
+      server:
+      - cloudflare
+      strict-transport-security:
+      - max-age=15552000; includeSubDomains; preload
+      transfer-encoding:
+      - chunked
+      x-content-type-options:
+      - nosniff
       x-envoy-upstream-service-time:
-      - '287'
+      - '67'
       x-kong-proxy-latency:
-      - '7'
+      - '12'
       x-kong-request-id:
-      - 019d8987-5244-712d-bbc2-64185d9be568
+      - 01a25e15-2c49-7f4d-ae57-5e849b38ce38
       x-kong-upstream-latency:
-      - '288'
+      - '1280'
       x-ratelimit-audio-seconds-query-cost:
       - '1'
       x-ratelimit-limit-audio-seconds-minute:
-      - '3600'
+      - '7200'
       x-ratelimit-limit-req-minute:
-      - '60'
+      - '360'
       x-ratelimit-remaining-audio-seconds-minute:
-      - '3598'
+      - '7192'
       x-ratelimit-remaining-req-minute:
-      - '58'
+      - '352'
     status:
       code: 200
       message: OK
