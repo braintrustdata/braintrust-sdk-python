@@ -631,7 +631,15 @@ def test_pydantic_ai_integration(session, version):
     _skip_if_incompatible(session)
     _install_test_deps(session)
     _install_matrix_dep(session, "pydantic-ai-integration", version)
-    _run_tests(session, f"{INTEGRATION_DIR}/pydantic_ai/test_pydantic_ai_integration.py", version=version)
+    _run_tests(
+        session,
+        [
+            f"{INTEGRATION_DIR}/pydantic_ai/test_pydantic_ai_integration.py",
+            # test_core does not install Pydantic.
+            f"{SRC_DIR}/test_logger.py::test_converted_values_stay_within_server_nesting_limit[pydantic]",
+        ],
+        version=version,
+    )
 
 
 @nox.session()
