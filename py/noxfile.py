@@ -459,7 +459,7 @@ def test_mcp_interop(session):
 
 # LiteLLM fetches its model catalog from GitHub on import. Use the bundled
 # catalog for replays so routing and capabilities do not depend on that fetch.
-# The LiteLLM tests register newer models missing from older bundled catalogs.
+# Versioned LiteLLM recordings use models available in their bundled catalogs.
 _LITELLM_LOCAL_COST_MAP = {"LITELLM_LOCAL_MODEL_COST_MAP": "True"}
 
 
