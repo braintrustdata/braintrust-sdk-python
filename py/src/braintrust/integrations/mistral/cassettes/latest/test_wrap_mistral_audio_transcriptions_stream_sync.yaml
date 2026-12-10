@@ -1,15 +1,15 @@
 interactions:
 - request:
     body: !!binary |
-      LS1kOGYxNTZjYTZhYTM0ZjQ3YjZlODZiMTQxNTAxOWIzZQ0KQ29udGVudC1EaXNwb3NpdGlvbjog
-      Zm9ybS1kYXRhOyBuYW1lPSJtb2RlbCINCg0Kdm94dHJhbC1taW5pLTI1MDcNCi0tZDhmMTU2Y2E2
-      YWEzNGY0N2I2ZTg2YjE0MTUwMTliM2UNCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsg
-      bmFtZT0ic3RyZWFtIg0KDQp0cnVlDQotLWQ4ZjE1NmNhNmFhMzRmNDdiNmU4NmIxNDE1MDE5YjNl
-      DQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImRpYXJpemUiDQoNCmZhbHNl
-      DQotLWQ4ZjE1NmNhNmFhMzRmNDdiNmU4NmIxNDE1MDE5YjNlDQpDb250ZW50LURpc3Bvc2l0aW9u
-      OiBmb3JtLWRhdGE7IG5hbWU9ImZpbGUiOyBmaWxlbmFtZT0idGVzdF9hdWRpby53YXYiDQpDb250
-      ZW50LVR5cGU6IGF1ZGlvL3dhdg0KDQpSSUZGJH0AAFdBVkVmbXQgEAAAAAEAAQCAPgAAAH0AAAIA
-      EABkYXRhAH0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      LS1jYWZmZWNlMmQxMjVhNDA1YzRkN2MyMDA1NmIxZTIzYg0KQ29udGVudC1EaXNwb3NpdGlvbjog
+      Zm9ybS1kYXRhOyBuYW1lPSJtb2RlbCINCg0Kdm94dHJhbC1taW5pLXRyYW5zY3JpYmUtMw0KLS1j
+      YWZmZWNlMmQxMjVhNDA1YzRkN2MyMDA1NmIxZTIzYg0KQ29udGVudC1EaXNwb3NpdGlvbjogZm9y
+      bS1kYXRhOyBuYW1lPSJzdHJlYW0iDQoNCnRydWUNCi0tY2FmZmVjZTJkMTI1YTQwNWM0ZDdjMjAw
+      NTZiMWUyM2INCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsgbmFtZT0iZGlhcml6ZSIN
+      Cg0KZmFsc2UNCi0tY2FmZmVjZTJkMTI1YTQwNWM0ZDdjMjAwNTZiMWUyM2INCkNvbnRlbnQtRGlz
+      cG9zaXRpb246IGZvcm0tZGF0YTsgbmFtZT0iZmlsZSI7IGZpbGVuYW1lPSJ0ZXN0X2F1ZGlvLndh
+      diINCkNvbnRlbnQtVHlwZTogYXVkaW8vd2F2DQoNClJJRkYkfQAAV0FWRWZtdCAQAAAAAQABAIA+
+      AAAAfQAAAgAQAGRhdGEAfQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
       AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
       AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
       AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
@@ -570,8 +570,8 @@ interactions:
       AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
       AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
       AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADQotLWQ4ZjE1NmNhNmFhMzRmNDdiNmU4
-      NmIxNDE1MDE5YjNlLS0NCg==
+      AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANCi0tY2FmZmVjZTJkMTI1
+      YTQwNWM0ZDdjMjAwNTZiMWUyM2ItLQ0K
     headers:
       accept:
       - text/event-stream
@@ -580,9 +580,9 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '32506'
+      - '32514'
       content-type:
-      - multipart/form-data; boundary=d8f156ca6aa34f47b6e86b1415019b3e
+      - multipart/form-data; boundary=caffece2d125a405c4d7c20056b1e23b
       host:
       - api.mistral.ai
       user-agent:
@@ -591,9 +591,14 @@ interactions:
     uri: https://api.mistral.ai/v1/audio/transcriptions#stream
   response:
     body:
-      string: 'event: transcription.done
+      string: 'event: transcription.text.delta
 
-        data: {"model":"voxtral-mini-latest","text":"","language":null,"segments":[],"usage":{"prompt_audio_seconds":1,"prompt_tokens":3,"total_tokens":379,"completion_tokens":1,"prompt_tokens_details":{"cached_tokens":1,"audio_tokens":375},"service_tier":"standard"},"finish_reason":null,"type":"transcription.done"}
+        data: {"type":"transcription.text.delta","text":""}
+
+
+        event: transcription.done
+
+        data: {"model":"voxtral-mini-transcribe-3","text":"","language":null,"segments":[],"usage":{"prompt_audio_seconds":1,"prompt_tokens":0,"total_tokens":0,"request_count":1},"type":"transcription.done"}
 
 
         '
@@ -605,15 +610,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a665902338141c27-YYZ
+      - a6794be8fc2d1f88-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 07 Dec 2026 18:23:42 GMT
+      - Thu, 10 Dec 2026 03:52:25 GMT
       mistral-correlation-id:
-      - 01a251bf-5253-7216-8744-0f41669714b5
+      - 01a25e14-b025-7c15-b5fb-dac7b531cb65
       server:
       - cloudflare
       strict-transport-security:
@@ -623,15 +628,13 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '108'
+      - '88'
       x-kong-proxy-latency:
-      - '15'
+      - '17'
       x-kong-request-id:
-      - 01a251bf-5253-7216-8744-0f41669714b5
+      - 01a25e14-b025-7c15-b5fb-dac7b531cb65
       x-kong-upstream-latency:
-      - '114'
-      x-max-retry-attempts-reached:
-      - 'false'
+      - '1492'
     status:
       code: 200
       message: OK
