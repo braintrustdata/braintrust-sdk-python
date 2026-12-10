@@ -1,6 +1,6 @@
 # Mistral + Braintrust
 
-Calls `braintrust.auto_instrument()` to patch the Mistral SDK so every chat, FIM, agents, conversations, embeddings, OCR, speech, and transcription call is traced — the full surface of the SDK. Any newly-constructed `Mistral` client is captured automatically.
+Calls `braintrust.auto_instrument()` to patch the Mistral SDK so every chat, agents, conversations, embeddings, OCR, speech, and transcription call is traced — the full surface of the SDK. Any newly-constructed `Mistral` client is captured automatically.
 
 ## Run
 
