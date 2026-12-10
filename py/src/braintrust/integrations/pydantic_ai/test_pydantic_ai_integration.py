@@ -174,7 +174,7 @@ def test_extract_response_metrics_leaf_fields():
     went away are read back. `RequestUsage.details` is `dict[str, int]`, so
     attribute-style lookups on it (the prior implementation) silently no-op.
     """
-    from braintrust.integrations.pydantic_ai.tracing import _extract_response_metrics
+    from braintrust.integrations.pydantic_ai.tracing import _extract_response_metadata, _extract_response_metrics
     from pydantic_ai.usage import RequestUsage
 
     usage = RequestUsage(
@@ -189,6 +189,9 @@ def test_extract_response_metrics_leaf_fields():
     # Exercise the legacy details fallback when normalized reasoning usage is unavailable.
     if hasattr(usage, "output_reasoning_tokens"):
         setattr(usage, "output_reasoning_tokens", None)
+    supports_audio_seconds = hasattr(usage, "audio_seconds")
+    if supports_audio_seconds:
+        setattr(usage, "audio_seconds", 2.5)
     response = ModelResponse(parts=[], usage=usage)
 
     maybe_metrics = _extract_response_metrics(response, start_time=1.0, end_time=2.0)
@@ -205,6 +208,12 @@ def test_extract_response_metrics_leaf_fields():
     # details["cached_tokens"] is read after cache_read_tokens, so it wins when both
     # are populated; this preserves the pre-strip behavior of `_extract_usage_metrics`.
     assert maybe_metrics["prompt_cached_tokens"] == 17
+    if supports_audio_seconds:
+        assert maybe_metrics["usage_seconds"] == 2.5
+        assert _extract_response_metadata(response) == {"contrib.pydantic_ai.usage": {"audio_seconds": 2.5}}
+    else:
+        assert "usage_seconds" not in maybe_metrics
+        assert _extract_response_metadata(response) is None
     # pylint: enable=unsupported-membership-test,unsubscriptable-object
 
 

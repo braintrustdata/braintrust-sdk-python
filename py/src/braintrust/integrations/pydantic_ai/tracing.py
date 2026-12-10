@@ -1854,19 +1854,9 @@ def _extract_response_metadata(response: Any) -> dict[str, Any] | None:
     if audio_fields and (response_id := getattr(response, "provider_response_id", None)):
         native_metadata["contrib.pydantic_ai.provider_response_id"] = response_id
 
-    duration = _metered_duration_metrics(audio_fields.get("audio_seconds"))
-    usage_metadata: dict[str, Any] = {}
-    if duration:
-        usage_metadata["audio_seconds"] = duration["usage_seconds"]
-
     details = getattr(usage, "details", None)
-    if isinstance(details, Mapping):
-        web_search_requests = details.get("web_search_requests")
-        if web_search_requests is not None:
-            usage_metadata["web_search_requests"] = web_search_requests
-
-    if usage_metadata:
-        native_metadata["pydantic_ai_usage"] = usage_metadata
+    if isinstance(details, Mapping) and (web_search_requests := details.get("web_search_requests")) is not None:
+        native_metadata["pydantic_ai_usage"] = {"web_search_requests": web_search_requests}
     return native_metadata or None
 
 

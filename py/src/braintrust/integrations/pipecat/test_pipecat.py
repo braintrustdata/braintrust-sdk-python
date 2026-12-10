@@ -1434,7 +1434,7 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary):
             assert "usage_standby_seconds" not in model["metrics"]
         else:
             assert model["metrics"]["usage_standby_seconds"] == reported_standby
-        assert model["metadata"]["contrib.pipecat.live.usage_seconds"] == closed["usage"]["seconds"]
+        assert "contrib.pipecat.live.usage_seconds" not in model["metadata"]
         assert model["metadata"]["contrib.pipecat.live.usage"] == closed["usage"]
         assert model["metrics"]["usage_seconds"] == closed["usage"]["seconds"]
         assert "usage_seconds" not in model["metadata"]
