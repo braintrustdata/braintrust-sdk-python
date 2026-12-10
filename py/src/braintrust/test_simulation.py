@@ -5,9 +5,11 @@ import json
 import multiprocessing
 import os
 import threading
+import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock
 
@@ -24,6 +26,9 @@ from requests.adapters import HTTPAdapter
 
 USER = "00000000-0000-4000-8000-000000000002"
 CONNECTION = "00000000-0000-4000-8000-000000000003"
+# Upper bound for steps that should finish promptly. Loaded Windows runners can
+# stall loopback setup for seconds, so this only bounds a hang and never paces a test.
+LIVENESS = 30
 
 
 @pytest.mark.parametrize(
@@ -295,7 +300,9 @@ def launch(monkeypatch, request_events):
     body = {"project_id": "project", "function_id": "function"}
     monkeypatch.setattr(simulation, "_prepare", lambda *args: (auth, body, 2))
     monkeypatch.setattr(simulation, "_POLL", 0.001)
-    monkeypatch.setattr(simulation, "_CLEANUP", 0.025)
+    # Cleanup normally confirms within a few polls. A tight window lets a slow
+    # runner time out before the terminal poll; only timeout cases shorten it.
+    monkeypatch.setattr(simulation, "_CLEANUP", LIVENESS)
     calls = []
 
     def run(handler, span=None):
@@ -343,8 +350,10 @@ def test_never_replays_unknown_launch(launch):
 @pytest.mark.parametrize(
     "failure", ["get", "http", "snapshot", "span", "deny", "cleanup_exception", "cleanup_timeout"]
 )
-def test_known_run_cleanup(launch, failure):
+def test_known_run_cleanup(launch, monkeypatch, failure):
     run, calls = launch
+    if failure == "cleanup_timeout":
+        monkeypatch.setattr(simulation, "_CLEANUP", 0.025)
     cancelled = False
     polls = 0
 
@@ -692,7 +701,15 @@ def test_loopback_subscription_interrupt(monkeypatch, peer, interrupt):
             monkeypatch.setattr(
                 simulation, "_prepare", lambda *args: (auth, {"project_id": "p", "function_id": "f"}, 0)
             )
-            monkeypatch.setattr(simulation, "_FINALIZATION", 0.5 if interrupt == "deadline" else 10)
+            # The deadline starts at launch, before the subscription opens. A short real
+            # budget let a slow runner expire it before the reader connected. Keep it out
+            # of reach and advance the simulation clock past it once the peer is attached.
+            finalization = 3600
+            skew = 0.0
+            monkeypatch.setattr(simulation, "_FINALIZATION", finalization)
+            monkeypatch.setattr(
+                simulation, "time", SimpleNamespace(monotonic=lambda: time.monotonic() + skew, sleep=time.sleep)
+            )
             task = asyncio.create_task(
                 simulation.simulate_conversation(
                     user=get_user(),
@@ -703,19 +720,23 @@ def test_loopback_subscription_interrupt(monkeypatch, peer, interrupt):
                 )
             )
             try:
-                await asyncio.wait_for(entered.wait(), 2)
+                await asyncio.wait_for(entered.wait(), LIVENESS)
                 if interrupt == "cancel":
                     task.cancel()
-                done, _ = await asyncio.wait([task], timeout=2)
+                else:
+                    skew = finalization
+                # Stay below the 15s stream read timeout, which would end a stalled
+                # reader by itself and hide an interrupt that never reached it.
+                done, _ = await asyncio.wait([task], timeout=10)
                 assert task in done, "owner did not finish while subscriber peer remained open"
                 with pytest.raises(asyncio.CancelledError if interrupt == "cancel" else TimeoutError) as error:
                     task.result()
                 assert "owned: canceled" in diagnostics(error.value)
-                await asyncio.wait_for(disconnected.wait(), 1)
+                await asyncio.wait_for(disconnected.wait(), LIVENESS)
                 [reader] = readers
                 assert reader.done() and reader.get_loop().is_closed()
                 assert (
-                    await asyncio.wait_for(asyncio.wrap_future(owners.submit(threading.current_thread)), 1)
+                    await asyncio.wait_for(asyncio.wrap_future(owners.submit(threading.current_thread)), LIVENESS)
                     is threads[0]
                 )
                 assert calls == [
