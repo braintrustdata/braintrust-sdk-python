@@ -1,6 +1,6 @@
 interactions:
 - request:
-    body: '{"messages":[{"role":"user","content":"What''s the weather in New York?"}],"model":"gpt-6-luna","reasoning_effort":"none","temperature":0,"tools":[{"type":"function","function":{"name":"get_weather","description":"Get
+    body: '{"messages":[{"role":"user","content":"What''s the weather in New York?"}],"model":"gpt-4.1-mini","temperature":0,"tools":[{"type":"function","function":{"name":"get_weather","description":"Get
       the weather for a location","parameters":{"type":"object","properties":{"location":{"type":"string","description":"The
       location to get weather for"}},"required":["location"]}}}]}'
     headers:
@@ -11,7 +11,7 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '395'
+      - '371'
       content-type:
       - application/json
       host:
@@ -42,21 +42,21 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EiijY3ijFDngxC552IiaOZsQGyw4c\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794327096,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EtaKrnQCdCwIYgzMIae1SfqePoyBL\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796916421,\n  \"model\": \"gpt-4.1-mini-2025-04-14\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": null,\n        \"tool_calls\": [\n          {\n
-        \           \"id\": \"call_4Eo9tCydUiSYebuuGzrbt8ei\",\n            \"type\":
+        \           \"id\": \"call_mJ08GMFHGKOF13yXIe25ilfG\",\n            \"type\":
         \"function\",\n            \"function\": {\n              \"name\": \"get_weather\",\n
         \             \"arguments\": \"{\\\"location\\\":\\\"New York\\\"}\"\n            }\n
         \         }\n        ],\n        \"refusal\": null,\n        \"annotations\":
-        []\n      },\n      \"finish_reason\": \"tool_calls\"\n    }\n  ],\n  \"usage\":
-        {\n    \"prompt_tokens\": 140,\n    \"completion_tokens\": 18,\n    \"total_tokens\":
-        158,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"cache_write_tokens\":
+        []\n      },\n      \"logprobs\": null,\n      \"finish_reason\": \"tool_calls\"\n
+        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 59,\n    \"completion_tokens\":
+        15,\n    \"total_tokens\": 74,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
         0,\n      \"audio_tokens\": 0\n    },\n    \"completion_tokens_details\":
         {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\":
         0,\n      \"rejected_prediction_tokens\": 0\n    }\n  },\n  \"service_tier\":
-        \"default\",\n  \"system_fingerprint\": null\n}\n"
+        \"default\",\n  \"system_fingerprint\": \"fp_cf00d8e23a\"\n}\n"
     headers:
       access-control-expose-headers:
       - X-Request-ID
@@ -67,17 +67,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a586557e395cac30-YYZ
+      - a67d45710d44db97-YYZ
       connection:
       - keep-alive
       content-length:
-      - '1077'
+      - '1092'
       content-type:
       - application/json
       date:
-      - Tue, 10 Nov 2026 16:11:37 GMT
+      - Thu, 10 Dec 2026 15:27:01 GMT
       openai-processing-ms:
-      - '873'
+      - '499'
       openai-version:
       - '2020-10-01'
       server:
@@ -86,6 +86,8 @@ interactions:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
       - chunked
+      vary:
+      - Origin
       x-content-type-options:
       - nosniff
       x-openai-proxy-wasm:
@@ -93,17 +95,23 @@ interactions:
       x-ratelimit-limit-requests:
       - '30000'
       x-ratelimit-limit-tokens:
-      - '180000000'
+      - '150000000'
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179999988'
+      - '149999990'
       x-ratelimit-reset-requests:
       - 2ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_b968449f9275489cace31e9428025f71
+      - req_5b768d0ecdde4fce8102f79f8f5964a5
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u54
     status:
       code: 200
       message: OK

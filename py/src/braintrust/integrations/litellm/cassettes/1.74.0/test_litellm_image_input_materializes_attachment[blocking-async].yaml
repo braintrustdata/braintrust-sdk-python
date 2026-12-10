@@ -1,7 +1,7 @@
 interactions:
 - request:
     body: '{"messages":[{"role":"user","content":[{"type":"text","text":"What color
-      is this image?"},{"type":"image_url","image_url":{"url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==","detail":"low"}}]}],"model":"gpt-6-luna","reasoning_effort":"none"}'
+      is this image?"},{"type":"image_url","image_url":{"url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==","detail":"low"}}]}],"model":"gpt-4.1-mini"}'
     headers:
       accept:
       - application/json
@@ -10,7 +10,7 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '317'
+      - '293'
       content-type:
       - application/json
       host:
@@ -41,18 +41,20 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EiijANbzPz8BeBroGiE6F0ArG5iF3\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794327072,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EtaKbb4YWXKXywglnbl4LeGtYz0A6\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796916405,\n  \"model\": \"gpt-4.1-mini-2025-04-14\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"The image is mostly orange, with a
-        small yellow area in the top-left corner.\",\n        \"refusal\": null,\n
-        \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
-        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 13,\n    \"completion_tokens\":
-        20,\n    \"total_tokens\": 33,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
-        0,\n      \"audio_tokens\": 0\n    },\n    \"completion_tokens_details\":
+        \"assistant\",\n        \"content\": \"The image is primarily a gradient blending
+        of warm colors. It features a transition from red and orange hues at the top
+        left corner to green and blue hues toward the bottom right corner. The colors
+        smoothly blend together, creating a vibrant and dynamic effect.\",\n        \"refusal\":
+        null,\n        \"annotations\": []\n      },\n      \"logprobs\": null,\n
+        \     \"finish_reason\": \"stop\"\n    }\n  ],\n  \"usage\": {\n    \"prompt_tokens\":
+        14,\n    \"completion_tokens\": 49,\n    \"total_tokens\": 63,\n    \"prompt_tokens_details\":
+        {\n      \"cached_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n    \"completion_tokens_details\":
         {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\":
         0,\n      \"rejected_prediction_tokens\": 0\n    }\n  },\n  \"service_tier\":
-        \"default\",\n  \"system_fingerprint\": null\n}\n"
+        \"default\",\n  \"system_fingerprint\": \"fp_1942f66221\"\n}\n"
     headers:
       Access-Control-Expose-Headers:
       - X-Request-ID
@@ -63,27 +65,29 @@ interactions:
       CF-Cache-Status:
       - DYNAMIC
       CF-Ray:
-      - a58654e97b0b3a09-YYZ
+      - a67d4509d9cc856e-YYZ
       Connection:
       - keep-alive
       Content-Type:
       - application/json
       Date:
-      - Tue, 10 Nov 2026 16:11:16 GMT
+      - Thu, 10 Dec 2026 15:26:46 GMT
       Server:
       - cloudflare
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       Transfer-Encoding:
       - chunked
+      Vary:
+      - Origin
       X-Content-Type-Options:
       - nosniff
       X-Request-ID:
-      - req_9b49a2484e774f8bb4ef4c21af1a835f
+      - req_93552e5898e9442991a710995ab0a062
       content-length:
-      - '836'
+      - '1069'
       openai-processing-ms:
-      - '3655'
+      - '1066'
       openai-version:
       - '2020-10-01'
       x-openai-proxy-wasm:
@@ -93,19 +97,25 @@ interactions:
       x-ratelimit-limit-requests:
       - '30000'
       x-ratelimit-limit-tokens:
-      - '180000000'
+      - '150000000'
       x-ratelimit-remaining-input-images:
       - '49999'
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179999226'
+      - '149999227'
       x-ratelimit-reset-input-images:
       - 1ms
       x-ratelimit-reset-requests:
       - 2ms
       x-ratelimit-reset-tokens:
       - 0s
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u45
     status:
       code: 200
       message: OK

@@ -1,6 +1,6 @@
 interactions:
 - request:
-    body: '{"messages":[{"role":"user","content":"What is 4 + 4?"}],"model":"gpt-6-luna","reasoning_effort":"none"}'
+    body: '{"messages":[{"role":"user","content":"What is 3 + 3?"}],"model":"gpt-4.1-mini"}'
     headers:
       accept:
       - application/json
@@ -9,7 +9,7 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '104'
+      - '80'
       content-type:
       - application/json
       host:
@@ -40,18 +40,17 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EiijTCa3UaOMKD9IGNF4fqqPbbtCe\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794327091,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EtaKq8Rgw0YB0MZKRhI1Dngta78jM\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796916420,\n  \"model\": \"gpt-4.1-mini-2025-04-14\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"8\",\n        \"refusal\": null,\n
-        \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
-        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 14,\n    \"completion_tokens\":
-        4,\n    \"total_tokens\": 18,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
-        0,\n      \"cache_write_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n
-        \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\":
-        0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
-        0\n    }\n  },\n  \"service_tier\": \"default\",\n  \"system_fingerprint\":
-        null\n}\n"
+        \"assistant\",\n        \"content\": \"3 + 3 = 6\",\n        \"refusal\":
+        null,\n        \"annotations\": []\n      },\n      \"logprobs\": null,\n
+        \     \"finish_reason\": \"stop\"\n    }\n  ],\n  \"usage\": {\n    \"prompt_tokens\":
+        15,\n    \"completion_tokens\": 7,\n    \"total_tokens\": 22,\n    \"prompt_tokens_details\":
+        {\n      \"cached_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n    \"completion_tokens_details\":
+        {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\":
+        0,\n      \"rejected_prediction_tokens\": 0\n    }\n  },\n  \"service_tier\":
+        \"default\",\n  \"system_fingerprint\": \"fp_c8af37527a\"\n}\n"
     headers:
       Access-Control-Expose-Headers:
       - X-Request-ID
@@ -62,27 +61,29 @@ interactions:
       CF-Cache-Status:
       - DYNAMIC
       CF-Ray:
-      - a586555fafecabe8-YYZ
+      - a67d456a8b99fe63-YYZ
       Connection:
       - keep-alive
       Content-Type:
       - application/json
       Date:
-      - Tue, 10 Nov 2026 16:11:32 GMT
+      - Thu, 10 Dec 2026 15:27:00 GMT
       Server:
       - cloudflare
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       Transfer-Encoding:
       - chunked
+      Vary:
+      - Origin
       X-Content-Type-Options:
       - nosniff
       X-Request-ID:
-      - req_68bb66672561467f9c7478a95ecd066d
+      - req_25fbd56cdacf497dbddf20afa1c425ee
       content-length:
-      - '791'
+      - '816'
       openai-processing-ms:
-      - '802'
+      - '541'
       openai-version:
       - '2020-10-01'
       x-openai-proxy-wasm:
@@ -90,20 +91,26 @@ interactions:
       x-ratelimit-limit-requests:
       - '30000'
       x-ratelimit-limit-tokens:
-      - '180000000'
+      - '150000000'
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179999994'
+      - '149999995'
       x-ratelimit-reset-requests:
       - 2ms
       x-ratelimit-reset-tokens:
       - 0s
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u130
     status:
       code: 200
       message: OK
 - request:
-    body: '{"messages":[{"role":"user","content":"What is 5 + 5?"}],"model":"gpt-6-luna","reasoning_effort":"none"}'
+    body: '{"messages":[{"role":"user","content":"What is 4 + 4?"}],"model":"gpt-4.1-mini"}'
     headers:
       accept:
       - application/json
@@ -112,7 +119,7 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '104'
+      - '80'
       content-type:
       - application/json
       host:
@@ -143,18 +150,17 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EiijTOmHBuOhkQnrYpQ7X6xz6i5DE\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794327091,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EtaKqnmIHgqleYhXGyqwKGBopEIO1\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796916420,\n  \"model\": \"gpt-4.1-mini-2025-04-14\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"5 + 5 = 10.\",\n        \"refusal\":
-        null,\n        \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
-        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 14,\n    \"completion_tokens\":
-        11,\n    \"total_tokens\": 25,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
-        0,\n      \"cache_write_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n
-        \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\":
-        0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
-        0\n    }\n  },\n  \"service_tier\": \"default\",\n  \"system_fingerprint\":
-        null\n}\n"
+        \"assistant\",\n        \"content\": \"4 + 4 is 8.\",\n        \"refusal\":
+        null,\n        \"annotations\": []\n      },\n      \"logprobs\": null,\n
+        \     \"finish_reason\": \"stop\"\n    }\n  ],\n  \"usage\": {\n    \"prompt_tokens\":
+        15,\n    \"completion_tokens\": 8,\n    \"total_tokens\": 23,\n    \"prompt_tokens_details\":
+        {\n      \"cached_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n    \"completion_tokens_details\":
+        {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\":
+        0,\n      \"rejected_prediction_tokens\": 0\n    }\n  },\n  \"service_tier\":
+        \"default\",\n  \"system_fingerprint\": \"fp_3dc8893ff1\"\n}\n"
     headers:
       Access-Control-Expose-Headers:
       - X-Request-ID
@@ -165,27 +171,29 @@ interactions:
       CF-Cache-Status:
       - DYNAMIC
       CF-Ray:
-      - a586555fae62ac72-YYZ
+      - a67d456a893536bc-YYZ
       Connection:
       - keep-alive
       Content-Type:
       - application/json
       Date:
-      - Tue, 10 Nov 2026 16:11:33 GMT
+      - Thu, 10 Dec 2026 15:27:00 GMT
       Server:
       - cloudflare
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       Transfer-Encoding:
       - chunked
+      Vary:
+      - Origin
       X-Content-Type-Options:
       - nosniff
       X-Request-ID:
-      - req_65dd90a75eaa4b89bc879a53a4a7fc69
+      - req_3af38f6181c04c9ebaeb7d4455ed0800
       content-length:
-      - '802'
+      - '818'
       openai-processing-ms:
-      - '1540'
+      - '558'
       openai-version:
       - '2020-10-01'
       x-openai-proxy-wasm:
@@ -193,20 +201,26 @@ interactions:
       x-ratelimit-limit-requests:
       - '30000'
       x-ratelimit-limit-tokens:
-      - '180000000'
+      - '150000000'
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179999994'
+      - '149999995'
       x-ratelimit-reset-requests:
       - 2ms
       x-ratelimit-reset-tokens:
       - 0s
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u63
     status:
       code: 200
       message: OK
 - request:
-    body: '{"messages":[{"role":"user","content":"What is 3 + 3?"}],"model":"gpt-6-luna","reasoning_effort":"none"}'
+    body: '{"messages":[{"role":"user","content":"What is 5 + 5?"}],"model":"gpt-4.1-mini"}'
     headers:
       accept:
       - application/json
@@ -215,7 +229,7 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '104'
+      - '80'
       content-type:
       - application/json
       host:
@@ -246,18 +260,17 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EiijTFJgK1uvefwZn04mby7DzbPNs\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1794327091,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-EtaKq2LVH2S1Moe670hB5Zy1KuuWO\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1796916420,\n  \"model\": \"gpt-4.1-mini-2025-04-14\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"6\",\n        \"refusal\": null,\n
-        \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
-        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 14,\n    \"completion_tokens\":
-        4,\n    \"total_tokens\": 18,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
-        0,\n      \"cache_write_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n
-        \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\":
-        0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
-        0\n    }\n  },\n  \"service_tier\": \"default\",\n  \"system_fingerprint\":
-        null\n}\n"
+        \"assistant\",\n        \"content\": \"5 + 5 = 10\",\n        \"refusal\":
+        null,\n        \"annotations\": []\n      },\n      \"logprobs\": null,\n
+        \     \"finish_reason\": \"stop\"\n    }\n  ],\n  \"usage\": {\n    \"prompt_tokens\":
+        15,\n    \"completion_tokens\": 7,\n    \"total_tokens\": 22,\n    \"prompt_tokens_details\":
+        {\n      \"cached_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n    \"completion_tokens_details\":
+        {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\":
+        0,\n      \"rejected_prediction_tokens\": 0\n    }\n  },\n  \"service_tier\":
+        \"default\",\n  \"system_fingerprint\": \"fp_76af4edff5\"\n}\n"
     headers:
       Access-Control-Expose-Headers:
       - X-Request-ID
@@ -268,27 +281,29 @@ interactions:
       CF-Cache-Status:
       - DYNAMIC
       CF-Ray:
-      - a586555fabbbaaa8-YYZ
+      - a67d456a8ff624ee-YYZ
       Connection:
       - keep-alive
       Content-Type:
       - application/json
       Date:
-      - Tue, 10 Nov 2026 16:11:35 GMT
+      - Thu, 10 Dec 2026 15:27:01 GMT
       Server:
       - cloudflare
       Strict-Transport-Security:
       - max-age=31536000; includeSubDomains; preload
       Transfer-Encoding:
       - chunked
+      Vary:
+      - Origin
       X-Content-Type-Options:
       - nosniff
       X-Request-ID:
-      - req_2708636ffca9460eae62dc2c6f7ed8b9
+      - req_aa376582d6024545834ca781edb15bbe
       content-length:
-      - '791'
+      - '817'
       openai-processing-ms:
-      - '4584'
+      - '428'
       openai-version:
       - '2020-10-01'
       x-openai-proxy-wasm:
@@ -296,15 +311,21 @@ interactions:
       x-ratelimit-limit-requests:
       - '30000'
       x-ratelimit-limit-tokens:
-      - '180000000'
+      - '150000000'
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179999994'
+      - '149999992'
       x-ratelimit-reset-requests:
       - 2ms
       x-ratelimit-reset-tokens:
       - 0s
+      x-sd-band:
+      - '0'
+      x-sd-route-type:
+      - '1'
+      x-sd-routed-to:
+      - u64
     status:
       code: 200
       message: OK

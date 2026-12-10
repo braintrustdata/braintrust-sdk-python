@@ -32,11 +32,15 @@ results2 = auto_instrument(openai=False)
 assert results2.get("litellm") == True
 
 # 4. Make API call and verify span
+legacy_cassette = os.getenv("BRAINTRUST_TEST_PACKAGE_VERSION") == "1.74.0"
+completion_params = (
+    {"model": "gpt-4.1-mini"}
+    if legacy_cassette
+    else {"model": "gpt-6-luna", "reasoning_effort": "none", "allowed_openai_params": ["reasoning_effort"]}
+)
 with autoinstrument_test_context("test_auto_litellm", integration="litellm") as memory_logger:
     response = litellm.completion(
-        model="gpt-6-luna",
-        reasoning_effort="none",
-        allowed_openai_params=["reasoning_effort"],
+        **completion_params,
         messages=[{"role": "user", "content": "Say hi"}],
     )
     assert response.choices[0].message.content

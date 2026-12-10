@@ -35,7 +35,14 @@ from openai import AsyncOpenAI, AsyncStream, OpenAI, Stream
 
 TEST_ORG_ID = "test-org-litellm-py-tracing"
 PROJECT_NAME = "test-project-litellm-py-tracing"
-TEST_MODEL = "gpt-6-luna"
+# Use bundled chat and transcription models for the legacy recordings.
+LEGACY_CASSETTES = os.getenv("BRAINTRUST_TEST_PACKAGE_VERSION") == "1.74.0"
+LATEST_TEST_MODEL = "gpt-6-luna"
+TEST_MODEL = "gpt-4.1-mini" if LEGACY_CASSETTES else LATEST_TEST_MODEL
+TEST_TRANSCRIPTION_MODEL = "whisper-1" if LEGACY_CASSETTES else "gpt-transcribe"
+COMPLETION_REASONING_PARAMS = (
+    {} if LEGACY_CASSETTES else {"reasoning_effort": "none", "allowed_openai_params": ["reasoning_effort"]}
+)
 TEST_TEXT_MODEL = "anthropic/claude-haiku-5-5"
 TEST_GENERATE_CONTENT_MODEL = "gemini/gemini-2.5-flash-lite"
 TEST_PROMPT = "What's 12 + 12?"
@@ -177,8 +184,7 @@ def test_litellm_image_input_materializes_attachment(memory_logger, is_async, st
         model=TEST_MODEL,
         messages=messages,
         stream=stream,
-        reasoning_effort="none",
-        allowed_openai_params=["reasoning_effort"],
+        **COMPLETION_REASONING_PARAMS,
     )
     end = time.time()
     if stream:
@@ -823,7 +829,7 @@ def test_litellm_systemone_metrics(memory_logger, is_async):
 def test_litellm_responses(memory_logger, is_async, stream):
     """Reuse the existing blocking/streaming recordings for the Responses API."""
     run = _run_stream if stream else _run
-    params = {"reasoning": {"effort": "low"}}
+    params = {} if LEGACY_CASSETTES else {"reasoning": {"effort": "low"}}
     if stream:
         params["stream"] = True
     elif is_async:
@@ -948,7 +954,7 @@ def test_litellm_generate_content_adapter(memory_logger, is_async):
         is_async,
         litellm.generate_content,
         litellm.agenerate_content,
-        model=f"openai/{TEST_MODEL}",
+        model=f"openai/{LATEST_TEST_MODEL}",
         contents=[{"role": "user", "parts": [{"text": "Say hi"}]}],
         config={"temperature": 1},
     )
@@ -1019,19 +1025,25 @@ def test_litellm_moderation(memory_logger, is_async):
     assert "This is a test message" in str(span["input"])
 
 
-@pytest.mark.vcr(before_record_response=sanitize_generated_images)
+@pytest.mark.vcr(
+    before_record_response=sanitize_generated_images,
+    match_on=["method", "scheme", "host", "port", "path", "query", "body"],
+)
 @sync_async
 def test_litellm_image_generation(memory_logger, is_async):
     assert not memory_logger.pop()
 
     # Distinct prompts per variant to match the recorded [sync]/[async] cassettes.
     prompt = "A tiny blue square on a white background" if is_async else "A tiny red square on a white background"
+    # The 1.74.0 catalog lacks this model. The prefix routes to OpenAI
+    # while keeping the model sent to the API identical to the recording.
+    model = "openai/gpt-image-2.6-flare" if LEGACY_CASSETTES else "gpt-image-2.6-flare"
 
     response = _run(
         is_async,
         litellm.image_generation,
         litellm.aimage_generation,
-        model="gpt-image-2.6-flare",
+        model=model,
         prompt=prompt,
         size="1024x1024",
     )
@@ -1043,7 +1055,7 @@ def test_litellm_image_generation(memory_logger, is_async):
     spans = memory_logger.pop()
     assert len(spans) == 1
     span = spans[0]
-    assert span["metadata"]["model"] == ("gpt-image-2.6-flare")
+    assert span["metadata"]["model"] == model
     assert span["metadata"]["provider"] == "openai"
     assert span["input"] == prompt
     assert span["output"]["images_count"] == 1
@@ -1060,7 +1072,7 @@ def test_litellm_transcription(memory_logger, is_async):
             is_async,
             litellm.transcription,
             litellm.atranscription,
-            model="gpt-transcribe",
+            model=TEST_TRANSCRIPTION_MODEL,
             file=f,
             response_format="json",
             extra_body={"response_format": "json"},
@@ -1072,7 +1084,7 @@ def test_litellm_transcription(memory_logger, is_async):
     spans = memory_logger.pop()
     assert len(spans) == 1
     span = spans[0]
-    assert span["metadata"]["model"] == ("gpt-transcribe")
+    assert span["metadata"]["model"] == TEST_TRANSCRIPTION_MODEL
     assert span["metadata"]["provider"] == "openai"
     assert isinstance(span["input"]["file"], Attachment)
     assert span["input"]["file"].reference["filename"] == Path(TEST_TRANSCRIPTION_FILE).name
@@ -1238,8 +1250,7 @@ async def test_litellm_acompletion_timeout_then_fallback(memory_logger):
         "model": TEST_MODEL,
         "messages": [{"role": "user", "content": TEST_PROMPT}],
         "service_tier": "auto",
-        "reasoning_effort": "none",
-        "allowed_openai_params": ["reasoning_effort"],
+        **COMPLETION_REASONING_PARAMS,
     }
     async with AsyncOpenAI(http_client=httpx.AsyncClient(event_hooks={"response": [pause_response]})) as client:
         attempt = asyncio.create_task(litellm.acompletion(client=client, **params))
@@ -1277,8 +1288,7 @@ async def test_litellm_async_parallel_requests(memory_logger):
     tasks = [
         litellm.acompletion(
             model=TEST_MODEL,
-            reasoning_effort="none",
-            allowed_openai_params=["reasoning_effort"],
+            **COMPLETION_REASONING_PARAMS,
             messages=[{"role": "user", "content": prompt}],
         )
         for prompt in prompts
@@ -1328,8 +1338,7 @@ def test_litellm_tool_calls(memory_logger):
     start = time.time()
     response = litellm.completion(
         model=TEST_MODEL,
-        reasoning_effort="none",
-        allowed_openai_params=["reasoning_effort"],
+        **COMPLETION_REASONING_PARAMS,
         messages=[{"role": "user", "content": "What's the weather in New York?"}],
         tools=tools,
         temperature=0,
@@ -1377,7 +1386,7 @@ def test_litellm_openrouter_no_booleans_in_metrics(memory_logger):
 
     start = time.time()
     response = litellm.completion(
-        model=f"openrouter/openai/{TEST_MODEL}",
+        model=f"openrouter/openai/{LATEST_TEST_MODEL}",
         reasoning_effort="none",
         allowed_openai_params=["reasoning_effort"],
         messages=[{"role": "user", "content": "What is 2+2? Reply with just the number."}],
