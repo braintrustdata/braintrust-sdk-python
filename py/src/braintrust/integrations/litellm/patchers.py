@@ -126,28 +126,44 @@ class LiteLLMASystemOnePatcher(FunctionWrapperPatcher):
 # still produces a single span.
 
 
-class LiteLLMDecisionsModuleDecisionsPatcher(FunctionWrapperPatcher):
+class _LiteLLMSubmodulePatcher(FunctionWrapperPatcher):
+    """Wraps an attribute of the ``litellm`` submodule named by ``target_module``.
+
+    The submodule stays the root when ``setup(target=litellm)`` or
+    ``wrap_litellm(litellm)`` passes the top-level module: resolving from that
+    target would wrap the top-level names a second time and emit two spans per
+    call. Any other target has no such submodule, so the patcher does not apply.
+    """
+
+    @classmethod
+    def resolve_root(cls, module: Any | None, version: str | None, *, target: Any | None = None) -> Any | None:
+        if target is not None and getattr(target, "__name__", None) != "litellm":
+            return None
+        return super().resolve_root(module, version)
+
+
+class LiteLLMDecisionsModuleDecisionsPatcher(_LiteLLMSubmodulePatcher):
     name = "litellm.decisions.decisions"
     target_module = "litellm.decisions"
     target_path = "decisions"
     wrapper = _decisions_wrapper
 
 
-class LiteLLMDecisionsModuleAdecisionsPatcher(FunctionWrapperPatcher):
+class LiteLLMDecisionsModuleAdecisionsPatcher(_LiteLLMSubmodulePatcher):
     name = "litellm.decisions.adecisions"
     target_module = "litellm.decisions"
     target_path = "adecisions"
     wrapper = _adecisions_wrapper_async
 
 
-class LiteLLMSystemOneModuleSystemOnePatcher(FunctionWrapperPatcher):
+class LiteLLMSystemOneModuleSystemOnePatcher(_LiteLLMSubmodulePatcher):
     name = "litellm.systemone.systemone"
     target_module = "litellm.systemone"
     target_path = "systemone"
     wrapper = _decisions_wrapper
 
 
-class LiteLLMSystemOneModuleASystemOnePatcher(FunctionWrapperPatcher):
+class LiteLLMSystemOneModuleASystemOnePatcher(_LiteLLMSubmodulePatcher):
     name = "litellm.systemone.asystemone"
     target_module = "litellm.systemone"
     target_path = "asystemone"
@@ -280,9 +296,7 @@ def wrap_litellm(litellm: Any) -> Any:
     """
     for patcher in _LITELLM_MODULE_PATCHERS:
         patcher.wrap_target(litellm)
-    # The submodule targets can only be reached from the real ``litellm`` module.
-    if getattr(litellm, "__name__", None) == "litellm":
-        for patcher in _LITELLM_SUBMODULE_PATCHERS:
-            if patcher.applies(None, None) and not patcher.is_patched(None, None):
-                patcher.patch(None, None)
+    for patcher in _LITELLM_SUBMODULE_PATCHERS:
+        if patcher.applies(None, None, target=litellm) and not patcher.is_patched(None, None, target=litellm):
+            patcher.patch(None, None, target=litellm)
     return litellm

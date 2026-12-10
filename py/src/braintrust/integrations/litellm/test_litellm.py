@@ -1557,3 +1557,11 @@ class TestAutoInstrumentLiteLLM:
     def test_auto_instrument_litellm(self):
         """Test auto_instrument patches LiteLLM, creates spans, and uninstrument works."""
         verify_autoinstrument_script("test_auto_litellm.py")
+
+    def test_manual_wrap_litellm_router(self):
+        """wrap_litellm(litellm) and setup(target=litellm) trace Router Decisions with one span each."""
+        verify_autoinstrument_script("test_manual_wrap_litellm_router.py")
+
+    def test_setup_with_litellm_target_traces_router_decisions_once(self):
+        """setup(target=litellm) wraps the submodule attributes, not the top-level names a second time."""
+        verify_autoinstrument_script("test_manual_wrap_litellm_setup_target.py")
