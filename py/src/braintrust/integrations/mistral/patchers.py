@@ -25,10 +25,6 @@ from .tracing import (
     _conversations_start_wrapper,
     _embeddings_create_async_wrapper,
     _embeddings_create_wrapper,
-    _fim_complete_async_wrapper,
-    _fim_complete_wrapper,
-    _fim_stream_async_wrapper,
-    _fim_stream_wrapper,
     _ocr_process_async_wrapper,
     _ocr_process_wrapper,
     _speech_complete_async_wrapper,
@@ -247,80 +243,6 @@ class SpeechPatcher(CompositeFunctionWrapperPatcher):
     sub_patchers = (
         _SpeechCompleteV2Patcher,
         _SpeechCompleteAsyncV2Patcher,
-    )
-
-
-class _FimCompleteV2Patcher(FunctionWrapperPatcher):
-    name = "mistral.fim.complete.v2"
-    target_module = "mistralai.client.fim"
-    target_path = "Fim.complete"
-    wrapper = _fim_complete_wrapper
-
-
-class _FimCompleteV1Patcher(FunctionWrapperPatcher):
-    name = "mistral.fim.complete.v1"
-    target_module = "mistralai.fim"
-    target_path = "Fim.complete"
-    wrapper = _fim_complete_wrapper
-    superseded_by = (_FimCompleteV2Patcher,)
-
-
-class _FimCompleteAsyncV2Patcher(FunctionWrapperPatcher):
-    name = "mistral.fim.complete_async.v2"
-    target_module = "mistralai.client.fim"
-    target_path = "Fim.complete_async"
-    wrapper = _fim_complete_async_wrapper
-
-
-class _FimCompleteAsyncV1Patcher(FunctionWrapperPatcher):
-    name = "mistral.fim.complete_async.v1"
-    target_module = "mistralai.fim"
-    target_path = "Fim.complete_async"
-    wrapper = _fim_complete_async_wrapper
-    superseded_by = (_FimCompleteAsyncV2Patcher,)
-
-
-class _FimStreamV2Patcher(FunctionWrapperPatcher):
-    name = "mistral.fim.stream.v2"
-    target_module = "mistralai.client.fim"
-    target_path = "Fim.stream"
-    wrapper = _fim_stream_wrapper
-
-
-class _FimStreamV1Patcher(FunctionWrapperPatcher):
-    name = "mistral.fim.stream.v1"
-    target_module = "mistralai.fim"
-    target_path = "Fim.stream"
-    wrapper = _fim_stream_wrapper
-    superseded_by = (_FimStreamV2Patcher,)
-
-
-class _FimStreamAsyncV2Patcher(FunctionWrapperPatcher):
-    name = "mistral.fim.stream_async.v2"
-    target_module = "mistralai.client.fim"
-    target_path = "Fim.stream_async"
-    wrapper = _fim_stream_async_wrapper
-
-
-class _FimStreamAsyncV1Patcher(FunctionWrapperPatcher):
-    name = "mistral.fim.stream_async.v1"
-    target_module = "mistralai.fim"
-    target_path = "Fim.stream_async"
-    wrapper = _fim_stream_async_wrapper
-    superseded_by = (_FimStreamAsyncV2Patcher,)
-
-
-class FimPatcher(CompositeFunctionWrapperPatcher):
-    name = "mistral.fim"
-    sub_patchers = (
-        _FimCompleteV2Patcher,
-        _FimCompleteV1Patcher,
-        _FimCompleteAsyncV2Patcher,
-        _FimCompleteAsyncV1Patcher,
-        _FimStreamV2Patcher,
-        _FimStreamV1Patcher,
-        _FimStreamAsyncV2Patcher,
-        _FimStreamAsyncV1Patcher,
     )
 
 

@@ -48,7 +48,6 @@ CONNECTOR_MODEL = "mistral-small-latest"
 # This model supports logprobs and the additional sampling parameters.
 LOGPROBS_MODEL = "zai-glm-5-3"
 EMBEDDING_MODEL = "mistral-embed"
-FIM_MODEL = "codestral-latest"
 OCR_MODEL = "mistral-ocr-latest"
 TINY_PNG_DATA_URL = (
     "data:image/png;base64,"
@@ -814,127 +813,6 @@ def test_wrap_mistral_embeddings_create(memory_logger):
     assert span["metrics"]["prompt_tokens"] > 0
     assert span["metrics"]["tokens"] > 0
     assert start <= span["metrics"]["start"] <= span["metrics"]["end"] <= end
-
-
-@pytest.mark.vcr
-def test_wrap_mistral_fim_complete_sync(memory_logger):
-    assert not memory_logger.pop()
-
-    client = wrap_mistral(_get_client())
-    start = time.time()
-    response = client.fim.complete(
-        model=FIM_MODEL,
-        prompt="def add(a, b):\n    return ",
-        suffix="\n\nprint(add(2, 3))",
-        max_tokens=16,
-    )
-    end = time.time()
-
-    assert response.choices
-    assert response.choices[0].message.content
-
-    spans = memory_logger.pop()
-    assert len(spans) == 1
-    span = spans[0]
-    assert span["input"]["prompt"] == "def add(a, b):\n    return "
-    assert span["input"]["suffix"] == "\n\nprint(add(2, 3))"
-    assert span["metadata"]["provider"] == "mistral"
-    assert span["metadata"]["model"] == FIM_MODEL
-    assert span["output"]
-    assert_metrics_are_valid(span["metrics"], start, end)
-
-
-@pytest.mark.vcr
-def test_wrap_mistral_fim_stream_sync(memory_logger):
-    assert not memory_logger.pop()
-
-    client = wrap_mistral(_get_client())
-    start = time.time()
-    with client.fim.stream(
-        model=FIM_MODEL,
-        prompt="def multiply(a, b):\n    return ",
-        suffix="\n\nprint(multiply(3, 4))",
-        max_tokens=16,
-    ) as stream:
-        chunks = list(stream)
-    end = time.time()
-
-    assert chunks
-    streamed_text = "".join(
-        choice.delta.content or ""
-        for chunk in chunks
-        for choice in (chunk.data.choices or [])
-        if getattr(choice, "delta", None) is not None and isinstance(choice.delta.content, str)
-    )
-    assert streamed_text
-
-    spans = memory_logger.pop()
-    assert len(spans) == 1
-    span = spans[0]
-    assert span["metadata"]["provider"] == "mistral"
-    assert span["metadata"]["model"] == FIM_MODEL
-    assert span["metadata"]["stream"] == True
-    assert span["metrics"]["time_to_first_token"] >= 0
-    assert span["output"]
-    assert_metrics_are_valid(span["metrics"], start, end)
-
-
-@pytest.mark.vcr
-@pytest.mark.asyncio
-async def test_wrap_mistral_fim_complete_async(memory_logger):
-    assert not memory_logger.pop()
-
-    client = wrap_mistral(_get_client())
-    start = time.time()
-    response = await client.fim.complete_async(
-        model=FIM_MODEL,
-        prompt="def subtract(a, b):\n    return ",
-        suffix="\n\nprint(subtract(5, 2))",
-        max_tokens=16,
-    )
-    end = time.time()
-
-    assert response.choices
-    assert response.choices[0].message.content
-
-    spans = memory_logger.pop()
-    assert len(spans) == 1
-    span = spans[0]
-    assert span["metadata"]["provider"] == "mistral"
-    assert span["metadata"]["model"] == FIM_MODEL
-    assert span["output"]
-    assert_metrics_are_valid(span["metrics"], start, end)
-
-
-@pytest.mark.vcr
-@pytest.mark.asyncio
-async def test_wrap_mistral_fim_stream_async(memory_logger):
-    assert not memory_logger.pop()
-
-    client = wrap_mistral(_get_client())
-    start = time.time()
-    stream = await client.fim.stream_async(
-        model=FIM_MODEL,
-        prompt="def divide(a, b):\n    return ",
-        suffix="\n\nprint(divide(8, 2))",
-        max_tokens=16,
-    )
-    chunks = []
-    async for chunk in stream:
-        chunks.append(chunk)
-    end = time.time()
-
-    assert chunks
-
-    spans = memory_logger.pop()
-    assert len(spans) == 1
-    span = spans[0]
-    assert span["metadata"]["provider"] == "mistral"
-    assert span["metadata"]["model"] == FIM_MODEL
-    assert span["metadata"]["stream"] == True
-    assert span["metrics"]["time_to_first_token"] >= 0
-    assert span["output"]
-    assert_metrics_are_valid(span["metrics"], start, end)
 
 
 @pytest.mark.asyncio

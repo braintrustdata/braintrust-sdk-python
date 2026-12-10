@@ -7,7 +7,6 @@ from .patchers import (
     ChatPatcher,
     ConversationsPatcher,
     EmbeddingsPatcher,
-    FimPatcher,
     OcrPatcher,
     SpeechPatcher,
     TranscriptionsPatcher,
@@ -23,7 +22,6 @@ class MistralIntegration(BaseIntegration):
     patchers = (
         ChatPatcher,
         EmbeddingsPatcher,
-        FimPatcher,
         AgentsPatcher,
         ConversationsPatcher,
         OcrPatcher,

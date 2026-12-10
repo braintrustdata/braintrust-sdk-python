@@ -133,15 +133,6 @@ _EMBEDDINGS_METADATA_KEYS = (
     "output_dtype",
     "encoding_format",
 )
-_FIM_METADATA_KEYS = (
-    "model",
-    "temperature",
-    "top_p",
-    "max_tokens",
-    "stop",
-    "random_seed",
-    "min_tokens",
-)
 _OCR_METADATA_KEYS = (
     "model",
     "id",
@@ -320,10 +311,6 @@ def _build_embeddings_metadata(kwargs: dict[str, Any]) -> dict[str, Any]:
     return _build_request_metadata(kwargs, _EMBEDDINGS_METADATA_KEYS)
 
 
-def _build_fim_metadata(kwargs: dict[str, Any], *, stream: bool | None = None) -> dict[str, Any]:
-    return _build_request_metadata(kwargs, _FIM_METADATA_KEYS, stream=stream)
-
-
 def _document_type(document: Any) -> str | None:
     if _is_unset(document):
         return None
@@ -402,14 +389,6 @@ def _transcriptions_input(kwargs: dict[str, Any]) -> dict[str, Any] | None:
             span_input[key] = value
 
     return span_input or None
-
-
-def _fim_input(kwargs: dict[str, Any]) -> dict[str, Any]:
-    span_input = {"prompt": kwargs.get("prompt")}
-    suffix = kwargs.get("suffix")
-    if suffix is not None and not _is_unset(suffix):
-        span_input["suffix"] = suffix
-    return span_input
 
 
 def _ocr_input(kwargs: dict[str, Any]) -> dict[str, Any]:
@@ -1873,50 +1852,6 @@ async def _speech_complete_async_wrapper(wrapped, instance, args, kwargs):
     return result
 
 
-def _fim_complete_wrapper(wrapped, instance, args, kwargs):
-    request_metadata = _build_fim_metadata(kwargs, stream=bool(kwargs.get("stream")))
-    span = _start_span("mistral.fim.complete", _fim_input(kwargs), request_metadata)
-    start_time = time.time()
-    result = _call_with_error_logging(span, wrapped, args, kwargs)
-
-    if kwargs.get("stream"):
-        return _TracedMistralSyncStream(result, span, request_metadata, start_time)
-
-    _finalize_completion_response(span, request_metadata, result, start_time)
-    return result
-
-
-async def _fim_complete_async_wrapper(wrapped, instance, args, kwargs):
-    request_metadata = _build_fim_metadata(kwargs, stream=bool(kwargs.get("stream")))
-    span = _start_span("mistral.fim.complete", _fim_input(kwargs), request_metadata)
-    start_time = time.time()
-    result = await _call_async_with_error_logging(span, wrapped, args, kwargs)
-
-    if kwargs.get("stream"):
-        return _TracedMistralAsyncStream(result, span, request_metadata, start_time)
-
-    _finalize_completion_response(span, request_metadata, result, start_time)
-    return result
-
-
-def _fim_stream_wrapper(wrapped, instance, args, kwargs):
-    request_metadata = _build_fim_metadata(kwargs, stream=True)
-    span = _start_span("mistral.fim.stream", _fim_input(kwargs), request_metadata)
-    start_time = time.time()
-    result = _call_with_error_logging(span, wrapped, args, kwargs)
-
-    return _TracedMistralSyncStream(result, span, request_metadata, start_time)
-
-
-async def _fim_stream_async_wrapper(wrapped, instance, args, kwargs):
-    request_metadata = _build_fim_metadata(kwargs, stream=True)
-    span = _start_span("mistral.fim.stream", _fim_input(kwargs), request_metadata)
-    start_time = time.time()
-    result = await _call_async_with_error_logging(span, wrapped, args, kwargs)
-
-    return _TracedMistralAsyncStream(result, span, request_metadata, start_time)
-
-
 def _ocr_process_wrapper(wrapped, instance, args, kwargs):
     request_metadata = _build_ocr_metadata(kwargs)
     span = _start_span("mistral.ocr.process", _ocr_input(kwargs), request_metadata)
@@ -1944,7 +1879,6 @@ def wrap_mistral(client: Any) -> Any:
         ChatPatcher,
         ConversationsPatcher,
         EmbeddingsPatcher,
-        FimPatcher,
         OcrPatcher,
         SpeechPatcher,
         TranscriptionsPatcher,
@@ -1957,10 +1891,6 @@ def wrap_mistral(client: Any) -> Any:
     embeddings = getattr(client, "embeddings", None)
     if embeddings is not None:
         EmbeddingsPatcher.wrap_target(embeddings)
-
-    fim = getattr(client, "fim", None)
-    if fim is not None:
-        FimPatcher.wrap_target(fim)
 
     agents = getattr(client, "agents", None)
     if agents is not None:
