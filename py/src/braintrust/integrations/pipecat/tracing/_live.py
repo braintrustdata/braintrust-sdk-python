@@ -212,8 +212,6 @@ class LiveTracker:
                 metadata = {"contrib.pipecat.live.usage": native_usage}
                 # Each provider update replaces the previous cumulative total.
                 metrics = _metered_duration_metrics(usage.seconds, standby_seconds=native_usage.get("paused_seconds"))
-                if "usage_seconds" in metrics:
-                    metadata["contrib.pipecat.live.usage_seconds"] = usage.seconds
                 self.model.log(metadata=metadata, metrics=metrics)
             if kind == "session.closed":
                 self.model.log(metadata={"contrib.pipecat.live.close_reason": event.reason})

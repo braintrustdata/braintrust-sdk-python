@@ -421,6 +421,9 @@ def _parse_usage_metrics(usage: Any) -> dict[str, float]:
 
     metrics = {}
     for key, value in usage_data.items():
+        if key == "prompt_audio_seconds":
+            metrics.update(_metered_duration_metrics(value))
+            continue
         if _is_supported_metric_value(value):
             metrics[_TOKEN_NAME_MAP.get(key, _camel_to_snake(key))] = float(value)
             continue
@@ -454,8 +457,6 @@ def _audio_usage(usage: Any) -> tuple[dict[str, float], dict[str, Any]]:
         return {}, {}
 
     metrics = _parse_usage_metrics(usage)
-    metrics.pop("prompt_audio_seconds", None)
-    metrics.update(_metered_duration_metrics(usage.get("prompt_audio_seconds")))
     if (cached_audio := _extract_openai_cached_audio_tokens(usage)) is not None:
         metrics["prompt_cached_audio_tokens"] = cached_audio
     # Voxtral can report text-only prompt tokens alongside the audio tokens.
@@ -497,9 +498,14 @@ def _response_to_metadata(response: Any) -> dict[str, Any]:
         if value is not None:
             metadata[key] = value
 
-    service_tier = _get_value(_get_value(response, "usage"), "service_tier")
+    usage = _get_value(response, "usage")
+    service_tier = _get_value(usage, "service_tier")
     if service_tier is not None:
         metadata["usage_service_tier"] = service_tier
+
+    usage_data = _normalized_mistral_dict(usage)
+    if usage_data and _metered_duration_metrics(usage_data.get("prompt_audio_seconds")):
+        metadata["contrib.mistral.usage"] = usage_data
 
     return metadata
 

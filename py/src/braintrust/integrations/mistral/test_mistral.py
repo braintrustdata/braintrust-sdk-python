@@ -60,6 +60,7 @@ TEST_PDF_DATA_URL = (
 AUDIO_TRANSCRIPTION_MODEL = "voxtral-mini-transcribe-3"
 SPEECH_MODEL = "voxtral-mini-tts-3"
 SPEECH_VOICE_ID = "en_paul_neutral"
+CHAT_AUDIO_MODEL = "voxtral-small-latest"
 TEST_AUDIO_FILE = Path(__file__).resolve().parents[2] / "fixtures" / "test_audio.wav"
 
 
@@ -272,7 +273,36 @@ def test_wrap_mistral_chat_complete_sync(memory_logger):
         _assert_completion_logprobs(span, response)
     assert "4" in str(span["output"])
     assert span["metrics"]["prompt_cached_tokens"] == 0
+    assert "usage_seconds" not in span["metrics"]
+    assert "contrib.mistral.usage" not in span["metadata"]
     assert_metrics_are_valid(span["metrics"], start, end)
+
+
+@pytest.mark.vcr
+def test_wrap_mistral_chat_complete_audio_usage(memory_logger):
+    assert not memory_logger.pop()
+
+    client = wrap_mistral(_get_client())
+    response = client.chat.complete(
+        model=CHAT_AUDIO_MODEL,
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {"type": "input_audio", "input_audio": base64.b64encode(TEST_AUDIO_FILE.read_bytes()).decode()},
+                    {"type": "text", "text": "Describe this audio in one word."},
+                ],
+            }
+        ],
+        max_tokens=10,
+    )
+
+    spans = memory_logger.pop()
+    assert len(spans) == 1
+    metrics = spans[0]["metrics"]
+    usage = spans[0]["metadata"]["contrib.mistral.usage"]
+    assert "prompt_audio_seconds" not in metrics
+    assert metrics["usage_seconds"] == usage["prompt_audio_seconds"] == response.usage.prompt_audio_seconds == 1
 
 
 @pytest.mark.vcr
