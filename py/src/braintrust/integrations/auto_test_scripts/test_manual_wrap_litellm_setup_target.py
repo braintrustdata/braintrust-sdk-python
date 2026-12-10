@@ -30,7 +30,9 @@ KWARGS = {
 def assert_one_decision_span(call):
     with autoinstrument_test_context("test_litellm_decisions_metrics[async]", integration="litellm") as memory_logger:
         response = asyncio.run(call(**KWARGS))
-        assert_decisions_span(memory_logger.pop(), response, name="Decision", model=MODEL, instrumentation="litellm-auto")
+        assert_decisions_span(
+            memory_logger.pop(), response, name="Decision", model=MODEL, instrumentation="litellm-auto"
+        )
 
 
 if version_satisfies(detect_module_version(litellm, ("litellm",)), ">=1.105.0"):
