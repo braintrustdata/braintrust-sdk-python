@@ -118,6 +118,42 @@ class LiteLLMASystemOnePatcher(FunctionWrapperPatcher):
     wrapper = _adecisions_wrapper_async
 
 
+# litellm.Router does not read ``decisions``/``systemone`` from the top-level
+# ``litellm`` module: it reads them from their submodules (``litellm.decisions``,
+# ``litellm.systemone``), when the Router is built in older releases and at call
+# time in newer ones. The patchers above leave those submodule attributes
+# untouched, so these wrap them too. Each attribute is wrapped once, so a call
+# still produces a single span.
+
+
+class LiteLLMDecisionsModuleDecisionsPatcher(FunctionWrapperPatcher):
+    name = "litellm.decisions.decisions"
+    target_module = "litellm.decisions"
+    target_path = "decisions"
+    wrapper = _decisions_wrapper
+
+
+class LiteLLMDecisionsModuleAdecisionsPatcher(FunctionWrapperPatcher):
+    name = "litellm.decisions.adecisions"
+    target_module = "litellm.decisions"
+    target_path = "adecisions"
+    wrapper = _adecisions_wrapper_async
+
+
+class LiteLLMSystemOneModuleSystemOnePatcher(FunctionWrapperPatcher):
+    name = "litellm.systemone.systemone"
+    target_module = "litellm.systemone"
+    target_path = "systemone"
+    wrapper = _decisions_wrapper
+
+
+class LiteLLMSystemOneModuleASystemOnePatcher(FunctionWrapperPatcher):
+    name = "litellm.systemone.asystemone"
+    target_module = "litellm.systemone"
+    target_path = "asystemone"
+    wrapper = _adecisions_wrapper_async
+
+
 class LiteLLMImageGenerationPatcher(FunctionWrapperPatcher):
     name = "litellm.image_generation"
     target_path = "image_generation"
@@ -194,7 +230,7 @@ class LiteLLMArerankPatcher(FunctionWrapperPatcher):
 # All patchers, in declaration order
 # ---------------------------------------------------------------------------
 
-_ALL_LITELLM_PATCHERS = (
+_LITELLM_MODULE_PATCHERS = (
     LiteLLMCompletionPatcher,
     LiteLLMAcompletionPatcher,
     LiteLLMTextCompletionPatcher,
@@ -221,6 +257,16 @@ _ALL_LITELLM_PATCHERS = (
     LiteLLMArerankPatcher,
 )
 
+# Patchers whose target lives in a ``litellm`` submodule (see above).
+_LITELLM_SUBMODULE_PATCHERS = (
+    LiteLLMDecisionsModuleDecisionsPatcher,
+    LiteLLMDecisionsModuleAdecisionsPatcher,
+    LiteLLMSystemOneModuleSystemOnePatcher,
+    LiteLLMSystemOneModuleASystemOnePatcher,
+)
+
+_ALL_LITELLM_PATCHERS = _LITELLM_MODULE_PATCHERS + _LITELLM_SUBMODULE_PATCHERS
+
 
 # ---------------------------------------------------------------------------
 # Manual wrapping helper
@@ -232,6 +278,11 @@ def wrap_litellm(litellm: Any) -> Any:
 
     Idempotent; safe to call twice on the same object.
     """
-    for patcher in _ALL_LITELLM_PATCHERS:
+    for patcher in _LITELLM_MODULE_PATCHERS:
         patcher.wrap_target(litellm)
+    # The submodule targets can only be reached from the real ``litellm`` module.
+    if getattr(litellm, "__name__", None) == "litellm":
+        for patcher in _LITELLM_SUBMODULE_PATCHERS:
+            if patcher.applies(None, None) and not patcher.is_patched(None, None):
+                patcher.patch(None, None)
     return litellm
