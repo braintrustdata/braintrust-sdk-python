@@ -8,6 +8,8 @@ from braintrust.integrations.utils import _service_tier_metadata
 from braintrust.logger import NOOP_SPAN, Experiment, Logger, Span, current_span, flush
 from braintrust.logger import start_span as _bt_start_span
 
+from .patchers import OpenAIAgentsResponseStreamPatcher
+
 
 _INSTRUMENTATION = "openai-agents-auto"
 
@@ -141,6 +143,11 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
     """Tracing processor that logs OpenAI Agents SDK traces to Braintrust."""
 
     def __init__(self, logger: Span | Experiment | Logger | None = None):
+        if hasattr(tracing.ResponseSpanData, "usage"):
+            from agents.models.openai_responses import OpenAIResponsesModel
+
+            OpenAIAgentsResponseStreamPatcher.wrap_target(OpenAIResponsesModel)
+
         self._logger = logger
         self._spans: dict[str, Span] = {}
         self._first_input: dict[str, Any] = {}
