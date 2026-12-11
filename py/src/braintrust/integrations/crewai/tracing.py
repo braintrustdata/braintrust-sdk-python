@@ -225,6 +225,7 @@ class BraintrustCrewAIListener:
     # subclass. Declared here so static analyzers (pylint, pyright) know
     # they exist without having to inspect the dynamic class.
     _spans: "dict[str, Span]"
+    _kickoff_by_event_id: "dict[str, str]"
     _span_start_times: "dict[str, float]"
     _first_token_times: "dict[str, float]"
     _lock: "threading.Lock"
@@ -245,10 +246,10 @@ class BraintrustCrewAIListener:
                     "setup_listeners": _listener_setup_listeners,
                     "_open_span": _open_span,
                     "_end_span": _end_span,
+                    "_end_kickoff": _end_kickoff,
                     "_end_span_by_event_id": _end_span_by_event_id,
                     "_lookup_parent": _lookup_parent,
                     "_record_first_token": _record_first_token,
-                    "_clear_span_state": _clear_span_state,
                 },
             )
         return object.__new__(cls._cls)
@@ -257,6 +258,7 @@ class BraintrustCrewAIListener:
 def _listener_init(self: Any) -> None:
     """Real ``__init__`` used by the runtime-built listener subclass."""
     self._spans: dict[str, Span] = {}
+    self._kickoff_by_event_id: dict[str, str] = {}
     self._span_start_times: dict[str, float] = {}
     self._first_token_times: dict[str, float] = {}
     self._lock = threading.Lock()
@@ -307,6 +309,7 @@ def _listener_setup_listeners(self: Any, crewai_event_bus: "CrewAIEventsBus") ->
         self._open_span(
             event,
             name="crewai.kickoff",
+            is_kickoff=True,
             span_type=SpanTypeAttribute.TASK,
             input=getattr(event, "inputs", None),
             metadata=metadata,
@@ -314,16 +317,11 @@ def _listener_setup_listeners(self: Any, crewai_event_bus: "CrewAIEventsBus") ->
 
     @crewai_event_bus.on(CrewKickoffCompletedEvent)
     def on_crew_kickoff_completed(_source: Any, event: CrewKickoffCompletedEvent) -> None:
-        self._end_span(event, output=getattr(event, "output", None))
-        # Kickoff is the outermost scope; drop any orphan entries left over
-        # when an inner end-event was never delivered so state does not grow
-        # unbounded in long-running services.
-        self._clear_span_state()
+        self._end_kickoff(event, output=getattr(event, "output", None))
 
     @crewai_event_bus.on(CrewKickoffFailedEvent)
     def on_crew_kickoff_failed(_source: Any, event: CrewKickoffFailedEvent) -> None:
-        self._end_span(event, error=getattr(event, "error", None))
-        self._clear_span_state()
+        self._end_kickoff(event, error=getattr(event, "error", None))
 
     # ------------------------------------------------------------------
     # Tasks
@@ -498,6 +496,7 @@ def _open_span(
     *,
     name: str,
     span_type: SpanTypeAttribute,
+    is_kickoff: bool = False,
     input: Any = None,
     metadata: dict[str, Any] | None = None,
 ) -> Span | None:
@@ -518,7 +517,11 @@ def _open_span(
     event_id = getattr(event, "event_id", None)
     if not event_id:
         return None
-    parent = self._lookup_parent(event)
+    parent_event_id = getattr(event, "parent_event_id", None)
+    with self._lock:
+        parent_span = self._spans.get(parent_event_id)
+        kickoff_id = event_id if is_kickoff else self._kickoff_by_event_id.get(parent_event_id)
+    parent = self._lookup_parent(parent_span)
 
     clean_metadata: dict[str, Any] = {k: v for k, v in (metadata or {}).items() if v is not None}
     start_time = time.time()
@@ -538,19 +541,23 @@ def _open_span(
     span = start_span(**start_kwargs)
 
     with self._lock:
-        self._spans[event_id] = span
-        self._span_start_times[event_id] = start_time
+        kickoff_ended = kickoff_id is not None and not is_kickoff and kickoff_id not in self._kickoff_by_event_id
+        if not kickoff_ended:
+            self._spans[event_id] = span
+            self._span_start_times[event_id] = start_time
+            if kickoff_id is not None:
+                self._kickoff_by_event_id[event_id] = kickoff_id
+    if kickoff_ended:
+        # The kickoff ended while this span was being created.
+        span.log(metadata={"crewai_incomplete": True})
+        span.end()
     return span
 
 
-def _lookup_parent(self: Any, event: Any) -> str | None:
-    """Resolve the parent-span export for *event* using CrewAI causal fields."""
-    parent_event_id = getattr(event, "parent_event_id", None)
-    if parent_event_id:
-        with self._lock:
-            parent_span = self._spans.get(parent_event_id)
-        if parent_span is not None:
-            return parent_span.export()
+def _lookup_parent(self: Any, parent_span: Span | None) -> str | None:
+    """Export the causal parent, falling back to the caller's current span."""
+    if parent_span is not None:
+        return parent_span.export()
 
     # Fallback: any user-opened Braintrust span (e.g. the outer span in a
     # manual wrapper) that the event-bus executor propagates via
@@ -631,16 +638,21 @@ def _end_span_by_event_id(
     span.end(end_time=end_time)
 
 
-def _clear_span_state(self: Any) -> None:
-    """Drop orphan span state left behind by missing end events.
+def _end_kickoff(self: Any, event: Any, *, output: Any = None, error: Any = None) -> None:
+    """End this kickoff and close children whose terminal event is missing."""
+    kickoff_id = getattr(event, "started_event_id", None) or getattr(event, "event_id", None)
+    if not kickoff_id:
+        return
 
-    Called when the outermost scope (a crew kickoff) ends. Any entries
-    still in the maps at that point come from inner scopes whose
-    ``*CompletedEvent`` / ``*FailedEvent`` were never delivered, and
-    keeping them around would leak for the lifetime of the listener
-    (which is a process-level singleton).
-    """
     with self._lock:
-        self._spans.clear()
-        self._span_start_times.clear()
-        self._first_token_times.clear()
+        if self._kickoff_by_event_id.get(kickoff_id) != kickoff_id:
+            return
+        # Keep routing through completed parents until the kickoff ends.
+        event_ids = [event_id for event_id, owner_id in self._kickoff_by_event_id.items() if owner_id == kickoff_id]
+        for event_id in event_ids:
+            del self._kickoff_by_event_id[event_id]
+        pending_ids = [event_id for event_id in event_ids if event_id != kickoff_id and event_id in self._spans]
+
+    for event_id in reversed(pending_ids):
+        self._end_span_by_event_id(event_id, metadata={"crewai_incomplete": True})
+    self._end_span_by_event_id(kickoff_id, output=output, error=error)
