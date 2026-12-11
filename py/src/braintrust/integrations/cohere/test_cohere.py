@@ -194,6 +194,14 @@ def test_wrap_cohere_is_idempotent():
 # ---------------------------------------------------------------------------
 
 
+def _assert_chat_token_metrics(metrics):
+    # The greeting recordings report 501 input and 5 output tokens in usage totals.
+    assert metrics["prompt_tokens"] == 501
+    assert metrics["completion_tokens"] == 5
+    assert metrics["tokens"] == 506
+    assert 0 < metrics["prompt_cached_tokens"] <= metrics["prompt_tokens"]
+
+
 @pytest.mark.vcr
 def test_wrap_cohere_chat_v2_sync(memory_logger):
     assert not memory_logger.pop()
@@ -227,6 +235,7 @@ def test_wrap_cohere_chat_v2_sync(memory_logger):
     assert span["output"]["role"] == "assistant"
 
     assert_metrics_are_valid(span["metrics"], start, end)
+    _assert_chat_token_metrics(span["metrics"])
 
 
 @pytest.mark.vcr
@@ -333,6 +342,7 @@ def test_wrap_cohere_chat_v1_sync(memory_logger):
     assert span["input"] == "Say hi in one word."
     assert isinstance(span["output"], str)
     assert_metrics_are_valid(span["metrics"], start, end)
+    _assert_chat_token_metrics(span["metrics"])
 
 
 @pytest.mark.vcr
@@ -368,6 +378,7 @@ def test_wrap_cohere_embed_v1_sync(memory_logger):
     assert span["output"]["embedding_length"] > 0
 
     metrics = span["metrics"]
+    assert metrics["prompt_tokens"] == 3
     assert metrics["duration"] >= 0
     assert metrics["start"] <= metrics["end"]
     assert start <= metrics["start"] <= metrics["end"] <= end
@@ -514,8 +525,7 @@ def test_wrap_cohere_chat_stream_v1_sync(memory_logger):
     metrics = span["metrics"]
     assert metrics["start"] <= metrics["end"]
     assert start <= metrics["start"] <= metrics["end"] <= end
-    assert metrics.get("prompt_tokens", 0) > 0
-    assert metrics.get("completion_tokens", 0) > 0
+    _assert_chat_token_metrics(metrics)
 
 
 @pytest.mark.vcr
@@ -556,8 +566,7 @@ def test_wrap_cohere_chat_stream_v2_sync(memory_logger):
     metrics = span["metrics"]
     assert metrics["start"] <= metrics["end"]
     assert start <= metrics["start"] <= metrics["end"] <= end
-    assert metrics.get("prompt_tokens", 0) > 0
-    assert metrics.get("completion_tokens", 0) > 0
+    _assert_chat_token_metrics(metrics)
 
 
 @pytest.mark.vcr
