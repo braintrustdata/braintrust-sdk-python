@@ -206,7 +206,7 @@ def test_agno_simple_agent_execution(memory_logger):
     assert llm_span["span_attributes"]["type"].value == "llm"
     assert llm_span["span_parents"] == [root_span["span_id"]]
     assert llm_span["metadata"]["model"] == TEST_MODEL
-    assert llm_span["metadata"]["provider"] == "OpenAI"
+    assert llm_span["metadata"]["provider"] == "openai"
 
     messages = llm_span["input"]["messages"]
     assert len(messages) == 2
