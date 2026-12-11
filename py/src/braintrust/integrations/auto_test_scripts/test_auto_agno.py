@@ -149,7 +149,7 @@ with autoinstrument_test_context("test_auto_agno", integration="agno") as memory
     # Verify model span has expected attributes
     llm_span = llm_spans[0]
     assert "OpenAI" in llm_span.get("span_attributes", {}).get("name", ""), "LLM span should contain 'OpenAI'"
-    assert llm_span.get("metadata", {}).get("provider") == "OpenAI", "LLM span should have OpenAI provider"
+    assert llm_span.get("metadata", {}).get("provider") == "openai", "LLM span should have OpenAI provider"
 
     # Verify span hierarchy - LLM span should be child of agent span
     llm_parents = llm_span.get("span_parents", [])

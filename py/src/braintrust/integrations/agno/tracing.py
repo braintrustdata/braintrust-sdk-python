@@ -341,8 +341,9 @@ def extract_metadata(instance: Any, component: str) -> dict[str, Any]:
         if hasattr(instance, "id") and instance.id:
             metadata["model"] = instance.id
             metadata["model_id"] = instance.id
-        if hasattr(instance, "provider") and instance.provider:
-            metadata["provider"] = instance.provider
+        provider = getattr(instance, "provider", None)
+        if provider:
+            metadata["provider"] = "openai" if provider == "OpenAI" else provider
         if hasattr(instance, "name") and instance.name:
             metadata["model_name"] = instance.name
         if hasattr(instance, "__class__"):
