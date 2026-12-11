@@ -75,7 +75,7 @@ def provider_llm_expected(node: Any) -> bool:
 def llm_metadata(values: dict[str, Any]) -> dict[str, Any]:
     from livekit.agents.llm._provider_format.openai import to_fnc_ctx
 
-    metadata = {key: values[key] for key in ("model", "provider") if values.get(key)}
+    metadata = model_metadata(values)
     tools = to_fnc_ctx(values["tool_ctx"], strict=False)
     if tools:
         metadata["tools"] = tools

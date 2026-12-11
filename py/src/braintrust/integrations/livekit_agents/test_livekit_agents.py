@@ -85,6 +85,7 @@ async def test_livekit_agents_function_tool_e2e(memory_logger, monkeypatch, lega
     leaves = [row for row in rows if row["span_attributes"].get("type") == "llm"]
     assert len(leaves) == (0 if provider_mode == "disabled" else 2)
     if leaves:
+        assert {row["metadata"]["provider"] for row in leaves} == {"openai"}
         assert {row["span_parents"][0] for row in leaves} == {row["span_id"] for row in models}
         assert leaves[0]["metrics"]["tokens"] == 69
         assert leaves[0]["metadata"]["tools"][0]["function"]["name"] == "lookup_weather"
