@@ -1105,8 +1105,15 @@ def test_agent_run_stream_sync(memory_logger):
     )
     assert chat_span["metadata"]["model"] == "gpt-6-luna"
     assert chat_span["metadata"]["provider"] == "openai"
-    # Chat span may not have complete metrics since it's an intermediate span
-    assert "start" in chat_span["metrics"]
+    nested_agent = next(s for s in spans if s["span_attributes"]["name"] == "agent_run_stream [agent]")
+    _assert_metrics_are_valid(nested_agent["metrics"], start, end)
+    assert nested_agent["output"]["response"]["state"] == "complete"
+    assert chat_span["span_parents"] == [nested_agent["span_id"]]
+    _assert_metrics_are_valid(chat_span["metrics"], start, end)
+    assert full_text in str(chat_span["output"])
+    assert chat_span["metrics"]["prompt_tokens"] > 0
+    assert chat_span["metrics"]["completion_tokens"] > 0
+    assert chat_span["metrics"]["tokens"] > 0
 
     # Wrapper agent_run_stream_sync span must not log token metrics.
     assert "prompt_tokens" not in agent_span["metrics"]
