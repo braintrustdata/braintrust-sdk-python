@@ -178,12 +178,18 @@ def _merge_usage_metrics(metrics: dict[str, float], usage: Any) -> None:
         if is_numeric(value):
             metrics[metric] = float(value)
 
-    # billed_units is Cohere's authoritative counter for billing — it intentionally
-    # overrides values from the top-level or ``tokens`` block when both are present.
+    # Some endpoints only report billed token counts (for example, Embed).
+    # Use those as a fallback so Chat totals still include cached input tokens.
     billed = _get_field(usage, "billed_units")
     for src_key, metric in (
         ("input_tokens", "prompt_tokens"),
         ("output_tokens", "completion_tokens"),
+    ):
+        value = _get_field(billed, src_key)
+        if is_numeric(value):
+            metrics.setdefault(metric, float(value))
+
+    for src_key, metric in (
         ("search_units", "search_units"),
         ("classifications", "classifications"),
         ("images", "images"),
