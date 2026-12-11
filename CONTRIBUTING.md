@@ -181,7 +181,7 @@ make bench BENCH_ARGS="-o /tmp/results.json"
 python -m benchmarks.benches.bench_bt_json
 ```
 
-To benchmark with the optional `orjson` fast-path installed:
+To benchmark with the optional `jiter` fast-path installed:
 
 ```bash
 cd py
