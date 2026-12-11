@@ -41,6 +41,7 @@ sdk-integrations SKILL prefers over "if X is patched, skip" checks.
 
 import threading
 import time
+from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
 from braintrust.integrations.utils import _normalize_chat_messages
@@ -226,6 +227,7 @@ class BraintrustCrewAIListener:
     # they exist without having to inspect the dynamic class.
     _spans: "dict[str, Span]"
     _kickoff_by_event_id: "dict[str, str]"
+    _unowned_parent_ids: "dict[str, str]"
     _span_start_times: "dict[str, float]"
     _first_token_times: "dict[str, float]"
     _lock: "threading.Lock"
@@ -259,6 +261,7 @@ def _listener_init(self: Any) -> None:
     """Real ``__init__`` used by the runtime-built listener subclass."""
     self._spans: dict[str, Span] = {}
     self._kickoff_by_event_id: dict[str, str] = {}
+    self._unowned_parent_ids: dict[str, str] = {}
     self._span_start_times: dict[str, float] = {}
     self._first_token_times: dict[str, float] = {}
     self._lock = threading.Lock()
@@ -518,13 +521,18 @@ def _open_span(
     if not event_id:
         return None
     parent_event_id = getattr(event, "parent_event_id", None)
+    start_time = time.time()
     with self._lock:
         parent_span = self._spans.get(parent_event_id)
         kickoff_id = event_id if is_kickoff else self._kickoff_by_event_id.get(parent_event_id)
+        self._span_start_times[event_id] = start_time
+        if kickoff_id is not None:
+            _assign_kickoff(self, event_id, kickoff_id)
+        elif parent_event_id:
+            self._unowned_parent_ids[event_id] = parent_event_id
     parent = self._lookup_parent(parent_span)
 
     clean_metadata: dict[str, Any] = {k: v for k, v in (metadata or {}).items() if v is not None}
-    start_time = time.time()
 
     start_kwargs: dict[str, Any] = {
         "name": name,
@@ -538,20 +546,51 @@ def _open_span(
     if parent is not None:
         start_kwargs["parent"] = parent
 
-    span = start_span(**start_kwargs)
+    try:
+        span = start_span(**start_kwargs)
+    except Exception:
+        with self._lock:
+            self._span_start_times.pop(event_id, None)
+            _prune_unowned_parents(self, event_id)
+        raise
 
     with self._lock:
-        kickoff_ended = kickoff_id is not None and not is_kickoff and kickoff_id not in self._kickoff_by_event_id
+        kickoff_ended = event_id not in self._span_start_times
         if not kickoff_ended:
             self._spans[event_id] = span
-            self._span_start_times[event_id] = start_time
-            if kickoff_id is not None:
-                self._kickoff_by_event_id[event_id] = kickoff_id
     if kickoff_ended:
         # The kickoff ended while this span was being created.
         span.log(metadata={"crewai_incomplete": True})
         span.end()
     return span
+
+
+def _assign_kickoff(self: Any, event_id: str, kickoff_id: str) -> None:
+    """Assign children whose handlers ran first. The caller holds the lock."""
+    self._kickoff_by_event_id[event_id] = kickoff_id
+    if event_id not in self._unowned_parent_ids.values():
+        return
+
+    children_by_parent: dict[str, list[str]] = defaultdict(list)
+    for child_id, parent_id in self._unowned_parent_ids.items():
+        children_by_parent[parent_id].append(child_id)
+
+    pending = children_by_parent.pop(event_id)
+    while pending:
+        child_id = pending.pop()
+        self._kickoff_by_event_id[child_id] = kickoff_id
+        del self._unowned_parent_ids[child_id]
+        pending.extend(children_by_parent.pop(child_id, ()))
+
+
+def _prune_unowned_parents(self: Any, event_id: str) -> None:
+    """Keep links only while an unassigned descendant needs them."""
+    while (
+        event_id in self._unowned_parent_ids
+        and event_id not in self._span_start_times
+        and event_id not in self._unowned_parent_ids.values()
+    ):
+        event_id = self._unowned_parent_ids.pop(event_id)
 
 
 def _lookup_parent(self: Any, parent_span: Span | None) -> str | None:
@@ -616,10 +655,11 @@ def _end_span_by_event_id(
 ) -> None:
     with self._lock:
         span = self._spans.pop(started_event_id, None)
+        if span is None:
+            return
         start_time = self._span_start_times.pop(started_event_id, None)
         first_token_time = self._first_token_times.pop(started_event_id, None)
-    if span is None:
-        return
+        _prune_unowned_parents(self, started_event_id)
 
     end_time = time.time()
     metrics: dict[str, Any] = {"end": end_time}
@@ -651,6 +691,9 @@ def _end_kickoff(self: Any, event: Any, *, output: Any = None, error: Any = None
         event_ids = [event_id for event_id, owner_id in self._kickoff_by_event_id.items() if owner_id == kickoff_id]
         for event_id in event_ids:
             del self._kickoff_by_event_id[event_id]
+            if event_id not in self._spans:
+                # Signal any in-flight start handler to close its own span.
+                self._span_start_times.pop(event_id, None)
         pending_ids = [event_id for event_id in event_ids if event_id != kickoff_id and event_id in self._spans]
 
     for event_id in reversed(pending_ids):

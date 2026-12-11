@@ -21,6 +21,7 @@ We keep:
 
 import time
 from contextvars import Context
+from threading import Event
 from typing import Any
 
 import pytest
@@ -461,6 +462,51 @@ def test_kickoff_end_closes_orphaned_spans(memory_logger, kickoff_failed):
     assert listener._spans == {}
     assert listener._span_start_times == {}
     assert listener._first_token_times == {}
+
+
+def test_kickoff_closes_spans_when_child_handler_runs_first(memory_logger, monkeypatch):
+    """A child waits for its kickoff association while its parent handler is delayed."""
+    from crewai.events.event_bus import crewai_event_bus
+
+    patch_crewai()
+    listener = _get_registered_listener()
+    kickoff = _build_kickoff_started()
+    kickoff_context = Context()
+    kickoff_context.run(_emit, kickoff)
+    tool = _build_tool_started(parent_event_id=kickoff.event_id)
+    llm = _build_llm_started(parent_event_id=tool.event_id)
+
+    parent_waiting = Event()
+    release_parent = Event()
+    open_span = type(listener)._open_span
+
+    def delay_parent(self, event, **kwargs):
+        if event is tool:
+            parent_waiting.set()
+            if not release_parent.wait(timeout=10):
+                return None
+        return open_span(self, event, **kwargs)
+
+    monkeypatch.setattr(type(listener), "_open_span", delay_parent)
+    parent_future = crewai_event_bus.emit(None, tool)
+    try:
+        assert parent_waiting.wait(timeout=5)
+        child_future = crewai_event_bus.emit(None, llm)
+        assert child_future is not None
+        child_future.result(timeout=5)
+    finally:
+        release_parent.set()
+    assert parent_future is not None
+    parent_future.result(timeout=5)
+
+    _emit(_build_tool_finished(tool))
+    kickoff_context.run(_emit, _build_kickoff_completed(kickoff))
+
+    model_span = _spans_by_name(memory_logger.pop())["crewai.llm"][0]
+    assert model_span["metrics"]["end"] >= model_span["metrics"]["start"]
+    assert model_span["metadata"]["crewai_incomplete"] is True
+    assert listener._spans == {}
+    assert listener._kickoff_by_event_id == {}
 
 
 def test_open_span_ignored_when_event_has_no_id(memory_logger):
