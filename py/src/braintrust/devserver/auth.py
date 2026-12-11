@@ -8,7 +8,6 @@ from starlette.responses import JSONResponse, Response
 from ..logger import BraintrustState
 
 
-ORIGIN_HEADER = "origin"
 BRAINTRUST_AUTH_TOKEN_HEADER = "x-bt-auth-token"
 BRAINTRUST_ORG_NAME_HEADER = "x-bt-org-name"
 BRAINTRUST_PROJECT_ID_HEADER = "x-bt-project-id"
@@ -16,21 +15,10 @@ BRAINTRUST_PROJECT_ID_HEADER = "x-bt-project-id"
 
 @dataclass
 class RequestContext:
-    app_origin: str | None
     token: str | None
     org_name: str | None
     project_id: str | None
     state: BraintrustState | None
-
-
-def extract_allowed_origin(origin: str | None) -> str | None:
-    """Extract and validate the origin header."""
-    # This should use the same check_origin logic from cors.py
-    from .cors import check_origin
-
-    if origin and check_origin(origin):
-        return origin
-    return None
 
 
 def parse_braintrust_auth_header(headers: dict[str, str]) -> str | None:
@@ -56,7 +44,6 @@ class AuthorizationMiddleware(BaseHTTPMiddleware):
         try:
             # Create context
             ctx = RequestContext(
-                app_origin=extract_allowed_origin(request.headers.get(ORIGIN_HEADER)),
                 token=None,
                 org_name=request.headers.get(BRAINTRUST_ORG_NAME_HEADER),
                 project_id=request.headers.get(BRAINTRUST_PROJECT_ID_HEADER),

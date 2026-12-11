@@ -2,7 +2,7 @@ import json
 import os
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from braintrust.framework import _evals
@@ -110,6 +110,93 @@ def test_cors_preflight_allows_gateway_header(client):
     assert response.status_code == 200
     allowed = response.headers.get("access-control-allow-headers", "")
     assert "x-bt-use-gateway" in allowed, f"x-bt-use-gateway not found in access-control-allow-headers: {allowed}"
+
+
+@pytest.mark.parametrize("app_url", [None, "https://app.example.com"])
+@pytest.mark.parametrize("origin", [None, "https://build.preview.braintrust.dev", "https://frontend.example.com"])
+def test_devserver_login_uses_server_app_url(client, monkeypatch, app_url, origin):
+    from braintrust.devserver import server
+    from braintrust.logger import BraintrustState
+
+    if app_url is None:
+        monkeypatch.delenv("BRAINTRUST_APP_URL", raising=False)
+    else:
+        monkeypatch.setenv("BRAINTRUST_APP_URL", app_url)
+    monkeypatch.setenv("WHITELISTED_ORIGIN", "https://frontend.example.com")
+    login = AsyncMock(return_value=BraintrustState())
+    monkeypatch.setattr(server, "cached_login", login)
+
+    headers = {"x-bt-auth-token": "test-token", "x-bt-org-name": "test-org"}
+    if origin is not None:
+        headers["origin"] = origin
+    response = client.get("/list", headers=headers)
+
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == origin
+    login.assert_awaited_once_with(
+        api_key="test-token", app_url=app_url or "https://www.braintrust.dev", org_name="test-org"
+    )
+
+
+def test_devserver_explicit_app_url_sets_login_and_cors(monkeypatch):
+    if not has_devserver_installed():
+        pytest.skip("Devserver dependencies not installed (requires .[cli])")
+
+    from braintrust.devserver import server
+    from braintrust.logger import BraintrustState
+    from starlette.testclient import TestClient
+
+    monkeypatch.setenv("BRAINTRUST_APP_URL", "https://env.example.com")
+    monkeypatch.delenv("WHITELISTED_ORIGIN", raising=False)
+    login = AsyncMock(return_value=BraintrustState())
+    monkeypatch.setattr(server, "cached_login", login)
+    client = TestClient(server.create_app([], app_url="https://bt.corp.example"))
+
+    headers = {"x-bt-auth-token": "test-token", "x-bt-org-name": "test-org", "origin": "https://bt.corp.example"}
+    response = client.get("/list", headers=headers)
+
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == "https://bt.corp.example"
+    login.assert_awaited_once_with(api_key="test-token", app_url="https://bt.corp.example", org_name="test-org")
+
+    response = client.get("/list", headers={**headers, "origin": "https://env.example.com"})
+    assert "access-control-allow-origin" not in response.headers
+
+
+def test_run_dev_server_logs_only_app_origin(monkeypatch, capsys):
+    if not has_devserver_installed():
+        pytest.skip("Devserver dependencies not installed (requires .[cli])")
+
+    from braintrust.devserver import server
+
+    monkeypatch.setattr(server.uvicorn, "run", MagicMock())
+    server.run_dev_server([], app_url="https://user:secret@bt.corp.example:443/path?token=abc")
+
+    output = capsys.readouterr().out
+    assert "Logging in against Braintrust app at https://bt.corp.example\n" in output
+    assert "secret" not in output
+    assert "token" not in output
+
+
+def test_eval_cli_dev_mode_passes_app_url(monkeypatch, tmp_path):
+    if not has_devserver_installed():
+        pytest.skip("Devserver dependencies not installed (requires .[cli])")
+
+    import sys
+
+    from braintrust.cli.__main__ import main
+    from braintrust.devserver import server
+
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    run_dev_server = MagicMock()
+    monkeypatch.setattr(server, "run_dev_server", run_dev_server)
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(["eval", "--dev", "--app-url", "https://bt.corp.example", str(tmp_path)])
+
+    assert exc_info.value.code == 0
+    run_dev_server.assert_called_once()
+    assert run_dev_server.call_args.kwargs["app_url"] == "https://bt.corp.example"
 
 
 @pytest.mark.vcr

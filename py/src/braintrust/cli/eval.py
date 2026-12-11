@@ -317,6 +317,7 @@ def run(args):
             host=args.dev_host,
             port=args.dev_port,
             org_name=args.dev_org_name,
+            app_url=args.app_url,
         )
         sys.exit(0)
 
@@ -351,7 +352,7 @@ def build_parser(subparsers, parent_parser):
     )
     parser.add_argument(
         "--app-url",
-        help="Specify a custom braintrust app url. Defaults to https://www.braintrust.dev. This is only necessary if you are using an experimental version of Braintrust",
+        help="Specify a custom braintrust app url. Defaults to BRAINTRUST_APP_URL, then https://www.braintrust.dev. Set this for self-hosted or preview deployments. In --dev mode, the dev server logs in against this URL and allows it as a CORS origin.",
     )
     parser.add_argument(
         "--watch",

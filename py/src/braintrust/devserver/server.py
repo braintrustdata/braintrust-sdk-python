@@ -26,6 +26,7 @@ except ModuleNotFoundError as e:
     )
 
 from ..bt_json import bt_dumps
+from ..env import resolve_app_url
 from ..framework import (
     EvalAsync,
     EvalHooks,
@@ -47,7 +48,7 @@ from ..parameters import (
 from ..span_identifier_v4 import parse_parent
 from .auth import AuthorizationMiddleware
 from .cache import cached_login
-from .cors import create_cors_middleware
+from .cors import create_cors_middleware, url_origin
 from .dataset import get_dataset
 from .eval_hooks import SSEQueue
 from .schemas import ValidationError, parse_eval_body
@@ -70,9 +71,10 @@ class _ParameterOverrideHooks:
 
 
 class CheckAuthorizedMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app, allowed_org_name: str | None = None):
+    def __init__(self, app, allowed_org_name: str | None = None, app_url: str | None = None):
         super().__init__(app)
         self.allowed_org_name = allowed_org_name
+        self.app_url = app_url
         self.protected_paths = ["/list", "/eval"]
 
     async def dispatch(self, request: Request, call_next):
@@ -94,7 +96,7 @@ class CheckAuthorizedMiddleware(BaseHTTPMiddleware):
 
                 state = await cached_login(
                     api_key=ctx.token,
-                    app_url=ctx.app_origin,
+                    app_url=resolve_app_url(self.app_url),
                     org_name=org_name,
                 )
                 ctx.state = state
@@ -313,12 +315,14 @@ async def run_eval(request: Request) -> JSONResponse | StreamingResponse:
         return JSONResponse({"error": f"Failed to run evaluation: {str(e)}"}, status_code=500)
 
 
-def create_app(evaluators: list[Evaluator[Any, Any, Any]], org_name: str | None = None):
+def create_app(evaluators: list[Evaluator[Any, Any, Any]], org_name: str | None = None, app_url: str | None = None):
     """Create and configure the Starlette app for the dev server.
 
     Args:
         evaluators: List of evaluators to make available
         org_name: Optional organization name to restrict access to
+        app_url: Braintrust app URL to log in against and allow as a CORS origin.
+            Defaults to BRAINTRUST_APP_URL, then https://www.braintrust.dev.
 
     Returns:
         Configured Starlette app
@@ -334,9 +338,9 @@ def create_app(evaluators: list[Evaluator[Any, Any, Any]], org_name: str | None 
 
     app = Starlette(routes=routes)
     # Add middlewares in reverse order (last added is executed first)
-    app.add_middleware(CheckAuthorizedMiddleware, allowed_org_name=org_name)
+    app.add_middleware(CheckAuthorizedMiddleware, allowed_org_name=org_name, app_url=app_url)
     app.add_middleware(AuthorizationMiddleware)
-    app.add_middleware(create_cors_middleware())
+    app.add_middleware(create_cors_middleware(app_url=app_url))
 
     return app
 
@@ -346,6 +350,7 @@ def run_dev_server(
     host: str = "localhost",
     port: int = 8300,
     org_name: str | None = None,
+    app_url: str | None = None,
 ):
     """Start the dev server.
 
@@ -354,11 +359,14 @@ def run_dev_server(
         host: Host to bind to
         port: Port to bind to
         org_name: Optional organization name to restrict access to
+        app_url: Braintrust app URL to log in against and allow as a CORS origin.
+            Defaults to BRAINTRUST_APP_URL, then https://www.braintrust.dev.
     """
     print(f"Starting dev server on http://{host}:{port}")
+    print(f"Logging in against Braintrust app at {url_origin(resolve_app_url(app_url)) or '(invalid app URL)'}")
     print(f"Loaded {len(evaluators)} evaluator(s): {[e.eval_name for e in evaluators]}")
 
-    app = create_app(evaluators, org_name=org_name)
+    app = create_app(evaluators, org_name=org_name, app_url=app_url)
     uvicorn.run(app, host=host, port=port)
 
 
