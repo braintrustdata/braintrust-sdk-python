@@ -58,7 +58,7 @@ pip install "braintrust[all]"
 Available extras:
 
 - `audio`: installs PyAV for Opus/Ogg session recording on Python 3.12+
-- `performance`: installs `orjson` for faster JSON serialization
+- `performance`: installs `jiter` for faster JSON deserialization
 - `cli`: installs optional dependencies used by the Braintrust CLI
 - `openai-agents`: installs OpenAI Agents integration support
 - `otel`: installs OpenTelemetry integration dependencies

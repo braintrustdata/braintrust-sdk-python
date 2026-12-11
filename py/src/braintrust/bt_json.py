@@ -7,14 +7,12 @@ from functools import cache
 from typing import Any, NamedTuple, cast, overload
 
 
-# Try to import orjson for better performance
-# If not available, we'll use standard json
 try:
-    import orjson
+    import jiter
 
-    _HAS_ORJSON = True
+    _HAS_JITER = True
 except ImportError:
-    _HAS_ORJSON = False
+    _HAS_JITER = False
 
 
 class _LoggerTypes(NamedTuple):
@@ -116,8 +114,8 @@ def _to_bt_safe(v: Any, copy_dataclass_field: Callable[[Any, int], Any] | None =
     # some shared internal state, and we need this deep copy to be
     # fully-independent from the original.
 
-    # We pass `encoder=_str_encoder` since we've already tried converting rich objects to json safe objects.
-    return bt_loads(bt_dumps(v, encoder=_str_encoder))
+    # We pass `encoder=BraintrustStrEncoder` since we've already tried converting rich objects to json safe objects.
+    return bt_loads(bt_dumps(v, encoder=BraintrustStrEncoder))
 
 
 def _dataclass_to_dict(v: Any, copy_field: Callable[[Any, int], Any], depth: int) -> dict[str, Any]:
@@ -305,11 +303,7 @@ def _to_json_safe(obj: Any) -> Any:
 
 
 class BraintrustJSONEncoder(json.JSONEncoder):
-    """
-    Custom JSON encoder for standard json library.
-
-    This is used as a fallback when orjson is not available or fails.
-    """
+    """Custom JSON encoder for Braintrust objects."""
 
     def default(self, o: Any):
         return _to_json_safe(o)
@@ -320,71 +314,41 @@ class BraintrustStrEncoder(json.JSONEncoder):
         return _safe_str(o)
 
 
-class Encoder(NamedTuple):
-    native: type[json.JSONEncoder]
-    orjson: Callable[[Any], Any]
-
-
-_json_encoder = Encoder(native=BraintrustJSONEncoder, orjson=_to_json_safe)
-_str_encoder = Encoder(native=BraintrustStrEncoder, orjson=_safe_str)
-
-
-def bt_dumps(obj: Any, encoder: Encoder | None = _json_encoder, **kwargs: Any) -> str:
+def bt_dumps(obj: Any, encoder: type[json.JSONEncoder] | None = BraintrustJSONEncoder, **kwargs: Any) -> str:
     """
     Serialize obj to a JSON-formatted string.
 
-    Automatically uses orjson if available for better performance (3-5x faster),
-    with fallback to standard json library if orjson is not installed or fails.
-
     Args:
         obj: Object to serialize
-        encoder: Encoder to use, defaults to `_default_encoder`
-        **kwargs: Additional arguments (passed to json.dumps in fallback path)
+        encoder: JSONEncoder subclass to use, defaults to `BraintrustJSONEncoder`
+        **kwargs: Additional arguments passed to `json.dumps`
 
     Returns:
         JSON string representation of obj
     """
-    if _HAS_ORJSON:
-        # Try orjson first for better performance
-        try:
-            # pylint: disable=no-member  # orjson is a C extension, pylint can't introspect it
-            return orjson.dumps(  # type: ignore[possibly-unbound]
-                obj,
-                default=encoder.orjson if encoder else None,
-                # options match json.dumps behavior for bc
-                option=orjson.OPT_SORT_KEYS | orjson.OPT_SERIALIZE_NUMPY | orjson.OPT_NON_STR_KEYS,  # type: ignore[possibly-unbound]
-            ).decode("utf-8")
-        except Exception:
-            # If orjson fails, fall back to standard json
-            pass
-
-    # Use standard json (either orjson not available or it failed)
-    # Use sort_keys=True for deterministic output (matches orjson OPT_SORT_KEYS)
-    return json.dumps(obj, cls=encoder.native if encoder else None, allow_nan=False, sort_keys=True, **kwargs)
+    return json.dumps(obj, cls=encoder, allow_nan=False, sort_keys=True, **kwargs)
 
 
-def bt_loads(s: str, **kwargs) -> Any:
+def bt_loads(s: str | bytes | bytearray, **kwargs: Any) -> Any:
     """
-    Deserialize s (a str containing a JSON document) to a Python object.
+    Deserialize s (a str, bytes, or bytearray containing a JSON document) to a Python object.
 
-    Automatically uses orjson if available for better performance (2-3x faster),
-    with fallback to standard json library if orjson is not installed or fails.
+    Uses jiter when installed and no extra json.loads kwargs are passed,
+    falling back to the standard json library otherwise.
 
     Args:
-        s: JSON string to deserialize
-        **kwargs: Additional arguments (passed to json.loads in fallback path)
+        s: JSON document to deserialize
+        **kwargs: Additional arguments (passed to json.loads)
 
     Returns:
-        Python object representation of JSON string
+        Python object representation of JSON document
     """
-    if _HAS_ORJSON:
-        # Try orjson first for better performance
+    if _HAS_JITER and not kwargs:
         try:
-            # pylint: disable=no-member  # orjson is a C extension, pylint can't introspect it
-            return orjson.loads(s)  # type: ignore[possibly-unbound]
+            data = s.encode("utf-8") if isinstance(s, str) else bytes(s)
+            # pylint: disable=no-member  # jiter is a native extension, pylint can't introspect it
+            return jiter.from_json(data)  # type: ignore[possibly-unbound]
         except Exception:
-            # If orjson fails, fall back to standard json
             pass
 
-    # Use standard json (either orjson not available or it failed)
     return json.loads(s, **kwargs)

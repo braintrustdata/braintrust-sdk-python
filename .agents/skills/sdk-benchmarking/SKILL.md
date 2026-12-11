@@ -15,7 +15,7 @@ The goal is a saved before/after comparison for the hot path you changed. Start 
 - `py/benchmarks/__main__.py`, `py/benchmarks/_utils.py`, `py/benchmarks/benches/__init__.py`: runner, auto-discovery, and shared helpers
 - `py/benchmarks/benches/bench_bt_json.py`: the module pattern
 - `py/benchmarks/fixtures.py`: shared payload builders
-- `py/pyproject.toml` `[project.optional-dependencies]`: the `performance` extra for the optional `orjson` fast path
+- `py/pyproject.toml` `[project.optional-dependencies]`: the `performance` extra for the optional `jiter` fast path
 - [references/benchmark-patterns.md](references/benchmark-patterns.md): command and module templates
 
 ## Commands
@@ -34,7 +34,7 @@ python -m benchmarks.benches.bench_bt_json
 
 Use `python -m benchmarks --help` for extra `pyperf` flags.
 
-If the benchmark should measure the optional `orjson` path, install the performance extra first:
+If the benchmark should measure the optional `jiter` path, install the performance extra first:
 
 ```bash
 cd py
@@ -79,4 +79,4 @@ Keep fixture builders deterministic and focused on representative data shapes.
 - Inlining ad hoc payload construction in each benchmark instead of reusing fixtures.
 - Forgetting the standalone `main()` pattern, which breaks auto-discovery and direct execution symmetry.
 - Claiming performance changes from a single unsaved local run instead of comparing saved results.
-- Benchmarking the `orjson` fast path without explicitly installing `.[performance]`.
+- Benchmarking the `jiter` fast path without explicitly installing `.[performance]`.

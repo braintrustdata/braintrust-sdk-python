@@ -7,8 +7,9 @@ import warnings
 from typing import Any
 from unittest import TestCase
 
+import braintrust.bt_json as bt_json
 import pytest
-from braintrust.bt_json import MAX_DEPTH, bt_dumps, bt_safe_deep_copy
+from braintrust.bt_json import MAX_DEPTH, bt_dumps, bt_loads, bt_safe_deep_copy
 from braintrust.logger import Attachment, ExternalAttachment, ReadonlyAttachment
 from braintrust.test_helpers import DataclassAttachment, with_memory_logger  # noqa: F401
 
@@ -759,3 +760,27 @@ class TestBTJsonAttachments(TestCase):
         # bt_dumps succeeds because the circular ref was sanitized
         json_str = bt_dumps(result)
         self.assertIn("<circular reference>", json_str)
+
+
+@pytest.mark.parametrize("use_jiter", [True, False])
+def test_bt_loads_str_bytes_kwargs_and_errors(monkeypatch, use_jiter):
+    if use_jiter and not bt_json._HAS_JITER:
+        pytest.skip("jiter not installed")
+    monkeypatch.setattr(bt_json, "_HAS_JITER", use_jiter)
+
+    payload = '{"b": [1, 2.5, true, null], "text": "café"}'
+    expected = {"b": [1, 2.5, True, None], "text": "café"}
+
+    assert bt_loads(payload) == expected
+    assert bt_loads(payload.encode("utf-8")) == expected
+    assert bt_loads(bytearray(payload.encode("utf-8"))) == expected
+    assert bt_loads('{"x": 1.5}', parse_float=str) == {"x": "1.5"}
+
+    with pytest.raises(ValueError):
+        bt_loads("{invalid")
+
+
+def test_bt_dumps_sorted_keys_and_rejects_nan():
+    assert bt_dumps({"b": 1, "a": 2}) == '{"a": 2, "b": 1}'
+    with pytest.raises(ValueError):
+        bt_dumps({"x": float("nan")})
