@@ -396,6 +396,11 @@ def extract_metrics(result: Any, messages: list | None = None) -> dict[str, Any]
     return {}
 
 
+def _run_timing_metrics(metrics: dict[str, Any] | None) -> dict[str, Any]:
+    """Keep run timing on agent and team spans. Model spans own token usage."""
+    return {key: value for key, value in (metrics or {}).items() if key in ("duration", "time_to_first_token")}
+
+
 def extract_streaming_metrics(aggregated: dict[str, Any], start_time: float) -> dict[str, Any] | None:
     """Extract metrics from aggregated streaming response."""
     metrics = {}
@@ -707,7 +712,7 @@ class _StreamState:
             metadata = _session_metadata(self.chunks[-1]) if self.chunks else {}
             self.span.log(
                 output=aggregated,
-                metrics=extract_streaming_metrics(aggregated, self.start),
+                metrics=_run_timing_metrics(extract_streaming_metrics(aggregated, self.start)),
                 metadata=metadata,
             )
         finally:
@@ -843,7 +848,7 @@ def _agent_run_private_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: A
         result = wrapped(*args, **kwargs)
         span.log(
             output=result,
-            metrics=extract_metrics(result),
+            metrics=_run_timing_metrics(extract_metrics(result)),
             metadata={**_session_metadata(run_response), **_session_metadata(result)},
         )
         return result
@@ -868,7 +873,7 @@ async def _agent_arun_private_wrapper(wrapped: Any, instance: Any, args: Any, kw
         result = await wrapped(*args, **kwargs)
         span.log(
             output=result,
-            metrics=extract_metrics(result),
+            metrics=_run_timing_metrics(extract_metrics(result)),
             metadata={**_session_metadata(run_response), **_session_metadata(result)},
         )
         return result
@@ -906,7 +911,7 @@ def _agent_run_stream_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: An
             aggregated = _aggregate_agent_chunks(all_chunks)
             span.log(
                 output=aggregated,
-                metrics=extract_streaming_metrics(aggregated, start),
+                metrics=_run_timing_metrics(extract_streaming_metrics(aggregated, start)),
                 metadata=_session_metadata(run_response),
             )
         except GeneratorExit:
@@ -955,7 +960,7 @@ def _agent_arun_stream_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: A
             aggregated = _aggregate_agent_chunks(all_chunks)
             span.log(
                 output=aggregated,
-                metrics=extract_streaming_metrics(aggregated, start),
+                metrics=_run_timing_metrics(extract_streaming_metrics(aggregated, start)),
                 metadata=_session_metadata(run_response),
             )
         except GeneratorExit:
@@ -991,7 +996,7 @@ def _team_run_private_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: An
         result = wrapped(*args, **kwargs)
         span.log(
             output=result,
-            metrics=extract_metrics(result),
+            metrics=_run_timing_metrics(extract_metrics(result)),
             metadata={**_session_metadata(run_response), **_session_metadata(result)},
         )
         return result
@@ -1016,7 +1021,7 @@ async def _team_arun_private_wrapper(wrapped: Any, instance: Any, args: Any, kwa
         result = await wrapped(*args, **kwargs)
         span.log(
             output=result,
-            metrics=extract_metrics(result),
+            metrics=_run_timing_metrics(extract_metrics(result)),
             metadata={**_session_metadata(run_response), **_session_metadata(result)},
         )
         return result
@@ -1054,7 +1059,7 @@ def _team_run_stream_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any
             aggregated = _aggregate_agent_chunks(all_chunks)
             span.log(
                 output=aggregated,
-                metrics=extract_streaming_metrics(aggregated, start),
+                metrics=_run_timing_metrics(extract_streaming_metrics(aggregated, start)),
                 metadata=_session_metadata(run_response),
             )
         except GeneratorExit:
@@ -1103,7 +1108,7 @@ def _team_arun_stream_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: An
             aggregated = _aggregate_agent_chunks(all_chunks)
             span.log(
                 output=aggregated,
-                metrics=extract_streaming_metrics(aggregated, start),
+                metrics=_run_timing_metrics(extract_streaming_metrics(aggregated, start)),
                 metadata=_session_metadata(run_response),
             )
         except GeneratorExit:
@@ -1159,7 +1164,9 @@ def _run_public_dispatch_wrapper(
         result = wrapped(*args, **kwargs)
         if is_sync_iterator(result):
             return _trace_sync_stream(result, span, start)
-        span.log(output=result, metrics=extract_metrics(result), metadata=_session_metadata(result))
+        span.log(
+            output=result, metrics=_run_timing_metrics(extract_metrics(result)), metadata=_session_metadata(result)
+        )
         span.unset_current()
         span.end()
         return result
@@ -1214,7 +1221,11 @@ def _arun_public_dispatch_wrapper(
                     if is_async_iterator(awaited):
                         should_end_span = False
                         return _trace_async_stream(awaited, span, start)
-                    span.log(output=awaited, metrics=extract_metrics(awaited), metadata=_session_metadata(awaited))
+                    span.log(
+                        output=awaited,
+                        metrics=_run_timing_metrics(extract_metrics(awaited)),
+                        metadata=_session_metadata(awaited),
+                    )
                     return awaited
                 except Exception as e:
                     span.log(error=e)
@@ -1229,7 +1240,9 @@ def _arun_public_dispatch_wrapper(
         if is_async_iterator(result):
             return _trace_async_stream(result, span, start)
 
-        span.log(output=result, metrics=extract_metrics(result), metadata=_session_metadata(result))
+        span.log(
+            output=result, metrics=_run_timing_metrics(extract_metrics(result)), metadata=_session_metadata(result)
+        )
         span.unset_current()
         span.end()
         return result

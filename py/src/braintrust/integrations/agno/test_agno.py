@@ -191,12 +191,6 @@ def test_agno_simple_agent_execution(memory_logger):
     assert root_span["output"]["status"] == "COMPLETED"
     assert root_span["output"]["model"] == TEST_MODEL
     assert root_span["output"]["model_provider"] == "OpenAI"
-    assert root_span["metrics"]["prompt_tokens"] > 0
-    assert root_span["metrics"]["completion_tokens"] > 0
-    assert (
-        root_span["metrics"]["tokens"]
-        == root_span["metrics"]["prompt_tokens"] + root_span["metrics"]["completion_tokens"]
-    )
     assert root_span["metrics"]["duration"] > 0
 
     llm_span = spans[1]
@@ -224,6 +218,8 @@ def test_agno_simple_agent_execution(memory_logger):
         llm_span["metrics"]["tokens"]
         == llm_span["metrics"]["prompt_tokens"] + llm_span["metrics"]["completion_tokens"]
     )
+    for key in ("prompt_tokens", "completion_tokens", "tokens"):
+        assert sum(span["metrics"].get(key, 0) for span in spans) == llm_span["metrics"][key]
 
 
 async def _pause_agno_run(memory_logger, component, async_mode):
@@ -317,6 +313,8 @@ async def test_agno_resume_session_id(memory_logger, component, async_mode, stre
     llm_spans = [s for s in resumed if s["span_attributes"]["type"].value == "llm"]
     assert llm_spans
     assert all(s["span_parents"] == [root["span_id"]] for s in llm_spans)
+    assert {"prompt_tokens", "completion_tokens", "tokens", "estimated_cost"}.isdisjoint(root["metrics"])
+    assert any(s["metrics"].get("tokens", 0) > 0 for s in llm_spans)
     assert logger.current_span() == logger.NOOP_SPAN
 
 
@@ -575,8 +573,8 @@ def test_agno_public_run_stream_dispatcher_compat(memory_logger, wrapper, name):
     span = spans[0]
     assert span["span_attributes"]["name"] == f"{name}.run"
     assert span["output"]["content"] == "hello-sync"
-    assert span["metrics"]["prompt_tokens"] == 1
-    assert span["metrics"]["completion_tokens"] == 2
+    assert "tokens" not in span["metrics"]
+    assert span["output"]["metrics"]["tokens"] == 3
     assert span["metrics"]["duration"] >= 0
 
 
@@ -603,8 +601,8 @@ async def test_agno_public_arun_stream_dispatcher_compat(memory_logger, wrapper,
     span = spans[0]
     assert span["span_attributes"]["name"] == f"{name}.arun"
     assert span["output"]["content"] == "hello-async"
-    assert span["metrics"]["prompt_tokens"] == 1
-    assert span["metrics"]["completion_tokens"] == 2
+    assert "tokens" not in span["metrics"]
+    assert span["output"]["metrics"]["tokens"] == 3
     assert span["metrics"]["duration"] >= 0
 
 
@@ -629,8 +627,8 @@ async def test_agno_public_arun_awaited_async_iterator_compat(memory_logger, wra
     span = spans[0]
     assert span["span_attributes"]["name"] == f"{name}.arun"
     assert span["output"]["content"] == "hello-awaited-async"
-    assert span["metrics"]["prompt_tokens"] == 1
-    assert span["metrics"]["completion_tokens"] == 2
+    assert "tokens" not in span["metrics"]
+    assert span["output"]["metrics"]["tokens"] == 3
 
 
 @pytest.mark.asyncio
