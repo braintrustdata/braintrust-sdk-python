@@ -10,7 +10,7 @@ from dataclasses import replace
 
 import pydantic_ai
 import pytest
-from braintrust import logger, setup_pydantic_ai, traced
+from braintrust import current_span, logger, setup_pydantic_ai, traced
 from braintrust.integrations.test_utils import verify_autoinstrument_script
 from braintrust.span_types import SpanTypeAttribute
 from braintrust.test_helpers import init_test_logger
@@ -1046,19 +1046,25 @@ async def test_agent_with_instructions_and_dynamic_system_prompt(memory_logger):
     )
 
 
-@pytest.mark.vcr
-def test_agent_run_stream_sync(memory_logger):
-    """Test Agent.run_stream_sync() synchronous streaming method - verifies time_to_first_token."""
+@pytest.mark.vcr(cassette_name="test_agent_run_stream_sync")
+@pytest.mark.parametrize("method", ["stream_text", "get_output", "stream_response"])
+def test_agent_run_stream_sync(memory_logger, method):
+    """Full consumption finalizes the agent and model spans before the result is dropped."""
     assert not memory_logger.pop()
 
     agent = Agent(MODEL, model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=100))
 
     start = time.time()
-    full_text = ""
+    parent_span = current_span()
     result = agent.run_stream_sync("Count from 1 to 3")
-    for text in result.stream_text(delta=True):
-        full_text += text
+    if method == "stream_text":
+        full_text = "".join(result.stream_text(delta=True))
+    elif method == "get_output":
+        full_text = result.get_output()
+    else:
+        full_text = list(result.stream_response())[-1].text
     end = time.time()
+    assert current_span() is parent_span
 
     # Verify we got streaming content
     assert full_text
@@ -1082,20 +1088,11 @@ def test_agent_run_stream_sync(memory_logger):
     assert "Count from 1 to 3" in str(agent_span["input"])
     _assert_metrics_are_valid(agent_span["metrics"], start, end)
 
-    # CRITICAL: Verify time_to_first_token is captured in sync streaming
-    assert "time_to_first_token" in agent_span["metrics"], (
-        "agent_run_stream_sync span should have time_to_first_token metric"
-    )
-    ttft = agent_span["metrics"]["time_to_first_token"]
-    duration = agent_span["metrics"]["duration"]
-
-    # time_to_first_token should be reasonable: >= 0 and <= duration. VCR replay is near-instant
-    # and Windows clocks tick coarsely, so the first chunk can land in the same tick as start.
-    assert ttft >= 0, f"time_to_first_token should be >= 0, got {ttft}"
-    assert ttft <= duration, f"time_to_first_token ({ttft}s) should be <= duration ({duration}s)"
-    assert ttft < MAX_REASONABLE_TTFT_SECONDS, (
-        f"time_to_first_token should be < {MAX_REASONABLE_TTFT_SECONDS}s for API call, got {ttft}s"
-    )
+    if method != "get_output":
+        ttft = agent_span["metrics"]["time_to_first_token"]
+        # VCR replay is near-instant and Windows clocks can put start and the first chunk in the same tick.
+        assert 0 <= ttft <= agent_span["metrics"]["duration"]
+        assert ttft < MAX_REASONABLE_TTFT_SECONDS
 
     # Check chat span is a descendant of agent_run_stream_sync
     span_by_id = {s["span_id"]: s for s in spans}
@@ -1105,12 +1102,41 @@ def test_agent_run_stream_sync(memory_logger):
     )
     assert chat_span["metadata"]["model"] == "gpt-6-luna"
     assert chat_span["metadata"]["provider"] == "openai"
-    # Chat span may not have complete metrics since it's an intermediate span
-    assert "start" in chat_span["metrics"]
+    nested_agent = next(s for s in spans if s["span_attributes"]["name"] == "agent_run_stream [agent]")
+    _assert_metrics_are_valid(nested_agent["metrics"], start, end)
+    assert nested_agent["output"]["response"]["state"] == "complete"
+    assert chat_span["span_parents"] == [nested_agent["span_id"]]
+    _assert_metrics_are_valid(chat_span["metrics"], start, end)
+    assert full_text == "".join(p["content"] for p in chat_span["output"]["parts"] if p["part_kind"] == "text")
+    assert chat_span["metrics"]["prompt_tokens"] > 0
+    assert chat_span["metrics"]["completion_tokens"] > 0
+    assert chat_span["metrics"]["tokens"] > 0
 
     # Wrapper agent_run_stream_sync span must not log token metrics.
     assert "prompt_tokens" not in agent_span["metrics"]
     assert "completion_tokens" not in agent_span["metrics"]
+
+    del result
+    assert not memory_logger.pop()
+
+
+@pytest.mark.vcr(cassette_name="test_agent_run_stream_sync")
+@pytest.mark.parametrize("read_chunk", [False, True])
+def test_agent_run_stream_sync_abandoned(memory_logger, read_chunk):
+    agent = Agent(MODEL, model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=100))
+    parent_span = current_span()
+    result = agent.run_stream_sync("Count from 1 to 3")
+    if read_chunk:
+        chunks = result.stream_text(delta=True)
+        assert next(chunks)
+        chunks.close()
+
+    del result
+
+    assert current_span() is parent_span
+    spans = {span["span_attributes"]["name"]: span for span in memory_logger.pop()}
+    for name in ("agent_run_stream_sync [agent]", "agent_run_stream [agent]", "chat gpt-6-luna"):
+        assert spans[name]["metrics"]["end"] >= spans[name]["metrics"]["start"]
 
 
 @pytest.mark.asyncio
