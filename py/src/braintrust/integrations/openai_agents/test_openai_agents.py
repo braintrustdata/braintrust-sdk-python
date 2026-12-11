@@ -392,16 +392,21 @@ async def test_openai_agents_incomplete_response_usage(memory_logger):
     )
     result = AgentRunner().run_streamed(agent, "Write a long essay about the history of mathematics.")
 
-    usage = None
+    incomplete_response = None
     with pytest.raises(ModelBehaviorError, match="max_output_tokens"):
         async for event in result.stream_events():
             if event.type == "raw_response_event" and event.data.type == "response.incomplete":
-                usage = event.data.response.usage
+                incomplete_response = event.data.response
 
+    assert incomplete_response is not None
+    usage = incomplete_response.usage
     assert usage is not None
     (response_span,) = [span for span in memory_logger.pop() if span["span_attributes"]["name"] == "Response"]
     assert response_span["error"]
     assert response_span.get("output") is None
+    metadata = response_span.get("metadata", {})
+    assert metadata.get("model") == incomplete_response.model
+    assert metadata["served_service_tier"] == incomplete_response.service_tier
     metrics = response_span["metrics"]
     assert metrics["prompt_tokens"] == usage.input_tokens
     assert metrics["completion_tokens"] == usage.output_tokens
