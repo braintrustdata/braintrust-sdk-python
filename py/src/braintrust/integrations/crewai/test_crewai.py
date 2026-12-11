@@ -20,6 +20,8 @@ We keep:
 # pylint: disable=import-error
 
 import time
+from contextvars import Context
+from threading import Event
 from typing import Any
 
 import pytest
@@ -408,27 +410,103 @@ def test_multimodal_messages_materialize_attachments(memory_logger):
     assert url_value.reference["content_type"] == "image/png"
 
 
-def test_kickoff_end_clears_orphaned_span_state(memory_logger):
-    """Orphan entries from missing inner end-events must not leak past kickoff end.
+@pytest.mark.parametrize("kickoff_failed", [False, True], ids=["completed", "failed"])
+def test_kickoff_end_closes_orphaned_spans(memory_logger, kickoff_failed):
+    """A missing LLM end event leaves an incomplete span for this kickoff."""
+    from crewai.events import CrewKickoffFailedEvent
 
-    Simulates a failure path where the inner LLM scope never emits its
-    completion event: when the outer kickoff closes, the listener's span
-    maps should be empty again so long-running services do not accumulate
-    orphaned entries.
-    """
     patch_crewai()
     listener = _get_registered_listener()
 
     kickoff = _build_kickoff_started()
+    other_kickoff = _build_kickoff_started(crew_name="Other Crew")
     _emit(kickoff)
+    other_context = Context()
+    other_context.run(_emit, other_kickoff)
     llm_started = _build_llm_started(parent_event_id=kickoff.event_id)
     _emit(llm_started)
-    # Deliberately *no* LLMCallCompletedEvent — simulates a dropped event.
-    _emit(_build_kickoff_completed(kickoff))
+    _emit(_build_stream_chunk(llm_started, chunk="partial"))
+    other_llm = _build_llm_started(parent_event_id=other_kickoff.event_id)
+    _emit(other_llm)
+
+    # Deliberately omit the first call's completion event.
+    if kickoff_failed:
+        _emit(
+            CrewKickoffFailedEvent(
+                crew_name=kickoff.crew_name,
+                crew=None,
+                error="kickoff failed",
+                started_event_id=kickoff.event_id,
+            )
+        )
+    else:
+        _emit(_build_kickoff_completed(kickoff))
+
+    # A late or duplicate event must not overwrite the incomplete span.
+    _emit(_build_llm_completed(llm_started, response="late response"))
+    _emit(_build_llm_completed(other_llm, response="other response"))
+    other_context.run(_emit, _build_kickoff_completed(other_kickoff))
+
+    spans = {span["metadata"]["crewai_event_id"]: span for span in memory_logger.pop()}
+    orphan = spans[llm_started.event_id]
+    assert orphan["metrics"]["start"] <= orphan["metrics"]["end"] <= spans[kickoff.event_id]["metrics"]["end"]
+    assert orphan["metrics"]["time_to_first_token"] >= 0
+    assert orphan["metadata"]["crewai_incomplete"] is True
+    assert "output" not in orphan
+
+    other_span = spans[other_llm.event_id]
+    assert other_span["metrics"]["end"] >= other_span["metrics"]["start"]
+    assert other_span["output"] == "other response"
+    assert "crewai_incomplete" not in other_span["metadata"]
 
     assert listener._spans == {}
     assert listener._span_start_times == {}
     assert listener._first_token_times == {}
+
+
+def test_kickoff_closes_spans_when_child_handler_runs_first(memory_logger, monkeypatch):
+    """A child waits for its kickoff association while its parent handler is delayed."""
+    from crewai.events.event_bus import crewai_event_bus
+
+    patch_crewai()
+    listener = _get_registered_listener()
+    kickoff = _build_kickoff_started()
+    kickoff_context = Context()
+    kickoff_context.run(_emit, kickoff)
+    tool = _build_tool_started(parent_event_id=kickoff.event_id)
+    llm = _build_llm_started(parent_event_id=tool.event_id)
+
+    parent_waiting = Event()
+    release_parent = Event()
+    open_span = type(listener)._open_span
+
+    def delay_parent(self, event, **kwargs):
+        if event is tool:
+            parent_waiting.set()
+            if not release_parent.wait(timeout=10):
+                return None
+        return open_span(self, event, **kwargs)
+
+    monkeypatch.setattr(type(listener), "_open_span", delay_parent)
+    parent_future = crewai_event_bus.emit(None, tool)
+    try:
+        assert parent_waiting.wait(timeout=5)
+        child_future = crewai_event_bus.emit(None, llm)
+        assert child_future is not None
+        child_future.result(timeout=5)
+    finally:
+        release_parent.set()
+    assert parent_future is not None
+    parent_future.result(timeout=5)
+
+    _emit(_build_tool_finished(tool))
+    kickoff_context.run(_emit, _build_kickoff_completed(kickoff))
+
+    model_span = _spans_by_name(memory_logger.pop())["crewai.llm"][0]
+    assert model_span["metrics"]["end"] >= model_span["metrics"]["start"]
+    assert model_span["metadata"]["crewai_incomplete"] is True
+    assert listener._spans == {}
+    assert listener._kickoff_by_event_id == {}
 
 
 def test_open_span_ignored_when_event_has_no_id(memory_logger):
