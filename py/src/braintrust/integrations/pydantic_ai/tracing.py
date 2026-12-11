@@ -5,7 +5,7 @@ import inspect
 import logging
 import sys
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import AbstractAsyncContextManager, aclosing, asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any
@@ -19,6 +19,10 @@ from braintrust.util import ToolLoggingMode
 _INSTRUMENTATION = "pydantic-ai-auto"
 _AGENT_WRAPPER_MODULES = (__name__, "braintrust.integrations.base", "wrapt.wrappers", "contextlib")
 _delegated_iter = contextvars.ContextVar("braintrust_pydantic_ai_delegated_iter", default=False)
+_StreamSpanFinalizers = dict[Callable[[], None], contextvars.Context]
+_sync_stream_spans: contextvars.ContextVar[_StreamSpanFinalizers | None] = contextvars.ContextVar(
+    "braintrust_pydantic_ai_sync_stream_spans", default=None
+)
 _BACKGROUND_TOOLS_CAPABILITY_MODULE = "pydantic_ai_harness.background_tools._capability"
 _MAX_TOOL_OUTPUT_DEPTH = 128
 _tool_logging: ToolLoggingMode = "full"
@@ -357,22 +361,24 @@ def _agent_run_stream_sync_wrapper(wrapped: Any, instance: Any, args: Any, kwarg
     tool_trace_token = _start_tool_trace_capture(span)
     start_time = time.time()
 
+    nested_spans: _StreamSpanFinalizers = {}
+    nested_spans_token = _sync_stream_spans.set(nested_spans)
     try:
-        # Call the original function within the span context
         stream_result = wrapped(*args, **kwargs)
         return _AgentStreamResultSyncProxy(
             stream_result,
             span,
-            span_cm,
             start_time,
             input_data,
             tool_trace_token,
+            nested_spans,
         )
-    except Exception:
-        # Clean up span on error
+    except BaseException:
         _reset_tool_trace_capture(tool_trace_token)
         span_cm.__exit__(*sys.exc_info())
         raise
+    finally:
+        _sync_stream_spans.reset(nested_spans_token)
 
 
 def _agent_run_stream_events_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any):
@@ -880,6 +886,7 @@ class _AgentStreamWrapper(AbstractAsyncContextManager):
         self.stream_result = None
         self._enter_task = None
         self._first_token_time = None
+        self._sync_spans = _sync_stream_spans.get()
         self._tool_trace_token = None
 
     async def __aenter__(self):
@@ -903,9 +910,17 @@ class _AgentStreamWrapper(AbstractAsyncContextManager):
 
         self._tool_trace_token = _start_tool_trace_capture(self.span_cm)
         self.start_time = time.time()
+        if self._sync_spans is not None:
+            self._sync_spans[self._finish_span] = contextvars.copy_context()
         iter_token = _delegated_iter.set(True)
         try:
             self.stream_result = await self.stream_cm.__aenter__()
+        except BaseException:
+            if self._sync_spans is not None:
+                self._sync_spans.pop(self._finish_span, None)
+            self.span_cm.__exit__(*sys.exc_info())
+            _reset_tool_trace_capture(self._tool_trace_token)
+            raise
         finally:
             _delegated_iter.reset(iter_token)
 
@@ -915,6 +930,19 @@ class _AgentStreamWrapper(AbstractAsyncContextManager):
         try:
             await self.stream_cm.__aexit__(exc_type, exc_val, exc_tb)
         finally:
+            self._finish_span()
+            if asyncio.current_task() is self._enter_task:
+                self.span_cm.unset_current()
+            if self._tool_trace_token is not None and asyncio.current_task() is self._enter_task:
+                _reset_tool_trace_capture(self._tool_trace_token)
+                self._tool_trace_token = None
+
+        return False
+
+    def _finish_span(self):
+        if self._sync_spans is not None and self._sync_spans.pop(self._finish_span, None) is None:
+            return
+        try:
             if self.span_cm and self.start_time and self.stream_result:
                 end_time = time.time()
 
@@ -927,17 +955,10 @@ class _AgentStreamWrapper(AbstractAsyncContextManager):
                     _shape_stream_output(self.stream_result),
                     _wrapper_span_metrics(self.start_time, end_time, self._first_token_time),
                 )
-
-            if self.span_cm:
-                if asyncio.current_task() is self._enter_task:
-                    self.span_cm.__exit__(None, None, None)
-                else:
-                    self.span_cm.end()
-            if self._tool_trace_token is not None:
-                _reset_tool_trace_capture(self._tool_trace_token)
-                self._tool_trace_token = None
-
-        return False
+        except Exception:
+            logger.debug("Failed to extract Pydantic AI agent stream result for tracing", exc_info=True)
+        finally:
+            self.span_cm.end()
 
 
 class _StreamResultProxy:
@@ -985,6 +1006,7 @@ class _DirectStreamWrapper(AbstractAsyncContextManager):
         self.stream = None
         self._enter_task = None
         self._first_token_time = None
+        self._sync_spans = _sync_stream_spans.get()
 
     async def __aenter__(self):
         self._enter_task = asyncio.current_task()
@@ -995,9 +1017,13 @@ class _DirectStreamWrapper(AbstractAsyncContextManager):
         self.span_cm.__enter__()
 
         self.start_time = time.time()
+        if self._sync_spans is not None:
+            self._sync_spans[self._finish_span] = contextvars.copy_context()
         try:
             self.stream = await self.stream_cm.__aenter__()
         except BaseException:
+            if self._sync_spans is not None:
+                self._sync_spans.pop(self._finish_span, None)
             self.span_cm.__exit__(*sys.exc_info())
             raise
 
@@ -1007,33 +1033,35 @@ class _DirectStreamWrapper(AbstractAsyncContextManager):
         try:
             await self.stream_cm.__aexit__(exc_type, exc_val, exc_tb)
         finally:
-            if self.span_cm and self.start_time and self.stream:
-                end_time = time.time()
-
-                try:
-                    delegated = getattr(self.span_cm, "_pydantic_ai_model_delegated", False)
-                    final_response = None if delegated else _extract_stream_response(self.stream)
-                    if self.span_type == SpanTypeAttribute.LLM and not delegated:
-                        metrics = _extract_response_metrics(
-                            final_response, self.start_time, end_time, self._first_token_time
-                        )
-                        response_metadata = _extract_response_metadata(final_response)
-                    else:
-                        metrics = _wrapper_span_metrics(self.start_time, end_time, self._first_token_time)
-                        response_metadata = None
-                    self.span_cm.log(
-                        output=_shape_model_response(final_response), metadata=response_metadata, metrics=metrics
-                    )
-                except Exception as e:
-                    logger.debug(f"Failed to extract stream output/metrics: {e}")
-
-            if self.span_cm:
-                if asyncio.current_task() is self._enter_task:
-                    self.span_cm.__exit__(None, None, None)
-                else:
-                    self.span_cm.end()
+            self._finish_span()
+            if asyncio.current_task() is self._enter_task:
+                self.span_cm.unset_current()
 
         return False
+
+    def _finish_span(self):
+        if self._sync_spans is not None and self._sync_spans.pop(self._finish_span, None) is None:
+            return
+        try:
+            if self.stream is not None:
+                end_time = time.time()
+                delegated = getattr(self.span_cm, "_pydantic_ai_model_delegated", False)
+                final_response = None if delegated else _extract_stream_response(self.stream)
+                if self.span_type == SpanTypeAttribute.LLM and not delegated:
+                    metrics = _extract_response_metrics(
+                        final_response, self.start_time, end_time, self._first_token_time
+                    )
+                    response_metadata = _extract_response_metadata(final_response)
+                else:
+                    metrics = _wrapper_span_metrics(self.start_time, end_time, self._first_token_time)
+                    response_metadata = None
+                self.span_cm.log(
+                    output=_shape_model_response(final_response), metadata=response_metadata, metrics=metrics
+                )
+        except Exception:
+            logger.debug("Failed to extract Pydantic AI model stream result for tracing", exc_info=True)
+        finally:
+            self.span_cm.end()
 
 
 class _DirectStreamIteratorProxy:
@@ -1064,75 +1092,92 @@ class _AgentStreamResultSyncProxy:
         self,
         stream_result: Any,
         span: Any,
-        span_cm: Any,
         start_time: float,
-        input_data: dict[str, Any] | None = None,
-        tool_trace_token: Any = None,
+        input_data: dict[str, Any],
+        tool_trace_token: Any,
+        nested_spans: _StreamSpanFinalizers,
     ):
         self._stream_result = stream_result
         self._span = span
-        self._span_cm = span_cm
         self._start_time = start_time
-        self._input_data = input_data or {}
-        self._logged = False
-        self._finalize_on_del = True
+        self._input_data = input_data
         self._first_token_time = None
         self._tool_trace_token = tool_trace_token
+        self._nested_spans = nested_spans
+        self._finalized = False
 
     def __getattr__(self, name: str):
         attr = getattr(self._stream_result, name)
 
-        if callable(attr) and name in ("stream_text", "stream_output", "__iter__"):
+        if callable(attr) and name in (
+            "stream_text",
+            "stream_output",
+            "stream_response",
+            "stream_responses",
+            "__iter__",
+        ):
 
             def wrapped_method(*args, **kwargs):
                 try:
-                    iterator = attr(*args, **kwargs)
-                    if hasattr(iterator, "__iter__") or hasattr(iterator, "__next__"):
-                        try:
-                            for item in iterator:
-                                if self._first_token_time is None:
-                                    self._first_token_time = time.time()
-                                yield item
-                        finally:
-                            self._finalize()
-                            self._finalize_on_del = False
-                    else:
-                        return iterator
-                except Exception:
-                    self._finalize()
-                    self._finalize_on_del = False
+                    for item in attr(*args, **kwargs):
+                        if self._first_token_time is None:
+                            self._first_token_time = time.time()
+                        yield item
+                except GeneratorExit:
+                    # The result can still be consumed through another iterator or get_output().
                     raise
+                except BaseException:
+                    self._finalize()
+                    raise
+                else:
+                    self._finalize()
 
             return wrapped_method
+
+        if callable(attr) and name == "get_output":
+
+            def get_output(*args, **kwargs):
+                try:
+                    return attr(*args, **kwargs)
+                finally:
+                    self._finalize()
+
+            return get_output
 
         return attr
 
     def _finalize(self):
-        if self._span and not self._logged and self._stream_result:
+        if self._finalized:
+            return
+        self._finalized = True
+
+        try:
+            # Consuming a sync stream can finish before Pydantic AI exits the
+            # delegated async contexts. Close their spans without closing the provider stream.
+            for finish_span, context in reversed(tuple(self._nested_spans.items())):
+                context.run(finish_span)
+
+            end_time = time.time()
+            _maybe_create_tool_spans_from_messages(self._stream_result)
+            _log_agent_result(
+                self._span,
+                self._input_data,
+                self._stream_result,
+                _shape_stream_output(self._stream_result),
+                _wrapper_span_metrics(self._start_time, end_time, self._first_token_time),
+            )
+        except Exception:
+            logger.debug("Failed to extract Pydantic AI sync stream result for tracing", exc_info=True)
+        finally:
+            self._span.__exit__(None, None, None)
             try:
-                end_time = time.time()
-
-                _maybe_create_tool_spans_from_messages(self._stream_result)
-
-                _log_agent_result(
-                    self._span,
-                    self._input_data,
-                    self._stream_result,
-                    _shape_stream_output(self._stream_result),
-                    _wrapper_span_metrics(self._start_time, end_time, self._first_token_time),
-                )
-                self._logged = True
-            finally:
-                try:
-                    self._span_cm.__exit__(None, None, None)
-                except Exception:
-                    pass
-                if self._tool_trace_token is not None:
-                    _reset_tool_trace_capture(self._tool_trace_token)
-                    self._tool_trace_token = None
+                _reset_tool_trace_capture(self._tool_trace_token)
+            except ValueError:
+                # The last reference can be dropped in a different context.
+                pass
 
     def __del__(self):
-        if getattr(self, "_finalize_on_del", False):
+        if not getattr(self, "_finalized", True):
             self._finalize()
 
 
