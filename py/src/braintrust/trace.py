@@ -385,6 +385,10 @@ class CachedSpanFetcher:
         if include_scorers:
             return await self._fetch_fn(filters, True)
 
+        if span_type:
+            # Each matching cache bucket should be fetched and returned only once.
+            span_type = list(dict.fromkeys(span_type))
+
         # A complete cache can answer every supported filter locally.
         if self._all_fetched:
             spans = self._get_from_cache(span_type)

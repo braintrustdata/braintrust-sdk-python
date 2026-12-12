@@ -249,6 +249,7 @@ class TestCachedSpanFetcher:
             (None, ["span-1", "span-2", "span-3", "span-4"]),
             (["llm"], ["span-1", "span-4"]),
             (["llm", "tool"], ["span-1", "span-3", "span-4"]),
+            (["llm", "tool", "llm"], ["span-1", "span-3", "span-4"]),
             (["nonexistent"], []),
         ],
     )
@@ -294,7 +295,7 @@ class TestCachedSpanFetcher:
 
         assert [s.span_id for s in await fetcher.get_spans(filters={"span_type": ["llm"]})] == ["span-1"]
         assert [s.span_id for s in await fetcher.get_spans(filters={"span_type": ["llm"]})] == ["span-1"]
-        result = await fetcher.get_spans(filters={"span_type": ["llm", "function"]})
+        result = await fetcher.get_spans(filters={"span_type": ["llm", "function", "function", "llm"]})
 
         assert sorted(span.span_id for span in result) == ["span-1", "span-2"]
         # The second call was served from cache; the third asked only for what it lacked.
