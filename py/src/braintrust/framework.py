@@ -414,7 +414,7 @@ class Evaluator(Generic[Input, Output, Expected]):
 
     max_concurrency: int | None = None
     """
-    The maximum number of tasks/scorers that will be run concurrently.
+    The maximum number of tasks/scorers that will be run concurrently. Must be greater than zero when set.
     Defaults to None, in which case there is no max concurrency.
     """
 
@@ -480,6 +480,10 @@ class Evaluator(Generic[Input, Output, Expected]):
 
     cancel_event: threading.Event | None = None
     """Optional event that cancels the evaluation when set. Also set on timeout."""
+
+    def __post_init__(self):
+        if self.max_concurrency is not None and self.max_concurrency <= 0:
+            raise ValueError("max_concurrency must be greater than zero")
 
 
 @dataclasses.dataclass

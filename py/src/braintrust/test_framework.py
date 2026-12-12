@@ -478,6 +478,21 @@ def test_eval_error_score_handler(is_async, outcome, handler_result):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("max_concurrency", [0, -1])
+async def test_eval_async_rejects_nonpositive_max_concurrency(max_concurrency):
+    with pytest.raises(ValueError, match="max_concurrency"):
+        await EvalAsync(
+            "test-invalid-concurrency",
+            data=[EvalCase(input=1)],
+            task=lambda value: value,
+            scores=[],
+            max_concurrency=max_concurrency,
+            no_send_logs=True,
+            timeout=1,
+        )
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("trigger", ["event", "caller"])
 async def test_eval_async_cancellation_stops_queued_trials_and_drains_running_task(trigger):
     cancel_event = threading.Event()
