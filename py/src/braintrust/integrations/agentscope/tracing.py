@@ -64,6 +64,8 @@ _USAGE_NAME_MAP = {
     "input_tokens": "prompt_tokens",
     "output_tokens": "completion_tokens",
     "total_tokens": "tokens",
+    "cache_input_tokens": "prompt_cached_tokens",
+    "cache_creation_input_tokens": "prompt_cache_creation_tokens",
 }
 _USAGE_PREFIX_MAP = {
     "input": "prompt",
