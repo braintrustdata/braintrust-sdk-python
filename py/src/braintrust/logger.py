@@ -26,7 +26,7 @@ import traceback
 import types
 import uuid
 from abc import ABC, abstractmethod
-from collections import Counter, OrderedDict
+from collections import Counter, OrderedDict, deque
 from collections.abc import Callable, Iterator, Mapping, MutableMapping, Sequence
 from functools import partial, wraps
 from types import TracebackType
@@ -50,8 +50,8 @@ from requests import exceptions as requests_exceptions
 from requests.adapters import HTTPAdapter
 
 from . import context, id_gen
-from .api._routing import normalize_proxy_url
-from .api._transport import HTTPConnection
+from .api._routing import RequestTarget, normalize_proxy_url
+from .api._transport import HTTPConnection, Transport, _parse_retry_after
 from .api._transport import RetryRequestExceptionsAdapter as RetryRequestExceptionsAdapter
 from .api.auth import LoginResult, OrganizationInfo
 from .api.client import BraintrustClient, BraintrustOpenApiClient
@@ -61,7 +61,7 @@ from .api.errors import (
     BraintrustJSONDecodeError,
     BraintrustTransportError,
 )
-from .api.policies import DEFAULT_RETRYABLE_STATUSES, is_retryable_request_exception
+from .api.policies import DEFAULT_RETRYABLE_STATUSES, RetryMode, is_retryable_request_exception
 from .bt_json import bt_dumps, bt_safe_deep_copy
 from .db_fields import (
     AUDIT_METADATA_FIELD,
@@ -139,6 +139,54 @@ DATA_API_VERSION = 2
 LOGS3_OVERFLOW_REFERENCE_TYPE = "logs3_overflow"
 # 6 MB for the AWS lambda gateway (from our own testing).
 DEFAULT_MAX_REQUEST_SIZE = 6 * 1024 * 1024
+MAX_IN_FLIGHT_LOG_REQUESTS = 8
+LOGS3_RECOVERY_SPACING_S = 0.05
+
+_logs3_cooldown_lock = threading.Lock()
+_logs3_cooldowns: dict[str, tuple[float, float]] = {}
+
+
+def _wait_for_logs3_destination(destination: str) -> None:
+    with _logs3_cooldown_lock:
+        now = time.monotonic()
+        cooldown_until, next_attempt_at = _logs3_cooldowns.get(destination, (0.0, 0.0))
+        if now >= cooldown_until and now >= next_attempt_at:
+            return
+        scheduled_at = max(now, cooldown_until, next_attempt_at)
+        _logs3_cooldowns[destination] = (cooldown_until, scheduled_at + LOGS3_RECOVERY_SPACING_S)
+    time.sleep(max(0.0, scheduled_at - now))
+
+
+def _set_logs3_cooldown(destination: str, retry_after: float) -> None:
+    if retry_after <= 0:
+        return
+    with _logs3_cooldown_lock:
+        cooldown_until = max(time.monotonic() + retry_after, _logs3_cooldowns.get(destination, (0.0, 0.0))[0])
+        _logs3_cooldowns[destination] = (
+            cooldown_until,
+            max(cooldown_until, _logs3_cooldowns.get(destination, (0.0, 0.0))[1]),
+        )
+
+
+_RETAINABLE_LOGS3_STATUSES = frozenset({408, 429, 502, 503, 504})
+
+
+class _Logs3DeliveryError(RuntimeError):
+    def __init__(self, message: str, *, status_code: int | None = None, retainable: bool = False):
+        super().__init__(message)
+        self.status_code = status_code
+        self.retainable = retainable
+
+
+def _is_retainable_logs3_failure(status_code: int | None, error: BaseException | None) -> bool:
+    if status_code is not None:
+        return status_code in _RETAINABLE_LOGS3_STATUSES
+    if isinstance(error, BraintrustTransportError):
+        return error.retryable
+    if isinstance(error, requests_exceptions.RequestException):
+        return is_retryable_request_exception(error)
+    return isinstance(error, (ConnectionError, TimeoutError))
+
 
 LogLevel = Literal["trace", "debug", "info", "warn", "error", "fatal"]
 _LOG_LEVELS: tuple[LogLevel, ...] = ("trace", "debug", "info", "warn", "error", "fatal")
@@ -656,7 +704,8 @@ class BraintrustState:
         # We lazily-initialize the logger so that it does any initialization
         # (including reading env variables) upon the first actual usage.
         self._global_bg_logger = LazyValue(
-            lambda: _HTTPBackgroundLogger(LazyValue(default_get_api_conn, use_mutex=True)), use_mutex=True
+            lambda: _HTTPBackgroundLogger(LazyValue(default_get_api_conn, use_mutex=True), api_client=self.api_client),
+            use_mutex=True,
         )
 
         self._id_generator = None
@@ -1094,6 +1143,8 @@ def set_http_adapter(adapter: HTTPAdapter) -> None:
         _state._api_conn._reset()
     if _state._client:
         _state._client.transport._set_adapter(adapter)
+    if _state._global_bg_logger.has_succeeded:
+        _state._global_bg_logger.get().internal_set_http_adapter(adapter)
 
     # Per-credential loader resources may have been created with the previous
     # adapter. Eviction closes them once any active requests release their lease;
@@ -1104,7 +1155,7 @@ def set_http_adapter(adapter: HTTPAdapter) -> None:
 # Sometimes we'd like to launch network requests concurrently. We provide a
 # thread pool to accomplish this. Use a multiple of number of CPU cores to limit
 # concurrency.
-HTTP_REQUEST_THREAD_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count())
+HTTP_REQUEST_THREAD_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=MAX_IN_FLIGHT_LOG_REQUESTS)
 
 
 def api_conn():
@@ -1262,8 +1313,15 @@ def _default_flush_delay_ms() -> float:
 # instances of this class, because concurrent _BackgroundLoggers will not log to
 # the backend in a deterministic order.
 class _HTTPBackgroundLogger:
-    def __init__(self, api_conn: LazyValue[HTTPConnection]):
+    def __init__(
+        self,
+        api_conn: LazyValue[HTTPConnection],
+        api_client: Callable[[], BraintrustOpenApiClient] | None = None,
+    ):
         self.api_conn = api_conn
+        self._api_client = api_client
+        self._overflow_transport: Transport | None = None
+        self._overflow_transport_lock = threading.Lock()
         self._export_customizers: tuple[SpanCustomizer, ...] = ()
         self.outfile = sys.stderr
         self.flush_lock = threading.RLock()
@@ -1294,6 +1352,7 @@ class _HTTPBackgroundLogger:
 
         self.logger = logging.getLogger("braintrust")
         self.queue: "LogQueue[_LazyLogRecord]" = LogQueue(maxsize=self.queue_maxsize)
+        self._retry_batches: deque[list[LogItemWithMeta]] = deque()
 
         # Counter for tracking overflow uploads (useful for testing)
         self._overflow_upload_count = 0
@@ -1333,7 +1392,14 @@ class _HTTPBackgroundLogger:
 
     def _finalize(self):
         self.logger.debug("Flushing final log events...")
-        self.flush()
+        try:
+            self.flush()
+        except Exception:
+            try:
+                self.logger.debug("Failed to flush final log events during shutdown", exc_info=True)
+            except ValueError as e:
+                if "operation on closed file" not in str(e):
+                    raise
 
     def _publisher(self):
         while True:
@@ -1357,12 +1423,55 @@ class _HTTPBackgroundLogger:
                         raise
 
     def _cached_max_request_size(self) -> dict[str, Any] | None:
-        # Logging in rebinds api_conn, possibly to another server. Preset limits have no api_conn.
+        # Logging in rebinds the active API client, possibly to another server.
         result = self._max_request_size_result
         if result is None:
             return None
+        if self._api_client is not None:
+            client = result.get("api_client")
+            if client is None:
+                return None
+            return result if client is self._api_client() else None
         api_conn = result.get("api_conn")
         return result if api_conn is None or api_conn is self.api_conn else None
+
+    def _request_api(self, method: str, path: str, **kwargs: Any):
+        if self._api_client is None:
+            conn = self.api_conn.get()
+            request = getattr(conn, method.lower())
+            return request(path, **kwargs)
+
+        client = self._api_client()
+        response = client.transport.request(
+            method,
+            client.router.resolve(RequestTarget.API, path),
+            headers={"Authorization": f"Bearer {client.api_key}"},
+            retry_mode=RetryMode.LOG_INGESTION,
+            **kwargs,
+        )
+        response.raise_for_status()
+        return response
+
+    def _logs3_destination(self) -> str:
+        if self._api_client is not None:
+            return self._api_client().router.base_url(RequestTarget.API)
+        return self.api_conn.get().base_url
+
+    def _get_overflow_transport(self) -> Transport:
+        if self._overflow_transport is None:
+            with self._overflow_transport_lock:
+                if self._overflow_transport is None:
+                    self._overflow_transport = Transport(
+                        adapter=_http_adapter,
+                        enable_sdk_retries=False,
+                        request_timeout=BraintrustEnv.HTTP_TIMEOUT.get(None),
+                        persist_cookies=False,
+                    )
+        return self._overflow_transport
+
+    def internal_set_http_adapter(self, adapter: HTTPAdapter) -> None:
+        if self._overflow_transport is not None:
+            self._overflow_transport._set_adapter(adapter)
 
     def _get_max_request_size(self) -> dict[str, Any]:
         result = self._cached_max_request_size()
@@ -1374,10 +1483,16 @@ class _HTTPBackgroundLogger:
                 return result
             server_limit: int | None = None
             api_conn = self.api_conn
+            api_client = None
             conn = None
             try:
-                conn = api_conn.get()
-                info = conn.get_json("version")
+                api_client = self._api_client() if self._api_client is not None else None
+                if api_client is None:
+                    conn = api_conn.get()
+                    info = conn.get_json("version")
+                else:
+                    response = self._request_api("GET", "/version")
+                    info = response.json()
                 limit = info.get("logs3_payload_max_bytes")
                 if isinstance(limit, (int, float)) and int(limit) > 0:
                     server_limit = int(limit)
@@ -1401,7 +1516,8 @@ class _HTTPBackgroundLogger:
             self._max_request_size_result = {
                 "max_request_size": max_request_size,
                 "can_use_overflow": can_use_overflow,
-                "api_conn": api_conn,
+                "api_conn": api_conn if api_client is None else None,
+                "api_client": api_client,
             }
             return self._max_request_size_result
 
@@ -1414,9 +1530,11 @@ class _HTTPBackgroundLogger:
         with self.flush_lock:
             # Drain the queue.
             wrapped_items = self.queue.drain_all()
+            retry_batches = list(self._retry_batches)
+            self._retry_batches.clear()
 
             waves, attachments = self._unwrap_lazy_values(wrapped_items)
-            if not any(waves):
+            if not any(waves) and not retry_batches:
                 return
 
             max_request_size_result = self._get_max_request_size()
@@ -1426,15 +1544,67 @@ class _HTTPBackgroundLogger:
             # Waves only split same-ID updates around stripped customizer
             # failures; send them in order, and each wave's batches in parallel.
             post_errors: list[BaseException] = []
-            for wave in waves:
+            retry_candidates: list[tuple[Sequence[LogItemWithMeta], BaseException | None]] = []
+            stop_after_error = False
+            for index, retry_batch in enumerate(retry_batches):
+                outcomes = self._submit_logs_requests([retry_batch], max_request_size_result)
+                for batch, error in outcomes:
+                    post_errors.append(error)
+                    if getattr(error, "retainable", False):
+                        retry_candidates.append((batch, error))
+                        stop_after_error = True
+                if stop_after_error:
+                    retry_candidates.extend((batch, None) for batch in retry_batches[index + 1 :])
+                    break
+
+            for wave_index, wave in enumerate(waves):
+                if stop_after_error:
+                    remaining_waves = waves[wave_index:]
+                    for remaining_wave in remaining_waves:
+                        remaining_batches = batch_items(
+                            items=[stringify_with_overflow_meta(item) for item in remaining_wave],
+                            batch_max_num_items=batch_size,
+                            batch_max_num_bytes=batch_max_num_bytes,
+                            get_byte_size=lambda item: item.overflow_meta.byte_size + 1,
+                        )
+                        retry_candidates.extend((batch, None) for batch in remaining_batches)
+                    break
                 batches = batch_items(
                     items=[stringify_with_overflow_meta(item) for item in wave],
                     batch_max_num_items=batch_size,
                     batch_max_num_bytes=batch_max_num_bytes,
                     get_byte_size=lambda item: item.overflow_meta.byte_size + 1,
                 )
-                post_errors.extend(self._submit_logs_requests(batches, max_request_size_result))
+                for batch, error in self._submit_logs_requests(batches, max_request_size_result):
+                    post_errors.append(error)
+                    if getattr(error, "retainable", False):
+                        retry_candidates.append((batch, error))
             if post_errors:
+                retained_rows = 0
+                available_rows = max(0, self.queue_maxsize - self.queue.size())
+                capacity_errors: list[BaseException] = []
+                for batch, error in retry_candidates:
+                    if error is not None and not getattr(error, "retainable", False):
+                        continue
+                    retain_count = max(0, min(len(batch), available_rows - retained_rows))
+                    if retain_count > 0:
+                        self._retry_batches.append(list(batch[:retain_count]))
+                        retained_rows += retain_count
+                    if retain_count < len(batch):
+                        overflowed = batch[retain_count:]
+                        if self.failed_publish_payloads_dir:
+                            self._write_payload_to_dir(
+                                payload_dir=self.failed_publish_payloads_dir,
+                                payload=construct_logs3_data(overflowed),
+                            )
+                            self._log_failed_payloads_dir()
+                        capacity_errors.append(
+                            RuntimeError(
+                                f"Log retry retention capacity ({self.queue_maxsize}) exhausted; "
+                                f"{len(overflowed)} failed row(s) could not be retained"
+                            )
+                        )
+                post_errors.extend(capacity_errors)
                 raise exceptiongroup.BaseExceptionGroup(
                     f"Encountered the following errors while logging:", post_errors
                 )
@@ -1458,14 +1628,13 @@ class _HTTPBackgroundLogger:
 
     def _submit_logs_requests(
         self, batches: Sequence[Sequence[LogItemWithMeta]], max_request_size_result: dict[str, Any]
-    ) -> list[BaseException]:
-        post_promises = []
-        errors: list[BaseException] = []
+    ) -> list[tuple[Sequence[LogItemWithMeta], BaseException]]:
+        post_promises: list[tuple[Sequence[LogItemWithMeta], concurrent.futures.Future[None]]] = []
+        errors: list[tuple[Sequence[LogItemWithMeta], BaseException]] = []
         for index, batch in enumerate(batches):
             try:
-                post_promises.append(
-                    HTTP_REQUEST_THREAD_POOL.submit(self._submit_logs_request, batch, max_request_size_result)
-                )
+                future = HTTP_REQUEST_THREAD_POOL.submit(self._submit_logs_request, batch, max_request_size_result)
+                post_promises.append((batch, future))
             except RuntimeError:
                 # If the thread pool has shut down, e.g. because the process
                 # is terminating, run the remaining requests the old fashioned way.
@@ -1473,10 +1642,11 @@ class _HTTPBackgroundLogger:
                     try:
                         self._submit_logs_request(remaining_batch, max_request_size_result)
                     except Exception as e:
-                        errors.append(e)
+                        errors.append((remaining_batch, e))
                 break
-        concurrent.futures.wait(post_promises)
-        return [e for e in (f.exception() for f in post_promises) if e is not None] + errors
+        concurrent.futures.wait([future for _, future in post_promises])
+        errors.extend((batch, error) for batch, future in post_promises if (error := future.exception()) is not None)
+        return errors
 
     def _unwrap_lazy_values(
         self, wrapped_items: Sequence[_LazyLogRecord]
@@ -1521,16 +1691,21 @@ class _HTTPBackgroundLogger:
         return [], []
 
     def _request_logs3_overflow_upload(
-        self, conn: HTTPConnection, payload_size_bytes: int, rows: list[dict[str, Any]]
+        self, conn: HTTPConnection | None, payload_size_bytes: int, rows: list[dict[str, Any]]
     ) -> dict[str, Any]:
         try:
-            resp = conn.post(
-                "/logs3/overflow",
-                json={"content_type": "application/json", "size_bytes": payload_size_bytes, "rows": rows},
-            )
+            request_body = {"content_type": "application/json", "size_bytes": payload_size_bytes, "rows": rows}
+            if self._api_client is not None:
+                resp = self._request_api("POST", "/logs3/overflow", json=request_body)
+            else:
+                if conn is None:
+                    raise RuntimeError("An API connection is required to request an overflow upload URL")
+                resp = conn.post("/logs3/overflow", json=request_body)
             resp.raise_for_status()
             payload = resp.json()
         except Exception as e:
+            if self._api_client is not None:
+                raise
             raise RuntimeError(f"Failed to request logs3 overflow upload URL: {e}") from e
 
         method = payload.get("method")
@@ -1559,7 +1734,6 @@ class _HTTPBackgroundLogger:
         }
 
     def _upload_logs3_overflow_payload(self, upload: dict[str, Any], payload: bytes) -> None:
-        obj_conn = HTTPConnection(base_url="", adapter=_http_adapter)
         method = upload["method"]
         if method == "POST":
             fields = upload.get("fields")
@@ -1567,18 +1741,24 @@ class _HTTPBackgroundLogger:
                 raise RuntimeError("Missing logs3 overflow upload fields")
             content_type = fields.get("Content-Type", "application/json")
             headers = {k: v for k, v in upload.get("headers", {}).items() if k.lower() != "content-type"}
-            obj_response = obj_conn.post(
+            request_kwargs = {
+                "headers": headers,
+                "data": fields,
+                "files": {"file": ("logs3.json", payload, content_type)},
+            }
+        else:
+            request_kwargs = {"headers": upload["headers"], "data": payload}
+        if self._api_client is not None:
+            obj_response = self._get_overflow_transport().request(
+                method,
                 upload["signed_url"],
-                headers=headers,
-                data=fields,
-                files={"file": ("logs3.json", payload, content_type)},
+                retry_mode=RetryMode.LOG_INGESTION,
+                **request_kwargs,
             )
         else:
-            obj_response = obj_conn.put(
-                upload["signed_url"],
-                headers=upload["headers"],
-                data=payload,
-            )
+            obj_conn = HTTPConnection(base_url="", adapter=_http_adapter)
+            obj_request = getattr(obj_conn, method.lower())
+            obj_response = obj_request(upload["signed_url"], **request_kwargs)
         obj_response.raise_for_status()
 
     def _submit_logs_request(self, items: Sequence[LogItemWithMeta], max_request_size_result: dict[str, Any]):
@@ -1608,20 +1788,23 @@ class _HTTPBackgroundLogger:
             start_time = time.time()
             resp = None
             error = None
+            destination = self._logs3_destination()
+            _wait_for_logs3_destination(destination)
             # Per attempt, so a retry uses credentials from a forced login.
-            conn = self.api_conn.get()
             try:
                 if overflow_rows:
                     if overflow_upload is None:
+                        conn = self.api_conn.get() if self._api_client is None else None
                         current_upload = self._request_logs3_overflow_upload(conn, payload_bytes, overflow_rows)
                         self._upload_logs3_overflow_payload(current_upload, data_bytes)
                         overflow_upload = current_upload
-                    resp = conn.post(
+                    resp = self._request_api(
+                        "POST",
                         "/logs3",
                         json=construct_logs3_overflow_request(overflow_upload["key"], payload_bytes),
                     )
                 else:
-                    resp = conn.post("/logs3", data=data_bytes)
+                    resp = self._request_api("POST", "/logs3", data=data_bytes)
             except Exception as e:
                 error = e
             if error is None and resp is not None and resp.ok:
@@ -1629,8 +1812,27 @@ class _HTTPBackgroundLogger:
                     self._overflow_upload_count += 1
                 return
             has_response = error is None and resp is not None
-            is_413 = has_response and resp.status_code == 413
-            resp_errmsg = f"{resp.status_code}: {resp.text}" if has_response else str(error)
+            status_code = (
+                resp.status_code
+                if has_response
+                else (
+                    error.status_code
+                    if isinstance(error, BraintrustHTTPError)
+                    else getattr(error, "status_code", None)
+                )
+            )
+            is_413 = status_code == 413
+            retry_after = getattr(error, "retry_after", None)
+            if retry_after is None and has_response:
+                retry_after = _parse_retry_after(resp.headers.get("Retry-After"), time.time())
+            if retry_after is not None:
+                _set_logs3_cooldown(destination, retry_after)
+            if has_response:
+                resp_errmsg = f"{resp.status_code}: {resp.text}"
+            elif isinstance(error, BraintrustHTTPError):
+                resp_errmsg = f"{error.status_code}: {error.response_body}"
+            else:
+                resp_errmsg = str(error)
 
             should_retry = i + 1 < self.num_tries and not is_413
 
@@ -1642,18 +1844,22 @@ class _HTTPBackgroundLogger:
 
             retrying_text = " Retrying" if should_retry else ""
             errmsg = f"log request failed. Elapsed time: {time.time() - start_time} seconds. Payload size: {payload_bytes}.{retrying_text} Error: {resp_errmsg}"
-            if not should_retry and self.sync_flush:
-                raise Exception(errmsg)
             print(errmsg, file=self.outfile)
 
             if is_413:
-                return
+                raise _Logs3DeliveryError(errmsg, status_code=413, retainable=False) from error
             if should_retry:
                 sleep_time_s = BACKGROUND_LOGGER_BASE_SLEEP_TIME_S * (2**i)
+                if retry_after is not None:
+                    sleep_time_s = max(sleep_time_s, retry_after)
                 print(f"Sleeping for {sleep_time_s}s", file=self.outfile)
                 time.sleep(sleep_time_s)
+                continue
 
-        print(f"log request failed after {self.num_tries} retries. Dropping batch", file=self.outfile)
+            retainable = _is_retainable_logs3_failure(status_code, error)
+            if not retainable:
+                print(f"log request failed after {self.num_tries} retries. Dropping batch", file=self.outfile)
+            raise _Logs3DeliveryError(errmsg, status_code=status_code, retainable=retainable) from error
 
     def _dump_dropped_events(self, wrapped_items):
         publish_payloads_dir = [x for x in [self.all_publish_payloads_dir, self.failed_publish_payloads_dir] if x]

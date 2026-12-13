@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
-from braintrust import gitutil
+from braintrust import gitutil, logger
 from braintrust.conftest import get_vcr_config
 from braintrust.git_fields import GitMetadataSettings
 from braintrust.logger import init
@@ -126,9 +126,10 @@ def _log_regression_span(experiment, span_id: str, case: str) -> None:
 
 
 @pytest.fixture(autouse=True)
-def clear_gitutil_caches():
+def clear_gitutil_caches(monkeypatch: pytest.MonkeyPatch):
     gitutil._current_repo.cache_clear()
     gitutil._get_base_branch.cache_clear()
+    monkeypatch.setattr(logger, "_EXEC_COUNTER", 0)
     yield
     gitutil._current_repo.cache_clear()
     gitutil._get_base_branch.cache_clear()

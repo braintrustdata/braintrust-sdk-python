@@ -12,11 +12,7 @@ DEFAULT_QUEUE_SIZE = 25000
 
 
 class LogQueue:
-    """A thread-safe queue with a fixed size that drops oldest items when full.
-
-    When enforcement is disabled (default), drops happen silently.
-    When enforcement is enabled, dropped items are tracked and returned.
-    """
+    """A thread-safe queue with a fixed size that reports oldest-item evictions."""
 
     def __init__(self, maxsize: int = 0):
         """
@@ -64,16 +60,12 @@ class LogQueue:
             dropped = []
             was_empty = not self._queue
 
-            if not self._enforce_size_limit:
-                # For queues with enforcement disabled, deque auto-drops silently
-                self._queue.append(item)
-            else:
-                # For bounded queues with enforcement, explicitly track drops
-                while len(self._queue) >= self.maxsize:
-                    dropped_item = self._queue.popleft()
-                    dropped.append(dropped_item)
+            while len(self._queue) >= self.maxsize:
+                dropped_item = self._queue.popleft()
+                dropped.append(dropped_item)
+                if self._enforce_size_limit:
                     self._total_dropped += 1
-                self._queue.append(item)
+            self._queue.append(item)
 
             if was_empty:
                 self._pending_since = monotonic()

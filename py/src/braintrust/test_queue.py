@@ -108,6 +108,16 @@ def test_log_queue_drop_behavior():
     items = queue.drain_all()
     assert items == ["item3", "item4"]
 
+
+def test_log_queue_reports_capacity_drops_without_enforcement():
+    queue = LogQueue(maxsize=1)
+    queue.put("older")
+
+    dropped = queue.put("newer")
+
+    assert dropped == ["older"]
+    assert queue.drain_all() == ["newer"]
+
     # Test size limit with maxsize=1
     queue_small = LogQueue(maxsize=1)
     queue_small.enforce_queue_size_limit(True)
@@ -326,10 +336,9 @@ def test_log_queue_thread_safety():
     assert total_dropped >= 0
     assert total_drained >= 0
 
-    # With enforcement disabled, items are silently dropped by deque
-    # We can only verify that we drained at most maxsize items at any time
+    # Capacity evictions are returned even when enforcement is disabled.
     assert total_drained <= total_added
-    assert total_dropped == 0  # No tracked drops with enforcement disabled
+    assert total_added == total_dropped + total_drained
 
     # Verify queue is in a consistent state
     assert queue.size() == 0  # Should be empty after final drain

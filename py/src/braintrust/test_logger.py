@@ -418,6 +418,52 @@ def test_http_background_logger_zero_delay_respects_sync_flush(make_batching_log
 
 
 class TestHTTPBackgroundLoggerLogs3(TestCase):
+    def test_explicit_flush_raises_and_retains_failed_batch(self) -> None:
+        from braintrust.logger import _HTTPBackgroundLogger
+
+        response = MagicMock(ok=False, status_code=503, text="temporarily unavailable")
+        conn = MagicMock()
+        conn.post.return_value = response
+        row = {"id": "retained-row", "dataset_id": "dataset"}
+        with patch("atexit.register"):
+            bg = _HTTPBackgroundLogger(LazyValue(lambda: conn, use_mutex=False))
+        bg.sync_flush = False
+        bg.num_tries = 1
+        bg._max_request_size_result = {"max_request_size": 10**6, "can_use_overflow": False}
+        bg.queue.put(LazyValue(lambda: row, use_mutex=False))
+
+        with self.assertRaises(Exception):
+            bg.flush()
+
+        self.assertEqual(len(bg._retry_batches), 1)
+        conn.post.return_value = MagicMock(ok=True)
+        bg.queue.put(LazyValue(lambda: {"id": "new-row", "dataset_id": "dataset"}, use_mutex=False))
+        bg.flush()
+        self.assertEqual(len(bg._retry_batches), 0)
+        self.assertEqual(conn.post.call_count, 3)
+        posted_ids = [json.loads(call.kwargs["data"])["rows"][0]["id"] for call in conn.post.call_args_list]
+        self.assertEqual(posted_ids, ["retained-row", "retained-row", "new-row"])
+
+    def test_retry_retention_capacity_exhaustion_is_reported(self) -> None:
+        from braintrust.logger import _HTTPBackgroundLogger
+
+        conn = MagicMock()
+        conn.post.return_value = MagicMock(ok=False, status_code=503, text="temporarily unavailable")
+        with patch("atexit.register"):
+            bg = _HTTPBackgroundLogger(LazyValue(lambda: conn, use_mutex=False))
+        bg.sync_flush = False
+        bg.num_tries = 1
+        bg.queue_maxsize = 1
+        bg._max_request_size_result = {"max_request_size": 10**6, "can_use_overflow": False}
+        for row_id in ("oldest", "newest"):
+            bg.queue.put(LazyValue(lambda row_id=row_id: {"id": row_id, "dataset_id": "dataset"}, use_mutex=False))
+
+        with self.assertRaises(exceptiongroup.BaseExceptionGroup) as cm:
+            bg.flush(batch_size=1)
+
+        self.assertEqual(len(bg._retry_batches), 1)
+        self.assertTrue(any("retention capacity" in str(error) for error in cm.exception.exceptions))
+
     def test_flush_uses_request_byte_budget(self) -> None:
         from braintrust.logger import _HTTPBackgroundLogger, construct_logs3_data, stringify_with_overflow_meta
 
@@ -506,12 +552,9 @@ class TestHTTPBackgroundLoggerLogs3(TestCase):
                     bg.failed_publish_payloads_dir = "/tmp/failed-payloads"
 
                     with patch.object(_HTTPBackgroundLogger, "_write_payload_to_dir") as mock_write_payload:
-                        if sync_flush:
-                            with self.assertRaises(Exception) as cm:
-                                bg._submit_logs_request([item], max_result)
-                            self.assertIn("413", str(cm.exception))
-                        else:
+                        with self.assertRaises(Exception) as cm:
                             bg._submit_logs_request([item], max_result)
+                        self.assertIn("413", str(cm.exception))
 
                     self.assertEqual(mock_conn.post.call_count, 1)
                     mock_write_payload.assert_called_once()
@@ -2896,9 +2939,19 @@ def test_login_during_active_span_preserves_context_manager(with_memory_logger):
 
 class _Logs3Handler(BaseHTTPRequestHandler):
     def do_POST(self):
-        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        self._handle()
+
+    def do_PUT(self):
+        self._handle()
+
+    def _handle(self):
+        content_length = int(self.headers.get("Content-Length", 0))
+        request_body = self.rfile.read(content_length) if content_length else b""
         status, body = 200, {}
-        if self.path == "/api/apikey/login":
+        response_headers = {"Content-Type": "application/json"}
+        if self.path == "/signed-upload":
+            self.server.overflow_uploads.append((self.command, self.headers.get("Authorization"), request_body))
+        elif self.path == "/api/apikey/login":
             if self.headers["Authorization"] in self.server.rejected_login_tokens:
                 status = 401
             else:
@@ -2906,8 +2959,22 @@ class _Logs3Handler(BaseHTTPRequestHandler):
         else:
             token = self.headers["Authorization"]
             self.server.requests.append((self.path, token))
-            if self.path == "/logs3" and token in self.server.failed_logs3_tokens:
-                status = 503
+            if self.path == "/logs3/overflow":
+                body = {
+                    "method": self.server.overflow_method,
+                    "signedUrl": f"{self.server.url}/signed-upload",
+                    "headers": {},
+                    "fields": {"Content-Type": "application/json"},
+                    "key": "overflow-key",
+                }
+            if self.path == "/logs3":
+                with self.server.state_lock:
+                    if token in self.server.failed_logs3_tokens:
+                        status = 503
+                    elif self.server.logs3_failures_remaining:
+                        self.server.logs3_failures_remaining -= 1
+                        status = 429
+                        response_headers["Retry-After"] = self.server.retry_after
             if self.path == "/version" and token in self.server.payload_limits:
                 body = {"logs3_payload_max_bytes": self.server.payload_limits[token]}
             if self.path == "/version" and self.server.on_version is not None:
@@ -2915,7 +2982,8 @@ class _Logs3Handler(BaseHTTPRequestHandler):
                 on_version()
         payload = json.dumps(body).encode()
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        for header, value in response_headers.items():
+            self.send_header(header, value)
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
@@ -2937,6 +3005,11 @@ class _Logs3Server(ThreadingHTTPServer):
         self.payload_limits: dict[str, int] = {}
         self.rejected_login_tokens: set[str] = set()
         self.on_version: Callable[[], object] | None = None
+        self.overflow_uploads: list[tuple[str, str | None, bytes]] = []
+        self.overflow_method = "PUT"
+        self.state_lock = threading.Lock()
+        self.logs3_failures_remaining = 0
+        self.retry_after = "0.05"
 
     def __enter__(self):
         threading.Thread(target=self.serve_forever, daemon=True).start()
@@ -3005,6 +3078,111 @@ def test_payload_limit_follows_login(monkeypatch):
         bg_logger._get_max_request_size()
 
         assert bg_logger._get_max_request_size()["max_request_size"] == 1_000
+
+
+def test_logs3_requests_use_single_attempt_transport(monkeypatch):
+    from braintrust.api.policies import RetryMode
+
+    monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "1")
+    monkeypatch.delenv("BRAINTRUST_API_URL", raising=False)
+    monkeypatch.delenv("BRAINTRUST_ORG_NAME", raising=False)
+    with _Logs3Server() as server:
+        monkeypatch.setenv("BRAINTRUST_APP_URL", server.url)
+        monkeypatch.setenv("BRAINTRUST_API_KEY", "key-a")
+        state = BraintrustState()
+        state.login(app_url=server.url, api_key="key-a")
+        bg_logger = state.global_bg_logger()
+        bg_logger.sync_flush = True
+
+        with patch.object(state._client.transport, "request", wraps=state._client.transport.request) as request:
+            bg_logger.log(LazyValue(lambda: {"id": "row", "dataset_id": "dataset"}, use_mutex=False))
+            bg_logger.flush()
+
+        ingestion_calls = [call for call in request.call_args_list if call.args[0] in ("GET", "POST")]
+        assert [call.kwargs["retry_mode"] for call in ingestion_calls] == [
+            RetryMode.LOG_INGESTION,
+            RetryMode.LOG_INGESTION,
+        ]
+        assert [call.args[1].rsplit("/", 1)[-1] for call in ingestion_calls] == ["version", "logs3"]
+
+
+@pytest.mark.parametrize("method", ["PUT", "POST"])
+def test_logs3_overflow_uses_separate_unauthenticated_transport(monkeypatch, method):
+    from braintrust.api.policies import RetryMode
+
+    monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "1")
+    monkeypatch.delenv("BRAINTRUST_API_URL", raising=False)
+    monkeypatch.delenv("BRAINTRUST_ORG_NAME", raising=False)
+    with _Logs3Server() as server:
+        server.overflow_method = method
+        monkeypatch.setenv("BRAINTRUST_APP_URL", server.url)
+        monkeypatch.setenv("BRAINTRUST_API_KEY", "key-a")
+        state = BraintrustState()
+        state.login(app_url=server.url, api_key="key-a")
+        bg_logger = state.global_bg_logger()
+        bg_logger.sync_flush = True
+        bg_logger._max_request_size_result = {
+            "max_request_size": 1,
+            "can_use_overflow": True,
+            "api_client": state._client.openapi,
+        }
+
+        with patch.object(state._client.transport, "request", wraps=state._client.transport.request) as request:
+            bg_logger.log(
+                LazyValue(lambda: {"id": "row", "dataset_id": "dataset", "input": "oversized"}, use_mutex=False)
+            )
+            bg_logger.flush()
+
+        api_calls = [call for call in request.call_args_list if call.args[0] == "POST"]
+        assert [call.kwargs["retry_mode"] for call in api_calls] == [
+            RetryMode.LOG_INGESTION,
+            RetryMode.LOG_INGESTION,
+        ]
+        assert [call.args[1].rsplit("/", 1)[-1] for call in api_calls] == ["overflow", "logs3"]
+        assert len(server.overflow_uploads) == 1
+        uploaded_method, authorization, uploaded_body = server.overflow_uploads[0]
+        assert uploaded_method == method
+        assert authorization is None
+        assert b"oversized" in uploaded_body
+        assert bg_logger._overflow_upload_count == 1
+
+
+def test_logs3_retry_after_is_honored_by_writer(monkeypatch):
+    monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "1")
+    monkeypatch.delenv("BRAINTRUST_API_URL", raising=False)
+    monkeypatch.delenv("BRAINTRUST_ORG_NAME", raising=False)
+    with _Logs3Server() as server:
+        server.logs3_failures_remaining = 1
+        server.retry_after = "0.05"
+        monkeypatch.setenv("BRAINTRUST_APP_URL", server.url)
+        monkeypatch.setenv("BRAINTRUST_API_KEY", "key-a")
+        state = BraintrustState()
+        bg_logger = state.global_bg_logger()
+        bg_logger.sync_flush = False
+        bg_logger.num_tries = 2
+        bg_logger.log(LazyValue(lambda: {"id": "rate-limited", "dataset_id": "dataset"}, use_mutex=False))
+
+        started = time.monotonic()
+        bg_logger.flush()
+
+        assert time.monotonic() - started >= 0.05
+        assert [path for path, _ in server.requests].count("/logs3") == 2
+
+
+def test_logs3_cooldown_staggers_recovery():
+    from braintrust.logger import _set_logs3_cooldown, _wait_for_logs3_destination
+
+    destination = "test-cooldown-stagger"
+    with (
+        patch("braintrust.logger.time.monotonic", return_value=100.0),
+        patch("braintrust.logger.time.sleep") as sleep,
+    ):
+        _set_logs3_cooldown(destination, 1.0)
+        _wait_for_logs3_destination("unrelated-api-destination")
+        _wait_for_logs3_destination(destination)
+        _wait_for_logs3_destination(destination)
+
+    assert [call.args[0] for call in sleep.call_args_list] == pytest.approx([1.0, 1.05])
 
 
 def test_span_start_span_with_explicit_parent(with_memory_logger):
