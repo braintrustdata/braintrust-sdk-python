@@ -419,6 +419,7 @@ def _prepare_interaction_create_traced_call(
             "agent": kwargs.get("agent"),
             "input": _materialize_interaction_value(kwargs.get("input")),
             "background": kwargs.get("background"),
+            "cache_control": kwargs.get("cache_control"),
             "generation_config": kwargs.get("generation_config"),
             "previous_interaction_id": kwargs.get("previous_interaction_id"),
             "response_format": kwargs.get("response_format"),
