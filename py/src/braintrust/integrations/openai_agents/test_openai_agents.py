@@ -487,6 +487,46 @@ async def test_openai_agents_incomplete_response_usage(memory_logger):
     assert metrics["completion_reasoning_tokens"] == usage.output_tokens_details.reasoning_tokens
 
 
+def test_user_supplied_span_data(memory_logger):
+    """Trace metadata and custom span data are user-authored and pass through;
+    metadata slots on agent/task/turn spans are not copied into span metadata."""
+    import agents
+    from agents.tracing import agent_span, custom_span, trace
+
+    agents.set_tracing_disabled(False)
+    agents.set_trace_processors([BraintrustTracingProcessor()])
+
+    # AgentSpanData gained a metadata slot, and task/turn spans were added, in openai-agents 0.14.0.
+    has_span_metadata = hasattr(agents.tracing, "TaskSpanData")
+
+    with trace("user-workflow", metadata={"conversation_id": "conv-123"}):
+        with custom_span(
+            "custom-step", data={"input": "question", "output": "answer", "metadata": {"step": "lookup"}}
+        ):
+            pass
+        with agent_span("test-agent", tools=["double"]) as span:
+            if has_span_metadata:
+                span.span_data.metadata = {"tenant": "acme"}
+        if has_span_metadata:
+            from agents.tracing import task_span, turn_span
+
+            with task_span("task-step") as span:
+                span.span_data.metadata = {"tenant": "acme"}
+            with turn_span(1, "test-agent") as span:
+                span.span_data.metadata = {"tenant": "acme"}
+
+    spans = {span["span_attributes"]["name"]: span for span in memory_logger.pop()}
+    assert spans["user-workflow"]["metadata"]["conversation_id"] == "conv-123"
+    custom = spans["custom-step"]
+    assert custom["input"] == "question"
+    assert custom["output"] == "answer"
+    assert custom["metadata"] == {"step": "lookup"}
+    assert set(spans["test-agent"]["metadata"]) == {"tools", "handoffs", "output_type"}
+    if has_span_metadata:
+        assert "tenant" not in (spans["task-step"].get("metadata") or {})
+        assert spans["Turn 1 (test-agent)"]["metadata"] == {"turn": 1, "agent_name": "test-agent"}
+
+
 def test_voice_span_model_config_allowlist(memory_logger):
     """Transcription/speech spans keep allowlisted voice settings, not the whole model_config."""
     import agents
