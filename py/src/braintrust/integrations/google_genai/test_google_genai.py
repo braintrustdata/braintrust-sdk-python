@@ -1728,6 +1728,30 @@ def test_interactions_service_tier(memory_logger):
     assert_service_tiers(create_span["metadata"], requested="flex", served="flex")
 
 
+# ``cache_control`` on ``interactions.create()`` was added in google-genai 3.9.
+_HAS_INTERACTION_CACHE_CONTROL = interactions is not None and "cache_control" in getattr(
+    getattr(interactions, "CreateModelInteraction", None), "model_fields", {}
+)
+
+
+@_needs_interactions
+@pytest.mark.skipif(not _HAS_INTERACTION_CACHE_CONTROL, reason="google-genai too old for interactions cache_control")
+@pytest.mark.vcr
+def test_interactions_cache_control(memory_logger):
+    """``cache_control`` passed to ``interactions.create()`` is recorded on the span input."""
+    assert not memory_logger.pop()
+
+    client = _v1beta_client()
+    response = client.interactions.create(
+        model=INTERACTIONS_MODEL, input="Say hi in five words or less.", cache_control={"mode": "off"}
+    )
+    assert response.status == "completed"
+
+    spans = memory_logger.pop()
+    create_span = find_span_by_name(find_spans_by_type(spans, SpanTypeAttribute.LLM), "interactions.create")
+    assert create_span["input"]["cache_control"] == {"mode": "off"}
+
+
 class TestAutoInstrumentGoogleGenAI:
     """Tests for auto_instrument() with Google GenAI."""
 
