@@ -1290,14 +1290,22 @@ async def _process_tool_calls_wrapper(wrapped: Any, instance: Any, args: Any, kw
                     call = calls_by_id.get(part.tool_call_id)
                     if call is not None and call.tool_name == part.tool_name:
                         state.non_execution_call_ids.add(part.tool_call_id)
+                        metadata = {"tool_call_id": part.tool_call_id, "tool_approval": "denied"}
+                        _add_answered_by(metadata, getattr(part, "answered_by", None))
                         with start_span(
                             name=call.tool_name,
                             type=SpanTypeAttribute.TOOL,
                             input=_tool_call_input(call),
-                            metadata={"tool_call_id": part.tool_call_id, "tool_approval": "denied"},
+                            metadata=metadata,
                         ):
                             pass
             yield event
+
+
+def _add_answered_by(metadata: dict[str, Any], answered_by: Any) -> None:
+    # pydantic_ai >= 2.81 records who answered a tool approval (DeferredToolResults.answered_by).
+    if answered_by is not None:
+        metadata["tool_approval_answered_by"] = answered_by
 
 
 async def _trace_tool_execution(
@@ -1321,6 +1329,9 @@ async def _trace_tool_execution(
         metadata["tool_outcome"] = "executed"
     if getattr(ctx, "tool_call_approved", False):
         metadata["tool_approval"] = "approved"
+        # The approver is only on the call's context at execution time; the ToolReturnPart that also
+        # carries it is built after the tool span closes. pydantic_ai's own instrumentation reads it here too.
+        _add_answered_by(metadata, getattr(ctx, "_answered_by", None))
 
     _mark_tool_span_emitted()
     deferral: CallDeferred | ApprovalRequired | None = None
@@ -1453,6 +1464,7 @@ def _create_tool_spans_from_messages_impl(result: Any) -> None:
             metadata = {"tool_outcome": "reconstructed", "tool_call_id": tool_call_id}
             if outcome == "denied":
                 metadata["tool_approval"] = "denied"
+            _add_answered_by(metadata, getattr(part, "answered_by", None))
 
             with start_span(
                 name=tool_name,
