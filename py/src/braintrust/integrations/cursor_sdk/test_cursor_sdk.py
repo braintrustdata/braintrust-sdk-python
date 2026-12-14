@@ -283,6 +283,34 @@ async def test_structured_output_is_logged_as_output(memory_logger, tmp_path, as
     assert root["context"]["span_origin"]["instrumentation"]["name"] == "cursor-sdk-auto"
 
 
+@_REQUIRES_SYNC_BRIDGE
+@pytest.mark.vcr
+def test_empty_structured_output_is_still_logged(memory_logger, tmp_path):
+    """A falsy structured reply such as `{}` is still the run's output."""
+    import cursor_sdk
+
+    if not hasattr(cursor_sdk.SendOptions, "output_schema"):
+        pytest.skip("Cursor SDK does not support output_schema")
+    assert CursorSDKIntegration.setup()
+    workspace = str(_workspace(tmp_path))
+    schema = {"type": "object", "properties": {}, "additionalProperties": False}
+    with cursor_sdk.CursorClient.launch_bridge(workspace=workspace) as client:
+        with client.agents.create(
+            model=STRUCTURED_OUTPUT_MODEL,
+            api_key=_api_key(),
+            local=cursor_sdk.LocalAgentOptions(cwd=workspace),
+        ) as agent:
+            result = agent.send(
+                "Reply with an empty JSON object.", cursor_sdk.SendOptions(output_schema=schema)
+            ).wait()
+
+    assert result.status == "finished"
+    assert result.structured_output == {}
+    (root,) = find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.TASK)
+    assert root["output"] == {}
+    assert root["metadata"]["result"] == result.result
+
+
 @pytest.mark.parametrize("async_agent", _BRIDGE_MODES)
 @pytest.mark.vcr
 @pytest.mark.asyncio
