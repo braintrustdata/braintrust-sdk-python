@@ -72,6 +72,12 @@ NEEDS_GENERATE_CONTENT_SERVICE_TIER = pytest.mark.skipif(
     reason="google-genai too old for GenerateContentConfig.service_tier",
 )
 SERVICE_TIER_MODEL = "gemini-2.5-flash-lite"
+# ``interactions.create(cache_control=...)`` arrived in google-genai 3.9 together
+# with this type.
+_needs_interaction_cache_control = pytest.mark.skipif(
+    not hasattr(interactions, "CreateModelInteractionCacheControlParam"),
+    reason="google-genai too old for interactions cache_control",
+)
 
 
 def _sanitize_media_body(value):
@@ -1728,12 +1734,7 @@ def test_interactions_service_tier(memory_logger):
     assert_service_tiers(create_span["metadata"], requested="flex", served="flex")
 
 
-# ``cache_control`` on ``interactions.create()`` was added in google-genai 3.9.
-_HAS_INTERACTION_CACHE_CONTROL = hasattr(interactions, "CreateModelInteractionCacheControlParam")
-
-
-@_needs_interactions
-@pytest.mark.skipif(not _HAS_INTERACTION_CACHE_CONTROL, reason="google-genai too old for interactions cache_control")
+@_needs_interaction_cache_control
 @pytest.mark.vcr
 def test_interactions_cache_control(memory_logger):
     """``cache_control`` passed to ``interactions.create()`` is recorded on the span input."""
