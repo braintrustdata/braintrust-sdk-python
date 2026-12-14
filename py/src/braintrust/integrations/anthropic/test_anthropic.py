@@ -1562,7 +1562,9 @@ def test_anthropic_beta_sessions_events_send_and_stream(memory_logger, bounded_m
         assert tool_span["metadata"]["tool_result_type"] == "agent.tool_result"
         assert tool_span["metadata"]["tool_use_id"]
         assert tool_span["metadata"]["evaluated_permission"] == "allow"
-        assert tool_span["metadata"]["evaluation"] == {"type": "always_allow"}
+        assert tool_span["metadata"]["tool_approval"] == "approved"
+        assert tool_span["metadata"]["permission_policy"] == "always_allow"
+        assert "evaluation" not in tool_span["metadata"]
         assert tool_span["span_parents"] == [stream_span["span_id"]]
         assert tool_span["root_span_id"] == stream_span["root_span_id"]
     finally:
