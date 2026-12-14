@@ -1164,7 +1164,7 @@ def _sanitize_image_stream_events(response):
         for is_async, case in ((False, "sync"), (True, "async"))
     ],
 )
-@pytest.mark.parametrize("consumption", ["exhaust", "close"])
+@pytest.mark.parametrize("consumption", ["exhaust", "mutate", "close"])
 def test_litellm_image_generation_streaming(memory_logger, is_async, consumption):
     image_streaming = pytest.importorskip("litellm.images.streaming")
     assert not memory_logger.pop()
@@ -1186,21 +1186,31 @@ def test_litellm_image_generation_streaming(memory_logger, is_async, consumption
             stream = await litellm.aimage_generation(**request)
             assert isinstance(stream, image_streaming.AsyncImageStream)
             assert logger.current_span() is caller_span
-            if consumption == "exhaust":
-                return [event async for event in stream]
-            await stream.aclose()
-            return []
+            if consumption == "close":
+                await stream.aclose()
+                return []
+            events = []
+            async for event in stream:
+                events.append(event)
+                if consumption == "mutate":
+                    # Consumers may drop the image payload once they have saved it.
+                    event.b64_json = None
+            return events
 
         events = asyncio.run(consume())
     else:
         stream = litellm.image_generation(**request)
         assert isinstance(stream, image_streaming.ImageStream)
         assert logger.current_span() is caller_span
-        if consumption == "exhaust":
-            events = list(stream)
-        else:
+        if consumption == "close":
             stream.close()
             events = []
+        else:
+            events = []
+            for event in stream:
+                events.append(event)
+                if consumption == "mutate":
+                    event.b64_json = None
     end = time.time()
 
     assert logger.current_span() is caller_span
@@ -1248,6 +1258,44 @@ def test_litellm_image_generation_streaming(memory_logger, is_async, consumption
     assert metrics["completion_tokens"] == completed.usage.output_tokens
     assert metrics["tokens"] == completed.usage.total_tokens
     assert 0 <= metrics["time_to_first_token"] <= metrics["end"] - metrics["start"]
+
+
+@pytest.mark.vcr(
+    cassette_name="test_litellm_image_generation[async]",
+    before_record_response=sanitize_generated_images,
+    match_on=["method", "scheme", "host", "port", "path", "query", "body"],
+)
+@pytest.mark.asyncio
+async def test_litellm_aimage_generation_cancelled(memory_logger):
+    assert not memory_logger.pop()
+    response_received = asyncio.Event()
+
+    async def pause_response(_response):
+        # Hold the replayed response in the HTTP client until the caller cancels.
+        response_received.set()
+        await asyncio.Future()
+
+    model = "openai/gpt-image-2.6-flare" if LEGACY_CASSETTES else "gpt-image-2.6-flare"
+    async with AsyncOpenAI(http_client=httpx.AsyncClient(event_hooks={"response": [pause_response]})) as client:
+        attempt = asyncio.create_task(
+            litellm.aimage_generation(
+                client=client,
+                model=model,
+                prompt="A tiny blue square on a white background",
+                size="1024x1024",
+            )
+        )
+        await asyncio.wait_for(response_received.wait(), timeout=10)
+        attempt.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await attempt
+
+    (span,) = memory_logger.pop()
+    assert span["span_attributes"]["name"] == "Image Generation"
+    assert span["metadata"]["cancelled"] is True
+    assert "error" not in span
+    assert "output" not in span
+    assert span["metrics"]["end"] >= span["metrics"]["start"]
 
 
 @pytest.mark.vcr
