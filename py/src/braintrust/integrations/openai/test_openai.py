@@ -836,10 +836,14 @@ def test_openai_agents_session_budget_reached(memory_logger):
     not _supports_agent_session_expiration(),
     reason="Agents API session access programs and expiration are not available in this SDK version",
 )
+@pytest.mark.parametrize(
+    "expires_after",
+    ({"anchor": "last_active_at", "minutes": 5}, None),
+    ids=("expires_after", "no_expiration"),
+)
 @pytest.mark.vcr
-def test_openai_agents_session_access_programs_and_expiration(memory_logger):
+def test_openai_agents_session_access_programs_and_expiration(memory_logger, expires_after):
     access_programs = {"cyber": "standard"}
-    expires_after = {"anchor": "last_active_at", "minutes": 5}
     client = wrap_openai(openai.OpenAI())
     with client.beta.agents.sessions.create(
         access_programs=access_programs,
@@ -853,10 +857,15 @@ def test_openai_agents_session_access_programs_and_expiration(memory_logger):
         events = list(stream)
 
     created = next(event for event in events if event.type == "agent.session.created")
-    assert created.session.expires_after.minutes == 5
+    if expires_after is None:
+        assert created.session.expires_after is None
+    else:
+        assert created.session.expires_after.minutes == expires_after["minutes"]
 
     (task_span,) = _find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.TASK)
     assert task_span["metadata"]["access_programs"] == access_programs
+    # An explicit None disables expiration and must stay visible in the trace.
+    assert "expires_after" in task_span["metadata"]
     assert task_span["metadata"]["expires_after"] == expires_after
     assert task_span["metadata"]["session_id"] == created.session.id
     assert task_span["metadata"]["status"] == "completed"
