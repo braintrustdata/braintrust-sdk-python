@@ -2,7 +2,8 @@
 
 import json
 
-from ..logger import BraintrustState, login_to_state
+from ..api._transport import HTTPConnection
+from ..logger import TEST_API_KEY, BraintrustState, login_to_state
 
 
 class LRUCache:
@@ -41,7 +42,16 @@ _login_cache = LRUCache(max_size=32)  # TODO: Make this configurable
 
 
 async def cached_login(api_key: str, app_url: str, org_name: str | None = None) -> BraintrustState:
-    """Login with caching to avoid repeated API calls."""
+    """Login with caching to avoid repeated API calls.
+
+    The SDK's test API key is a local test-only credential: ``login_to_state``
+    accepts it without contacting Braintrust. The devserver must authenticate
+    every caller against Braintrust, so the test key is rejected here, before the
+    cache lookup, so it can never resolve to a logged-in state.
+    """
+    if HTTPConnection.sanitize_token(api_key).strip() == TEST_API_KEY:
+        raise ValueError("Test API keys cannot authenticate devserver requests")
+
     cache_key = json.dumps({"api_key": api_key, "app_url": app_url, "org_name": org_name})
 
     cached = _login_cache.get(cache_key)
