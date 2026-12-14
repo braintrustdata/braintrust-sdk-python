@@ -61,10 +61,31 @@ def _model_id(value: Any) -> str | None:
     return str(model_id) if model_id else None
 
 
-def _send_model(instance: Any, args: Any, kwargs: Any) -> str | None:
-    options = args[1] if len(args) > 1 else kwargs.get("options")
+def _send_options(args: Any, kwargs: Any) -> Any:
+    return args[1] if len(args) > 1 else kwargs.get("options")
+
+
+def _send_model(instance: Any, options: Any) -> str | None:
     override = _value(options, "model")
     return _model_id(override) or _model_id(getattr(instance, "model", None))
+
+
+def _send_output_schema(options: Any) -> Any:
+    # `SendOptions.output_schema` is absent before cursor-sdk 1.6; mapping
+    # options may use either casing.
+    schema = _value(options, "output_schema")
+    return schema if schema is not None else _value(options, "outputSchema")
+
+
+def _structured_output(run: Any, result: Any) -> Any:
+    # Stream results are raw wire payloads (camelCase); `wait()` without a
+    # stream only leaves the parsed `RunResult` on the run.
+    value = _value(result, "structuredOutput")
+    if value is None:
+        value = _value(result, "structured_output")
+    if value is None:
+        value = getattr(getattr(run, "_terminal_result", None), "structured_output", None)
+    return value
 
 
 def _image_part(image: Any) -> dict[str, Any] | None:
@@ -189,7 +210,7 @@ class _ToolState:
 class CursorRunTracker:
     """Own one Cursor parent run and its model/tool child spans."""
 
-    def __init__(self, *, message: Any, model: str | None) -> None:
+    def __init__(self, *, message: Any, model: str | None, output_schema: Any = None) -> None:
         self.start_time = time.time()
         self.model = model
         self.history = _normalize_input(message)
@@ -197,6 +218,7 @@ class CursorRunTracker:
             name="Cursor Agent",
             span_attributes={"type": SpanTypeAttribute.TASK},
             input=list(self.history),
+            metadata={"output_schema": output_schema} if output_schema is not None else None,
             start_time=self.start_time,
             set_current=False,
         )
@@ -413,7 +435,8 @@ class CursorRunTracker:
                 state.finish(error="Cursor run cancelled" if cancelled else None)
 
         target = run or self.run
-        output = getattr(target, "result", None) or _value(result, "result")
+        text = getattr(target, "result", None) or _value(result, "result")
+        structured = _structured_output(target, result)
         usage = getattr(target, "usage", None) or _value(result, "usage")
         terminal_metrics = _usage_metrics(usage)
         # Trace totals sum metrics across spans. Only count terminal usage on the
@@ -426,12 +449,19 @@ class CursorRunTracker:
 
         run_usage = self.turn_metrics | terminal_metrics
         event: dict[str, Any] = {}
-        if output:
-            event["output"] = output
+        metadata: dict[str, Any] = {}
+        if structured is not None:
+            event["output"] = structured
+            if text:
+                metadata["result"] = text
+        elif text:
+            event["output"] = text
         if remaining_metrics:
             event["metrics"] = remaining_metrics
         if run_usage:
-            event["metadata"] = {"usage": run_usage}
+            metadata["usage"] = run_usage
+        if metadata:
+            event["metadata"] = metadata
         status = str(_value(result, "status") or getattr(target, "status", "")).lower()
         if cancelled or status.endswith(_ERROR_STATUS_SUFFIXES):
             event["error"] = f"Cursor run {('cancelled' if cancelled else status)}"
@@ -458,7 +488,12 @@ def _tracker_for_run(run: Any) -> CursorRunTracker | None:
 
 def _wrap_sync_send(wrapped: Any, instance: Any, args: Any, kwargs: Any, *, default_message: Any = None) -> Any:
     message = args[0] if args else kwargs.get("message", default_message)
-    tracker = CursorRunTracker(message=message, model=_send_model(instance, args, kwargs))
+    options = _send_options(args, kwargs)
+    tracker = CursorRunTracker(
+        message=message,
+        model=_send_model(instance, options),
+        output_schema=_send_output_schema(options),
+    )
     token = _PENDING_TRACKER.set(tracker)
     try:
         run = wrapped(*args, **kwargs)
@@ -473,7 +508,12 @@ def _wrap_sync_send(wrapped: Any, instance: Any, args: Any, kwargs: Any, *, defa
 
 async def _wrap_async_send(wrapped: Any, instance: Any, args: Any, kwargs: Any, *, default_message: Any = None) -> Any:
     message = args[0] if args else kwargs.get("message", default_message)
-    tracker = CursorRunTracker(message=message, model=_send_model(instance, args, kwargs))
+    options = _send_options(args, kwargs)
+    tracker = CursorRunTracker(
+        message=message,
+        model=_send_model(instance, options),
+        output_schema=_send_output_schema(options),
+    )
     token = _PENDING_TRACKER.set(tracker)
     try:
         run = await wrapped(*args, **kwargs)
