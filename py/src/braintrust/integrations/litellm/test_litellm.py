@@ -1164,7 +1164,7 @@ def _sanitize_image_stream_events(response):
         for is_async, case in ((False, "sync"), (True, "async"))
     ],
 )
-@pytest.mark.parametrize("consumption", ["exhaust", "mutate", "close"])
+@pytest.mark.parametrize("consumption", ["exhaust", "close"])
 def test_litellm_image_generation_streaming(memory_logger, is_async, consumption):
     image_streaming = pytest.importorskip("litellm.images.streaming")
     assert not memory_logger.pop()
@@ -1186,15 +1186,14 @@ def test_litellm_image_generation_streaming(memory_logger, is_async, consumption
             stream = await litellm.aimage_generation(**request)
             assert isinstance(stream, image_streaming.AsyncImageStream)
             assert logger.current_span() is caller_span
+            events = []
             if consumption == "close":
                 await stream.aclose()
-                return []
-            events = []
+                return events
             async for event in stream:
                 events.append(event)
-                if consumption == "mutate":
-                    # Consumers may drop the image payload once they have saved it.
-                    event.b64_json = None
+                # Consumers may drop the image payload once saved; the span must keep its copy.
+                event.b64_json = None
             return events
 
         events = asyncio.run(consume())
@@ -1202,15 +1201,13 @@ def test_litellm_image_generation_streaming(memory_logger, is_async, consumption
         stream = litellm.image_generation(**request)
         assert isinstance(stream, image_streaming.ImageStream)
         assert logger.current_span() is caller_span
+        events = []
         if consumption == "close":
             stream.close()
-            events = []
         else:
-            events = []
             for event in stream:
                 events.append(event)
-                if consumption == "mutate":
-                    event.b64_json = None
+                event.b64_json = None
     end = time.time()
 
     assert logger.current_span() is caller_span
