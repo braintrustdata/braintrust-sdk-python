@@ -1273,7 +1273,7 @@ def test_litellm_image_generation_streaming(memory_logger, is_async, consumption
     assert metrics["prompt_tokens"] == completed.usage.input_tokens
     assert metrics["completion_tokens"] == completed.usage.output_tokens
     assert metrics["tokens"] == completed.usage.total_tokens
-    assert metrics["completion_image_tokens"] == completed.usage.output_tokens_details.image_tokens
+    assert metrics["completion_image_tokens"] == completed.usage.output_tokens_details["image_tokens"]
     assert 0 <= metrics["time_to_first_token"] <= metrics["end"] - metrics["start"]
 
 

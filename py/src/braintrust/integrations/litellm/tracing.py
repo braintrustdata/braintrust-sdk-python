@@ -849,9 +849,33 @@ def _extract_image_generation_output(response: Any) -> Any:
     )
 
 
+# Token metrics the instrumentation spec defines. Image usage also reports per-modality
+# text/image splits; only ``completion_image_tokens`` among those is a spec metric.
+_SPEC_TOKEN_METRICS = frozenset(
+    {
+        "tokens",
+        "prompt_tokens",
+        "completion_tokens",
+        "completion_reasoning_tokens",
+        "prompt_cached_tokens",
+        "prompt_cache_creation_tokens",
+        "prompt_cache_creation_5m_tokens",
+        "prompt_cache_creation_1h_tokens",
+        "prompt_audio_tokens",
+        "prompt_cached_audio_tokens",
+        "completion_audio_tokens",
+        "completion_image_tokens",
+    }
+)
+
+
+def _image_usage_metrics(usage: Any) -> dict[str, Any]:
+    return {key: value for key, value in _parse_metrics_from_usage(usage).items() if key in _SPEC_TOKEN_METRICS}
+
+
 def _log_image_generation(span: Span, image_response: Any, start: float) -> None:
     metrics = _timing_metrics(start, time.time())
-    metrics.update(_parse_metrics_from_usage(_get_field(image_response, "usage")))
+    metrics.update(_image_usage_metrics(_get_field(image_response, "usage")))
     span.log(metrics=metrics, output=_extract_image_generation_output(image_response))
 
 
@@ -884,33 +908,36 @@ def _snapshot_completed_image_event(completed: Any) -> dict[str, Any]:
 
 def _handle_image_generation_streaming(raw_response: Any, span: Span, start: float, *, is_async: bool) -> Any:
     completed: dict[str, Any] | None = None
-    partial_images_count = 0
     draining = False
     metrics: dict[str, Any] = {}
+    metadata: dict[str, Any] = {"stream": True}
 
     def observe(event: Any) -> None:
-        nonlocal completed, partial_images_count
+        nonlocal completed
         event_type = _get_field(event, "type")
-        if not isinstance(event_type, str):
+        is_partial = isinstance(event_type, str) and event_type.endswith(".partial_image")
+        is_completed = isinstance(event_type, str) and event_type.endswith(".completed")
+        if not (is_partial or is_completed):
             return
-        # Events read while draining on close() never reached the caller.
+        # Only image-bearing events count, and events read while draining on close()
+        # never reached the caller.
         if not draining and "time_to_first_token" not in metrics:
             metrics["time_to_first_token"] = time.time() - start
-        if event_type.endswith(".partial_image"):
-            partial_images_count += 1
-        elif event_type.endswith(".completed") and completed is None:
+        if is_completed and completed is None:
             completed = _snapshot_completed_image_event(event)
-            metrics.update(_parse_metrics_from_usage(_get_field(event, "usage")))
+            metrics.update(_image_usage_metrics(_get_field(event, "usage")))
+            # The spec prefers the model string the API reports over the requested one.
+            model = _get_field(event, "model")
+            if isinstance(model, str) and model:
+                metadata["model"] = model
 
     def on_drain() -> None:
         nonlocal draining
         draining = True
 
     def finish() -> None:
-        output = None
-        if completed is not None:
-            output = {**_extract_image_generation_output(completed), "partial_images_count": partial_images_count}
-        _log_and_end_span(span, output=output, metrics=metrics, metadata={"stream": True})
+        output = _extract_image_generation_output(completed) if completed is not None else None
+        _log_and_end_span(span, output=output, metrics=metrics, metadata=metadata)
 
     # LiteLLM's close() reads the rest of the stream because the image is billed either way,
     # so drain it through the tracer to record the image and usage on the span.
