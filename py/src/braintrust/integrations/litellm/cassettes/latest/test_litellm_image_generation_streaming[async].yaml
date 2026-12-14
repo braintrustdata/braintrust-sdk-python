@@ -1,0 +1,83 @@
+interactions:
+- request:
+    body: '{"model":"gpt-image-2.6-flare","stream":true,"prompt":"A tiny green square
+      on a white background","quality":"low","size":"1024x1024","partial_images":1}'
+    headers:
+      accept:
+      - application/json
+      accept-encoding:
+      - gzip, deflate
+      connection:
+      - keep-alive
+      content-length:
+      - '152'
+      content-type:
+      - application/json
+      host:
+      - api.openai.com
+      user-agent:
+      - AsyncOpenAI/Python 3.68.0
+      x-stainless-arch:
+      - arm64
+      x-stainless-async:
+      - async:asyncio
+      x-stainless-lang:
+      - python
+      x-stainless-os:
+      - MacOS
+      x-stainless-package-version:
+      - 3.68.0
+      x-stainless-raw-response:
+      - 'true'
+      x-stainless-read-timeout:
+      - '600'
+      x-stainless-retry-count:
+      - '0'
+      x-stainless-runtime:
+      - CPython
+      x-stainless-runtime-version:
+      - 3.14.7
+    method: POST
+    uri: https://api.openai.com/v1/images/generations
+  response:
+    body:
+      string: 'event: image_generation.completed
+
+        data: {"created_at":1797268692,"type":"image_generation.completed","b64_json":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==","background":"opaque","model":"gpt-image-2.6-flare","output_format":"png","quality":"low","safety_identifier":null,"sequence_number":0,"size":"1024x1024","usage":{"input_tokens":14,"input_tokens_details":{"image_tokens":0,"text_tokens":14},"output_tokens":824,"output_tokens_details":{"image_tokens":824,"text_tokens":0},"total_tokens":838}}
+
+
+        '
+    headers:
+      Access-Control-Expose-Headers:
+      - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
+      - CF-Ray
+      Alt-Svc:
+      - h3=":443"; ma=86400
+      CF-RAY:
+      - a69eddc07ee35574-YYZ
+      Connection:
+      - keep-alive
+      Content-Type:
+      - text/event-stream; charset=utf-8
+      Date:
+      - Mon, 14 Dec 2026 17:18:12 GMT
+      Server:
+      - cloudflare
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      Transfer-Encoding:
+      - chunked
+      X-Content-Type-Options:
+      - nosniff
+      X-Request-ID:
+      - req_aead6a77622647c78fe1d45cfbf2f1b8
+      cf-cache-status:
+      - DYNAMIC
+      openai-processing-ms:
+      - '2596'
+      openai-version:
+      - '2020-10-01'
+    status:
+      code: 200
+      message: OK
+version: 1
