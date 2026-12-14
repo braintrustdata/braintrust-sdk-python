@@ -155,21 +155,13 @@ _TRANSCRIPTION_MODEL_CONFIG_KEYS = ("temperature", "language", "languages")
 _SPEECH_MODEL_CONFIG_KEYS = ("voice", "speed")
 
 
-def _dump_model(value: Any) -> Any:
-    if isinstance(value, list):
-        return [_dump_model(item) for item in value]
-    if hasattr(value, "model_dump"):
-        return value.model_dump(exclude_none=True)
-    return value
-
-
 def _select_metadata(source: Any, keys: tuple[str, ...]) -> dict[str, Any]:
     """Return the allowlisted, non-``None`` ``keys`` of a dict or object."""
     metadata: dict[str, Any] = {}
     for key in keys:
         value = source.get(key) if isinstance(source, dict) else getattr(source, key, None)
         if value is not None:
-            metadata[key] = _dump_model(value)
+            metadata[key] = value
     return metadata
 
 
