@@ -442,9 +442,11 @@ class CursorRunTracker:
         run_usage = self.turn_metrics | terminal_metrics
         event: dict[str, Any] = {}
         metadata: dict[str, Any] = {}
-        output = structured if structured is not None else text
-        if output:
-            event["output"] = output
+        # A structured reply can be falsy (`{}`), so only the text needs a truthiness check.
+        if structured is not None:
+            event["output"] = structured
+        elif text:
+            event["output"] = text
         if structured is not None and text:
             metadata["result"] = text
         if remaining_metrics:
