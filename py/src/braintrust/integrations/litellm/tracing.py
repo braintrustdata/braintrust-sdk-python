@@ -1379,6 +1379,7 @@ _SAFE_METADATA_KEYS = frozenset(
         "allowed_openai_params",
         "audio",
         "background",
+        "background_options",
         "best_of",
         "caching",
         "custom_llm_provider",
