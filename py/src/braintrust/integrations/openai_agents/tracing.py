@@ -93,6 +93,86 @@ _TOKEN_PREFIX_MAP = {
 }
 
 
+# Metadata allowlists. The instrumentation spec forbids copying provider objects
+# or request config into span metadata, so every field below is selected
+# individually and anything else (including fields added by future SDK releases)
+# is dropped.
+
+# Fields read from the OpenAI ``Response`` on Response spans. Kept: the model and
+# spec-defined request config/tool fields, plus response identity/status and the
+# agent's instructions and reasoning/text settings. Not emitted: the provider
+# ``metadata`` object, end-user identifiers (``user``, ``safety_identifier``,
+# ``prompt_cache_key``), OpenAI's ``prompt`` template reference (``metadata.prompt``
+# is reserved for Braintrust prompt provenance), raw ``service_tier`` (replaced by
+# ``served_service_tier``), and billing/caching/logprob settings.
+_RESPONSE_METADATA_KEYS = (
+    "id",
+    "object",
+    "created_at",
+    "status",
+    "incomplete_details",
+    "background",
+    "model",
+    "instructions",
+    "temperature",
+    "top_p",
+    "max_output_tokens",
+    "frequency_penalty",
+    "presence_penalty",
+    "tools",
+    "tool_choice",
+    "parallel_tool_calls",
+    "max_tool_calls",
+    "reasoning",
+    "text",
+    "truncation",
+    "store",
+    "previous_response_id",
+    "conversation",
+    "tool_usage",
+)
+
+# ``ModelSettings`` fields read from a Generation span's traced ``model_config``.
+# Not emitted: the request ``metadata`` object, ``extra_*`` passthroughs (headers,
+# body, query, args), ``base_url``, and client/retry/caching settings.
+_GENERATION_MODEL_CONFIG_KEYS = (
+    "temperature",
+    "top_p",
+    "max_tokens",
+    "frequency_penalty",
+    "presence_penalty",
+    "tool_choice",
+    "parallel_tool_calls",
+    "reasoning",
+    "verbosity",
+    "truncation",
+)
+
+# Voice settings read from transcription/speech spans' ``model_config``. Not
+# emitted: transcription ``prompt``/``keywords``, speech ``instructions`` (free-form
+# text that may carry user data), and turn detection config.
+_TRANSCRIPTION_MODEL_CONFIG_KEYS = ("temperature", "language", "languages")
+_SPEECH_MODEL_CONFIG_KEYS = ("voice", "speed")
+
+
+def _dump_model(value: Any) -> Any:
+    if isinstance(value, list):
+        return [_dump_model(item) for item in value]
+    if hasattr(value, "model_dump"):
+        return value.model_dump(exclude_none=True)
+    return value
+
+
+def _select_metadata(source: Any, keys: tuple[str, ...]) -> dict[str, Any]:
+    """Return the allowlisted, non-``None`` ``keys`` of a dict or object."""
+    metadata: dict[str, Any] = {}
+    for key in keys:
+        value = source.get(key) if isinstance(source, dict) else getattr(source, key, None)
+        if value is not None:
+            metadata[key] = _dump_model(value)
+    return metadata
+
+
 def _requested_service_tier(model_config: Any) -> Any:
     """Return ``service_tier`` forwarded to the provider through ``ModelSettings.extra_args``.
 
@@ -213,12 +293,11 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
         response = span.span_data.response
         if response is not None:
             data["output"] = response.output
-            data["metadata"] = dict(response.metadata or {})
-            data["metadata"].update(
-                response.model_dump(exclude={"input", "output", "metadata", "usage"}, exclude_none=True)
-            )
-            # The Responses API reports the tier that actually served the call.
-            data["metadata"].update(_service_tier_metadata(served=getattr(response, "service_tier", None)))
+            data["metadata"] = {
+                **_select_metadata(response, _RESPONSE_METADATA_KEYS),
+                # The Responses API reports the tier that actually served the call.
+                **_service_tier_metadata(served=getattr(response, "service_tier", None)),
+            }
 
         if response is not None and response.usage is not None:
             metrics = _usage_to_metrics(response.usage.model_dump())
@@ -262,10 +341,11 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
         if ttft is not None:
             metrics["time_to_first_token"] = ttft
 
+        model_config = span.span_data.model_config
         metadata = {
             "model": span.span_data.model,
-            "model_config": span.span_data.model_config,
-            **_service_tier_metadata(requested=_requested_service_tier(span.span_data.model_config)),
+            **_select_metadata(model_config, _GENERATION_MODEL_CONFIG_KEYS),
+            **_service_tier_metadata(requested=_requested_service_tier(model_config)),
         }
         tools = getattr(span.span_data, "tools", None)
         if tools:
@@ -295,7 +375,7 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
             "output": span.span_data.output,
             "metadata": {
                 "model": span.span_data.model,
-                "model_config": span.span_data.model_config,
+                **_select_metadata(span.span_data.model_config, _TRANSCRIPTION_MODEL_CONFIG_KEYS),
             },
         }
 
@@ -305,7 +385,7 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
             "output": span.span_data.output,
             "metadata": {
                 "model": span.span_data.model,
-                "model_config": span.span_data.model_config,
+                **_select_metadata(span.span_data.model_config, _SPEECH_MODEL_CONFIG_KEYS),
             },
         }
 
