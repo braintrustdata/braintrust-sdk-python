@@ -1128,8 +1128,22 @@ def test_litellm_image_generation(memory_logger, is_async):
     assert span["input"] == prompt
     assert span["output"]["images_count"] == 1
     assert span["metrics"]["duration"] >= 0
+    # Only spec'd usage detail metrics; image models report completion_image_tokens.
+    assert not {"prompt_image_tokens", "prompt_text_tokens", "completion_text_tokens"} & set(span["metrics"])
+    if "completion_tokens" in span["metrics"]:
+        assert span["metrics"]["completion_image_tokens"] > 0
 
 
+# Metric keys the instrumentation spec allows on a streaming image span.
+_IMAGE_STREAM_METRIC_KEYS = {
+    "start",
+    "end",
+    "time_to_first_token",
+    "prompt_tokens",
+    "completion_tokens",
+    "tokens",
+    "completion_image_tokens",
+}
 _TINY_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="
 
 
@@ -1172,7 +1186,8 @@ def test_litellm_image_generation_streaming(memory_logger, is_async, consumption
     caller_span = logger.current_span()
     prompt = "A tiny green square on a white background"
     request = dict(
-        model="gpt-image-2.6-flare",
+        # The provider prefix is stripped before the request, so the response reports a different model string.
+        model="openai/gpt-image-2.6-flare",
         prompt=prompt,
         size="1024x1024",
         quality="low",
@@ -1219,12 +1234,14 @@ def test_litellm_image_generation_streaming(memory_logger, is_async, consumption
     assert span["span_attributes"]["type"] == "llm"
     assert span["context"]["span_origin"]["instrumentation"]["name"] == "litellm-auto"
     assert span["input"] == prompt
+    # Spec: metadata.model SHOULD be the model string from the API response.
     assert span["metadata"]["model"] == "gpt-image-2.6-flare"
     assert span["metadata"]["provider"] == "openai"
     assert span["metadata"]["stream"] is True
     assert span["metadata"]["partial_images"] == 1
     metrics = span["metrics"]
     assert start <= metrics["start"] <= metrics["end"] <= end
+    assert set(metrics) <= _IMAGE_STREAM_METRIC_KEYS
 
     output = span["output"]
     assert output["images_count"] == 1
@@ -1238,6 +1255,9 @@ def test_litellm_image_generation_streaming(memory_logger, is_async, consumption
     assert metrics["prompt_tokens"] > 0
     assert metrics["completion_tokens"] > 0
     assert metrics["tokens"] == metrics["prompt_tokens"] + metrics["completion_tokens"]
+    assert 0 < metrics["completion_image_tokens"] <= metrics["completion_tokens"]
+    # The spec has no field for a partial-image count, so it is not logged.
+    assert "partial_images_count" not in output
 
     if consumption == "close":
         # The caller never saw an event, so there is no time to first token.
@@ -1247,13 +1267,13 @@ def test_litellm_image_generation_streaming(memory_logger, is_async, consumption
     partials = [event for event in events if event.type == "image_generation.partial_image"]
     completed = events[-1]
     assert completed.type == "image_generation.completed"
-    # The provider may skip partial images for fast generations, so count what arrived.
+    # The provider may skip partial images for fast generations.
     assert len(partials) + 1 == len(events)
-    assert output["partial_images_count"] == len(partials)
     assert output["output_format"] == completed.output_format
     assert metrics["prompt_tokens"] == completed.usage.input_tokens
     assert metrics["completion_tokens"] == completed.usage.output_tokens
     assert metrics["tokens"] == completed.usage.total_tokens
+    assert metrics["completion_image_tokens"] == completed.usage.output_tokens_details.image_tokens
     assert 0 <= metrics["time_to_first_token"] <= metrics["end"] - metrics["start"]
 
 
