@@ -46,6 +46,7 @@ from packaging.version import Version
 from pydantic import BaseModel
 
 
+FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "fixtures")
 TEST_ORG_ID = "test-org-openai-py-tracing"
 PROJECT_NAME = "test-project-openai-py-tracing"
 TEST_MODEL = "gpt-6-luna"
@@ -1130,6 +1131,14 @@ def test_openai_chat_audio_input_tokens(memory_logger):
     assert metrics["completion_audio_tokens"] == response.usage.completion_tokens_details.audio_tokens == 0
 
 
+def _assert_logged_audio_url(part, capture_audio):
+    if capture_audio:
+        assert isinstance(part["audio_url"], Attachment)
+        assert part["audio_url"].reference["content_type"] == "audio/wav"
+    else:
+        assert "audio_url" not in part
+
+
 @pytest.mark.skipif(
     not _supports_responses_audio_and_video_inputs(),
     reason="Responses audio URL and video read inputs are not available in this SDK version",
@@ -1140,12 +1149,11 @@ def test_openai_responses_audio_and_video_inputs(memory_logger, monkeypatch, cap
     monkeypatch.setenv("BRAINTRUST_CAPTURE_USER_AUDIO_ATTACHMENTS", "true" if capture_audio else "false")
     assert not memory_logger.pop()
 
-    fixtures_dir = os.path.join(os.path.dirname(__file__), "..", "..", "fixtures")
     # test_audio.wav is exactly one second long, matching the requested video interval.
-    audio_path = os.path.join(fixtures_dir, "test_audio.wav")
+    audio_path = os.path.join(FIXTURES_DIR, "test_audio.wav")
     with open(audio_path, "rb") as f:
         audio_url = "data:audio/wav;base64," + base64.b64encode(f.read()).decode()
-    with open(os.path.join(fixtures_dir, "decision-box.png"), "rb") as f:
+    with open(os.path.join(FIXTURES_DIR, "decision-box.png"), "rb") as f:
         frame_url = "data:image/png;base64," + base64.b64encode(f.read()).decode()
 
     raw_client = openai.OpenAI()
@@ -1199,11 +1207,7 @@ def test_openai_responses_audio_and_video_inputs(memory_logger, monkeypatch, cap
         assert file_part == {"type": "input_audio", "file_id": audio_file.id, "format": {"type": "audio/wav"}}
         assert audio_url_part["format"] == {"type": "audio/wav"}
         assert "input_audio" not in audio_url_part
-        if capture_audio:
-            assert isinstance(audio_url_part["audio_url"], Attachment)
-            assert audio_url_part["audio_url"].reference["content_type"] == "audio/wav"
-        else:
-            assert "audio_url" not in audio_url_part
+        _assert_logged_audio_url(audio_url_part, capture_audio)
 
     logged_video_output = llm_spans[1]["input"][-1]
     assert logged_video_output["call_id"] == call.call_id
@@ -1213,11 +1217,7 @@ def test_openai_responses_audio_and_video_inputs(memory_logger, monkeypatch, cap
     assert frame["timestamp_seconds"] == call.start_seconds
     logged_audio = logged_video_output["output"]["audio"]
     assert logged_audio["start_seconds"] == call.start_seconds
-    if capture_audio:
-        assert isinstance(logged_audio["audio_url"], Attachment)
-        assert logged_audio["audio_url"].reference["content_type"] == "audio/wav"
-    else:
-        assert "audio_url" not in logged_audio
+    _assert_logged_audio_url(logged_audio, capture_audio)
     assert "base64," not in str(llm_spans[1]["input"])
 
 
@@ -2152,7 +2152,7 @@ def _is_wrapped(client):
 
 
 # Real speech keeps modern transcription coverage independent of silence hallucinations.
-TEST_AUDIO_FILE = os.path.join(os.path.dirname(__file__), "..", "..", "fixtures", "test_speech.wav")
+TEST_AUDIO_FILE = os.path.join(FIXTURES_DIR, "test_speech.wav")
 STREAMING_TRANSCRIPTION_MODEL = "gpt-transcribe"
 
 
