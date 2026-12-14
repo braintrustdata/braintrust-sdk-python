@@ -66,11 +66,20 @@ def _send_model(instance: Any, options: Any) -> str | None:
     return _model_id(override) or _model_id(getattr(instance, "model", None))
 
 
-def _send_output_schema(options: Any) -> Any:
-    # `SendOptions.output_schema` is absent before cursor-sdk 1.6; mapping
-    # options may use either casing.
+def _send_response_format(options: Any) -> dict[str, Any] | None:
+    """Map `SendOptions.output_schema` to the spec's `response_format` field.
+
+    Cursor takes a bare JSON Schema, so it is wrapped in the OpenAI
+    `json_schema` shape. Cursor schemas have no name, so none is added.
+    `output_schema` is absent before cursor-sdk 1.6, and mapping options may
+    use either casing.
+    """
     schema = _value(options, "output_schema")
-    return schema if schema is not None else _value(options, "outputSchema")
+    if schema is None:
+        schema = _value(options, "outputSchema")
+    if schema is None:
+        return None
+    return {"type": "json_schema", "json_schema": {"schema": schema}}
 
 
 def _structured_output(result: Any) -> Any:
@@ -206,14 +215,13 @@ class CursorRunTracker:
     from Cursor objects):
 
     - "Cursor Agent" task span: ``usage`` (run token totals), ``steering``
-      (steer text and outcome), ``output_schema`` (the caller's
-      ``SendOptions.output_schema``), and ``result`` (the text reply, only
-      when ``structured_output`` is the span output).
+      (steer text and outcome), and ``response_format`` (the caller's
+      ``SendOptions.output_schema``, in the OpenAI ``json_schema`` shape).
     - "Cursor Model Turn" llm span: ``model``, ``provider``.
     - "Cursor Context Summary" task span: ``status``, ``fallback``.
     """
 
-    def __init__(self, *, message: Any, model: str | None, output_schema: Any = None) -> None:
+    def __init__(self, *, message: Any, model: str | None, response_format: Any = None) -> None:
         self.start_time = time.time()
         self.model = model
         self.history = _normalize_input(message)
@@ -221,7 +229,7 @@ class CursorRunTracker:
             name="Cursor Agent",
             span_attributes={"type": SpanTypeAttribute.TASK},
             input=list(self.history),
-            metadata={"output_schema": output_schema} if output_schema is not None else None,
+            metadata={"response_format": response_format} if response_format is not None else None,
             start_time=self.start_time,
             set_current=False,
         )
@@ -452,20 +460,15 @@ class CursorRunTracker:
 
         run_usage = self.turn_metrics | terminal_metrics
         event: dict[str, Any] = {}
-        metadata: dict[str, Any] = {}
         # A structured reply can be falsy (`{}`), so only the text needs a truthiness check.
         if structured is not None:
             event["output"] = structured
         elif text:
             event["output"] = text
-        if structured is not None and text:
-            metadata["result"] = text
         if remaining_metrics:
             event["metrics"] = remaining_metrics
         if run_usage:
-            metadata["usage"] = run_usage
-        if metadata:
-            event["metadata"] = metadata
+            event["metadata"] = {"usage": run_usage}
         status = str(_value(result, "status") or getattr(target, "status", "")).lower()
         if cancelled or status.endswith(_ERROR_STATUS_SUFFIXES):
             event["error"] = f"Cursor run {('cancelled' if cancelled else status)}"
@@ -496,7 +499,7 @@ def _send_tracker(instance: Any, args: Any, kwargs: Any, default_message: Any) -
     return CursorRunTracker(
         message=message,
         model=_send_model(instance, options),
-        output_schema=_send_output_schema(options),
+        response_format=_send_response_format(options),
     )
 
 
