@@ -1,0 +1,165 @@
+interactions:
+- request:
+    body: '{"options": {"model": {"id": "grok-4.5"}, "apiKey": "<REDACTED>", "local":
+      {"cwd": "<WORKSPACE>"}}}'
+    headers:
+      accept:
+      - application/json
+      accept-encoding:
+      - gzip, deflate
+      connect-protocol-version:
+      - '1'
+      connection:
+      - keep-alive
+      content-length:
+      - '273'
+      content-type:
+      - application/json
+      user-agent:
+      - python-httpx/0.29.0
+    method: POST
+    uri: http://cursor-sdk-bridge/sdk.v1.SdkAgentService/CreateAgent
+  response:
+    body:
+      string: '{"agentId":"agent-6082c5c9-4da5-4ed1-8970-8c06cf3f0db9","model":{"id":"grok-4.5"}}'
+    headers:
+      connection:
+      - keep-alive
+      content-length:
+      - '82'
+      content-type:
+      - application/json
+      date:
+      - Mon, 14 Dec 2026 17:14:16 GMT
+      keep-alive:
+      - timeout=5
+    status:
+      code: 200
+      message: OK
+- request:
+    body: "\0\0\0\x01r{\"agentId\": \"agent-6082c5c9-4da5-4ed1-8970-8c06cf3f0db9\",
+      \"message\": {\"text\": \"What is the capital of France? Answer as JSON with
+      the city and its country.\"}, \"options\": {\"outputSchema\": {\"type\": \"object\",
+      \"properties\": {\"city\": {\"type\": \"string\"}, \"country\": {\"type\": \"string\"}},
+      \"required\": [\"city\", \"country\"], \"additionalProperties\": false}, \"apiKey\":
+      \"<REDACTED>\"}}"
+    headers:
+      accept:
+      - application/connect+json
+      accept-encoding:
+      - gzip, deflate
+      connect-protocol-version:
+      - '1'
+      connection:
+      - keep-alive
+      content-length:
+      - '434'
+      content-type:
+      - application/connect+json
+      user-agent:
+      - python-httpx/0.29.0
+    method: POST
+    uri: http://cursor-sdk-bridge/sdk.v1.SdkAgentService/Send
+  response:
+    body:
+      string: !!binary |
+        AAAAAMh7InNka01lc3NhZ2UiOnsidHlwZSI6InN0YXR1cyIsIm1lc3NhZ2UiOnsidHlwZSI6InN0
+        YXR1cyIsImFnZW50X2lkIjoiYWdlbnQtNjA4MmM1YzktNGRhNS00ZWQxLTg5NzAtOGMwNmNmM2Yw
+        ZGI5IiwicnVuX2lkIjoicnVuLTBmOWM3NDczLTRhYmEtNGFkZC1hMWU3LTk4NmJkMDRhODMyOCIs
+        InN0YXR1cyI6IlJVTk5JTkcifX0sIm9mZnNldCI6IjEifQAAAADGeyJzZGtNZXNzYWdlIjp7InR5
+        cGUiOiJ0aGlua2luZyIsIm1lc3NhZ2UiOnsidHlwZSI6InRoaW5raW5nIiwiYWdlbnRfaWQiOiJh
+        Z2VudC02MDgyYzVjOS00ZGE1LTRlZDEtODk3MC04YzA2Y2YzZjBkYjkiLCJydW5faWQiOiJydW4t
+        MGY5Yzc0NzMtNGFiYS00YWRkLWExZTctOTg2YmQwNGE4MzI4IiwidGV4dCI6IlRoZSJ9fSwib2Zm
+        c2V0IjoiMiJ9AAAAAMh7InNka01lc3NhZ2UiOnsidHlwZSI6InRoaW5raW5nIiwibWVzc2FnZSI6
+        eyJ0eXBlIjoidGhpbmtpbmciLCJhZ2VudF9pZCI6ImFnZW50LTYwODJjNWM5LTRkYTUtNGVkMS04
+        OTcwLThjMDZjZjNmMGRiOSIsInJ1bl9pZCI6InJ1bi0wZjljNzQ3My00YWJhLTRhZGQtYTFlNy05
+        ODZiZDA0YTgzMjgiLCJ0ZXh0IjoiIHVzZXIifX0sIm9mZnNldCI6IjMifQAAAAEHeyJzZGtNZXNz
+        YWdlIjp7InR5cGUiOiJ0aGlua2luZyIsIm1lc3NhZ2UiOnsidHlwZSI6InRoaW5raW5nIiwiYWdl
+        bnRfaWQiOiJhZ2VudC02MDgyYzVjOS00ZGE1LTRlZDEtODk3MC04YzA2Y2YzZjBkYjkiLCJydW5f
+        aWQiOiJydW4tMGY5Yzc0NzMtNGFiYS00YWRkLWExZTctOTg2YmQwNGE4MzI4IiwidGV4dCI6IiB3
+        YW50cyB0aGUgY2FwaXRhbCBvZiBGcmFuY2UgYW5zd2VyZWQgYXMgSlNPTiB3aXRoIGNpdHkgYW5k
+        IGNvdW50cnkuIn19LCJvZmZzZXQiOiI0In0AAAAA3nsic2RrTWVzc2FnZSI6eyJ0eXBlIjoidGhp
+        bmtpbmciLCJtZXNzYWdlIjp7InR5cGUiOiJ0aGlua2luZyIsImFnZW50X2lkIjoiYWdlbnQtNjA4
+        MmM1YzktNGRhNS00ZWQxLTg5NzAtOGMwNmNmM2YwZGI5IiwicnVuX2lkIjoicnVuLTBmOWM3NDcz
+        LTRhYmEtNGFkZC1hMWU3LTk4NmJkMDRhODMyOCIsInRleHQiOiIiLCJ0aGlua2luZ19kdXJhdGlv
+        bl9tcyI6Mjg3fX0sIm9mZnNldCI6IjUifQAAAAEreyJzZGtNZXNzYWdlIjp7InR5cGUiOiJhc3Np
+        c3RhbnQiLCJtZXNzYWdlIjp7InR5cGUiOiJhc3Npc3RhbnQiLCJhZ2VudF9pZCI6ImFnZW50LTYw
+        ODJjNWM5LTRkYTUtNGVkMS04OTcwLThjMDZjZjNmMGRiOSIsInJ1bl9pZCI6InJ1bi0wZjljNzQ3
+        My00YWJhLTRhZGQtYTFlNy05ODZiZDA0YTgzMjgiLCJtZXNzYWdlIjp7InJvbGUiOiJhc3Npc3Rh
+        bnQiLCJjb250ZW50IjpbeyJ0eXBlIjoidGV4dCIsInRleHQiOiJ7XCJjaXR5XCI6XCJQYXJpc1wi
+        LFwiY291bnRyeVwiOlwiRnJhbmNlXCJ9In1dfX19LCJvZmZzZXQiOiI2In0AAAABNnsic2RrTWVz
+        c2FnZSI6eyJ0eXBlIjoidXNhZ2UiLCJtZXNzYWdlIjp7InR5cGUiOiJ1c2FnZSIsImFnZW50X2lk
+        IjoiYWdlbnQtNjA4MmM1YzktNGRhNS00ZWQxLTg5NzAtOGMwNmNmM2YwZGI5IiwicnVuX2lkIjoi
+        cnVuLTBmOWM3NDczLTRhYmEtNGFkZC1hMWU3LTk4NmJkMDRhODMyOCIsInVzYWdlIjp7ImlucHV0
+        VG9rZW5zIjo4OTI5LCJvdXRwdXRUb2tlbnMiOjY4LCJjYWNoZVJlYWRUb2tlbnMiOjI5NDQsImNh
+        Y2hlV3JpdGVUb2tlbnMiOjAsInRvdGFsVG9rZW5zIjo4OTk3LCJyZWFzb25pbmdUb2tlbnMiOjQx
+        fX19LCJvZmZzZXQiOiI3In0AAAAAyXsic2RrTWVzc2FnZSI6eyJ0eXBlIjoic3RhdHVzIiwibWVz
+        c2FnZSI6eyJ0eXBlIjoic3RhdHVzIiwiYWdlbnRfaWQiOiJhZ2VudC02MDgyYzVjOS00ZGE1LTRl
+        ZDEtODk3MC04YzA2Y2YzZjBkYjkiLCJydW5faWQiOiJydW4tMGY5Yzc0NzMtNGFiYS00YWRkLWEx
+        ZTctOTg2YmQwNGE4MzI4Iiwic3RhdHVzIjoiRklOSVNIRUQifX0sIm9mZnNldCI6IjgifQAAAAK4
+        eyJyZXN1bHQiOnsiYWdlbnRJZCI6ImFnZW50LTYwODJjNWM5LTRkYTUtNGVkMS04OTcwLThjMDZj
+        ZjNmMGRiOSIsInJ1bklkIjoicnVuLTBmOWM3NDczLTRhYmEtNGFkZC1hMWU3LTk4NmJkMDRhODMy
+        OCIsInN0YXR1cyI6IlJVTl9MSUZFQ1lDTEVfU1RBVFVTX0ZJTklTSEVEIiwicmVzdWx0Ijp7InJ1
+        bklkIjoicnVuLTBmOWM3NDczLTRhYmEtNGFkZC1hMWU3LTk4NmJkMDRhODMyOCIsImFnZW50SWQi
+        OiJhZ2VudC02MDgyYzVjOS00ZGE1LTRlZDEtODk3MC04YzA2Y2YzZjBkYjkiLCJzdGF0dXMiOiJS
+        VU5fTElGRUNZQ0xFX1NUQVRVU19GSU5JU0hFRCIsInJlc3VsdCI6IntcImNpdHlcIjpcIlBhcmlz
+        XCIsXCJjb3VudHJ5XCI6XCJGcmFuY2VcIn0iLCJtb2RlbCI6eyJpZCI6Imdyb2stNC41In0sImR1
+        cmF0aW9uTXMiOiIyMTEzIiwiY3JlYXRlZEF0IjoiMjAyNi0xMi0xNFQxNzoxNDoxNi44OTFaIiwi
+        dXNhZ2UiOnsiaW5wdXRUb2tlbnMiOiI4OTI5Iiwib3V0cHV0VG9rZW5zIjoiNjgiLCJjYWNoZVJl
+        YWRUb2tlbnMiOiIyOTQ0IiwidG90YWxUb2tlbnMiOiI4OTk3IiwicmVhc29uaW5nVG9rZW5zIjoi
+        NDEifSwicmVxdWVzdElkIjoiM2Q2YzZiZDMtMjliYS00ZmYyLTgyN2EtNWViZjQxOTEzYWFlIiwi
+        c3RydWN0dXJlZE91dHB1dCI6eyJjaXR5IjoiUGFyaXMiLCJjb3VudHJ5IjoiRnJhbmNlIn19fSwi
+        b2Zmc2V0IjoiOSJ9AAAAAIJ7ImRvbmUiOnsiYWdlbnRJZCI6ImFnZW50LTYwODJjNWM5LTRkYTUt
+        NGVkMS04OTcwLThjMDZjZjNmMGRiOSIsInJ1bklkIjoicnVuLTBmOWM3NDczLTRhYmEtNGFkZC1h
+        MWU3LTk4NmJkMDRhODMyOCJ9LCJvZmZzZXQiOiIxMCJ9AgAAAAJ7fQ==
+    headers:
+      connection:
+      - keep-alive
+      content-type:
+      - application/connect+json
+      date:
+      - Mon, 14 Dec 2026 17:14:17 GMT
+      keep-alive:
+      - timeout=5
+      transfer-encoding:
+      - chunked
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"agentId": "agent-6082c5c9-4da5-4ed1-8970-8c06cf3f0db9"}'
+    headers:
+      accept:
+      - application/json
+      accept-encoding:
+      - gzip, deflate
+      connect-protocol-version:
+      - '1'
+      connection:
+      - keep-alive
+      content-length:
+      - '57'
+      content-type:
+      - application/json
+      user-agent:
+      - python-httpx/0.29.0
+    method: POST
+    uri: http://cursor-sdk-bridge/sdk.v1.SdkAgentService/CloseAgent
+  response:
+    body:
+      string: '{}'
+    headers:
+      connection:
+      - keep-alive
+      content-length:
+      - '2'
+      content-type:
+      - application/json
+      date:
+      - Mon, 14 Dec 2026 17:14:19 GMT
+      keep-alive:
+      - timeout=5
+    status:
+      code: 200
+      message: OK
+version: 1
