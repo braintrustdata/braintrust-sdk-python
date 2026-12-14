@@ -111,6 +111,15 @@ async def _run_agent(agent, content):
     return await (agent.reply(msg) if HAS_AGENT_REPLY_API else agent(msg))
 
 
+def _assert_cache_metrics(metrics):
+    # Only AgentScope 2.x reports cache usage on ChatUsage.
+    if IS_AGENTSCOPE_V2:
+        assert "prompt_cached_tokens" in metrics
+        assert "prompt_cache_creation_tokens" in metrics
+        assert "cache_input_tokens" not in metrics
+        assert "cache_creation_input_tokens" not in metrics
+
+
 @pytest.mark.vcr
 @pytest.mark.asyncio
 async def test_agentscope_simple_agent_run(memory_logger):
@@ -146,6 +155,7 @@ async def test_agentscope_simple_agent_run(memory_logger):
     assert llm_span["metrics"]["prompt_tokens"] > 0
     assert llm_span["metrics"]["completion_tokens"] > 0
     assert llm_span["metrics"]["tokens"] > 0
+    _assert_cache_metrics(llm_span["metrics"])
     assert agent_span["span_id"] in llm_span["span_parents"]
 
 
@@ -259,6 +269,7 @@ async def test_agentscope_streaming_model_call(memory_logger):
     assert llm_span["metrics"]["prompt_tokens"] > 0
     assert llm_span["metrics"]["completion_tokens"] > 0
     assert llm_span["metrics"]["tokens"] > 0
+    _assert_cache_metrics(llm_span["metrics"])
 
 
 @pytest.mark.vcr
