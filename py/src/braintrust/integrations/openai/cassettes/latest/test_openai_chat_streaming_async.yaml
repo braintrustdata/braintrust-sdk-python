@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - AsyncOpenAI/Python 3.65.0
+      - AsyncOpenAI/Python 3.68.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.68.0
       x-stainless-raw-response:
       - stream
       x-stainless-read-timeout:
@@ -36,46 +36,21 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
     method: POST
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: 'data: {"id":"chatcmpl-EsXeElpNqzsRVEHgQBZjahI4cdHEX","object":"chat.completion.chunk","created":1796667762,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"role":"assistant","content":"","refusal":null},"finish_reason":null}],"usage":null,"obfuscation":""}
+      string: 'data: {"id":"chatcmpl-Ev30pT07Aq43dgVtT0h07TcIV54a5","object":"chat.completion.chunk","created":1797264983,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"role":"assistant","content":"","refusal":null},"finish_reason":null}],"usage":null,"obfuscation":""}
 
 
-        data: {"id":"chatcmpl-EsXeElpNqzsRVEHgQBZjahI4cdHEX","object":"chat.completion.chunk","created":1796667762,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"12"},"finish_reason":null}],"usage":null,"obfuscation":""}
+        data: {"id":"chatcmpl-Ev30pT07Aq43dgVtT0h07TcIV54a5","object":"chat.completion.chunk","created":1797264983,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"24"},"finish_reason":null}],"usage":null,"obfuscation":""}
 
 
-        data: {"id":"chatcmpl-EsXeElpNqzsRVEHgQBZjahI4cdHEX","object":"chat.completion.chunk","created":1796667762,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"
-        +"},"finish_reason":null}],"usage":null,"obfuscation":""}
+        data: {"id":"chatcmpl-Ev30pT07Aq43dgVtT0h07TcIV54a5","object":"chat.completion.chunk","created":1797264983,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":null,"obfuscation":"vGOJCROupFRx"}
 
 
-        data: {"id":"chatcmpl-EsXeElpNqzsRVEHgQBZjahI4cdHEX","object":"chat.completion.chunk","created":1796667762,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"
-        "},"finish_reason":null}],"usage":null,"obfuscation":"o"}
-
-
-        data: {"id":"chatcmpl-EsXeElpNqzsRVEHgQBZjahI4cdHEX","object":"chat.completion.chunk","created":1796667762,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"12"},"finish_reason":null}],"usage":null,"obfuscation":""}
-
-
-        data: {"id":"chatcmpl-EsXeElpNqzsRVEHgQBZjahI4cdHEX","object":"chat.completion.chunk","created":1796667762,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"
-        ="},"finish_reason":null}],"usage":null,"obfuscation":""}
-
-
-        data: {"id":"chatcmpl-EsXeElpNqzsRVEHgQBZjahI4cdHEX","object":"chat.completion.chunk","created":1796667762,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"
-        "},"finish_reason":null}],"usage":null,"obfuscation":"1"}
-
-
-        data: {"id":"chatcmpl-EsXeElpNqzsRVEHgQBZjahI4cdHEX","object":"chat.completion.chunk","created":1796667762,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"24"},"finish_reason":null}],"usage":null,"obfuscation":""}
-
-
-        data: {"id":"chatcmpl-EsXeElpNqzsRVEHgQBZjahI4cdHEX","object":"chat.completion.chunk","created":1796667762,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"content":"."},"finish_reason":null}],"usage":null,"obfuscation":"e"}
-
-
-        data: {"id":"chatcmpl-EsXeElpNqzsRVEHgQBZjahI4cdHEX","object":"chat.completion.chunk","created":1796667762,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":null,"obfuscation":"swX12ak0SvFt"}
-
-
-        data: {"id":"chatcmpl-EsXeElpNqzsRVEHgQBZjahI4cdHEX","object":"chat.completion.chunk","created":1796667762,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[],"usage":{"prompt_tokens":13,"completion_tokens":11,"total_tokens":24,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0},"completion_tokens_details":{"reasoning_tokens":0,"audio_tokens":0,"accepted_prediction_tokens":0,"rejected_prediction_tokens":0}},"obfuscation":"hO5YsPGDD1"}
+        data: {"id":"chatcmpl-Ev30pT07Aq43dgVtT0h07TcIV54a5","object":"chat.completion.chunk","created":1797264983,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[],"usage":{"prompt_tokens":13,"completion_tokens":4,"total_tokens":17,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0},"completion_tokens_details":{"reasoning_tokens":0,"audio_tokens":0,"accepted_prediction_tokens":0,"rejected_prediction_tokens":0}},"obfuscation":"dVKfoIT71qP"}
 
 
         data: [DONE]
@@ -92,15 +67,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658ea9fda99950-YYZ
+      - a69e833e8b371437-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 07 Dec 2026 18:22:42 GMT
+      - Mon, 14 Dec 2026 16:16:24 GMT
       openai-processing-ms:
-      - '581'
+      - '1585'
       openai-version:
       - '2020-10-01'
       server:
@@ -128,13 +103,13 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_dcb159cfeae54f5eacf9032564494875
+      - req_d6620afa89a84434bf9d04d702925862
       x-sd-band:
       - '0'
       x-sd-route-type:
       - '1'
       x-sd-routed-to:
-      - u130
+      - u45
     status:
       code: 200
       message: OK

@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.79.0
+      - pydantic-ai/2.81.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.68.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -34,32 +34,31 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667728,\n  \"created_at\":
-        1796667726,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_06807da7c01d5f8a016b16f94e669487d2a642e6d609b22281\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797264971,\n  \"created_at\":
+        1797264970,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_07584fca110e32ec016b201649ab7487d28b03e2341136bbb1\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
-        \         \"text\": \"Every evening, the lighthouse keeper left a cup of tea
-        on the windowsill.\\n\\nHe didn\u2019t know who drank it. By morning, the
-        cup was always empty, though the door stayed locked and the waves below were
-        too rough for anyone to climb the rocks.\\n\\nOne winter night, a storm knocked
-        out the lamp. The keeper hurried up the tower stairs with a box of matches,
-        but at the top he found a small silver bird perched beside the dead flame.
-        Its wings were soaked. In its beak was a strip of paper.\\n\\nHe unfolded
-        it.\\n\\n*Thank you for the tea. I\u2019ve been lost for a long time.*\\n\\nThe
-        keeper lit the lamp. Its great beam swung over the black water, and far out
-        at sea, a ship answered with three bright flashes.\\n\\nWhen he looked back,
-        the bird was gone.\\n\\nThe next evening, he left two cups on the windowsill.\",\n
-        \         \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_06807da7c01d5f8a016b16f94e98fc87d2aec13704547c0a7e\",\n
+        \         \"text\": \"Every evening, Mara lit a lantern in the window of her
+        little house by the sea.\\n\\nShe didn\u2019t know who might need it. The
+        harbor was quiet, and the old lighthouse still swept its bright beam across
+        the water. But Mara lit the lantern anyway.\\n\\nOne stormy night, a traveler
+        stumbled up the path, soaked and shivering. \u201CI saw your light,\u201D
+        he said. \u201CI thought it might mean someone was awake.\u201D\\n\\nMara
+        set another place at the table.\\n\\nYears passed. The traveler stayed, then
+        helped repair the house, then planted roses beneath the window. And every
+        evening, together, they lit the lantern.\\n\\nThey still didn\u2019t know
+        who might need it.\\n\\nBut that was no reason to let it go dark.\",\n          \"type\":
+        \"output_text\"\n        }\n      ],\n      \"id\": \"msg_07584fca110e32ec016b20164a111c87d284fc682321d29a04\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
@@ -77,8 +76,8 @@ interactions:
         \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 10,\n    \"input_tokens_details\":
         {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\":
         {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n
-        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 183,\n    \"output_tokens_details\":
-        {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 193\n  },\n
+        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 153,\n    \"output_tokens_details\":
+        {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 163\n  },\n
         \ \"user\": null,\n  \"metadata\": {}\n}"
     headers:
       access-control-expose-headers:
@@ -90,17 +89,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658dc9ae976dd8-YYZ
+      - a69e82ec2e2b4e1c-YYZ
       connection:
       - keep-alive
       content-length:
-      - '3038'
+      - '2928'
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:22:08 GMT
+      - Mon, 14 Dec 2026 16:16:11 GMT
       openai-processing-ms:
-      - '1782'
+      - '2094'
       openai-version:
       - '2020-10-01'
       server:
@@ -124,7 +123,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_f24a2ef46ac640a4a9fa5279e7f9f93a
+      - req_2229390f68ed41c58f5c19b645621e68
     status:
       code: 200
       message: OK

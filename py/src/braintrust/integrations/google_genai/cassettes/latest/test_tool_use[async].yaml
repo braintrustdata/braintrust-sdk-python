@@ -9,22 +9,12 @@ interactions:
       "required": ["location"]}, "response_json_schema": {"type": "string"}}]}], "generationConfig":
       {"maxOutputTokens": 500}}'
     headers:
-      accept:
-      - '*/*'
-      accept-encoding:
-      - gzip, deflate, zstd
-      connection:
-      - keep-alive
-      content-length:
-      - '607'
-      content-type:
+      Content-Type:
       - application/json
-      host:
-      - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
       x-goog-api-client:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
   response:
@@ -32,42 +22,42 @@ interactions:
       string: "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\":
         [\n          {\n            \"functionCall\": {\n              \"name\": \"get_weather\",\n
         \             \"args\": {\n                \"location\": \"Paris, France\"\n
-        \             },\n              \"id\": \"call_1210971805902157915\"\n            },\n
-        \           \"thoughtSignature\": \"EqQBCqEBAVjVB3smdYKxUOf8CS2xYP1VSAKsQ0F4w07G+BKCIm58YRBojFKPTneSYBdJWjvAe9ilbV3YrX5HOgCKIWBA81BFygMHegXG6e5C/VmEOdEIYqMkRl8aRSMg6/9Qez99TJHhVq+vqW0uAIAM6Ncmos2HoZegxlYILEw7PU2GACjisOGmb5x7IUMIU725Q54v9Ho6DYaIEYEFtr4RkIwfHdM=\"\n
+        \             },\n              \"id\": \"call_16737724565566148779\"\n            },\n
+        \           \"thoughtSignature\": \"EqQBCqEBAVjVB3tYElB9eNllJR1nAKB3JxICAGV4VWE6b7eM3ryF0rLVVi/Q+6HKG7QfWEHdl1oKAGB85EAgkYas35nBQjTtSRGmlQURbn6y+Jbs/puf7JwAL5lixerj4wTYNgLGI9+1mEDH4KRVLx6SM8fq5aBV6d1qtI9pk1wyZVWJrizvN4isW2k9mx6R99xukM2i80etsIQBbpsDmgMoCmBNWNc=\"\n
         \         }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\":
         \"STOP\",\n      \"index\": 0,\n      \"finishMessage\": \"Model generated
         function call(s).\"\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\":
         114,\n    \"candidatesTokenCount\": 18,\n    \"totalTokenCount\": 132,\n    \"promptTokensDetails\":
         [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 114\n
         \     }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\":
-        \"gemini-3.5-flash-lite\",\n  \"responseId\": \"O_wWa6v3IfzO0_gPh83q2QE\"\n}\n"
+        \"gemini-3.5-flash-lite\",\n  \"responseId\": \"GBcga8bKMYWi5NoPrdav-Q0\"\n}\n"
     headers:
-      alt-svc:
+      Alt-Svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
-      content-length:
-      - '1061'
-      content-type:
+      Content-Type:
       - application/json; charset=UTF-8
-      date:
-      - Mon, 07 Dec 2026 18:34:35 GMT
-      server:
+      Date:
+      - Mon, 14 Dec 2026 16:19:37 GMT
+      Server:
       - scaffolding on HTTPServer2
-      server-timing:
-      - gfet4t7; dur=427
-      transfer-encoding:
+      Server-Timing:
+      - gfet4t7; dur=489
+      Transfer-Encoding:
       - chunked
-      vary:
+      Vary:
       - Origin
       - X-Origin
       - Referer
-      x-content-type-options:
+      X-Content-Type-Options:
       - nosniff
-      x-frame-options:
+      X-Frame-Options:
       - SAMEORIGIN
-      x-gemini-service-tier:
+      X-Gemini-Service-Tier:
       - standard
-      x-xss-protection:
+      X-XSS-Protection:
       - '0'
+      content-length:
+      - '1062'
     status:
       code: 200
       message: OK

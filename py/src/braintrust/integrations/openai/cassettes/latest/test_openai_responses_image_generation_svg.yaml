@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.65.0
+      - OpenAI/Python 3.68.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.68.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -34,31 +34,30 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
-      string: "{\n  \"id\": \"resp_052d4efa06eadfba016b16f993f10c87d2b4ef412c1b54418b\",\n
-        \ \"object\": \"response\",\n  \"created_at\": 1796667796,\n  \"status\":
+      string: "{\n  \"id\": \"resp_071bd43aa59d0a21016b201684a8f887d2a18d6951e842e4bf\",\n
+        \ \"object\": \"response\",\n  \"created_at\": 1797265028,\n  \"status\":
         \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667838,\n  \"error\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265037,\n  \"error\":
         null,\n  \"frequency_penalty\": 0.0,\n  \"image\": {\n    \"context_compression\":
         \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\":
         [],\n  \"instructions\": null,\n  \"max_output_tokens\": null,\n  \"max_tool_calls\":
         null,\n  \"model\": \"gpt-5.6-sol\",\n  \"moderation\": null,\n  \"output\":
-        [\n    {\n      \"id\": \"ig_052d4efa06eadfba016b16f9a6c8e087d2a182e831df4daef5\",\n
+        [\n    {\n      \"id\": \"ig_071bd43aa59d0a21016b20168569d487d2a151c76294a5e634\",\n
         \     \"type\": \"image_generation_call\",\n      \"status\": \"completed\",\n
-        \     \"action\": \"generate\",\n      \"background\": \"transparent\",\n
-        \     \"output_format\": \"svg\",\n      \"quality\": \"xhigh\",\n      \"result\":
-        \"PHN2ZyB2aWV3Qm94PSIwIDAgMTAyNCAxMDI0IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiPgogIDx0aXRsZT5Tb2xpZCByZWQgY2lyY2xlPC90aXRsZT4KICA8Y2lyY2xlIGlkPSJyZWQtY2lyY2xlIiBjeD0iNTEyIiBjeT0iNTEyIiByPSI0MDAiIGZpbGw9IiNmZjAwMDAiIC8+Cjwvc3ZnPg==\",\n
-        \     \"revised_prompt\": \"A simple flat vector-style icon of a solid red
-        circle, perfectly centered on a clean transparent background, crisp smooth
-        edges, no outline, no shadow, no texture, no text.\",\n      \"size\": \"1024x1024\",\n
-        \     \"svg_usage\": {\n        \"input_tokens\": 1617,\n        \"model\":
-        \"gpt-5.6-sol\",\n        \"output_tokens\": 71,\n        \"reasoning_tokens\":
-        0,\n        \"total_tokens\": 1688\n      }\n    },\n    {\n      \"id\":
-        \"msg_052d4efa06eadfba016b16f9be48c887d2972ea9debcdf016b\",\n      \"type\":
+        \     \"action\": \"generate\",\n      \"background\": \"opaque\",\n      \"output_format\":
+        \"svg\",\n      \"quality\": \"high\",\n      \"result\": \"PHN2ZyB2aWV3Qm94PSIwIDAgMTAyNCAxMDI0IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiPgogIDx0aXRsZT5Tb2xpZCByZWQgY2lyY2xlPC90aXRsZT4KICA8ZGVzYz5BIGNlbnRlcmVkIHNvbGlkIHJlZCBjaXJjbGUgb24gYSBwbGFpbiB3aGl0ZSBzcXVhcmUgYmFja2dyb3VuZC48L2Rlc2M+CiAgPHJlY3QgaWQ9ImJhY2tncm91bmQiIHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIGZpbGw9IiNmZmZmZmYiIC8+CiAgPGNpcmNsZSBpZD0icmVkLWNpcmNsZSIgY3g9IjUxMiIgY3k9IjUxMiIgcj0iNDEwIiBmaWxsPSIjZmYwMDAwIiAvPgo8L3N2Zz4=\",\n
+        \     \"revised_prompt\": \"A simple flat vector icon of a solid red circle,
+        perfectly centered on a plain white background. Clean crisp edges, no outline,
+        no shadow, no gradient, minimalist style, square canvas.\",\n      \"size\":
+        \"1024x1024\",\n      \"svg_usage\": {\n        \"input_tokens\": 1619,\n
+        \       \"model\": \"gpt-5.6-sol\",\n        \"output_tokens\": 109,\n        \"reasoning_tokens\":
+        0,\n        \"total_tokens\": 1728\n      }\n    },\n    {\n      \"id\":
+        \"msg_071bd43aa59d0a21016b20168d99b487d29c5ef675da073a7f\",\n      \"type\":
         \"message\",\n      \"status\": \"completed\",\n      \"content\": [\n        {\n
         \         \"type\": \"output_text\",\n          \"annotations\": [],\n          \"logprobs\":
         [],\n          \"text\": \"\"\n        }\n      ],\n      \"phase\": \"final_answer\",\n
@@ -71,11 +70,11 @@ interactions:
         \ \"service_tier\": \"default\",\n  \"store\": false,\n  \"temperature\":
         1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n
         \   \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": {\n    \"type\": \"image_generation\"\n
-        \ },\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 108,\n
+        \ },\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 110,\n
         \     \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\":
-        108\n      },\n      \"output_tokens\": 3122,\n      \"output_tokens_details\":
-        {\n        \"image_tokens\": 3122,\n        \"text_tokens\": 0\n      },\n
-        \     \"total_tokens\": 3230\n    },\n    \"web_search\": {\n      \"num_requests\":
+        110\n      },\n      \"output_tokens\": 1758,\n      \"output_tokens_details\":
+        {\n        \"image_tokens\": 1758,\n        \"text_tokens\": 0\n      },\n
+        \     \"total_tokens\": 1868\n    },\n    \"web_search\": {\n      \"num_requests\":
         0\n    }\n  },\n  \"tools\": [\n    {\n      \"type\": \"image_generation\",\n
         \     \"background\": \"auto\",\n      \"model\": \"gpt-image-2.6-flare\",\n
         \     \"moderation\": \"auto\",\n      \"n\": 1,\n      \"output_compression\":
@@ -83,11 +82,11 @@ interactions:
         \"1024x1024\",\n      \"svg\": {\n        \"model\": \"gpt-5.6\",\n        \"reasoning\":
         {\n          \"effort\": \"low\"\n        }\n      }\n    }\n  ],\n  \"top_logprobs\":
         0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n
-        \   \"input_tokens\": 1649,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\":
+        \   \"input_tokens\": 1651,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\":
         0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n
         \       \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n
-        \   \"output_tokens\": 55,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\":
-        0\n    },\n    \"total_tokens\": 1704\n  },\n  \"user\": null,\n  \"metadata\":
+        \   \"output_tokens\": 57,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\":
+        0\n    },\n    \"total_tokens\": 1708\n  },\n  \"user\": null,\n  \"metadata\":
         {}\n}"
     headers:
       access-control-expose-headers:
@@ -99,17 +98,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658f7c1ed8f00c-YYZ
+      - a69e845cba56051b-YYZ
       connection:
       - keep-alive
       content-length:
-      - '3710'
+      - '3913'
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:23:59 GMT
+      - Mon, 14 Dec 2026 16:17:17 GMT
       openai-processing-ms:
-      - '43108'
+      - '9075'
       openai-version:
       - '2020-10-01'
       server:
@@ -131,7 +130,7 @@ interactions:
       x-ratelimit-remaining-requests:
       - '14999'
       x-ratelimit-remaining-tokens:
-      - '39998930'
+      - '39998926'
       x-ratelimit-reset-input-images:
       - 0s
       x-ratelimit-reset-requests:
@@ -139,7 +138,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 1ms
       x-request-id:
-      - req_e7b37c0f9b1d400fbb14a846e8aab6cb
+      - req_299e1ef8f6844bb597f10571b27714ba
     status:
       code: 200
       message: OK

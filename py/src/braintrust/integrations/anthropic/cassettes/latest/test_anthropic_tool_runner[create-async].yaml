@@ -8,7 +8,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       anthropic-beta:
       - message-threads-2026-08-12
       anthropic-version:
@@ -22,7 +22,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - AsyncAnthropic/Python 2.17.0
+      - AsyncAnthropic/Python 2.20.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -34,7 +34,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.17.0
+      - 2.20.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -42,14 +42,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
       x-stainless-timeout:
       - '600'
     method: POST
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-haiku-5-5","id":"msg_011ChnqQHsDqTn1uaoYCUinu","type":"message","role":"assistant","content":[{"type":"tool_use","id":"toolu_01LAj7pR9ucfNZftcW8dHmZ4","name":"add","input":{"a":123,"b":456},"caller":{"type":"direct"}}],"container":null,"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":442,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":66,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+      string: '{"model":"claude-haiku-5-5","id":"msg_011Ci1vTjjvsRok6pTFhLgV9","type":"message","role":"assistant","content":[{"type":"tool_use","id":"toolu_01DsisDmd86jeJ643hgHS8Cg","name":"add","input":{"a":123,"b":456},"caller":{"type":"direct"}}],"container":null,"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":442,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":66,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
       accept-encoding:
       - gzip, identity
@@ -60,31 +60,31 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-12-07T18:25:49Z'
+      - '2026-12-14T16:19:53Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-12-07T18:25:49Z'
+      - '2026-12-14T16:19:53Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-07T18:25:48Z'
+      - '2026-12-14T16:19:52Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-12-07T18:25:49Z'
+      - '2026-12-14T16:19:53Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a66593343839fc2d-YYZ
+      - a69e885d3fb2ab42-YYZ
       connection:
       - keep-alive
       content-length:
@@ -94,17 +94,17 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:25:49 GMT
+      - Mon, 14 Dec 2026 16:19:53 GMT
       request-id:
-      - req_011ChnqQHins5pD4DeMmBUhd
+      - req_011Ci1vTjhCkNEgiyGfQjQHT
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=962
+      - x-originResponse;dur=835
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-6c6754995e1cdc17a9d01f277fb7da9d-b3547ea5d046fe1e-01
+      - 00-746912b1c38029514466ee3e3de28eea-8802096effe7dcf4-01
       transfer-encoding:
       - chunked
       vary:
@@ -115,12 +115,12 @@ interactions:
       code: 200
       message: OK
 - request:
-    body: '{"max_tokens":256,"messages":[{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_01LAj7pR9ucfNZftcW8dHmZ4","content":"579"}]}],"model":"claude-haiku-5-5","thread":{"type":"continue","previous_message_id":"msg_011ChnqQHsDqTn1uaoYCUinu"}}'
+    body: '{"max_tokens":256,"messages":[{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_01DsisDmd86jeJ643hgHS8Cg","content":"579"}]}],"model":"claude-haiku-5-5","thread":{"type":"continue","previous_message_id":"msg_011Ci1vTjjvsRok6pTFhLgV9"}}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       anthropic-beta:
       - message-threads-2026-08-12
       anthropic-version:
@@ -134,7 +134,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - AsyncAnthropic/Python 2.17.0
+      - AsyncAnthropic/Python 2.20.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -146,7 +146,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.17.0
+      - 2.20.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -154,14 +154,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
       x-stainless-timeout:
       - '600'
     method: POST
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-haiku-5-5","id":"msg_011ChnqQNEQQdiZ51gq4ghpC","type":"message","role":"assistant","content":[{"type":"text","text":"579"}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":514,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":3,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+      string: '{"model":"claude-haiku-5-5","id":"msg_011Ci1vTorEaodaVhadZRy7U","type":"message","role":"assistant","content":[{"type":"text","text":"579"}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":514,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":3,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
       accept-encoding:
       - gzip, identity
@@ -172,31 +172,31 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-12-07T18:25:50Z'
+      - '2026-12-14T16:19:54Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-12-07T18:25:50Z'
+      - '2026-12-14T16:19:54Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-07T18:25:49Z'
+      - '2026-12-14T16:19:53Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-12-07T18:25:50Z'
+      - '2026-12-14T16:19:54Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a665933aa9b5fc2d-YYZ
+      - a69e8862fbf8ab42-YYZ
       connection:
       - keep-alive
       content-length:
@@ -206,17 +206,17 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:25:50 GMT
+      - Mon, 14 Dec 2026 16:19:54 GMT
       request-id:
-      - req_011ChnqQN6Dua2NsT6MACkQ3
+      - req_011Ci1vTod6Nr1jHUZVPgfvx
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=1285
+      - x-originResponse;dur=681
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-96da90f144610cc5f631bb2564e85412-d49a834a628888f2-01
+      - 00-88b634822217e0226ac26070747a1a7f-25f493a4dec77099-01
       transfer-encoding:
       - chunked
       vary:

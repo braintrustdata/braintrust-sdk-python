@@ -7,7 +7,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -20,18 +20,17 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EsXgFylePcdom9t8EvwQ7CfgEAN3t\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1796667887,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-Ev33BTurVWgIfGhKflSc0TIy4B1SQ\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1797265129,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"The differences are \\\\(4, 6, 8, 10,\\\\ldots\\\\),
-        increasing by 2 each time. The terms also follow \\\\(2=1\\\\cdot2,\\\\ 6=2\\\\cdot3,\\\\
-        12=3\\\\cdot4,\\\\ldots\\\\).\\n\\nSo, taking the first term as \\\\(n=1\\\\),
-        the formula is\\n\\\\[\\na_n=n(n+1).\\n\\\\]\",\n        \"refusal\": null,\n
-        \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
-        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 41,\n    \"completion_tokens\":
-        153,\n    \"total_tokens\": 194,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
+        \"assistant\",\n        \"content\": \"The terms follow \\\\(1\\\\cdot2,\\\\;2\\\\cdot3,\\\\;3\\\\cdot4,\\\\;4\\\\cdot5,\\\\;5\\\\cdot6\\\\).
+        So the \\\\(n\\\\)th term is\\n\\n\\\\[\\na_n=n(n+1)=n^2+n,\\\\qquad n\\\\ge1.\\n\\\\]\\n\\nThe
+        differences between consecutive terms are \\\\(4,6,8,10,\\\\ldots\\\\).\",\n
+        \       \"refusal\": null,\n        \"annotations\": []\n      },\n      \"finish_reason\":
+        \"stop\"\n    }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 41,\n    \"completion_tokens\":
+        149,\n    \"total_tokens\": 190,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
         0,\n      \"cache_write_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n
-        \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 55,\n      \"audio_tokens\":
+        \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 49,\n      \"audio_tokens\":
         0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
         0\n    }\n  },\n  \"service_tier\": \"default\",\n  \"system_fingerprint\":
         null\n}\n"
@@ -43,13 +42,13 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '1025'
+      - '1018'
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:24:49 GMT
+      - Mon, 14 Dec 2026 16:18:51 GMT
       openai-processing-ms:
-      - '1863'
+      - '1956'
       openai-version:
       - '2020-10-01'
       server:
@@ -81,7 +80,7 @@ interactions:
       x-sd-route-type:
       - '1'
       x-sd-routed-to:
-      - u53
+      - u130
     status:
       code: 200
       message: OK

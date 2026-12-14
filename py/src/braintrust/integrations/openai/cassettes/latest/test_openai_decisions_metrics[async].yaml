@@ -10,7 +10,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -20,7 +20,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - AsyncOpenAI/Python 3.65.0
+      - AsyncOpenAI/Python 3.68.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -30,7 +30,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.68.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -38,7 +38,7 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
     method: POST
     uri: https://api.openai.com/v1/decisions
   response:
@@ -55,7 +55,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658d4eeb2939fb-YYZ
+      - a69e815bda5f17d4-YYZ
       connection:
       - keep-alive
       content-length:
@@ -63,13 +63,13 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:21:46 GMT
+      - Mon, 14 Dec 2026 16:15:06 GMT
       openai-processing-ms:
-      - '130'
+      - '450'
       server:
       - cloudflare
       server-timing-total:
-      - '130.614'
+      - '450.315'
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
@@ -80,8 +80,20 @@ interactions:
       - nosniff
       x-openai-proxy-wasm:
       - v0.1
+      x-ratelimit-limit-requests:
+      - '30000'
+      x-ratelimit-limit-tokens:
+      - '180000000'
+      x-ratelimit-remaining-requests:
+      - '29999'
+      x-ratelimit-remaining-tokens:
+      - '179999475'
+      x-ratelimit-reset-requests:
+      - 2ms
+      x-ratelimit-reset-tokens:
+      - 0s
       x-request-id:
-      - req_28fe47e161cb49ca9edd4aebfef6786b
+      - req_1ab123fc665e46a3a0f8c4e19dfe6176
     status:
       code: 200
       message: OK

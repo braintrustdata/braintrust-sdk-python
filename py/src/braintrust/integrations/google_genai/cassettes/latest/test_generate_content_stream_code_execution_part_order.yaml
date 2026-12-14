@@ -8,7 +8,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -18,42 +18,42 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
       x-goog-api-client:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse
   response:
     body:
       string: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"executableCode\":
-        {\"language\": \"PYTHON\",\"code\": \"print(17 * 19)\\n\",\"id\": \"call_7372247391861081555\"},\"thoughtSignature\":
-        \"EqQBCqEBAVjVB3s5M1ZByTrHW4sfGoKVM9bCRXt7eqQXWV+WB+BcjR7x704b7pifVVIibA6qDzQeO/6+49fFrGEQn/Np5G3uNGveX1wInT3lpsOLl4jfyqXjztNkQ2cZ2BsISC/HTP5U8CeG+UIv+7tJnGLbKVEPOVIgSi87WkUFsGBbIvKoeZp6NP7ebDAgGx3s0FhW421vfTKfC3Xkj4mmEpVEbXM=\"}],\"role\":
+        {\"language\": \"PYTHON\",\"code\": \"result = 17 * 19\\nprint(result)\",\"id\":
+        \"call_3656266389366347508\"},\"thoughtSignature\": \"EqQBCqEBAVjVB3u2oz5tTJoFxJA9WzQ4QvwcVf0SvksMFm7nQrnWHRN0qPFlr3rn+vnBXh7TVFcebl5xnSKly1dada8dUuofvCabTH3+loYsN6la6T0syC8duENd2rup9JG1lVJwHPJRaaACmjYfRE4ijwo+7mYKuCR9Btlf4E5fSbVZQpIaxs9EXOVs0ncaxujOACuPxjpPk+4WhA+eYySy5JqO/do=\"}],\"role\":
         \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 34,\"candidatesTokenCount\":
-        23,\"totalTokenCount\": 57,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        27,\"totalTokenCount\": 61,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         34}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"U_wWa4-qJ82C1sgPsZriiQw\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        \"kBcga9eAE5HhytMPsd2muA4\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
         {\"parts\": [{\"codeExecutionResult\": {\"outcome\": \"OUTCOME_OK\",\"output\":
-        \"323\\n\",\"id\": \"call_7372247391861081555\"}}],\"role\": \"model\"}}],\"usageMetadata\":
+        \"323\\n\",\"id\": \"call_3656266389366347508\"}}],\"role\": \"model\"}}],\"usageMetadata\":
         {\"promptTokenCount\": 34,\"totalTokenCount\": 34,\"promptTokensDetails\":
         [{\"modality\": \"TEXT\",\"tokenCount\": 34}],\"serviceTier\": \"standard\"},\"modelVersion\":
-        \"gemini-3.5-flash-lite\",\"responseId\": \"U_wWa4-qJ82C1sgPsZriiQw\"}\r\n\r\ndata:
+        \"gemini-3.5-flash-lite\",\"responseId\": \"kBcga9eAE5HhytMPsd2muA4\"}\r\n\r\ndata:
         {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Here is\"}],\"role\":
         \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 34,\"candidatesTokenCount\":
         2,\"totalTokenCount\": 36,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         34}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"U_wWa4-qJ82C1sgPsZriiQw\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        \"kBcga9eAE5HhytMPsd2muA4\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
         {\"parts\": [{\"text\": \" the calculation of 17 multiplied by 19.\\n\\n323\"}],\"role\":
         \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 34,\"candidatesTokenCount\":
         18,\"totalTokenCount\": 52,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         34}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"U_wWa4-qJ82C1sgPsZriiQw\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3ubuAZZtOM7bW4ReF1J30mCsGPLKuEbJkFnPwmqvm981VkA3NkEnHW0yUgrg6H1zaxUQNr4x8LsklfsF5SuPaFQObTPmmgZtaTiqS7RMm22n9IoPY7wBeRytj4ybWyTdqZGF6ZvFT70ahhMpqOzpBWfrAqYHI7CkfUgSMLWFQHJE6FcjozHsi+w7tstFRv5I0neAwrS+mitiax8h0A=\"}],\"role\":
+        \"kBcga9eAE5HhytMPsd2muA4\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3uzVv8L064mv4ug4BeoMO6lFOqS7LTYV9uVUM8+nNc8Q23DrgWDQ+tPeLGhkuFy8ThghG6VSaDP8NlVS5nnJ7YkO+2O6cCUJQhmqVSrhEqNkLWOFfQW0GI8RaPLGmT1p5G6wuEQY1apyQ0xoUKVCM7+6slcizvFFrdk6Xc9eqotjBzg4C7uBMPuJKnL6hrt2X4lYQCtuIOvrXUknnM=\"}],\"role\":
         \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\":
-        34,\"candidatesTokenCount\": 41,\"totalTokenCount\": 134,\"promptTokensDetails\":
+        34,\"candidatesTokenCount\": 45,\"totalTokenCount\": 142,\"promptTokensDetails\":
         [{\"modality\": \"TEXT\",\"tokenCount\": 34}],\"toolUsePromptTokenCount\":
-        59,\"toolUsePromptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
-        59}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"U_wWa4-qJ82C1sgPsZriiQw\"}\r\n\r\n"
+        63,\"toolUsePromptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        63}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
+        \"kBcga9eAE5HhytMPsd2muA4\"}\r\n\r\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
@@ -62,11 +62,11 @@ interactions:
       content-type:
       - text/event-stream
       date:
-      - Mon, 07 Dec 2026 18:34:59 GMT
+      - Mon, 14 Dec 2026 16:21:36 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=409
+      - gfet4t7; dur=587
       transfer-encoding:
       - chunked
       vary:

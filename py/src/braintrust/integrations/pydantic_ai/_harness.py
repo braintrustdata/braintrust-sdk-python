@@ -34,6 +34,26 @@ async def _compact_messages(wrapped, _instance, args, kwargs):
     return compacted
 
 
+async def _traced_compaction(wrapped, _instance, args, kwargs):
+    # Harness sets `_traced` while a handler runs inside another one (a TieredCompaction tier,
+    # FallbackCompaction's chain) or as a background compaction, and emits no span for those.
+    traced = getattr(sys.modules.get(wrapped.__module__), "_traced", None)
+    if traced is not None and traced.get():
+        return await wrapped(*args, **kwargs)
+    request = kwargs["request"]
+    before = len(request.messages)
+    result = await wrapped(*args, **kwargs)
+    if result is not None:
+        start_span(
+            name="harness_message_compaction",
+            type=SpanTypeAttribute.TASK,
+            input={"messages": before},
+            output={"messages": len(result.messages)},
+            metadata={"strategy": kwargs["strategy"], "handler": result.handler, "reason": request.reason},
+        ).end()
+    return result
+
+
 def _record_memory_injection(wrapped, instance, args, kwargs):
     result = wrapped(*args, **kwargs)
     _, main, subfiles, files_truncated, snapshot, appended, withheld = args
@@ -134,6 +154,13 @@ class HarnessCompactionPatcher(_SharedHarnessFunctionPatcher):
     target_module = "pydantic_ai_harness.compaction._shared"
     target_path = "compact_with_span"
     wrapper = _compact_messages
+
+
+class HarnessCompactionHandlerPatcher(_SharedHarnessFunctionPatcher):
+    name = "pydantic_ai.harness.compaction_handler"
+    target_module = "pydantic_ai_harness.compaction._handler"
+    target_path = "traced_compaction"
+    wrapper = _traced_compaction
 
 
 class HarnessMemoryInjectionPatcher(_HarnessPatcher):

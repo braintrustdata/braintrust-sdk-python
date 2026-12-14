@@ -5,7 +5,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       anthropic-version:
       - '2026-10-21'
       connection:
@@ -17,7 +17,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.17.0
+      - Anthropic/Python 2.20.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -27,7 +27,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.17.0
+      - 2.20.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -35,14 +35,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
       x-stainless-timeout:
       - '600'
     method: POST
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-haiku-5-5","id":"msg_011ChnqBbFd7atSSut7EtzRw","type":"message","role":"assistant","content":[{"type":"text","text":"Hi
+      string: '{"model":"claude-haiku-5-5","id":"msg_011Ci1vBAuYRTUeKne9qMjnM","type":"message","role":"assistant","content":[{"type":"text","text":"Hi
         there! How can I help you today?"}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":12,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":14,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
       accept-encoding:
@@ -54,31 +54,31 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-12-07T18:22:56Z'
+      - '2026-12-14T16:16:08Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-12-07T18:22:56Z'
+      - '2026-12-14T16:16:08Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-07T18:22:55Z'
+      - '2026-12-14T16:16:07Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-12-07T18:22:56Z'
+      - '2026-12-14T16:16:08Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658eff7c0a961e-YYZ
+      - a69e82e05cb39b6e-YYZ
       connection:
       - keep-alive
       content-length:
@@ -88,17 +88,17 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:22:56 GMT
+      - Mon, 14 Dec 2026 16:16:08 GMT
       request-id:
-      - req_011ChnqBb7h5iER7SbK6EpdR
+      - req_011Ci1vBAfQVxLagdToGns6V
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=445
+      - x-originResponse;dur=622
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-920e37a94cd2bfd0b3d9d2936e8aa996-8e8345a29ecb4a65-01
+      - 00-40355600b64cbb864c898bf6e5a3984b-3a7758509eb8260e-01
       transfer-encoding:
       - chunked
       vary:

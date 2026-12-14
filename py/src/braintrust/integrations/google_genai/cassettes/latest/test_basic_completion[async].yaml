@@ -3,22 +3,12 @@ interactions:
     body: '{"contents": [{"parts": [{"text": "What is the capital of France?"}], "role":
       "user"}], "generationConfig": {"maxOutputTokens": 100}}'
     headers:
-      accept:
-      - '*/*'
-      accept-encoding:
-      - gzip, deflate, zstd
-      connection:
-      - keep-alive
-      content-length:
-      - '133'
-      content-type:
+      Content-Type:
       - application/json
-      host:
-      - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
       x-goog-api-client:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
     method: POST
     uri: https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash-lite:generateContent
   response:
@@ -30,34 +20,34 @@ interactions:
         8,\n    \"candidatesTokenCount\": 8,\n    \"totalTokenCount\": 16,\n    \"promptTokensDetails\":
         [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 8\n      }\n
         \   ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\": \"gemini-2.5-flash-lite\",\n
-        \ \"responseId\": \"MvwWa5nPD8uzytMP-s-5kAo\"\n}\n"
+        \ \"responseId\": \"VxYga9K5BPikytMP6eKH-A4\"\n}\n"
     headers:
-      alt-svc:
+      Alt-Svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
-      content-length:
-      - '580'
-      content-type:
+      Content-Type:
       - application/json; charset=UTF-8
-      date:
-      - Mon, 07 Dec 2026 18:34:26 GMT
-      server:
+      Date:
+      - Mon, 14 Dec 2026 16:16:29 GMT
+      Server:
       - scaffolding on HTTPServer2
-      server-timing:
-      - gfet4t7; dur=276
-      transfer-encoding:
+      Server-Timing:
+      - gfet4t7; dur=6853
+      Transfer-Encoding:
       - chunked
-      vary:
+      Vary:
       - Origin
       - X-Origin
       - Referer
-      x-content-type-options:
+      X-Content-Type-Options:
       - nosniff
-      x-frame-options:
+      X-Frame-Options:
       - SAMEORIGIN
-      x-gemini-service-tier:
+      X-Gemini-Service-Tier:
       - standard
-      x-xss-protection:
+      X-XSS-Protection:
       - '0'
+      content-length:
+      - '580'
     status:
       code: 200
       message: OK

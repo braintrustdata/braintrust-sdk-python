@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.65.0
+      - OpenAI/Python 3.68.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.68.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -34,22 +34,22 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
     method: POST
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-EsXeBLFVSRkEgd8v9PZBjbXUAvDwO\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1796667759,\n  \"model\": \"gpt-audio-mini-2025-12-15\",\n
+      string: "{\n  \"id\": \"chatcmpl-Ev30l5zsh6qzl7YDAlLsmoYdy7qCf\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1797264979,\n  \"model\": \"gpt-audio-mini-2025-12-15\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"Hello, this is a recording test for
-        Brainshark.\",\n        \"refusal\": null,\n        \"annotations\": []\n
+        BrainShare.\",\n        \"refusal\": null,\n        \"annotations\": []\n
         \     },\n      \"finish_reason\": \"stop\"\n    }\n  ],\n  \"usage\": {\n
-        \   \"prompt_tokens\": 40,\n    \"completion_tokens\": 12,\n    \"total_tokens\":
-        52,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"audio_tokens\":
+        \   \"prompt_tokens\": 40,\n    \"completion_tokens\": 11,\n    \"total_tokens\":
+        51,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"audio_tokens\":
         24,\n      \"text_tokens\": 16,\n      \"image_tokens\": 0\n    },\n    \"completion_tokens_details\":
         {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\":
-        0,\n      \"rejected_prediction_tokens\": 0,\n      \"text_tokens\": 12\n
+        0,\n      \"rejected_prediction_tokens\": 0,\n      \"text_tokens\": 11\n
         \   }\n  },\n  \"service_tier\": \"default\",\n  \"system_fingerprint\": \"fp_efe60f5a98\"\n}\n"
     headers:
       access-control-expose-headers:
@@ -61,7 +61,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658e93e866de61-YYZ
+      - a69e8328ff3dac09-YYZ
       connection:
       - keep-alive
       content-length:
@@ -69,9 +69,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:22:39 GMT
+      - Mon, 14 Dec 2026 16:16:20 GMT
       openai-processing-ms:
-      - '763'
+      - '1114'
       openai-version:
       - '2020-10-01'
       server:
@@ -99,13 +99,13 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_d5d6726bd92f49c1a6ec804d88c87306
+      - req_a3cb09f7b0234615b7c7515d72de5e61
       x-sd-band:
       - '0'
       x-sd-route-type:
       - '1'
       x-sd-routed-to:
-      - u63
+      - u54
     status:
       code: 200
       message: OK

@@ -7,7 +7,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -17,67 +17,49 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
       x-goog-api-client:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse
   response:
     body:
-      string: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Depending
-        on\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\":
+      string: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"The
+        population\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\":
         11,\"candidatesTokenCount\": 2,\"totalTokenCount\": 13,\"promptTokensDetails\":
         [{\"modality\": \"TEXT\",\"tokenCount\": 11}],\"serviceTier\": \"standard\"},\"modelVersion\":
-        \"gemini-3.5-flash-lite\",\"responseId\": \"WvwWa6OUG_qFytMP_p2n0QI\"}\r\n\r\ndata:
-        {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" how the boundaries
-        are measured, the population of Tokyo falls into a few categories:\\n\\n*
-        **Tokyo Metropolis\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\":
-        {\"promptTokenCount\": 11,\"candidatesTokenCount\": 23,\"totalTokenCount\":
-        34,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 11}],\"serviceTier\":
-        \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"WvwWa6OUG_qFytMP_p2n0QI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \" (City Proper / Prefecture):** The population of
-        the Tokyo Metropolis is approximately **14.2 million to 14.3\"}],\"role\":
+        \"gemini-3.5-flash-lite\",\"responseId\": \"lxcga__TKJKhytMP99a9qA8\"}\r\n\r\ndata:
+        {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" of Tokyo depends
+        on how the boundaries are measured:\\n\\n* **Tokyo Metropolis (City\"}],\"role\":
         \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 11,\"candidatesTokenCount\":
-        50,\"totalTokenCount\": 61,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        19,\"totalTokenCount\": 30,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         11}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"WvwWa6OUG_qFytMP_p2n0QI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \" million** people. \\n* **The 2\"}],\"role\": \"model\"},\"index\":
-        0}],\"usageMetadata\": {\"promptTokenCount\": 11,\"candidatesTokenCount\":
-        50,\"totalTokenCount\": 61,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
-        11}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"WvwWa6OUG_qFytMP_p2n0QI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \"3 Special Wards:** The historic core/urban center
-        of Tokyo houses roughly **10 million** people.\\n\"}],\"role\": \"model\"},\"index\":
-        0}],\"usageMetadata\": {\"promptTokenCount\": 11,\"candidatesTokenCount\":
-        50,\"totalTokenCount\": 61,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
-        11}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"WvwWa6OUG_qFytMP_p2n0QI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \"* **Greater Tokyo Area (Metropolitan Area):** If
-        you include Tokyo and its surrounding commuter prefectures, the Greater Tokyo
-        Area is one of\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\":
-        {\"promptTokenCount\": 11,\"candidatesTokenCount\": 79,\"totalTokenCount\":
-        90,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 11}],\"serviceTier\":
+        \"lxcga__TKJKhytMP99a9qA8\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \" Proper / Prefecture):** The population is approximately
+        **14.2 million** people\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\":
+        {\"promptTokenCount\": 11,\"candidatesTokenCount\": 46,\"totalTokenCount\":
+        57,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 11}],\"serviceTier\":
         \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"WvwWa6OUG_qFytMP_p2n0QI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \" the world's most populous metropolitan agglomerations,
-        with estimates ranging from roughly **33.4 million\"}],\"role\": \"model\"},\"index\":
-        0}],\"usageMetadata\": {\"promptTokenCount\": 11,\"candidatesTokenCount\":
-        79,\"totalTokenCount\": 90,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
-        11}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"WvwWa6OUG_qFytMP_p2n0QI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \"** (according to recent UN reports) up to nearly
-        **37 million** people\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\":
-        {\"promptTokenCount\": 11,\"candidatesTokenCount\": 79,\"totalTokenCount\":
-        90,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 11}],\"serviceTier\":
+        \"lxcga__TKJKhytMP99a9qA8\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \". \\n* **Greater Tokyo Area (Metropolitan Area):**
+        If you include the wider urban and\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\":
+        {\"promptTokenCount\": 11,\"candidatesTokenCount\": 46,\"totalTokenCount\":
+        57,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 11}],\"serviceTier\":
         \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"WvwWa6OUG_qFytMP_p2n0QI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \", depending on the exact suburban boundaries used.\"}],\"role\":
+        \"lxcga__TKJKhytMP99a9qA8\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \" commuter belt spanning neighboring prefectures,
+        the population is estimated to be around **37 million** people, making it
+        one of the largest\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\":
+        {\"promptTokenCount\": 11,\"candidatesTokenCount\": 73,\"totalTokenCount\":
+        84,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 11}],\"serviceTier\":
+        \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
+        \"lxcga__TKJKhytMP99a9qA8\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \" metropolitan areas in the world.\"}],\"role\":
         \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 11,\"candidatesTokenCount\":
-        79,\"totalTokenCount\": 90,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        73,\"totalTokenCount\": 84,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         11}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"WvwWa6OUG_qFytMP_p2n0QI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3vNnl2NRU92ZcbEXS7fsYmdlSCKA2X1n/n1ptp9A8dipevVjE+7q86bEpm01eQy98woLNTWDip1KV4eapkDnxwit32pflelxnkSXHfLbKoIZezyZqpydyCsVzSM/BvY025d2RHrw3yW/t1Qvuj8m3L1vGB3KW+oTAk1n4lJxKLLgeqO208ht9ZA3OoNHCQ/tlM+bgxJzUxCm/xe6gE=\"}],\"role\":
+        \"lxcga__TKJKhytMP99a9qA8\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3vkeRv8t4PaaMZIvQ/6gTr8ZUtp8BYBhvPY72E6rlQcwhtBxYDZEpD18HtAk9DvY+JHlg/Qq16oLa8b0dWOzf6nZoC79QCSLlHOaVbSUTiBeADYRWV8z7zAsWeGg1GlmUounq3hJ+ivwVAQm6oc+QI0yyodQQfdiGGxKUHMhhKOXR7eFDW2uGKhWKMPSo7HJPDBDl0rtKjzHJOj+QU=\"}],\"role\":
         \"model\"},\"finishReason\": \"STOP\",\"index\": 0,\"groundingMetadata\":
         {\"searchEntryPoint\": {\"renderedContent\": \"\\u003cstyle\\u003e\\n.container
         {\\n  align-items: center;\\n  border-radius: 8px;\\n  display: flex;\\n  font-family:
@@ -145,37 +127,22 @@ interactions:
         population of Tokyo Japan 2026\\u003c/a\\u003e\\n\\u003ca class=\\\"chip\\\"
         href=\\\"https://www.google.com/search?q=Tokyo+population+latest+data+statistics&client=app-vertex-grounding&safesearch=active\\\"\\u003eTokyo
         population latest data statistics\\u003c/a\\u003e\\n  \\u003c/div\\u003e\\n\\u003c/div\\u003e\"},\"groundingChunks\":
-        [{\"web\": {\"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHHtFvt9hI4HCrJu8Y9Xaj8z5PQ0KYluPSATlYzjxa8VIk90MGGojw4wkQazl8Z3ZhN3N0tpUfKLbygzKwU5KYVH1uoxBlm0uZJx1fqmJ1xj0EFk9H4c6ygaeOPvrj66DYSt-Zcrj5W4w==\",\"title\":
-        \"wikipedia.org\"}},{\"web\": {\"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF4t5v_4QG-R2IVAx-o_1V_e_XDQkoc_Es0OQVr97uPe7ClJUplo5FuMrknlDYBhaMTrsQ5sEtA6ZQkQUtOK10eZHdVe1SFaicfgAXqMjlDs8f-2IB9HlPgVTy_5wmvIfc5qRFU3lhsBg==\",\"title\":
-        \"kashikapedia.com\"}},{\"web\": {\"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHx7Epd5TOnkaRyHwPR4d_oWz_KmaVhptIAfASqBfjQcJ05BeTkKo_6puiLh6Vt-rEtFe_ms3YTF56M-ErYoso-3Uf7ARh3kZc7vqsjC623ScgNqiSct2cNGVwI7n3AIA==\",\"title\":
-        \"youtube.com\"}},{\"web\": {\"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFFmrmJtxXJIpZsFUAUgp3Y81bYbtLEr2zRr4Jo1V2PFS7H04kxwAd0KBu0UWbhLvspis8e85Zv7BG5rWhivdL6oMCx4k0PN3krc-76GLH-f_zpxEATyoA5Mns_-IfmZWzQAh-EXfdMwStaWaXH7psS6puSrpw-_hlq291d0dnJ24Hb2cyOzArYCd-M_xervgA=\",\"title\":
-        \"asiapacific.ca\"}},{\"web\": {\"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGRhANgLcwZtGQBns9tiQPjnEtPLKFfv5niVR6h_Wz1ClN65ugL5CtLTLnEkFNTKAeUG-VqiANH37N05LQAQjsVt-0Mr58MaD_z98mLtkg2OVAqUHcUZJLL2Onba9BSLw==\",\"title\":
-        \"nippon.com\"}},{\"web\": {\"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQG4IhLXnr1nJlJvuF4HffKT9qnp3EOk-Oi6liWN7K57Bpe0GxxKicn_Ur04SFrEin7zXAxTgIeltN2tgSo9ycG52P8TELbiyp_slS-W6ApVAba5k3rJo1085kpWr_eIo1T01SibLBB-gpHLMaH8nbUCxVrCZ7q6WnHSrfNwwQ==\",\"title\":
+        [{\"web\": {\"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEBrtaUkzqdLq_UDF2TwWcit8kL05H9PCPIT_Nrb8YCetzl0wD0teVWh8wYgNEZsxM858Yc8DwvwpJi605ubsKXn37ONHFM1z4b6WfP2DFVv2K3qmMXQs-ruw==\",\"title\":
+        \"wikipedia.org\"}},{\"web\": {\"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGyaYqnCN4mn1C2YT-WwSI9JTD9m8HUJBggH9TEQx4_xVSiQpW2xuN6cJD9t57BT7yzNW1P6A0ZlnNYFlq-0tvpv_Hvu0JDLvYHcun2JQD5bHFnSQFXXHd99OzGvkOKu3xO3uqg4QhH_2c=\",\"title\":
+        \"wikipedia.org\"}},{\"web\": {\"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEczJz3J9-ipKdE1rjSrsoZxtA8w9ZVUqT3PPaF0esgk9D3Yqa8Yw_HymRNqAneSb2Ezdlb6aFpapbfNoPAt-CYeXDViO3c7FB2JHKOG7iESrwqjw8D1YGjYj-Xq2MKIjtv6IVj63eEYpZWZkunAN1NBLk79BnwykYFua7gXUE=\",\"title\":
         \"macrotrends.net\"}}],\"groundingSupports\": [{\"segment\": {\"startIndex\":
-        102,\"endIndex\": 246,\"text\": \"**Tokyo Metropolis (City Proper / Prefecture):**
-        The population of the Tokyo Metropolis is approximately **14.2 million to
-        14.3 million** people\"},\"groundingChunkIndices\": [0,1]},{\"segment\": {\"startIndex\":
-        251,\"endIndex\": 353,\"text\": \"**The 23 Special Wards:** The historic core/urban
-        center of Tokyo houses roughly **10 million** people\"},\"groundingChunkIndices\":
-        [2]},{\"segment\": {\"startIndex\": 357,\"endIndex\": 550,\"text\": \"**Greater
-        Tokyo Area (Metropolitan Area):** If you include Tokyo and its surrounding
-        commuter prefectures, the Greater Tokyo Area is one of the world's most populous
-        metropolitan agglomerations\"},\"groundingChunkIndices\": [3]},{\"segment\":
-        {\"startIndex\": 357,\"endIndex\": 637,\"text\": \"**Greater Tokyo Area (Metropolitan
-        Area):** If you include Tokyo and its surrounding commuter prefectures, the
-        Greater Tokyo Area is one of the world's most populous metropolitan agglomerations,
-        with estimates ranging from roughly **33.4 million** (according to recent
-        UN reports)\"},\"groundingChunkIndices\": [4]},{\"segment\": {\"startIndex\":
-        357,\"endIndex\": 672,\"text\": \"**Greater Tokyo Area (Metropolitan Area):**
-        If you include Tokyo and its surrounding commuter prefectures, the Greater
-        Tokyo Area is one of the world's most populous metropolitan agglomerations,
-        with estimates ranging from roughly **33.4 million** (according to recent
-        UN reports) up to nearly **37 million** people\"},\"groundingChunkIndices\":
-        [5]}],\"webSearchQueries\": [\"current population of Tokyo Japan 2026\",\"Tokyo
-        population latest data statistics\"]}}],\"usageMetadata\": {\"promptTokenCount\":
-        11,\"candidatesTokenCount\": 198,\"totalTokenCount\": 209,\"promptTokensDetails\":
-        [{\"modality\": \"TEXT\",\"tokenCount\": 11}],\"serviceTier\": \"standard\"},\"modelVersion\":
-        \"gemini-3.5-flash-lite\",\"responseId\": \"WvwWa6OUG_qFytMP_p2n0QI\"}\r\n\r\n"
+        71,\"endIndex\": 175,\"text\": \"**Tokyo Metropolis (City Proper / Prefecture):**
+        The population is approximately **14.2 million** people\"},\"groundingChunkIndices\":
+        [0,1]},{\"segment\": {\"startIndex\": 180,\"endIndex\": 431,\"text\": \"**Greater
+        Tokyo Area (Metropolitan Area):** If you include the wider urban and commuter
+        belt spanning neighboring prefectures, the population is estimated to be around
+        **37 million** people, making it one of the largest metropolitan areas in
+        the world\"},\"groundingChunkIndices\": [2,0]}],\"webSearchQueries\": [\"current
+        population of Tokyo Japan 2026\",\"Tokyo population latest data statistics\"]}}],\"usageMetadata\":
+        {\"promptTokenCount\": 11,\"candidatesTokenCount\": 116,\"totalTokenCount\":
+        127,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 11}],\"serviceTier\":
+        \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
+        \"lxcga__TKJKhytMP99a9qA8\"}\r\n\r\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
@@ -184,11 +151,11 @@ interactions:
       content-type:
       - text/event-stream
       date:
-      - Mon, 07 Dec 2026 18:35:07 GMT
+      - Mon, 14 Dec 2026 16:21:45 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=1362
+      - gfet4t7; dur=1690
       transfer-encoding:
       - chunked
       vary:

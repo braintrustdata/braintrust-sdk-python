@@ -15,7 +15,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.65.0
+      - OpenAI/Python 3.68.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -25,7 +25,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.68.0
       x-stainless-raw-response:
       - 'true'
       x-stainless-read-timeout:
@@ -35,17 +35,17 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
     method: POST
     uri: https://api.openai.com/v1/images/generations
   response:
     body:
-      string: '{"created": 1796667745, "background": "opaque", "data": [{"b64_json":
+      string: '{"created": 1797265206, "background": "opaque", "data": [{"b64_json":
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
-        "generation_id": "44130356-4748-4fb5-a7c2-78837020ad55"}], "output_format":
-        "png", "quality": "high", "safety_identifier": null, "size": "1024x1024",
-        "usage": {"input_tokens": 14, "input_tokens_details": {"image_tokens": 0,
-        "text_tokens": 14}, "output_tokens": 1758, "output_tokens_details": {"image_tokens":
+        "generation_id": "1d52891f-fdce-48a1-b391-30d91484b653"}], "model": "gpt-image-2.6-flare",
+        "output_format": "png", "quality": "high", "safety_identifier": null, "size":
+        "1024x1024", "usage": {"input_tokens": 14, "input_tokens_details": {"image_tokens":
+        0, "text_tokens": 14}, "output_tokens": 1758, "output_tokens_details": {"image_tokens":
         1758, "text_tokens": 0}, "total_tokens": 1772}}'
     headers:
       access-control-expose-headers:
@@ -56,17 +56,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658e24dc9e36ac-YYZ
+      - a69e88959ca3299a-YYZ
       connection:
       - keep-alive
       content-length:
-      - '526'
+      - '558'
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:22:25 GMT
+      - Mon, 14 Dec 2026 16:20:06 GMT
       openai-processing-ms:
-      - '4051'
+      - '4767'
       openai-version:
       - '2020-10-01'
       server:
@@ -78,7 +78,7 @@ interactions:
       x-content-type-options:
       - nosniff
       x-request-id:
-      - req_f46e92aea8424c158b217bf5eef524b4
+      - req_4673f9e58aaf459dbdeeb489673290d5
     status:
       code: 200
       message: OK

@@ -510,7 +510,19 @@ def continue_turn(wrapped, instance, args, kwargs):
     return wrapped(*args, **kwargs)
 
 
+def _realtime_owns_user_turns(recognition):
+    # livekit-agents >= 1.9.2 opens native user_turn spans from realtime speech events when no
+    # VAD or STT bounds turns; the realtime tracer already creates those turns from model events.
+    return (
+        getattr(recognition, "_realtime_transcription", False)
+        and getattr(recognition, "_vad", None) is None
+        and getattr(recognition, "_stt", None) is None
+    )
+
+
 def ensure_user(wrapped, instance, args, kwargs):
+    if _realtime_owns_user_turns(instance):
+        return wrapped(*args, **kwargs)
     if (owner := state_for(instance)) is not None:
         owner.ensure_user(arguments(wrapped, args, kwargs).get("start_time"))
     native = wrapped(*args, **kwargs)

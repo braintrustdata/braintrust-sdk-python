@@ -8,7 +8,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -18,37 +18,38 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
       x-goog-api-client:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent
   response:
     body:
       string: "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\":
-        [\n          {\n            \"text\": \"Ahoy there, matey! The sky be lookin'
-        a bit grim today, I reckon. The winds be howlin' like a banshee, and the waves
-        be choppin' like a hungry shark's teeth. Best batten down the hatches and
-        keep a weather eye on the horizon, lest ye be caught in a squall!\"\n          }\n
-        \       ],\n        \"role\": \"model\"\n      },\n      \"finishReason\":
-        \"STOP\",\n      \"index\": 0\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\":
-        19,\n    \"candidatesTokenCount\": 71,\n    \"totalTokenCount\": 90,\n    \"promptTokensDetails\":
+        [\n          {\n            \"text\": \"Ahoy there, matey! The sky be a fearsome
+        sight today, with clouds as black as a kraken's ink! The wind be howlin' like
+        a banshee, and the waves be crashin' against the hull like angry sea serpents!
+        I reckon we'll be in for a rough sail, so batten down the hatches and pray
+        to the sea gods ye don't end up feedin' the fishes!\"\n          }\n        ],\n
+        \       \"role\": \"model\"\n      },\n      \"finishReason\": \"STOP\",\n
+        \     \"index\": 0\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\":
+        19,\n    \"candidatesTokenCount\": 91,\n    \"totalTokenCount\": 110,\n    \"promptTokensDetails\":
         [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 19\n
         \     }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\":
-        \"gemini-2.5-flash-lite\",\n  \"responseId\": \"PPwWa42yK_eB1sgPi_-60AI\"\n}\n"
+        \"gemini-2.5-flash-lite\",\n  \"responseId\": \"Ghcga4y3BO6lo_UP0s3EmA4\"\n}\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '804'
+      - '873'
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 07 Dec 2026 18:34:37 GMT
+      - Mon, 14 Dec 2026 16:20:05 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=561
+      - gfet4t7; dur=27219
       transfer-encoding:
       - chunked
       vary:

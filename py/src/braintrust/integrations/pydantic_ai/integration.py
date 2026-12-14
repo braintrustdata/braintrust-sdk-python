@@ -3,6 +3,7 @@
 from braintrust.integrations.base import BaseIntegration
 
 from ._harness import (
+    HarnessCompactionHandlerPatcher,
     HarnessCompactionPatcher,
     HarnessGuardrailBlockPatcher,
     HarnessMemoryInjectionPatcher,
@@ -46,6 +47,7 @@ class PydanticAIIntegration(BaseIntegration):
         ToolCallClassificationPatcher,
         BackgroundToolExecutionPatcher,
         HarnessCompactionPatcher,
+        HarnessCompactionHandlerPatcher,
         HarnessMemoryInjectionPatcher,
         HarnessGuardrailBlockPatcher,
         HarnessModelRouterPatcher,
