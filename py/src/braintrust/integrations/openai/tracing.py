@@ -300,12 +300,50 @@ def _materialize_logged_file_input(value: Any) -> Any:
     return resolved.attachment if resolved is not None else value
 
 
+def _materialize_data_url(value: Any, *, prefix: str) -> Any:
+    if not isinstance(value, str) or not value.startswith("data:"):
+        return value
+    resolved = _materialize_attachment(value, prefix=prefix)
+    return resolved.attachment if resolved is not None else value
+
+
+def _process_user_audio_url(audio: dict[str, Any], *, prefix: str) -> dict[str, Any]:
+    """Materialize a user-supplied ``audio_url`` data URL, or drop it when audio capture is off."""
+    if not BraintrustEnv.CAPTURE_USER_AUDIO_ATTACHMENTS.get(False):
+        return {key: value for key, value in audio.items() if key != "audio_url"}
+    return {**audio, "audio_url": _materialize_data_url(audio["audio_url"], prefix=prefix)}
+
+
+def _process_video_media_input(output: dict[str, Any]) -> dict[str, Any]:
+    """Materialize the frame and audio data URLs a client sends back for a ``video_read_call``."""
+    processed = dict(output)
+    frames = output.get("frames")
+    if isinstance(frames, (list, tuple)):
+        processed["frames"] = [
+            {**frame, "image_url": _materialize_data_url(frame["image_url"], prefix="video_frame")}
+            if isinstance(frame, dict) and "image_url" in frame
+            else frame
+            for frame in frames
+        ]
+    audio = output.get("audio")
+    if isinstance(audio, dict) and "audio_url" in audio:
+        processed["audio"] = _process_user_audio_url(audio, prefix="video_audio")
+    return processed
+
+
 def _process_attachments_in_input(input_data: Any) -> Any:
     """Process input to convert data URL images and base64 documents to Attachment objects."""
     if isinstance(input_data, list):
         return [_process_attachments_in_input(item) for item in input_data]
 
     if isinstance(input_data, dict):
+        if input_data.get("type") == "input_audio" and "input_audio" not in input_data:
+            # Responses audio parts: a data URL in `audio_url`, or a Files API `file_id`.
+            if "audio_url" not in input_data:
+                return input_data
+            return _process_user_audio_url(input_data, prefix="input_audio")
+        if input_data.get("type") == "video_read_call_output" and isinstance(input_data.get("output"), dict):
+            return {**input_data, "output": _process_video_media_input(input_data["output"])}
         if input_data.get("type") == "input_audio":
             if not BraintrustEnv.CAPTURE_USER_AUDIO_ATTACHMENTS.get(False):
                 return {"type": "input_audio"}
