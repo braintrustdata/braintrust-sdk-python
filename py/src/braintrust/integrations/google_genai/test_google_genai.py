@@ -1729,9 +1729,7 @@ def test_interactions_service_tier(memory_logger):
 
 
 # ``cache_control`` on ``interactions.create()`` was added in google-genai 3.9.
-_HAS_INTERACTION_CACHE_CONTROL = interactions is not None and "cache_control" in getattr(
-    getattr(interactions, "CreateModelInteraction", None), "model_fields", {}
-)
+_HAS_INTERACTION_CACHE_CONTROL = hasattr(interactions, "CreateModelInteractionCacheControlParam")
 
 
 @_needs_interactions
