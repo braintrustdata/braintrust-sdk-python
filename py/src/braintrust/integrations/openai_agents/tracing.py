@@ -235,6 +235,8 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
 
     def on_trace_start(self, trace: tracing.Trace) -> None:
         trace_meta = trace.export() or {}
+        # ``trace(metadata=...)`` / ``RunConfig.trace_metadata`` is user-authored
+        # application metadata, so it is kept on the root span.
         metadata = {
             "group_id": trace_meta.get("group_id"),
             **(trace_meta.get("metadata") or {}),
@@ -275,16 +277,15 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
         span.unset_current()
 
     def _agent_log_data(self, span: tracing.Span[tracing.AgentSpanData]) -> dict[str, Any]:
-        metadata: dict[str, Any] = {
-            "tools": span.span_data.tools,
-            "handoffs": span.span_data.handoffs,
-            "output_type": span.span_data.output_type,
+        # The ``metadata`` slot (openai-agents >= 0.14.0) is not copied: the runner
+        # never fills it, so it would only spread an arbitrary dict into metadata.
+        return {
+            "metadata": {
+                "tools": span.span_data.tools,
+                "handoffs": span.span_data.handoffs,
+                "output_type": span.span_data.output_type,
+            }
         }
-        # AgentSpanData gained a metadata slot in openai-agents 0.14.0.
-        agent_metadata = getattr(span.span_data, "metadata", None)
-        if agent_metadata:
-            metadata.update(agent_metadata)
-        return {"metadata": metadata}
 
     def _response_log_data(self, span: tracing.Span[tracing.ResponseSpanData]) -> dict[str, Any]:
         data = {}
@@ -359,6 +360,7 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
         }
 
     def _custom_log_data(self, span: tracing.Span[tracing.CustomSpanData]) -> dict[str, Any]:
+        # ``custom_span(data=...)`` is user-authored application data, logged as-is.
         return span.span_data.data
 
     def _mcp_list_tools_log_data(self, span: tracing.Span[tracing.MCPListToolsSpanData]) -> dict[str, Any]:
@@ -395,11 +397,11 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
         }
 
     def _task_log_data(self, span: "tracing.Span[Any]") -> dict[str, Any]:
-        """Handle TaskSpanData (openai-agents >= 0.14.0)."""
+        """Handle TaskSpanData (openai-agents >= 0.14.0).
+
+        Its ``metadata`` slot is not copied; the runner never fills it.
+        """
         data: dict[str, Any] = {}
-        metadata = getattr(span.span_data, "metadata", None)
-        if metadata:
-            data["metadata"] = metadata
         usage = getattr(span.span_data, "usage", None)
         if usage:
             metrics = _usage_to_metrics(usage)
@@ -408,16 +410,16 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
         return data
 
     def _turn_log_data(self, span: "tracing.Span[Any]") -> dict[str, Any]:
-        """Handle TurnSpanData (openai-agents >= 0.14.0)."""
+        """Handle TurnSpanData (openai-agents >= 0.14.0).
+
+        Its ``metadata`` slot is not copied; the runner never fills it.
+        """
         data: dict[str, Any] = {
             "metadata": {
                 "turn": span.span_data.turn,
                 "agent_name": span.span_data.agent_name,
             }
         }
-        turn_metadata = getattr(span.span_data, "metadata", None)
-        if turn_metadata:
-            data["metadata"].update(turn_metadata)
         usage = getattr(span.span_data, "usage", None)
         if usage:
             metrics = _usage_to_metrics(usage)
