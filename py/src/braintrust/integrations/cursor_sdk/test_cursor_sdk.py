@@ -244,11 +244,9 @@ async def test_explicit_summary_traces_run(memory_logger, tmp_path, async_agent)
 @pytest.mark.vcr
 @pytest.mark.asyncio
 async def test_structured_output_is_logged_as_output(memory_logger, tmp_path, async_agent):
-    import dataclasses
-
     import cursor_sdk
 
-    if "output_schema" not in {field.name for field in dataclasses.fields(cursor_sdk.SendOptions)}:
+    if not hasattr(cursor_sdk.SendOptions, "output_schema"):
         pytest.skip("Cursor SDK does not support output_schema")
     assert CursorSDKIntegration.setup()
     workspace = str(_workspace(tmp_path))

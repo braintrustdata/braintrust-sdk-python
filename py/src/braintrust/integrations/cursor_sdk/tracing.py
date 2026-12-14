@@ -61,10 +61,6 @@ def _model_id(value: Any) -> str | None:
     return str(model_id) if model_id else None
 
 
-def _send_options(args: Any, kwargs: Any) -> Any:
-    return args[1] if len(args) > 1 else kwargs.get("options")
-
-
 def _send_model(instance: Any, options: Any) -> str | None:
     override = _value(options, "model")
     return _model_id(override) or _model_id(getattr(instance, "model", None))
@@ -77,15 +73,11 @@ def _send_output_schema(options: Any) -> Any:
     return schema if schema is not None else _value(options, "outputSchema")
 
 
-def _structured_output(run: Any, result: Any) -> Any:
-    # Stream results are raw wire payloads (camelCase); `wait()` without a
-    # stream only leaves the parsed `RunResult` on the run.
+def _structured_output(result: Any) -> Any:
+    # Stream events carry the raw camelCase wire payload; `wait()` returns a
+    # parsed `RunResult`.
     value = _value(result, "structuredOutput")
-    if value is None:
-        value = _value(result, "structured_output")
-    if value is None:
-        value = getattr(getattr(run, "_terminal_result", None), "structured_output", None)
-    return value
+    return value if value is not None else _value(result, "structured_output")
 
 
 def _image_part(image: Any) -> dict[str, Any] | None:
@@ -436,7 +428,7 @@ class CursorRunTracker:
 
         target = run or self.run
         text = getattr(target, "result", None) or _value(result, "result")
-        structured = _structured_output(target, result)
+        structured = _structured_output(result)
         usage = getattr(target, "usage", None) or _value(result, "usage")
         terminal_metrics = _usage_metrics(usage)
         # Trace totals sum metrics across spans. Only count terminal usage on the
@@ -450,12 +442,11 @@ class CursorRunTracker:
         run_usage = self.turn_metrics | terminal_metrics
         event: dict[str, Any] = {}
         metadata: dict[str, Any] = {}
-        if structured is not None:
-            event["output"] = structured
-            if text:
-                metadata["result"] = text
-        elif text:
-            event["output"] = text
+        output = structured if structured is not None else text
+        if output:
+            event["output"] = output
+        if structured is not None and text:
+            metadata["result"] = text
         if remaining_metrics:
             event["metrics"] = remaining_metrics
         if run_usage:
@@ -486,14 +477,18 @@ def _tracker_for_run(run: Any) -> CursorRunTracker | None:
     return tracker
 
 
-def _wrap_sync_send(wrapped: Any, instance: Any, args: Any, kwargs: Any, *, default_message: Any = None) -> Any:
+def _send_tracker(instance: Any, args: Any, kwargs: Any, default_message: Any) -> CursorRunTracker:
     message = args[0] if args else kwargs.get("message", default_message)
-    options = _send_options(args, kwargs)
-    tracker = CursorRunTracker(
+    options = args[1] if len(args) > 1 else kwargs.get("options")
+    return CursorRunTracker(
         message=message,
         model=_send_model(instance, options),
         output_schema=_send_output_schema(options),
     )
+
+
+def _wrap_sync_send(wrapped: Any, instance: Any, args: Any, kwargs: Any, *, default_message: Any = None) -> Any:
+    tracker = _send_tracker(instance, args, kwargs, default_message)
     token = _PENDING_TRACKER.set(tracker)
     try:
         run = wrapped(*args, **kwargs)
@@ -507,13 +502,7 @@ def _wrap_sync_send(wrapped: Any, instance: Any, args: Any, kwargs: Any, *, defa
 
 
 async def _wrap_async_send(wrapped: Any, instance: Any, args: Any, kwargs: Any, *, default_message: Any = None) -> Any:
-    message = args[0] if args else kwargs.get("message", default_message)
-    options = _send_options(args, kwargs)
-    tracker = CursorRunTracker(
-        message=message,
-        model=_send_model(instance, options),
-        output_schema=_send_output_schema(options),
-    )
+    tracker = _send_tracker(instance, args, kwargs, default_message)
     token = _PENDING_TRACKER.set(tracker)
     try:
         run = await wrapped(*args, **kwargs)
@@ -553,7 +542,7 @@ async def _wrap_async_steer(wrapped: Any, instance: Any, args: Any, kwargs: Any)
 
 
 def _run_lifecycle_hooks(
-    post: Callable[[Any, Any, Any, Any], None],
+    post: Callable[[Any, Any, Any], None],
     *,
     fail_on_error: bool = True,
 ) -> tuple[Any, Any]:
@@ -573,7 +562,7 @@ def _run_lifecycle_hooks(
                 tracker.fail(error)
             raise
         if tracker is not None:
-            post(tracker, instance, args, kwargs)
+            post(tracker, instance, result)
         return result
 
     async def async_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
@@ -585,7 +574,7 @@ def _run_lifecycle_hooks(
                 tracker.fail(error)
             raise
         if tracker is not None:
-            post(tracker, instance, args, kwargs)
+            post(tracker, instance, result)
         return result
 
     return sync_wrapper, async_wrapper
@@ -610,12 +599,14 @@ def _wrap_apply_event_state(wrapped: Any, instance: Any, args: Any, kwargs: Any)
     return result
 
 
+# `wait()` returns the parsed `RunResult`, which carries fields such as
+# `structured_output` that the run object does not mirror.
 _wrap_sync_wait, _wrap_async_wait = _run_lifecycle_hooks(
-    lambda tracker, instance, args, kwargs: tracker.finish(instance)
+    lambda tracker, instance, result: tracker.finish(instance, result=result)
 )
 # `cancel()` failing is not a run failure, so it does not fail the trace.
 _wrap_sync_cancel, _wrap_async_cancel = _run_lifecycle_hooks(
-    lambda tracker, instance, args, kwargs: tracker.finish(instance, cancelled=True),
+    lambda tracker, instance, result: tracker.finish(instance, cancelled=True),
     fail_on_error=False,
 )
 
