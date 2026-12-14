@@ -9,62 +9,52 @@ interactions:
       "required": ["location"]}, "response_json_schema": {"type": "string"}}]}], "generationConfig":
       {"maxOutputTokens": 500}}'
     headers:
-      accept:
-      - '*/*'
-      accept-encoding:
-      - gzip, deflate, zstd
-      connection:
-      - keep-alive
-      content-length:
-      - '607'
-      content-type:
+      Content-Type:
       - application/json
-      host:
-      - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
       x-goog-api-client:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse
   response:
     body:
       string: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\":
         {\"name\": \"get_weather\",\"args\": {\"location\": \"Paris, France\"},\"id\":
-        \"call_4054797829470846972\"},\"thoughtSignature\": \"EqMBCqABAVjVB3trMgaJppmCg6j8AraFVCeQGmN5heHRrECkFli3OwlxqsrFcA2xn8f3wNc/0iYHuOZn49AoNInPJ1ZMivsimbT4neh5G2hw8rr4mxBVQitmznwZ3yoLkL7Ou53zTRPPwahHyp5cLIeCBc/qQTu4y1HLaEFxOMsSP340BYYbEXJeGM6p2grY3Gh78BTWvwaL5PZV9eOmiQY/ZJkAXg==\"}],\"role\":
+        \"call_14308276363341596547\"},\"thoughtSignature\": \"EqQBCqEBAVjVB3vLFb+YsHxKi7Qar4e03MLSF76PtbRgjQtPKr2CSoXSS43OOwXqYWwHVk6AaRnI0g7vgrjH6PF/aWJuC7RdU32dv4hOQ/14DtKNQWB9GOdsrFBuBQ2akDFolYxmmh60xA6bBcHuTmzBFWtcgnBiaOzYKAJ7Uhb/+pbJO1ITv/46J2f6XnX/+J2yC9A5irfa5iNuT9FmRcryDmQUn/c=\"}],\"role\":
         \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 114,\"candidatesTokenCount\":
         18,\"totalTokenCount\": 132,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         114}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"PPwWa_HiB4yo5NoP_8re-A8\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        \"GRcga7OdHbu5xdIP0Mfp0A0\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
         {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\":
         0}],\"usageMetadata\": {\"promptTokenCount\": 114,\"candidatesTokenCount\":
         18,\"totalTokenCount\": 132,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         114}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"PPwWa_HiB4yo5NoP_8re-A8\"}\r\n\r\n"
+        \"GRcga7OdHbu5xdIP0Mfp0A0\"}\r\n\r\n"
     headers:
-      alt-svc:
+      Alt-Svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
-      content-disposition:
+      Content-Disposition:
       - attachment
-      content-type:
+      Content-Type:
       - text/event-stream
-      date:
-      - Mon, 07 Dec 2026 18:34:36 GMT
-      server:
+      Date:
+      - Mon, 14 Dec 2026 16:19:37 GMT
+      Server:
       - scaffolding on HTTPServer2
-      server-timing:
-      - gfet4t7; dur=444
-      transfer-encoding:
+      Server-Timing:
+      - gfet4t7; dur=380
+      Transfer-Encoding:
       - chunked
-      vary:
+      Vary:
       - Origin
       - X-Origin
       - Referer
-      x-content-type-options:
+      X-Content-Type-Options:
       - nosniff
-      x-frame-options:
+      X-Frame-Options:
       - SAMEORIGIN
-      x-xss-protection:
+      X-XSS-Protection:
       - '0'
     status:
       code: 200

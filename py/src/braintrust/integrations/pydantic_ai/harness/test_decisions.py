@@ -5,7 +5,8 @@ from braintrust import setup_pydantic_ai
 from braintrust.span_types import SpanTypeAttribute
 from braintrust.test_helpers import init_test_logger
 from pydantic_ai import Agent, ModelSettings, RunContext
-from pydantic_ai.messages import ModelRequest, UserPromptPart
+from pydantic_ai.capabilities import CompactionThreshold
+from pydantic_ai.messages import CompactionPart, ModelRequest, UserPromptPart
 from pydantic_ai.models import ModelRequestContext, ModelRequestParameters, infer_model
 from pydantic_ai.usage import RunUsage
 
@@ -41,7 +42,8 @@ async def test_harness_compaction_decision(decision_spans):
         MODEL,
         name="harness",
         model_settings=SETTINGS,
-        capabilities=[compaction.ClearToolResults(max_messages=1, keep_pairs=0)],
+        # Harness strategies no longer trigger themselves; core's threshold asks them to compact.
+        capabilities=[CompactionThreshold(tokens=1), compaction.ClearToolResults(keep_pairs=0)],
     )
 
     @agent.tool_plain
@@ -54,9 +56,13 @@ async def test_harness_compaction_decision(decision_spans):
 
     spans = decision_spans.pop()
     decision = _decision_span(spans, "harness_message_compaction")
-    assert decision["metadata"]["strategy"] == "ClearToolResults"
+    assert decision["metadata"] == {
+        "strategy": "clear_tool_results",
+        "handler": "clear_tool_results",
+        "reason": "threshold",
+    }
     assert decision["input"] == {"messages": 3}
-    assert decision["output"] == {"messages": 3}
+    assert decision["output"] == {"messages": 4}
     assert any(
         "[tool result cleared]" in str(span.get("input"))
         for span in spans
@@ -82,7 +88,10 @@ async def test_harness_background_compaction_retrieval_is_not_traced(decision_sp
     assert await fallback.before_model_request(ctx, request) is request
     compacted = await fallback.take_background_compaction(messages, model=model, conversation_id="background")
 
-    assert compacted == messages[-1:]
+    # The compacted history opens with a note saying what was left out, then keeps the tail.
+    (note,) = compacted[0].parts
+    assert isinstance(note, CompactionPart)
+    assert compacted[1:] == messages[-1:]
     assert not decision_spans.pop()
 
 

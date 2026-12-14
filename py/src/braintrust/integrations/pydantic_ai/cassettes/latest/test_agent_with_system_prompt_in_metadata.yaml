@@ -7,7 +7,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -17,7 +17,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.79.0
+      - pydantic-ai/2.81.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -27,7 +27,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.68.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -35,23 +35,22 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667728,\n  \"created_at\":
-        1796667728,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_036d488270db2430016b16f9505d4c87d2895a055aaf8dca40\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797264973,\n  \"created_at\":
+        1797264972,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_04ce1461a51908be016b20164c000c87d2834b096ab8ccd3a4\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         100,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
-        \         \"text\": \"Arrr, what location be ye askin\u2019 about? Weather
-        depends on where ye are.\",\n          \"type\": \"output_text\"\n        }\n
-        \     ],\n      \"id\": \"msg_036d488270db2430016b16f95088d887d28b8b31a959280f83\",\n
+        \         \"text\": \"Arrr, what location would ye like the weather for?\",\n
+        \         \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_04ce1461a51908be016b20164c2f2487d2ab8944ac9ed72ed7\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
@@ -69,8 +68,8 @@ interactions:
         \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 27,\n    \"input_tokens_details\":
         {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\":
         {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n
-        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 23,\n    \"output_tokens_details\":
-        {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 50\n  },\n
+        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 16,\n    \"output_tokens_details\":
+        {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 43\n  },\n
         \ \"user\": null,\n  \"metadata\": {}\n}"
     headers:
       access-control-expose-headers:
@@ -82,17 +81,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658dd5dc7cb9b7-YYZ
+      - a69e82fa9852ab42-YYZ
       connection:
       - keep-alive
       content-length:
-      - '2309'
+      - '2285'
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:22:09 GMT
+      - Mon, 14 Dec 2026 16:16:13 GMT
       openai-processing-ms:
-      - '666'
+      - '1333'
       openai-version:
       - '2020-10-01'
       server:
@@ -116,7 +115,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_3b3849ce2d1e47ccbb493aac40430e27
+      - req_23cf1fb477134186adf4c70ad58a45cc
     status:
       code: 200
       message: OK

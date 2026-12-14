@@ -5,7 +5,7 @@ interactions:
       accept:
       - text/event-stream
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -15,21 +15,21 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
       x-goog-api-client:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
     method: POST
     uri: https://generativelanguage.googleapis.com/v1/interactions
   response:
     body:
       string: 'event: interaction.created
 
-        data: {"interaction":{"id":"v1_ChdhUHdXYTZ1SkVOal95dE1QdkpmRDBBcxIXYVB3V2E2dUpFTmpfeXRNUHZKZkQwQXM","object":"interaction","model":"gemini-3.5-flash-lite"},"event_type":"interaction.created"}
+        data: {"interaction":{"id":"v1_ChdwUmNnYTlUeUNOUEF4ZElQczl2Wi1BVRIXcFJjZ2E5VHlDTlBBeGRJUHM5dlotQVU","object":"interaction","model":"gemini-3.5-flash-lite"},"event_type":"interaction.created"}
 
 
         event: interaction.status_update
 
-        data: {"interaction_id":"v1_ChdhUHdXYTZ1SkVOal95dE1QdkpmRDBBcxIXYVB3V2E2dUpFTmpfeXRNUHZKZkQwQXM","status":"in_progress","event_type":"interaction.status_update"}
+        data: {"interaction_id":"v1_ChdwUmNnYTlUeUNOUEF4ZElQczl2Wi1BVRIXcFJjZ2E5VHlDTlBBeGRJUHM5dlotQVU","status":"in_progress","event_type":"interaction.status_update"}
 
 
         event: step.start
@@ -39,7 +39,7 @@ interactions:
 
         event: step.delta
 
-        data: {"index":0,"delta":{"signature":"EqQBCqEBAVjVB3u0dqpvmQkICGibJzdhjHkJqCkwAZ2BkmA/0tUehYcb9hkJOLnWiwVACqyETugUNl01TUjVoNZcdUyv+AJp/lzk12ILBCIGFNAW7e/Vi74eP9nAH5ohKYZm1Pn11PER1E8avjHtF4lGUdhJ5e4iHXlaTpiRjL8WYOuG0eJqiYPPiEsNwNCGonuiQZlxzlYeeGFnXggG0DC89qV2+nI=","type":"thought_signature"},"event_type":"step.delta"}
+        data: {"index":0,"delta":{"signature":"EqQBCqEBAVjVB3sAJBbzhoCxFArhtVO3dr2lc2CCkWvw7izSdCU8Nn/Kfd+/QHpDE//dy0e2Aq7XLLp5aEDY1G545wiqWcpZud3z3nSKLhY67FKMXfSVeF1ZQ/nd26GidydbH0zV16YHAlKpInzIOqLt3lUtuEVZRp+uJbyBv0Lng8efOCr5gk4E/u5gaDmni6Im2NKmd8FeeB8tTD5CzIZBSL49rLU=","type":"thought_signature"},"event_type":"step.delta"}
 
 
         event: step.stop
@@ -54,12 +54,12 @@ interactions:
 
         event: step.delta
 
-        data: {"index":1,"delta":{"text":"Hello,","type":"text"},"event_type":"step.delta"}
+        data: {"index":1,"delta":{"text":"Hello there","type":"text"},"event_type":"step.delta"}
 
 
         event: step.delta
 
-        data: {"index":1,"delta":{"text":" how are you?","type":"text"},"event_type":"step.delta"}
+        data: {"index":1,"delta":{"text":"! How are you?","type":"text"},"event_type":"step.delta"}
 
 
         event: step.stop
@@ -69,7 +69,7 @@ interactions:
 
         event: interaction.completed
 
-        data: {"interaction":{"id":"v1_ChdhUHdXYTZ1SkVOal95dE1QdkpmRDBBcxIXYVB3V2E2dUpFTmpfeXRNUHZKZkQwQXM","status":"completed","usage":{"total_tokens":15,"total_input_tokens":9,"input_tokens_by_modality":[{"modality":"text","tokens":9}],"total_cached_tokens":0,"total_output_tokens":6,"total_tool_use_tokens":0,"total_thought_tokens":0,"initial_input_tokens":9},"created":"2026-12-07T18:35:21Z","updated":"2026-12-07T18:35:21Z","service_tier":"standard","object":"interaction","model":"gemini-3.5-flash-lite"},"event_type":"interaction.completed"}
+        data: {"interaction":{"id":"v1_ChdwUmNnYTlUeUNOUEF4ZElQczl2Wi1BVRIXcFJjZ2E5VHlDTlBBeGRJUHM5dlotQVU","status":"completed","usage":{"total_tokens":16,"total_input_tokens":9,"input_tokens_by_modality":[{"modality":"text","tokens":9}],"total_cached_tokens":0,"total_output_tokens":7,"total_tool_use_tokens":0,"total_thought_tokens":0,"initial_input_tokens":9},"created":"2026-12-14T16:21:58Z","updated":"2026-12-14T16:21:58Z","service_tier":"standard","object":"interaction","model":"gemini-3.5-flash-lite"},"event_type":"interaction.completed"}
 
 
         event: done
@@ -82,15 +82,15 @@ interactions:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '1871'
+      - '1877'
       content-type:
       - text/event-stream
       date:
-      - Mon, 07 Dec 2026 18:35:21 GMT
+      - Mon, 14 Dec 2026 16:21:58 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=1064
+      - gfet4t7; dur=1135
       transfer-encoding:
       - chunked
       vary:

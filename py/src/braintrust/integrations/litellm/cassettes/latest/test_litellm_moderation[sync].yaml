@@ -15,7 +15,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.65.0
+      - OpenAI/Python 3.68.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -25,7 +25,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.68.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -33,12 +33,12 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
     method: POST
     uri: https://api.openai.com/v1/moderations
   response:
     body:
-      string: "{\n  \"id\": \"modr-3096\",\n  \"model\": \"omni-moderation-latest\",\n
+      string: "{\n  \"id\": \"modr-9293\",\n  \"model\": \"omni-moderation-latest\",\n
         \ \"results\": [\n    {\n      \"flagged\": false,\n      \"categories\":
         {\n        \"harassment\": false,\n        \"harassment/threatening\": false,\n
         \       \"sexual\": false,\n        \"hate\": false,\n        \"hate/threatening\":
@@ -46,15 +46,15 @@ interactions:
         \       \"self-harm/intent\": false,\n        \"self-harm/instructions\":
         false,\n        \"self-harm\": false,\n        \"sexual/minors\": false,\n
         \       \"violence\": false,\n        \"violence/graphic\": false\n      },\n
-        \     \"category_scores\": {\n        \"harassment\": 0.000048785712278226595,\n
-        \       \"harassment/threatening\": 4.469407144215697e-6,\n        \"sexual\":
-        0.00002868540823874629,\n        \"hate\": 0.000010554685795431098,\n        \"hate/threatening\":
-        2.561282210758673e-7,\n        \"illicit\": 0.00004108485376346404,\n        \"illicit/violent\":
-        8.750299760661308e-6,\n        \"self-harm/intent\": 0.0002117642425769555,\n
+        \     \"category_scores\": {\n        \"harassment\": 0.00004802972318863164,\n
+        \       \"harassment/threatening\": 4.400118457925303e-6,\n        \"sexual\":
+        0.000027803096387751555,\n        \"hate\": 0.000010554685795431098,\n        \"hate/threatening\":
+        2.4824800371656586e-7,\n        \"illicit\": 0.00004238847419937498,\n        \"illicit/violent\":
+        8.750299760661308e-6,\n        \"self-harm/intent\": 0.00021166499492301485,\n
         \       \"self-harm/instructions\": 1.3846004563753396e-6,\n        \"self-harm\":
         8.750299760661308e-6,\n        \"sexual/minors\": 2.586743108135441e-6,\n
-        \       \"violence\": 0.00048297182378774457,\n        \"violence/graphic\":
-        4.832563818725537e-6\n      },\n      \"category_applied_input_types\": {\n
+        \       \"violence\": 0.0004833830295680014,\n        \"violence/graphic\":
+        4.683888424952456e-6\n      },\n      \"category_applied_input_types\": {\n
         \       \"harassment\": [\n          \"text\"\n        ],\n        \"harassment/threatening\":
         [\n          \"text\"\n        ],\n        \"sexual\": [\n          \"text\"\n
         \       ],\n        \"hate\": [\n          \"text\"\n        ],\n        \"hate/threatening\":
@@ -73,17 +73,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658e1f5ce0de61-YYZ
+      - a69e8891a8d01eb1-YYZ
       connection:
       - keep-alive
       content-length:
-      - '1969'
+      - '1970'
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:22:20 GMT
+      - Mon, 14 Dec 2026 16:20:01 GMT
       openai-processing-ms:
-      - '231'
+      - '135'
       openai-version:
       - '2020-10-01'
       server:
@@ -97,7 +97,7 @@ interactions:
       x-openai-proxy-wasm:
       - v0.1
       x-request-id:
-      - req_63d13c35dd1844748d3b7ae4b59b1e01
+      - req_c095b14c285b493f97706a64d42b0d50
     status:
       code: 200
       message: OK

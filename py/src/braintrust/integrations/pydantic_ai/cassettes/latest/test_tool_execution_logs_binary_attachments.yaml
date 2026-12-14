@@ -7,7 +7,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -17,7 +17,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.79.0
+      - pydantic-ai/2.81.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -27,7 +27,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.68.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -35,21 +35,21 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667742,\n  \"created_at\":
-        1796667741,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0bbd95df6f59ceb1016b16f95d239487d2bf10431152615f2b\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265021,\n  \"created_at\":
+        1797265020,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0ecdf24b29bbf739016b20167ccdbc87d2b94f647404847349\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"arguments\":
-        \"{}\",\n      \"call_id\": \"call_34c7644f6d234bc38c0ebaf1cee739f8\",\n      \"id\":
-        \"fc_0bbd95df6f59ceb1016b16f95dac4c87d2a609aceea7874700\",\n      \"name\":
+        \"{}\",\n      \"call_id\": \"call_d5100e26a62d474e966df31b8d4868a1\",\n      \"id\":
+        \"fc_0ecdf24b29bbf739016b20167d2d6c87d2a71f66eb0e89984e\",\n      \"name\":
         \"get_screenshot\",\n      \"status\": \"completed\",\n      \"type\": \"function_call\"\n
         \   }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n
         \ \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\":
@@ -84,7 +84,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658e2579c5299a-YYZ
+      - a69e842bafc8ab84-YYZ
       connection:
       - keep-alive
       content-length:
@@ -92,9 +92,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:22:22 GMT
+      - Mon, 14 Dec 2026 16:17:01 GMT
       openai-processing-ms:
-      - '1055'
+      - '658'
       openai-version:
       - '2020-10-01'
       server:
@@ -118,19 +118,19 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_5ccf1b76361e4c6b85f706d74edffd14
+      - req_418f0535871141ec85ca54ea9dcd74b9
     status:
       code: 200
       message: OK
 - request:
     body: '{"model":"gpt-6-luna","stream":false,"include":["reasoning.encrypted_content"],"input":[{"role":"user","content":"Call
-      get_screenshot and briefly describe the screenshot."},{"name":"get_screenshot","arguments":"{}","call_id":"call_34c7644f6d234bc38c0ebaf1cee739f8","type":"function_call","id":"fc_0bbd95df6f59ceb1016b16f95dac4c87d2a609aceea7874700"},{"type":"function_call_output","call_id":"call_34c7644f6d234bc38c0ebaf1cee739f8","output":[{"image_url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==","type":"input_image","detail":"auto"}]}],"max_output_tokens":200,"prompt_cache_options":{"comparison_response_id":"resp_0bbd95df6f59ceb1016b16f95d239487d2bf10431152615f2b"},"reasoning":{"effort":"none","context":"all_turns"},"tool_choice":"auto","tools":[{"name":"get_screenshot","parameters":{"additionalProperties":false,"properties":{},"type":"object"},"type":"function","description":"Get
+      get_screenshot and briefly describe the screenshot."},{"name":"get_screenshot","arguments":"{}","call_id":"call_d5100e26a62d474e966df31b8d4868a1","type":"function_call","id":"fc_0ecdf24b29bbf739016b20167d2d6c87d2a71f66eb0e89984e"},{"type":"function_call_output","call_id":"call_d5100e26a62d474e966df31b8d4868a1","output":[{"image_url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==","type":"input_image","detail":"auto"}]}],"max_output_tokens":200,"prompt_cache_options":{"comparison_response_id":"resp_0ecdf24b29bbf739016b20167ccdbc87d2b94f647404847349"},"reasoning":{"effort":"none","context":"all_turns"},"tool_choice":"auto","tools":[{"name":"get_screenshot","parameters":{"additionalProperties":false,"properties":{},"type":"object"},"type":"function","description":"Get
       the template screenshot.","strict":false}]}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -140,7 +140,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.79.0
+      - pydantic-ai/2.81.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -150,7 +150,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.68.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -158,28 +158,28 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667743,\n  \"created_at\":
-        1796667742,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0bbd95df6f59ceb1016b16f95e4ecc87d2b7f6955d8f43a3d6\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265022,\n  \"created_at\":
+        1797265021,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0ecdf24b29bbf739016b20167d949c87d29879b3704cdeed91\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
-        \         \"text\": \"The screenshot is almost entirely black, with a small
-        blue-and-white icon in the upper-left corner.\",\n          \"type\": \"output_text\"\n
-        \       }\n      ],\n      \"id\": \"msg_0bbd95df6f59ceb1016b16f95eeb9887d29d1b892471adb7c9\",\n
+        \         \"text\": \"The screenshot is almost entirely black, with a small,
+        faint gray mark near the center.\",\n          \"type\": \"output_text\"\n
+        \       }\n      ],\n      \"id\": \"msg_0ecdf24b29bbf739016b20167e095c87d2a260173d52ba7fda\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_diagnostics\":
         {\n    \"type\": \"cache_hit\"\n  },\n  \"prompt_cache_key\": null,\n  \"prompt_cache_options\":
-        {\n    \"comparison_response_id\": \"resp_0bbd95df6f59ceb1016b16f95d239487d2bf10431152615f2b\",\n
+        {\n    \"comparison_response_id\": \"resp_0ecdf24b29bbf739016b20167ccdbc87d2b94f647404847349\",\n
         \   \"mode\": \"implicit\",\n    \"ttl\": \"30m\"\n  },\n  \"prompt_cache_retention\":
         \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\":
         \"none\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
@@ -199,8 +199,8 @@ interactions:
         \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 76,\n    \"input_tokens_details\":
         {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\":
         {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n
-        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 24,\n    \"output_tokens_details\":
-        {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 100\n  },\n
+        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 22,\n    \"output_tokens_details\":
+        {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 98\n  },\n
         \ \"user\": null,\n  \"metadata\": {}\n}"
     headers:
       access-control-expose-headers:
@@ -212,17 +212,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658e2cdee2299a-YYZ
+      - a69e84309b09ab84-YYZ
       connection:
       - keep-alive
       content-length:
-      - '2857'
+      - '2844'
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:22:23 GMT
+      - Mon, 14 Dec 2026 16:17:02 GMT
       openai-processing-ms:
-      - '995'
+      - '1076'
       openai-version:
       - '2020-10-01'
       server:
@@ -252,7 +252,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_2804b07d154b4327b64f798253e7349a
+      - req_9af09279af1b4be8ae51f5bf54b37a51
     status:
       code: 200
       message: OK

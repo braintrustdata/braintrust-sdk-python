@@ -107,7 +107,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -117,16 +117,16 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
       x-goog-api-client:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/cachedContents
   response:
     body:
-      string: "{\n  \"name\": \"cachedContents/72b6jyim4ijcwgfz1goaicl03va6aen3i480qdo6\",\n
-        \ \"model\": \"models/gemini-3.5-flash-lite\",\n  \"createTime\": \"2026-12-07T18:35:12.728794Z\",\n
-        \ \"updateTime\": \"2026-12-07T18:35:12.728794Z\",\n  \"expireTime\": \"2026-12-07T18:40:12.173988942Z\",\n
+      string: "{\n  \"name\": \"cachedContents/rvz8g5176goam1m1bd6uezyh4o6uqn3n8f77j601\",\n
+        \ \"model\": \"models/gemini-3.5-flash-lite\",\n  \"createTime\": \"2026-12-14T16:21:50.348870Z\",\n
+        \ \"updateTime\": \"2026-12-14T16:21:50.348870Z\",\n  \"expireTime\": \"2026-12-14T16:26:49.705654458Z\",\n
         \ \"displayName\": \"braintrust-google-genai-vcr-test\",\n  \"usageMetadata\":
         {\n    \"totalTokenCount\": 1502\n  }\n}\n"
     headers:
@@ -137,11 +137,11 @@ interactions:
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 07 Dec 2026 18:35:12 GMT
+      - Mon, 14 Dec 2026 16:21:50 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=725
+      - gfet4t7; dur=794
       transfer-encoding:
       - chunked
       vary:
@@ -159,13 +159,13 @@ interactions:
       message: OK
 - request:
     body: '{"contents": [{"parts": [{"text": "In one sentence, why is the sky blue?"}],
-      "role": "user"}], "cachedContent": "cachedContents/72b6jyim4ijcwgfz1goaicl03va6aen3i480qdo6",
+      "role": "user"}], "cachedContent": "cachedContents/rvz8g5176goam1m1bd6uezyh4o6uqn3n8f77j601",
       "generationConfig": {"maxOutputTokens": 100}}'
     headers:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -175,9 +175,9 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
       x-goog-api-client:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
   response:
@@ -185,29 +185,29 @@ interactions:
       string: "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\":
         [\n          {\n            \"text\": \"The sky is blue because molecules
         in Earth's atmosphere scatter shorter wavelengths of light (like blue) from
-        the sun more than other colors, a phenomenon known as Rayleigh scattering.\",\n
-        \           \"thoughtSignature\": \"EqQBCqEBAVjVB3safZbRPgULcP5HZFAOB0Bz7Q5LVqtTZl3/nmsdFTfxUqmnPLDaQhCqsu7Jtz4GHU7D+QaJ2FGLxszl3zYYvqmCzAhJwo5o3IdFyCX02NDzShMa0oOnnIC1H7oIqixPb07vqf+KD7yvax8fDY7yarcwEuSyKRLLbxvjBYtrvZHPCOu/NihP9lX8d3P4KAaI0YVaKTSin9xR/l0sQDs=\"\n
+        the sun more efficiently than longer wavelengths, a phenomenon known as Rayleigh
+        scattering.\",\n            \"thoughtSignature\": \"EqQBCqEBAVjVB3u6sTGbNVedyWpICsUowFPHOz1fe3hoyZvF5UYI1t9nKvS37Vf3rnOpyiu8WO93uG7iEGW0dmBokbqlmmcIB1K0FoZUaPRAmDFUezWCeNfU35Ar3mOs4qkLKsiSKukMOGjH3A+xlfX0ul/PWaOdOc6QcqZFt3jrRN3WkvhqIejGtksFAOUjsEUM8ef9N7a/5tABR2SfBpQmWutgVbs=\"\n
         \         }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\":
         \"STOP\",\n      \"index\": 0\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\":
-        1513,\n    \"candidatesTokenCount\": 35,\n    \"totalTokenCount\": 1548,\n
+        1513,\n    \"candidatesTokenCount\": 36,\n    \"totalTokenCount\": 1549,\n
         \   \"cachedContentTokenCount\": 1502,\n    \"promptTokensDetails\": [\n      {\n
         \       \"modality\": \"TEXT\",\n        \"tokenCount\": 1513\n      }\n    ],\n
         \   \"cacheTokensDetails\": [\n      {\n        \"modality\": \"TEXT\",\n
         \       \"tokenCount\": 1502\n      }\n    ],\n    \"serviceTier\": \"standard\"\n
-        \ },\n  \"modelVersion\": \"gemini-3.5-flash-lite\",\n  \"responseId\": \"YPwWa5qmN6qF1sgP-6Oc8Qo\"\n}\n"
+        \ },\n  \"modelVersion\": \"gemini-3.5-flash-lite\",\n  \"responseId\": \"nhcga5PQHtyj5NoP-cLHqA4\"\n}\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '1141'
+      - '1159'
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 07 Dec 2026 18:35:13 GMT
+      - Mon, 14 Dec 2026 16:21:51 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=583
+      - gfet4t7; dur=699
       transfer-encoding:
       - chunked
       vary:
@@ -231,7 +231,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-type:
@@ -239,11 +239,11 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
       x-goog-api-client:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
     method: DELETE
-    uri: https://generativelanguage.googleapis.com/v1beta/cachedContents/72b6jyim4ijcwgfz1goaicl03va6aen3i480qdo6
+    uri: https://generativelanguage.googleapis.com/v1beta/cachedContents/rvz8g5176goam1m1bd6uezyh4o6uqn3n8f77j601
   response:
     body:
       string: '{}
@@ -257,11 +257,11 @@ interactions:
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 07 Dec 2026 18:35:13 GMT
+      - Mon, 14 Dec 2026 16:21:51 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=350
+      - gfet4t7; dur=377
       transfer-encoding:
       - chunked
       vary:

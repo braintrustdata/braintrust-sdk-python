@@ -12,7 +12,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -22,9 +22,9 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
       x-goog-api-client:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
   response:
@@ -32,15 +32,15 @@ interactions:
       string: "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\":
         [\n          {\n            \"functionCall\": {\n              \"name\": \"get_weather\",\n
         \             \"args\": {\n                \"location\": \"Paris, France\"\n
-        \             },\n              \"id\": \"call_2632894918418669449\"\n            },\n
-        \           \"thoughtSignature\": \"EqMBCqABAVjVB3vBJ5ylB3ahCDMt70DrAZfO2BRr8tiayYxKHTT4s8KWtD7InECnGAg7Pbkzxvu+V7G+ruvp9wqCCrx5If0rsW3owM4Dyu3c5M0dgXd+L0LenXTrVfcDTmrxIDr3XY09/05vQ2PU1RF54g9JHBgjb4Q0F9Qy5uqIvDXZSHwjE0Elo/xklDcPGMoZvKj1AyO7ZcskNk3S/yxD+1dmlw==\"\n
+        \             },\n              \"id\": \"call_8010533746180938769\"\n            },\n
+        \           \"thoughtSignature\": \"EqQBCqEBAVjVB3uCScpGim9P8fzp0r88dxGDezx+meQN0FyksaNwTcmKBd5YWuoQioYycRhwiKlooPrisNlJcrMGrSJWMZYom6IVtdmkNNHU2k6OET+RXKEUrmZ5bTDSG4Z3AQznOrTBmQs8mVHEsDZt1ZrtyWIWgD8deCpco9FPP1pyYeBBPr5hW/I2oG9GnO229wQS+MyNl/Q8AGAOBiY71ccUuqE=\"\n
         \         }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\":
         \"STOP\",\n      \"index\": 0,\n      \"finishMessage\": \"Model generated
         function call(s).\"\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\":
         114,\n    \"candidatesTokenCount\": 18,\n    \"totalTokenCount\": 132,\n    \"promptTokensDetails\":
         [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 114\n
         \     }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\":
-        \"gemini-3.5-flash-lite\",\n  \"responseId\": \"OvwWa-ufDICOytMP3Oiq2AI\"\n}\n"
+        \"gemini-3.5-flash-lite\",\n  \"responseId\": \"Fxcga9SrH7D60_gPk-22mQ0\"\n}\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
@@ -49,11 +49,11 @@ interactions:
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 07 Dec 2026 18:34:34 GMT
+      - Mon, 14 Dec 2026 16:19:35 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=510
+      - gfet4t7; dur=498
       transfer-encoding:
       - chunked
       vary:

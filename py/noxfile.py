@@ -457,9 +457,10 @@ def test_mcp_interop(session):
     )
 
 
-# LiteLLM fetches its model catalog from GitHub on import. Use the bundled
-# catalog for replays so routing and capabilities do not depend on that fetch.
-_LITELLM_LOCAL_COST_MAP = {"LITELLM_LOCAL_MODEL_COST_MAP": "True"}
+# LiteLLM fetches its model catalog (and, since 1.113, its Anthropic beta-header
+# config) from GitHub. Use the bundled copies so routing, capabilities and
+# cassettes do not depend on those fetches.
+_LITELLM_LOCAL_COST_MAP = {"LITELLM_LOCAL_MODEL_COST_MAP": "True", "LITELLM_LOCAL_ANTHROPIC_BETA_HEADERS": "True"}
 
 
 @nox.session()

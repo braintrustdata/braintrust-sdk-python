@@ -5,7 +5,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -15,7 +15,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.65.0
+      - OpenAI/Python 3.68.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -25,7 +25,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.68.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -33,17 +33,17 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
     method: POST
     uri: https://api.openai.com/v1/images/generations
   response:
     body:
-      string: '{"created": 1796667787, "background": "opaque", "data": [{"b64_json":
+      string: '{"created": 1797265020, "background": "opaque", "data": [{"b64_json":
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
-        "generation_id": "8802b391-9db0-41fa-9d63-e7c6e652185e"}], "output_format":
-        "png", "quality": "high", "safety_identifier": null, "size": "1024x1024",
-        "usage": {"input_tokens": 14, "input_tokens_details": {"image_tokens": 0,
-        "text_tokens": 14}, "output_tokens": 1758, "output_tokens_details": {"image_tokens":
+        "generation_id": "09785313-f6fb-46b1-adb2-4181bec1464d"}], "model": "gpt-image-2.6-flare",
+        "output_format": "png", "quality": "high", "safety_identifier": null, "size":
+        "1024x1024", "usage": {"input_tokens": 14, "input_tokens_details": {"image_tokens":
+        0, "text_tokens": 14}, "output_tokens": 1758, "output_tokens_details": {"image_tokens":
         1758, "text_tokens": 0}, "total_tokens": 1772}}'
     headers:
       access-control-expose-headers:
@@ -54,17 +54,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658f2b5d977215-YYZ
+      - a69e8404fafae080-YYZ
       connection:
       - keep-alive
       content-length:
-      - '526'
+      - '558'
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:23:07 GMT
+      - Mon, 14 Dec 2026 16:17:00 GMT
       openai-processing-ms:
-      - '4223'
+      - '5574'
       openai-version:
       - '2020-10-01'
       server:
@@ -76,7 +76,7 @@ interactions:
       x-content-type-options:
       - nosniff
       x-request-id:
-      - req_1fc53a64d779491cb2a1bdef24982c32
+      - req_e0ea42fbce9c42399a118b389635240c
     status:
       code: 200
       message: OK

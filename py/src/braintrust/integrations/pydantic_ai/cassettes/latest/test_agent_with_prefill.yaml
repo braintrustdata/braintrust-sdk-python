@@ -7,7 +7,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -17,7 +17,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.79.0
+      - pydantic-ai/2.81.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -27,7 +27,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.68.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -35,23 +35,23 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667758,\n  \"created_at\":
-        1796667757,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0d529981544fb81e016b16f96da66887d29da162fab7f93468\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265051,\n  \"created_at\":
+        1797265051,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0fd0efac84c49fc8016b20169ae73087d2915c6ce85905358c\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
-        \         \"text\": \"Quiet keys awaken  \\nLines of logic bloom and flow
-        \ \\nBugs fade into dawn\",\n          \"type\": \"output_text\"\n        }\n
-        \     ],\n      \"id\": \"msg_0d529981544fb81e016b16f96df11087d2afcefe9209d99606\",\n
+        \         \"text\": \"Logic takes its shape  \\nCode blooms beneath quiet
+        hands  \\nNew worlds wake in light\",\n          \"type\": \"output_text\"\n
+        \       }\n      ],\n      \"id\": \"msg_0fd0efac84c49fc8016b20169b5ba487d2b291f8e07d372cd3\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
@@ -82,17 +82,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658e8ccb0fa21c-YYZ
+      - a69e84e7bb9da24a-YYZ
       connection:
       - keep-alive
       content-length:
-      - '2308'
+      - '2319'
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:22:38 GMT
+      - Mon, 14 Dec 2026 16:17:31 GMT
       openai-processing-ms:
-      - '725'
+      - '787'
       openai-version:
       - '2020-10-01'
       server:
@@ -116,7 +116,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_b0014a6139f74171b1f914a22cd4cdd4
+      - req_6ec3745a93fb4bf98e03d84b4f6bfafe
     status:
       code: 200
       message: OK

@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       anthropic-beta:
       - compact-2026-09-04
       anthropic-version:
@@ -20,7 +20,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.17.0
+      - Anthropic/Python 2.20.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -30,7 +30,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.17.0
+      - 2.20.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -38,19 +38,21 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
       x-stainless-timeout:
       - '600'
     method: POST
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-opus-5-5","id":"msg_011Chnq6XifH1gCkYM5DW77a","type":"message","role":"assistant","content":[{"type":"compaction","content":"The
-        user asked me to summarize the sentence \"compaction captures request metadata.\"
-        I have not yet answered that request. Here is a summary I can give: \"Compaction
-        records details about requests.\"\n\nThe user then asked for this summary
-        of the conversation, wrapped in summary tags and written as text only. No
-        tools have been used, and no other tasks are pending.","signature":"CAISjgkKHggUGALyARdjb21wYWN0aW9uX3NpZ25hdHVyZV92MRIMNbqpc0RT5kRpkzqOGgyODpdrz6fN0hsWF9oiMMXd2czJoRNd1mSK9ddneCsbMzzDVHyTZI0MYRDgDr4V6ZNaNFNlhdwzDhQ20jWcQSqdCE50RruVVYP44wKiufJnG6UBTVy5CiO0d+O0nVgmqyinwv2UefOghiv/4J9Sy3oTjkOF1V+VAewkTYJuSJcDlvGZFe85SqsYgauyDZ+IxrVp7Tm2dad2YqJT5uOcXc4XpyH1PQqBRuH/OLVC2DlviXMSAOtLGAx3hvAvtr53V17DjjfeLQ4CdPvyiLiVtq+mCZmMMC8t0RUFn7g8s08c0q0HIoTg3vawHcRISXTZdF+BXpKmmXAvy84sQjfTm64lB1I3sbayES2FFgfiEeLxbwAEfoaL7lVFgnu45FBjujNRJXxtWgrq1P2pMFb3Li5aUS7knMtlxtUbD4qpMIAEfJVaSfeU9JmiE2J40gzoWhq5K8Lymha9Vi5D+TZ2dZZLLmqogqrlJp3RI5U2qX3W+jIpPBVR2xvfsZeJJgys5PvqSRE/TKaI7yn28QkU74oePWDIFNAzB2KkUR38pLA2mg6K7JviYOak7wH0paHCM6/2+onjvhdVHjv64m/9CLRarflHENy1j1itRGbBC5AQ3Zhis3ogICp9sNIhEz9T4DwiJltR6d3hlf8BtMXwXakysD2BFSteFQ2Rv4s/ZIY5dSNf7qyaxcEhY6cIJsM7aWSLsGyvVaU3eofzsfOBZ9oezM9UgqrS+RtsyQDM2uhaJ7e8WTboktrSqfK5KPktNx/9hILg5KAQ00QSlx1vPBLYdDoN2gXSXSQbao2dZgx9lfSHST+CKhwvVCWHEzqGgbdIB/cVFtjvTWlQsk6Hepv0lP1Q3QcA7dFNAmdFJ2bcEnUIfTiQtOY+65Bwv2CZe76XhlIo9WBUlhyHEjxYrnaj4ALyDwI4eI4u6Pps0s9W59dMHQ3xte2do8lBm4RGUyjaql6GhklrBOuvhZVV6zGdFa8B2NGTHXkVgqKQM3qF8KNSFTbb83oAs2FIw7QkA8z3dq0E5WoyucrRsyLUM+7JCE+E+WJXgHJiscz+hXm1UCoHzSCK9vMm6mGey5GSfzctNqwamm9tMfqef78qstH1bU9hLcx1lwiqfNpx8+e9usIMVQ4WYzwTeM4rz/1BcD2SkFcjJazbzu6GV3kIPL5m5K+sdNeMXNlFN74AGhF8CcWQxOrwiSwYnjK6x7EgPxWeh6zlF9k2/zt9ROyNHDHQ3MBktygSQXlfdMIlcehecYi2MAeJqJNxQl24Q9/1A56leR0WfZPdH94D0zmhmKwxUmNws8aZMBdPjMnOP20cOruUgYMK74j2jJqzQCB4nbo5CtM7M3dwekazBmo6IB96dPA5XfpzkPDCrKfCWtoSf0E/YH5m+3ujH7PivZoUTUbIqQb4Mqa2g5EiAXhPWpXeP84bE7YhPhqlrQ5KW7ZEN2bnN5CzhvPRZaNXEDbZbOjrjd8TEVVH/U6tKn0jYxgL"}],"container":null,"stop_reason":"compaction","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"iterations":[{"input_tokens":85,"output_tokens":340,"cache_read_input_tokens":0,"cache_creation_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"type":"compaction"}],"output_tokens":0,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+      string: '{"model":"claude-opus-5-5","id":"msg_011Ci1v6Tp9FS4FxCNgafSJS","type":"message","role":"assistant","content":[{"type":"compaction","content":"The
+        user asked me to summarize the sentence: \"compaction captures request metadata.\"
+        That task is still pending.\n\nTo continue, give a brief summary or paraphrase,
+        for example: \"Compaction records information about requests.\" If the context
+        is technical (such as data storage or conversation-context compaction), the
+        sentence likely means that the compaction process keeps metadata about requests,
+        such as timestamps, IDs, or parameters, while condensing other data. No other
+        context has been provided.","signature":"CAISjgkKHggUGALyARdjb21wYWN0aW9uX3NpZ25hdHVyZV92MRIMs5a7LgbQv9geG0GWGgzNoo0Z6x5bj6zbwFIiMFYD6ib9tdbffK9d/1tdVI9pIobFMyQ/fMA4VBlZlqFsqwHl5FIttfEI+fakD2LLQCqdCE9Cnbs6IvsIE/vBYOn3ehSN1DRMj4QR0iFo8sMoEkett9SjwfZypr88Q9e3e7pK04sD5gbQiXdsngxocUv0szFGMQrm0rRXsduB+PHtfisI5v8JPw5xGNAtqGYMH38Pw64WGaq8uIe71vSo1vb4B2l8pyKxgemkGIQxLE9QXawAnaPOydGECweQpzWF+6Gjx39YHayVxcikqGpwSJ6TCOgUigvbUkM96FvQ7kRUgCkBFkfsbht0N8sS53nnA2Khtmof7zkqVOwah1m4HhhHACyuDwkkQNLUokYNwqjeyQ4jUaI2ro9ZxCSbADFj+TWWcM05rhOYq3I3IgQ3ieacCjGh5qFX6IsiAoomiPS7xmcrPlh+lEJ5vZw4b2FZCIbI6Ew+JNG08/Ws5q5yb/7M+VMga4Gq26jPtKaHXeoBxJmjv0F1lqSpCJo7ZsukiaMN45GPJUbmwCYaOsOPMy/6e7YVYRYHEsaLMXhxykjNFW1bKan4fXp8lzFL/57Qm84DoP4hlvh8ix3Ks66wC788HFWiuVHy/4wujITBknB0ZFmhXzQF6RDmv68rszYTG76fw90xmujMis/+V2uMSqxajJwmVdC9Ikp2j8QK6jrOFzA2ZfnBpycGJWPfcM9istJHhEp+i6c4xRiRq0wbOTY9eVoJEbrunRuwUj9ey9Be3dpIHynd2sIEFDfxfhqA/6yHl7BTrjuZFKZaxJsQE2kOe6BbHrP+xDOsIlcyPNz6AtyS9h+QK2oAkN/vCpx5UnGOfQ0pfiBc6ouUfn8X3LEm4/1u0rncfgV3fIYKld56tDrEnNQucj6CqEJ+0nFqScag4iB0vUSXjKKW0sqSe/QMTZ9gFTtxqx8as3mJJB7V5fWOei/gYTDRuhFI/U+y/hWXEqFVdzJUAjV7NTBf0j4knVrxw1iuwD/N7rwo3euOwzJMPHQ/SuAVmjIrvl0k3ff+viwxO1eU795k3MUsDVhr7QXM7YLc3o7kMzpBdkHy3fO4n26TS4VU4DSsH51oV+/rg61AIMnGB65VoN7WMG8VRj5EcVQRPnyIu8lnDZY7pCiHRd7iLhiMwua5XIvw7SPWkbDLjvOwoVm6Wi2t4L2pkiLVG7Fyw2AWliJn083vq4A0OyYFHXRLrJKov+dsMdusl9sjUo7bvY3YocFIl2fD0Xaz5Hs9rN80qhvh2dyUKy5BreV/PAMdRmm0UonAxcnwCO2svEBV01gLjCVWG+DEh1+Xb1c3NlzjhZVnkJv9tcOH5IzU3iudNz+SIynAAKki2WmSjeFhMBNiYtZJwN1sJdD1hpjm8gKzN96maJDY9gJ+9318o1VTKpeEO0UsqJan2RDeqWs7Zc28fB1AiKDnfYQkq0o1J2GjncHuhGCHerojLeBqi9LRPOOVtXPz9RgL"}],"container":null,"stop_reason":"compaction","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"iterations":[{"input_tokens":85,"output_tokens":346,"cache_read_input_tokens":0,"cache_creation_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"type":"compaction"}],"output_tokens":0,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
       accept-encoding:
       - gzip, identity
@@ -61,51 +63,51 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-12-07T18:21:54Z'
+      - '2026-12-14T16:15:07Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-12-07T18:21:54Z'
+      - '2026-12-14T16:15:07Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-07T18:21:47Z'
+      - '2026-12-14T16:15:03Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-12-07T18:21:54Z'
+      - '2026-12-14T16:15:07Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658d525cceab3b-YYZ
+      - a69e8151598c6956-YYZ
       connection:
       - keep-alive
       content-length:
-      - '2665'
+      - '2804'
       content-security-policy:
       - default-src 'none'; frame-ancestors 'none'
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:21:54 GMT
+      - Mon, 14 Dec 2026 16:15:07 GMT
       request-id:
-      - req_011Chnq6XaEBHXY9yzxF3fMK
+      - req_011Ci1v6ThSxHkU4U3PXCGuR
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=6838
+      - x-originResponse;dur=3402
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-0a6e36bb1b4cf2b17948e6b700794820-5bf721eaffff0dbc-01
+      - 00-21a5f04f43265db7f3760bc31c11233b-33cd3ec5e1769b87-01
       transfer-encoding:
       - chunked
       vary:

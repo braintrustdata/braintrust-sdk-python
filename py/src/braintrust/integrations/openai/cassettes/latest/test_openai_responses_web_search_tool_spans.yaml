@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.65.0
+      - OpenAI/Python 3.68.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.68.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -34,33 +34,33 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.14.7
+      - 3.13.13
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
-      string: "{\n  \"id\": \"resp_02501845ddaf3262016b16f947819c87d2a17a50ff983fef37\",\n
-        \ \"object\": \"response\",\n  \"created_at\": 1796667719,\n  \"status\":
+      string: "{\n  \"id\": \"resp_0a32b6bf32d0d11a016b20161bd49087d28e6ee67a209d62d6\",\n
+        \ \"object\": \"response\",\n  \"created_at\": 1797264923,\n  \"status\":
         \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667721,\n  \"error\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797264940,\n  \"error\":
         null,\n  \"frequency_penalty\": 0.0,\n  \"image\": {\n    \"context_compression\":
         \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\":
         [],\n  \"instructions\": null,\n  \"max_output_tokens\": null,\n  \"max_tool_calls\":
         null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"output\":
-        [\n    {\n      \"id\": \"ws_02501845ddaf3262016b16f94804b487d2bb4b46472cbf180c\",\n
+        [\n    {\n      \"id\": \"ws_0a32b6bf32d0d11a016b2016215f6c87d2a2fa84a8060bb065\",\n
         \     \"type\": \"web_search_call\",\n      \"status\": \"completed\",\n      \"action\":
         {\n        \"type\": \"search\",\n        \"queries\": [\n          \"weather:
-        Paris, France\"\n        ],\n        \"query\": \"weather: Paris, France\"\n
-        \     }\n    },\n    {\n      \"id\": \"msg_02501845ddaf3262016b16f948be5487d2a31c1d8ea856517e\",\n
-        \     \"type\": \"message\",\n      \"status\": \"completed\",\n      \"content\":
-        [\n        {\n          \"type\": \"output_text\",\n          \"annotations\":
-        [],\n          \"logprobs\": [],\n          \"text\": \"Paris is currently
-        experiencing freezing fog at 32\\u00b0F (0\\u00b0C). \"\n        }\n      ],\n
-        \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\"\n    }\n
-        \ ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\":
-        null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n
-        \ \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"low\",\n
-        \   \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
+        France, \\u00cele-de-France, Paris\"\n        ],\n        \"query\": \"weather:
+        France, \\u00cele-de-France, Paris\"\n      }\n    },\n    {\n      \"id\":
+        \"msg_0a32b6bf32d0d11a016b20162c735487d2a2e7dbc8a4f273f2\",\n      \"type\":
+        \"message\",\n      \"status\": \"completed\",\n      \"content\": [\n        {\n
+        \         \"type\": \"output_text\",\n          \"annotations\": [],\n          \"logprobs\":
+        [],\n          \"text\": \"Paris is currently cloudy and 53\\u00b0F (11\\u00b0C).
+        \"\n        }\n      ],\n      \"phase\": \"final_answer\",\n      \"role\":
+        \"assistant\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\":
+        0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\":
+        \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\":
+        \"low\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
         null,\n  \"service_tier\": \"default\",\n  \"store\": false,\n  \"temperature\":
         1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n
         \   \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": {\n    \"type\": \"web_search_preview\"\n
@@ -74,11 +74,11 @@ interactions:
         {\n        \"type\": \"approximate\",\n        \"city\": null,\n        \"country\":
         \"US\",\n        \"region\": null,\n        \"timezone\": null\n      }\n
         \   }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\":
-        \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 4756,\n    \"input_tokens_details\":
+        \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 4775,\n    \"input_tokens_details\":
         {\n      \"cache_write_tokens\": 4328,\n      \"cache_write_tokens_details\":
         {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 4328\n      },\n
-        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 58,\n    \"output_tokens_details\":
-        {\n      \"reasoning_tokens\": 25\n    },\n    \"total_tokens\": 4814\n  },\n
+        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 61,\n    \"output_tokens_details\":
+        {\n      \"reasoning_tokens\": 30\n    },\n    \"total_tokens\": 4836\n  },\n
         \ \"user\": null,\n  \"metadata\": {}\n}"
     headers:
       access-control-expose-headers:
@@ -90,17 +90,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658d9e8e1d74a5-YYZ
+      - a69e81cd8d705574-YYZ
       connection:
       - keep-alive
       content-length:
-      - '2956'
+      - '2979'
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:22:01 GMT
+      - Mon, 14 Dec 2026 16:15:40 GMT
       openai-processing-ms:
-      - '1642'
+      - '17113'
       openai-version:
       - '2020-10-01'
       server:
@@ -124,7 +124,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_6511210f76334a7cb199c30163c31c06
+      - req_cb20c6391b8647b4bbf817a372826bd6
     status:
       code: 200
       message: OK

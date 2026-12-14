@@ -8,7 +8,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate, zstd
+      - gzip, deflate
       connection:
       - keep-alive
       content-length:
@@ -18,9 +18,9 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
       x-goog-api-client:
-      - google-genai-sdk/3.7.0 gl-python/3.14.7
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent
   response:
@@ -28,23 +28,23 @@ interactions:
       string: '{"candidates": [{"content": {"parts": [{"inlineData": {"mimeType":
         "audio/wav", "data": "UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA="}}],
         "role": "model"}, "finishReason": "STOP", "index": 0}], "usageMetadata": {"promptTokenCount":
-        18, "candidatesTokenCount": 139, "totalTokenCount": 157, "promptTokensDetails":
+        18, "candidatesTokenCount": 138, "totalTokenCount": 156, "promptTokensDetails":
         [{"modality": "TEXT", "tokenCount": 18}], "candidatesTokensDetails": [{"modality":
-        "AUDIO", "tokenCount": 139}], "serviceTier": "standard"}, "modelVersion":
-        "gemini-3.8-flash-lite-tts", "responseId": "TvwWa5vaNODAxdIPlJeDuAM"}'
+        "AUDIO", "tokenCount": 138}], "serviceTier": "standard"}, "modelVersion":
+        "gemini-3.8-flash-lite-tts", "responseId": "ihcga5SJHJet5NoPzJru8A0"}'
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '366296'
+      - '364376'
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 07 Dec 2026 18:34:56 GMT
+      - Mon, 14 Dec 2026 16:21:32 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=2021
+      - gfet4t7; dur=2172
       transfer-encoding:
       - chunked
       vary:
