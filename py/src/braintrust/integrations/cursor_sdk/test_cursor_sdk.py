@@ -278,8 +278,9 @@ async def test_structured_output_is_logged_as_output(memory_logger, tmp_path, as
     assert root["span_attributes"]["name"] == "Cursor Agent"
     assert root["input"] == [{"role": "user", "content": prompt}]
     assert root["output"] == result.structured_output
-    assert root["metadata"]["output_schema"] == schema
-    assert root["metadata"]["result"] == result.result
+    assert root["metadata"]["response_format"] == {"type": "json_schema", "json_schema": {"schema": schema}}
+    assert "output_schema" not in root["metadata"]
+    assert "result" not in root["metadata"]
     assert root["context"]["span_origin"]["instrumentation"]["name"] == "cursor-sdk-auto"
 
 
@@ -308,7 +309,7 @@ def test_empty_structured_output_is_still_logged(memory_logger, tmp_path):
     assert result.structured_output == {}
     (root,) = find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.TASK)
     assert root["output"] == {}
-    assert root["metadata"]["result"] == result.result
+    assert "result" not in root["metadata"]
 
 
 @pytest.mark.parametrize("async_agent", _BRIDGE_MODES)
