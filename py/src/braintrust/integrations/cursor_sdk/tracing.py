@@ -200,7 +200,18 @@ class _ToolState:
 
 
 class CursorRunTracker:
-    """Own one Cursor parent run and its model/tool child spans."""
+    """Own one Cursor parent run and its model/tool child spans.
+
+    Metadata allowlist (each field is selected individually, never spread
+    from Cursor objects):
+
+    - "Cursor Agent" task span: ``usage`` (run token totals), ``steering``
+      (steer text and outcome), ``output_schema`` (the caller's
+      ``SendOptions.output_schema``), and ``result`` (the text reply, only
+      when ``structured_output`` is the span output).
+    - "Cursor Model Turn" llm span: ``model``, ``provider``.
+    - "Cursor Context Summary" task span: ``status``, ``fallback``.
+    """
 
     def __init__(self, *, message: Any, model: str | None, output_schema: Any = None) -> None:
         self.start_time = time.time()
