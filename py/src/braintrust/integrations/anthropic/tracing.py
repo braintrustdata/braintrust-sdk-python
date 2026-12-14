@@ -1522,6 +1522,7 @@ def _managed_agents_tool_span_metadata(
             "tool_result_type": (result_item or {}).get("type"),
             "mcp_server_name": (call_item or {}).get("mcp_server_name"),
             "evaluated_permission": (call_item or {}).get("evaluated_permission"),
+            "evaluation": (call_item or {}).get("evaluation"),
         }.items()
         if value is not None
     }
