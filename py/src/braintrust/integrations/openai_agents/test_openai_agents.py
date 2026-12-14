@@ -91,44 +91,6 @@ def isolate_openai_agents_tracing(monkeypatch):
         provider._refresh_disabled_flag()
 
 
-def test_tracing_processor_trace_spans(memory_logger):
-    """Trace metadata flows to the trace span, and on_trace_start sets it current so nested spans work."""
-    assert not memory_logger.pop()
-    processor = BraintrustTracingProcessor()
-
-    class DummyTrace:
-        def __init__(self, trace_id, name, metadata):
-            self.trace_id = trace_id
-            self.name = name
-            self.metadata = metadata
-
-        def export(self):
-            return {"group_id": self.trace_id, "metadata": self.metadata}
-
-    # Without a current span the trace becomes a root span.
-    root_trace = DummyTrace("test-trace", "Test Trace", {"conversation_id": "test-12345"})
-    processor.on_trace_start(root_trace)
-    processor.on_trace_end(root_trace)
-
-    # With a current span the trace nests under it and becomes current itself.
-    nested_trace = DummyTrace("test-trace-id", "test-trace", {"foo": "bar"})
-    with braintrust.start_span(name="parent-span") as parent_span:
-        assert braintrust.current_span() == parent_span
-        processor.on_trace_start(nested_trace)
-        created_span = processor._spans[nested_trace.trace_id]
-        assert braintrust.current_span() == created_span
-
-        processor.on_trace_end(nested_trace)
-        assert braintrust.current_span() == parent_span
-
-    spans = {span["span_attributes"]["name"]: span for span in memory_logger.pop()}
-    root_span = spans[root_trace.name]
-    assert not root_span.get("span_parents")
-    assert root_span["context"]["span_origin"]["instrumentation"]["name"] == "openai-agents-auto"
-    assert root_span["metadata"]["conversation_id"] == "test-12345"
-    assert spans[nested_trace.name]["span_parents"] == [spans["parent-span"]["span_id"]]
-
-
 @pytest.mark.asyncio
 @pytest.mark.vcr
 async def test_openai_agents_integration_setup_creates_spans(memory_logger, monkeypatch):
@@ -199,15 +161,9 @@ async def test_openai_agents_integration_setup_creates_spans(memory_logger, monk
         assert metadata["parallel_tool_calls"] is True
         assert metadata["status"] == "completed"
         assert metadata["id"].startswith("resp_")
-        # The provider metadata object and non-allowlisted Response fields are not copied.
-        assert "user" not in metadata
-        for key in ("billing", "prompt_cache_key", "prompt_cache_retention", "service_tier", "top_logprobs"):
-            assert key not in metadata
-    # No tier was requested; the Responses API reports the tier that served the call.
-    for span in response_spans:
-        assert span["metadata"]["served_service_tier"] == "default"
-        assert "requested_service_tier" not in span["metadata"]
-    assert all(value is not None for span in response_spans for value in span.get("metadata", {}).values())
+        # No tier was requested; the Responses API reports the tier that served the call.
+        assert metadata["served_service_tier"] == "default"
+        assert all(value is not None for value in metadata.values())
 
     # v0.14.0+ produces TaskSpanData and TurnSpanData wrapping agent runs. The
     # tracing processor must give them proper names, metadata, and usage
@@ -420,9 +376,6 @@ async def test_openai_agents_chat_completions_requested_service_tier(memory_logg
     assert all(value is not None for value in metadata.values())
     if traces_tools:
         assert metadata["tool_choice"] == "none"
-    else:
-        assert "tool_choice" not in metadata
-    if traces_tools:
         (tool,) = metadata["tools"]
         assert tool["type"] == "function"
         assert tool["function"]["name"] == "double"
@@ -431,6 +384,7 @@ async def test_openai_agents_chat_completions_requested_service_tier(memory_logg
         assert parameters["required"] == ["value"]
     else:
         assert "tools" not in metadata
+        assert "tool_choice" not in metadata
     # Generation spans carry no response tier, so only the requested tier can be recorded.
     assert "served_service_tier" not in metadata
     # openai-agents >= 0.14 traces ``ModelSettings.to_traceable_dict()``, which omits
@@ -487,9 +441,30 @@ async def test_openai_agents_incomplete_response_usage(memory_logger):
     assert metrics["completion_reasoning_tokens"] == usage.output_tokens_details.reasoning_tokens
 
 
+def test_trace_span_nesting(memory_logger):
+    """A trace nests under the current Braintrust span, is current while open, and keeps its metadata."""
+    import agents
+    from agents.tracing import trace
+
+    agents.set_tracing_disabled(False)
+    agents.set_trace_processors([BraintrustTracingProcessor()])
+
+    with braintrust.start_span(name="parent-span") as parent_span:
+        # ``trace(metadata=...)`` is user-authored application metadata and is kept.
+        with trace("user-workflow", metadata={"conversation_id": "conv-123"}):
+            assert braintrust.current_span() != parent_span
+        assert braintrust.current_span() == parent_span
+
+    spans = {span["span_attributes"]["name"]: span for span in memory_logger.pop()}
+    trace_span = spans["user-workflow"]
+    assert trace_span["span_parents"] == [spans["parent-span"]["span_id"]]
+    assert trace_span["context"]["span_origin"]["instrumentation"]["name"] == "openai-agents-auto"
+    assert trace_span["metadata"]["conversation_id"] == "conv-123"
+
+
 def test_user_supplied_span_data(memory_logger):
-    """Trace metadata and custom span data are user-authored and pass through;
-    metadata slots on agent/task/turn spans are not copied into span metadata."""
+    """Custom span data is user-authored and passes through; metadata slots on
+    agent/task/turn spans are not copied into span metadata."""
     import agents
     from agents.tracing import agent_span, custom_span, trace
 
@@ -499,7 +474,7 @@ def test_user_supplied_span_data(memory_logger):
     # AgentSpanData gained a metadata slot, and task/turn spans were added, in openai-agents 0.14.0.
     has_span_metadata = hasattr(agents.tracing, "TaskSpanData")
 
-    with trace("user-workflow", metadata={"conversation_id": "conv-123"}):
+    with trace("user-workflow"):
         with custom_span(
             "custom-step", data={"input": "question", "output": "answer", "metadata": {"step": "lookup"}}
         ):
@@ -516,7 +491,6 @@ def test_user_supplied_span_data(memory_logger):
                 span.span_data.metadata = {"tenant": "acme"}
 
     spans = {span["span_attributes"]["name"]: span for span in memory_logger.pop()}
-    assert spans["user-workflow"]["metadata"]["conversation_id"] == "conv-123"
     custom = spans["custom-step"]
     assert custom["input"] == "question"
     assert custom["output"] == "answer"

@@ -94,17 +94,15 @@ _TOKEN_PREFIX_MAP = {
 
 
 # Metadata allowlists. The instrumentation spec forbids copying provider objects
-# or request config into span metadata, so every field below is selected
-# individually and anything else (including fields added by future SDK releases)
-# is dropped.
+# or request config into span metadata, so every field is selected individually
+# and anything not listed is dropped on purpose. The ``metadata`` slots on
+# agent/task/turn span data are never filled by the runner and are not copied;
+# user-authored ``trace(metadata=...)`` and ``custom_span(data=...)`` are kept.
 
-# Fields read from the OpenAI ``Response`` on Response spans. Kept: the model and
-# spec-defined request config/tool fields, plus response identity/status and the
-# agent's instructions and reasoning/text settings. Not emitted: the provider
-# ``metadata`` object, end-user identifiers (``user``, ``safety_identifier``,
-# ``prompt_cache_key``), OpenAI's ``prompt`` template reference (``metadata.prompt``
-# is reserved for Braintrust prompt provenance), raw ``service_tier`` (replaced by
-# ``served_service_tier``), and billing/caching/logprob settings.
+# Read from the OpenAI ``Response`` (compare ``_RESPONSES_RESULT_METADATA_KEYS`` in
+# the openai integration; this list also keeps echoed request settings). Notably
+# omitted: OpenAI's ``prompt`` (``metadata.prompt`` is reserved for Braintrust prompt
+# provenance) and raw ``service_tier`` (replaced by ``served_service_tier``).
 _RESPONSE_METADATA_KEYS = (
     "id",
     "object",
@@ -133,8 +131,6 @@ _RESPONSE_METADATA_KEYS = (
 )
 
 # ``ModelSettings`` fields read from a Generation span's traced ``model_config``.
-# Not emitted: the request ``metadata`` object, ``extra_*`` passthroughs (headers,
-# body, query, args), ``base_url``, and client/retry/caching settings.
 _GENERATION_MODEL_CONFIG_KEYS = (
     "temperature",
     "top_p",
@@ -148,9 +144,7 @@ _GENERATION_MODEL_CONFIG_KEYS = (
     "truncation",
 )
 
-# Voice settings read from transcription/speech spans' ``model_config``. Not
-# emitted: transcription ``prompt``/``keywords``, speech ``instructions`` (free-form
-# text that may carry user data), and turn detection config.
+# Voice settings read from transcription/speech spans' ``model_config``.
 _TRANSCRIPTION_MODEL_CONFIG_KEYS = ("temperature", "language", "languages")
 _SPEECH_MODEL_CONFIG_KEYS = ("voice", "speed")
 
@@ -227,8 +221,6 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
 
     def on_trace_start(self, trace: tracing.Trace) -> None:
         trace_meta = trace.export() or {}
-        # ``trace(metadata=...)`` / ``RunConfig.trace_metadata`` is user-authored
-        # application metadata, so it is kept on the root span.
         metadata = {
             "group_id": trace_meta.get("group_id"),
             **(trace_meta.get("metadata") or {}),
@@ -269,8 +261,6 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
         span.unset_current()
 
     def _agent_log_data(self, span: tracing.Span[tracing.AgentSpanData]) -> dict[str, Any]:
-        # The ``metadata`` slot (openai-agents >= 0.14.0) is not copied: the runner
-        # never fills it, so it would only spread an arbitrary dict into metadata.
         return {
             "metadata": {
                 "tools": span.span_data.tools,
@@ -352,7 +342,6 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
         }
 
     def _custom_log_data(self, span: tracing.Span[tracing.CustomSpanData]) -> dict[str, Any]:
-        # ``custom_span(data=...)`` is user-authored application data, logged as-is.
         return span.span_data.data
 
     def _mcp_list_tools_log_data(self, span: tracing.Span[tracing.MCPListToolsSpanData]) -> dict[str, Any]:
@@ -389,10 +378,7 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
         }
 
     def _task_log_data(self, span: "tracing.Span[Any]") -> dict[str, Any]:
-        """Handle TaskSpanData (openai-agents >= 0.14.0).
-
-        Its ``metadata`` slot is not copied; the runner never fills it.
-        """
+        """Handle TaskSpanData (openai-agents >= 0.14.0)."""
         data: dict[str, Any] = {}
         usage = getattr(span.span_data, "usage", None)
         if usage:
@@ -402,10 +388,7 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
         return data
 
     def _turn_log_data(self, span: "tracing.Span[Any]") -> dict[str, Any]:
-        """Handle TurnSpanData (openai-agents >= 0.14.0).
-
-        Its ``metadata`` slot is not copied; the runner never fills it.
-        """
+        """Handle TurnSpanData (openai-agents >= 0.14.0)."""
         data: dict[str, Any] = {
             "metadata": {
                 "turn": span.span_data.turn,
