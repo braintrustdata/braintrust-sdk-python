@@ -5,7 +5,8 @@ import pytest
 from braintrust import logger
 from braintrust.integrations.openai_agents import BraintrustTracingProcessor, OpenAIAgentsIntegration
 from braintrust.integrations.test_utils import verify_autoinstrument_script
-from braintrust.test_helpers import init_test_logger
+from braintrust.span_types import SpanTypeAttribute
+from braintrust.test_helpers import find_spans_by_type, init_test_logger
 
 
 PROJECT_NAME = "test-project-openai-agents-tracing"
@@ -567,8 +568,8 @@ async def test_openai_agents_function_tool_call_id(memory_logger):
     call_id = tool_call.raw_item.call_id
     assert call_id
 
-    (function_span,) = [span for span in memory_logger.pop() if span["span_attributes"]["name"] == "double"]
-    assert function_span["span_attributes"]["type"] == "tool"
+    (function_span,) = find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.TOOL)
+    assert function_span["span_attributes"]["name"] == "double"
     # openai-agents >= 0.27 passes the tool call ID through an opt-in processor hook.
     if hasattr(agents.tracing.TracingProcessor, "on_function_tool_call_id"):
         assert function_span["metadata"]["tool_call_id"] == call_id

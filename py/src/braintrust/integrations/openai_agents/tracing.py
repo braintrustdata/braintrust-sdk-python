@@ -448,14 +448,10 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
         created_span.set_current()
 
     def on_function_tool_call_id(self, span: "tracing.Span[tracing.FunctionSpanData]", call_id: str) -> None:
-        """Record the model's tool call ID on the function span (openai-agents >= 0.27.0).
-
-        Older versions never call this hook. The SDK passes the ID regardless of
-        ``trace_include_sensitive_data``; it is an opaque correlation ID rather than
-        user content, so it is logged like the rest of the span data.
-        """
-        created_span = self._spans.get(span.span_id)
-        if created_span is not None:
+        """Record the model's tool call ID on the function span (openai-agents >= 0.27.0)."""
+        # The SDK passes the ID even with trace_include_sensitive_data=False. Log it anyway: like other
+        # span data, the processor doesn't filter on that flag, and the ID is needed for correlation.
+        if (created_span := self._spans.get(span.span_id)) is not None:
             created_span.log(metadata={"tool_call_id": call_id})
 
     def on_span_end(self, span: tracing.Span[tracing.SpanData]) -> None:
