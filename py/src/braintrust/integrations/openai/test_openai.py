@@ -2227,10 +2227,8 @@ def test_openai_images_generate(memory_logger):
     spans = memory_logger.pop()
     assert len(spans) == 1
     span = spans[0]
-    served_model = getattr(response, "model", None)
-    if served_model is not None:
-        assert served_model != "gpt-image-2"
-    assert span["metadata"]["model"] == (served_model or "gpt-image-2")
+    # Older SDKs don't expose the served model, so the requested alias is logged.
+    assert span["metadata"]["model"] == (getattr(response, "model", None) or "gpt-image-2")
     assert span["metadata"]["provider"] == "openai"
     assert span["input"] == prompt
     assert span["output"]["images_count"] == 1

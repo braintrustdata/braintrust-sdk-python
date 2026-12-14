@@ -2060,13 +2060,13 @@ class _ImageBaseWrapper(BaseWrapper):
     def _log_result(self, log_response: Any, start: float, span: Span) -> None:
         end = time.time()
         metrics = _timing_metrics(start, end)
+        metadata = _svg_usage_metadata(log_response)
         if isinstance(log_response, dict):
             metrics.update(_parse_metrics_from_usage(log_response.get("usage")))
+            if isinstance(served_model := log_response.get("model"), str):
+                # The response names the dated model that served the request.
+                metadata["model"] = served_model
         output = _extract_images_output(log_response) if isinstance(log_response, dict) else log_response
-        metadata = _svg_usage_metadata(log_response)
-        if isinstance(log_response, dict) and isinstance(served_model := log_response.get("model"), str):
-            # The response names the dated model that served the request.
-            metadata["model"] = served_model
         span.log(metrics=metrics, output=output, metadata=metadata)
 
     def create(self, *args: Any, **kwargs: Any) -> Any:
