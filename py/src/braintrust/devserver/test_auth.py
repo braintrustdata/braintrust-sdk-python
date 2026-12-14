@@ -97,7 +97,9 @@ def test_list_rejects_test_credentials_on_repeated_requests():
     assert cache._login_cache.cache == {}
 
 
-@pytest.mark.parametrize("token", [TEST_API_KEY, f"{TEST_API_KEY}\n", f"  {TEST_API_KEY}  "], ids=["exact", "newline", "padded"])
+@pytest.mark.parametrize(
+    "token", [TEST_API_KEY, f"{TEST_API_KEY}\n", f"  {TEST_API_KEY}  "], ids=["exact", "newline", "padded"]
+)
 def test_cached_login_rejects_test_credentials_without_caching(token):
     with pytest.raises(ValueError, match="[Tt]est"):
         asyncio.run(cache.cached_login(token, "https://www.braintrust.dev", org_name=ORG))
