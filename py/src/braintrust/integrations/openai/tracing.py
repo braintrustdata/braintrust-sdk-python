@@ -1330,7 +1330,10 @@ def _normalize_agent_tools(tools: Any) -> Any:
 
 
 def _agent_session_params(params: dict[str, Any]) -> dict[str, Any]:
-    metadata = clean_nones(_filter_metadata(params, ("agent_id", "spend_control")))
+    metadata = clean_nones(_filter_metadata(params, ("agent_id", "spend_control", "access_programs", "expires_after")))
+    if "expires_after" in params and params["expires_after"] is None:
+        # An explicit null disables session expiration, so keep it visible.
+        metadata["expires_after"] = None
     agent = params.get("agent")
     if isinstance(agent, dict):
         metadata.update(
