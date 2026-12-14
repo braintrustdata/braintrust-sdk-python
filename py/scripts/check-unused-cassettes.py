@@ -155,11 +155,21 @@ def _render_test_path(node: ast.expr) -> str | None:
     return None
 
 
+def _test_path_nodes(node: ast.expr | None) -> list[ast.expr]:
+    """Flatten a ``test_path``/``tests`` value: one path, or a list/tuple of paths."""
+    if node is None:
+        return []
+    if isinstance(node, (ast.List, ast.Tuple)):
+        return list(node.elts)
+    return [node]
+
+
 def sessions_by_integration(noxfile: pathlib.Path = _NOXFILE) -> dict[str, set[str]]:
     """Map integration directory -> nox session function names that read its cassettes.
 
     A session reads ``integrations/<name>/cassettes`` when it runs tests under
-    ``integrations/<name>/``, or when it passes ``<name>`` as an env value to
+    ``integrations/<name>/`` (``_run_tests`` takes one path or a list of them),
+    or when it passes ``<name>`` as an env value to
     ``_run_tests`` (the btx sessions select their provider's cassettes that way).
     Sessions are either functions that call ``_run_tests`` or spec dicts passed
     to ``_register_matrix_sessions`` (with ``tests`` and optional ``env`` keys).
@@ -185,8 +195,9 @@ def sessions_by_integration(noxfile: pathlib.Path = _NOXFILE) -> dict[str, set[s
         if isinstance(node, ast.FunctionDef):
             for call in ast.walk(node):
                 if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "_run_tests":
-                    env = next((k.value for k in call.keywords if k.arg == "env"), None)
-                    add(node.name, call.args[1:2], env)
+                    keywords = {k.arg: k.value for k in call.keywords}
+                    test_path = call.args[1] if len(call.args) > 1 else keywords.get("test_path")
+                    add(node.name, _test_path_nodes(test_path), keywords.get("env"))
         elif (
             isinstance(node, ast.Expr)
             and isinstance(node.value, ast.Call)
@@ -202,9 +213,7 @@ def sessions_by_integration(noxfile: pathlib.Path = _NOXFILE) -> dict[str, set[s
                 name = fields.get("name")
                 if not (isinstance(name, ast.Constant) and isinstance(name.value, str)):
                     continue
-                tests = fields.get("tests")
-                test_paths = tests.elts if isinstance(tests, (ast.List, ast.Tuple)) else [tests] if tests else []
-                add(name.value, test_paths, fields.get("env"))
+                add(name.value, _test_path_nodes(fields.get("tests")), fields.get("env"))
     return dict(mapping)
 
 
