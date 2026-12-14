@@ -70,7 +70,10 @@ async def test_declarative_tool_approval(spans, mode):
     approved = mode != "denied"
     await agent.run(
         message_history=first.all_messages(),
-        deferred_tool_results=DeferredToolResults(approvals={approval.tool_call_id: approved}),
+        deferred_tool_results=DeferredToolResults(
+            approvals={approval.tool_call_id: approved},
+            answered_by={approval.tool_call_id: "reviewer@example.com"},
+        ),
         model_settings=ModelSettings(tool_choice="none"),
     )
     assert executed == ([*lookup_calls, "gated"] if approved else lookup_calls)
@@ -86,6 +89,7 @@ async def test_declarative_tool_approval(spans, mode):
     assert gated_span.get("error") is None
     assert gated_span["metadata"]["tool_call_id"] == approval.tool_call_id
     assert gated_span["metadata"]["tool_approval"] == ("approved" if approved else "denied")
+    assert gated_span["metadata"]["tool_approval_answered_by"] == "reviewer@example.com"
     if approved:
         assert gated_span["metadata"]["tool_outcome"] == "executed"
         assert gated_span["output"] == "approved"

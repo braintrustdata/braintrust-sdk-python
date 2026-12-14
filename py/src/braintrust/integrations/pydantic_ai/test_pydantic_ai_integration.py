@@ -28,6 +28,7 @@ TEST_PROMPT = "What is 2+2? Answer with just the number."
 MAX_REASONABLE_TTFT_SECONDS = 30.0
 CONVERSATION_SUPPORTED = Version(pydantic_ai.__version__) >= Version("2.55.0")
 COMPACTION_SUPPORTED = Version(pydantic_ai.__version__) >= Version("2.77.0")
+ANSWERED_BY_SUPPORTED = Version(pydantic_ai.__version__) >= Version("2.81.0")
 COMPACTION_PROMPT = "Remember that my favorite color is blue. Reply with just the color."
 COMPACTION_FOCUS = "Keep the user's favorite color."
 
@@ -2000,9 +2001,11 @@ async def test_approval_required_tool_is_not_logged_as_error_and_resumes(memory_
 
     _assert_deferred_tool_span(_single_tool_span(memory_logger.pop(), "delete_file"), tool_call_id, "unapproved")
 
+    # answered_by is client-side only, so it doesn't change the recorded requests.
+    answered_by = {"answered_by": {tool_call_id: "reviewer@example.com"}} if ANSWERED_BY_SUPPORTED else {}
     second = await agent.run(
         message_history=first.all_messages(),
-        deferred_tool_results=DeferredToolResults(approvals={tool_call_id: True}),
+        deferred_tool_results=DeferredToolResults(approvals={tool_call_id: True}, **answered_by),
     )
 
     assert isinstance(second.output, str)
@@ -2012,59 +2015,9 @@ async def test_approval_required_tool_is_not_logged_as_error_and_resumes(memory_
     assert approved_span["output"] == "Deleted /tmp/report.txt"
     assert approved_span["metadata"]["tool_call_id"] == tool_call_id
     assert approved_span["metadata"]["tool_approval"] == "approved"
+    if ANSWERED_BY_SUPPORTED:
+        assert approved_span["metadata"]["tool_approval_answered_by"] == "reviewer@example.com"
     assert "deferred" not in approved_span["metadata"]
-
-
-def _supports_answered_by():
-    import dataclasses
-
-    from pydantic_ai import DeferredToolResults
-
-    return "answered_by" in {f.name for f in dataclasses.fields(DeferredToolResults)}
-
-
-@pytest.mark.vcr
-@pytest.mark.asyncio
-@pytest.mark.parametrize("approved", [True, False], ids=["approved", "denied"])
-async def test_tool_approval_records_answered_by(memory_logger, approved):
-    """DeferredToolResults.answered_by lands on the resumed tool span as tool_approval_answered_by."""
-    if not _supports_answered_by():
-        pytest.skip("DeferredToolResults.answered_by is not available in this pydantic_ai version")
-    from pydantic_ai import DeferredToolRequests, DeferredToolResults
-
-    assert not memory_logger.pop()
-
-    agent = Agent(
-        MODEL, model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=200), output_type=[str, DeferredToolRequests]
-    )
-
-    @agent.tool_plain(requires_approval=True)
-    def delete_file(path: str) -> str:
-        """Delete the file at the given path."""
-        return f"Deleted {path}"
-
-    first = await agent.run("Delete the file at /tmp/report.txt.")
-
-    assert isinstance(first.output, DeferredToolRequests)
-    (approval,) = first.output.approvals
-    assert approval.tool_name == "delete_file"
-    memory_logger.pop()
-
-    second = await agent.run(
-        message_history=first.all_messages(),
-        deferred_tool_results=DeferredToolResults(
-            approvals={approval.tool_call_id: approved},
-            answered_by={approval.tool_call_id: "reviewer@example.com"},
-        ),
-    )
-
-    assert isinstance(second.output, str)
-
-    tool_span = _single_tool_span(memory_logger.pop(), "delete_file")
-    assert tool_span.get("error") is None
-    assert tool_span["metadata"]["tool_call_id"] == approval.tool_call_id
-    assert tool_span["metadata"]["tool_approval"] == ("approved" if approved else "denied")
-    assert tool_span["metadata"]["tool_approval_answered_by"] == "reviewer@example.com"
 
 
 @pytest.mark.vcr

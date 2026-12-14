@@ -1329,8 +1329,7 @@ async def _trace_tool_execution(
         metadata["tool_outcome"] = "executed"
     if getattr(ctx, "tool_call_approved", False):
         metadata["tool_approval"] = "approved"
-        # The approver is only on the call's context at execution time; the ToolReturnPart that also
-        # carries it is built after the tool span closes. pydantic_ai's own instrumentation reads it here too.
+        # Private, but the only place the approver exists while the span is open (pydantic_ai's own instrumentation reads it too).
         _add_answered_by(metadata, getattr(ctx, "_answered_by", None))
 
     _mark_tool_span_emitted()
