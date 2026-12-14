@@ -766,30 +766,179 @@ def _log_image_generation(span: Span, image_response: Any, start: float) -> None
     span.log(metrics=metrics, output=_extract_image_generation_output(image_response))
 
 
-def _image_generation_wrapper(wrapped, instance, args, kwargs):
+def _image_stream_types() -> tuple[type, ...]:
+    # LiteLLM added streaming image generation in 1.113; older releases lack the module.
+    try:
+        from litellm.images.streaming import AsyncImageStream, ImageStream
+    except ImportError:
+        return ()
+    return (ImageStream, AsyncImageStream)
+
+
+def _is_image_stream(response: Any) -> bool:
+    stream_types = _image_stream_types()
+    return bool(stream_types) and isinstance(response, stream_types)
+
+
+class _TracedImageStream(_TracedStream):
+    def __init__(self, *args: Any, drain: Callable[[], None], **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._drain = drain
+
+    @property
+    def __class__(self):
+        return self._wrapped.__class__
+
+    def close(self) -> Any:
+        # LiteLLM's close() reads the rest of the stream because the image is billed
+        # either way. Read it through the traced generator so the span records it.
+        self._drain()
+        try:
+            for _ in self._traced_generator:
+                pass
+        except Exception:
+            pass  # Already logged on the span; LiteLLM's close() swallows it too.
+        return super().close()
+
+
+class _AsyncTracedImageStream(_AsyncTracedStream):
+    def __init__(self, *args: Any, drain: Callable[[], None], **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._drain = drain
+
+    @property
+    def __class__(self):
+        return self._wrapped.__class__
+
+    async def aclose(self) -> Any:
+        self._drain()
+        try:
+            async for _ in self._traced_generator:
+                pass
+        except Exception:
+            pass  # Already logged on the span; LiteLLM's aclose() swallows it too.
+        return await super().aclose()
+
+
+def _image_stream_output(completed: Any, partial_images_count: int) -> dict[str, Any]:
+    output = _extract_image_generation_output(
+        {
+            "created": _get_field(completed, "created_at"),
+            "background": _get_field(completed, "background"),
+            "output_format": _get_field(completed, "output_format"),
+            "quality": _get_field(completed, "quality"),
+            "size": _get_field(completed, "size"),
+            "data": [{"b64_json": _get_field(completed, "b64_json"), "url": _get_field(completed, "url")}],
+        }
+    )
+    output["partial_images_count"] = partial_images_count
+    return output
+
+
+def _handle_image_generation_streaming(raw_response: Any, span: Span, start: float, *, is_async: bool) -> Any:
+    state: dict[str, Any] = {"completed": None, "partial_images_count": 0, "draining": False}
+    metrics: dict[str, Any] = {}
+
+    def observe(event: Any) -> None:
+        event_type = _get_field(event, "type")
+        if not isinstance(event_type, str):
+            return
+        if not state["draining"] and "time_to_first_token" not in metrics:
+            metrics["time_to_first_token"] = time.time() - start
+        if event_type.endswith(".partial_image"):
+            state["partial_images_count"] += 1
+        elif event_type.endswith(".completed") and state["completed"] is None:
+            state["completed"] = event
+            metrics.update(_parse_metrics_from_usage(_get_field(event, "usage")))
+
+    def drain() -> None:
+        state["draining"] = True
+
+    def finish() -> None:
+        completed = state["completed"]
+        output = _image_stream_output(completed, state["partial_images_count"]) if completed is not None else None
+        _log_and_end_span(span, output=output, metrics=metrics, metadata={"stream": True})
+
+    def sync_gen():
+        try:
+            for event in raw_response:
+                observe(event)
+                yield event
+        except Exception as error:
+            log_exc_info_to_span(span, type(error), error, error.__traceback__)
+            raise
+        finally:
+            finalize()
+
+    async def async_gen():
+        try:
+            async for event in raw_response:
+                observe(event)
+                yield event
+        except (Exception, asyncio.CancelledError) as error:
+            # Event-loop shutdown can cancel cleanup after GC has ended the span.
+            if finalize.alive:
+                log_exc_info_to_span(span, type(error), error, error.__traceback__)
+            raise
+        finally:
+            finalize()
+
+    if is_async:
+        stream = _AsyncTracedImageStream(raw_response, async_gen(), on_close=lambda: finalize(), drain=drain)
+    else:
+        stream = _TracedImageStream(raw_response, sync_gen(), on_close=lambda: finalize(), drain=drain)
+
+    # The callback only holds span data, so an abandoned stream can be collected.
+    finalize = weakref.finalize(stream, finish)
+    finalize.atexit = False
+    return stream
+
+
+def _image_generation_span(kwargs: dict[str, Any]) -> Span:
     updated_span_payload = _update_span_payload_from_params(kwargs, input_key="prompt")
-    with start_span(
+    return start_span(
         **merge_dicts(
             dict(name="Image Generation", span_attributes={"type": SpanTypeAttribute.LLM}), updated_span_payload
         )
-    ) as span:
+    )
+
+
+def _image_generation_wrapper(wrapped, instance, args, kwargs):
+    span = _image_generation_span(kwargs)
+    should_end = True
+    try:
         start = time.time()
         image_response = wrapped(*args, **kwargs)
+        if _is_image_stream(image_response):
+            should_end = False
+            return _handle_image_generation_streaming(image_response, span, start, is_async=False)
         _log_image_generation(span, image_response, start)
         return image_response
+    except Exception as e:
+        log_exc_info_to_span(span, type(e), e, e.__traceback__)
+        raise
+    finally:
+        if should_end:
+            span.end()
 
 
 async def _aimage_generation_wrapper_async(wrapped, instance, args, kwargs):
-    updated_span_payload = _update_span_payload_from_params(kwargs, input_key="prompt")
-    with start_span(
-        **merge_dicts(
-            dict(name="Image Generation", span_attributes={"type": SpanTypeAttribute.LLM}), updated_span_payload
-        )
-    ) as span:
+    span = _image_generation_span(kwargs)
+    should_end = True
+    try:
         start = time.time()
         image_response = await wrapped(*args, **kwargs)
+        if _is_image_stream(image_response):
+            should_end = False
+            return _handle_image_generation_streaming(image_response, span, start, is_async=True)
         _log_image_generation(span, image_response, start)
         return image_response
+    except Exception as e:
+        log_exc_info_to_span(span, type(e), e, e.__traceback__)
+        raise
+    finally:
+        if should_end:
+            span.end()
 
 
 def _log_embedding_response(span: Span, embedding_response: Any) -> None:
@@ -1409,6 +1558,7 @@ _SAFE_METADATA_KEYS = frozenset(
         "n",
         "organization",
         "parallel_tool_calls",
+        "partial_images",
         "prediction",
         "presence_penalty",
         "previous_response_id",
