@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import httpx
 import litellm
+import litellm.types.llms.openai as litellm_openai_types
 import pytest
 from braintrust import Attachment, logger
 from braintrust.conftest import get_vcr_config, sanitize_generated_images
@@ -50,6 +51,10 @@ TEST_CACHE_MODEL = TEST_TEXT_MODEL
 TEST_CACHEABLE_PROMPT = "Braintrust LiteLLM prompt caching regression context. " * 400
 TEST_AUDIO_FILE = os.path.join(os.path.dirname(__file__), "..", "..", "fixtures", "test_audio.wav")
 TEST_TRANSCRIPTION_FILE = str(Path(TEST_AUDIO_FILE).with_name("test_speech.wav"))
+# Newer LiteLLM forwards Responses ``background_options`` to the provider.
+SUPPORTS_BACKGROUND_OPTIONS = "background_options" in getattr(
+    getattr(litellm_openai_types, "ResponsesAPIOptionalRequestParams", None), "__annotations__", {}
+)
 
 
 @pytest.fixture(scope="module")
@@ -900,6 +905,8 @@ def test_litellm_responses(memory_logger, is_async, stream):
         params["instructions"] = "Just the number please"
     else:
         params["service_tier"] = "auto"
+        if SUPPORTS_BACKGROUND_OPTIONS:
+            params["background_options"] = {"completion_window": "soonest"}
     start = time.time()
     response = run(
         is_async,
@@ -938,6 +945,8 @@ def test_litellm_responses(memory_logger, is_async, stream):
     assert_service_tiers(
         span["metadata"], requested=params.get("service_tier") if forwards_tier else None, served="default"
     )
+    if "background_options" in params:
+        assert span["metadata"]["background_options"] == {"completion_window": "soonest"}
 
 
 @sync_async
