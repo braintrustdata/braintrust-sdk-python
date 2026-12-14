@@ -1749,6 +1749,12 @@ def test_interactions_cache_control(memory_logger):
     spans = memory_logger.pop()
     create_span = find_span_by_name(find_spans_by_type(spans, SpanTypeAttribute.LLM), "interactions.create")
     assert create_span["input"]["cache_control"] == {"mode": "off"}
+    # Spec: metadata.model comes from the response, and Interactions
+    # total_cached_tokens maps to prompt_cached_tokens (reported zeros preserved).
+    assert create_span["metadata"]["model"] == response.model
+    assert create_span["metadata"]["provider"] == "google"
+    assert "cache_control" not in create_span["metadata"]
+    assert create_span["metrics"]["prompt_cached_tokens"] == response.usage.total_cached_tokens
 
 
 class TestAutoInstrumentGoogleGenAI:
