@@ -2015,6 +2015,58 @@ async def test_approval_required_tool_is_not_logged_as_error_and_resumes(memory_
     assert "deferred" not in approved_span["metadata"]
 
 
+def _supports_answered_by():
+    import dataclasses
+
+    from pydantic_ai import DeferredToolResults
+
+    return "answered_by" in {f.name for f in dataclasses.fields(DeferredToolResults)}
+
+
+@pytest.mark.vcr
+@pytest.mark.asyncio
+@pytest.mark.parametrize("approved", [True, False], ids=["approved", "denied"])
+async def test_tool_approval_records_answered_by(memory_logger, approved):
+    """DeferredToolResults.answered_by lands on the resumed tool span as tool_approval_answered_by."""
+    if not _supports_answered_by():
+        pytest.skip("DeferredToolResults.answered_by is not available in this pydantic_ai version")
+    from pydantic_ai import DeferredToolRequests, DeferredToolResults
+
+    assert not memory_logger.pop()
+
+    agent = Agent(
+        MODEL, model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=200), output_type=[str, DeferredToolRequests]
+    )
+
+    @agent.tool_plain(requires_approval=True)
+    def delete_file(path: str) -> str:
+        """Delete the file at the given path."""
+        return f"Deleted {path}"
+
+    first = await agent.run("Delete the file at /tmp/report.txt.")
+
+    assert isinstance(first.output, DeferredToolRequests)
+    (approval,) = first.output.approvals
+    assert approval.tool_name == "delete_file"
+    memory_logger.pop()
+
+    second = await agent.run(
+        message_history=first.all_messages(),
+        deferred_tool_results=DeferredToolResults(
+            approvals={approval.tool_call_id: approved},
+            answered_by={approval.tool_call_id: "reviewer@example.com"},
+        ),
+    )
+
+    assert isinstance(second.output, str)
+
+    tool_span = _single_tool_span(memory_logger.pop(), "delete_file")
+    assert tool_span.get("error") is None
+    assert tool_span["metadata"]["tool_call_id"] == approval.tool_call_id
+    assert tool_span["metadata"]["tool_approval"] == ("approved" if approved else "denied")
+    assert tool_span["metadata"]["tool_approval_answered_by"] == "reviewer@example.com"
+
+
 @pytest.mark.vcr
 @pytest.mark.asyncio
 async def test_tool_exception_is_logged_as_error(memory_logger):
