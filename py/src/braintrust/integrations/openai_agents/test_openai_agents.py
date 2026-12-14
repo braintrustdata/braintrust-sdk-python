@@ -13,6 +13,51 @@ TEST_MODEL = "gpt-6-luna"
 TEST_PROMPT = "What is 2+2? Just the number."
 TEST_AGENT_INSTRUCTIONS = "You are a helpful assistant. Be very concise."
 
+# Expected metadata allowlists. Kept independent of the integration's own
+# constants so a newly emitted field fails the tests until it is reviewed.
+RESPONSE_METADATA_ALLOWLIST = {
+    "id",
+    "object",
+    "created_at",
+    "status",
+    "incomplete_details",
+    "background",
+    "model",
+    "instructions",
+    "temperature",
+    "top_p",
+    "max_output_tokens",
+    "frequency_penalty",
+    "presence_penalty",
+    "tools",
+    "tool_choice",
+    "parallel_tool_calls",
+    "max_tool_calls",
+    "reasoning",
+    "text",
+    "truncation",
+    "store",
+    "previous_response_id",
+    "conversation",
+    "tool_usage",
+    "served_service_tier",
+}
+GENERATION_METADATA_ALLOWLIST = {
+    "model",
+    "tools",
+    "temperature",
+    "top_p",
+    "max_tokens",
+    "frequency_penalty",
+    "presence_penalty",
+    "tool_choice",
+    "parallel_tool_calls",
+    "reasoning",
+    "verbosity",
+    "truncation",
+    "requested_service_tier",
+}
+
 
 @pytest.fixture
 def memory_logger():
@@ -142,7 +187,22 @@ async def test_openai_agents_integration_setup_creates_spans(memory_logger, monk
 
     response_spans = [span for span in llm_spans if span.get("span_attributes", {}).get("name") == "Response"]
     assert response_spans
-    assert any(span.get("metadata", {}).get("user") == "preserve-me" for span in response_spans)
+    for span in response_spans:
+        metadata = span["metadata"]
+        # Only individually allowlisted Response fields reach span metadata.
+        assert set(metadata) <= RESPONSE_METADATA_ALLOWLIST, set(metadata) - RESPONSE_METADATA_ALLOWLIST
+        assert metadata["model"] == TEST_MODEL
+        assert metadata["instructions"] == TEST_AGENT_INSTRUCTIONS
+        assert metadata["temperature"] == 1.0
+        assert metadata["top_p"] == 0.98
+        assert metadata["tool_choice"] == "auto"
+        assert metadata["parallel_tool_calls"] is True
+        assert metadata["status"] == "completed"
+        assert metadata["id"].startswith("resp_")
+        # The provider metadata object and non-allowlisted Response fields are not copied.
+        assert "user" not in metadata
+        for key in ("billing", "prompt_cache_key", "prompt_cache_retention", "service_tier", "top_logprobs"):
+            assert key not in metadata
     # No tier was requested; the Responses API reports the tier that served the call.
     for span in response_spans:
         assert span["metadata"]["served_service_tier"] == "default"
@@ -353,6 +413,15 @@ async def test_openai_agents_chat_completions_requested_service_tier(memory_logg
     generation_spans = [s for s in spans if s.get("span_attributes", {}).get("name") == "Generation"]
     assert len(generation_spans) == 1
     metadata = generation_spans[0]["metadata"]
+    # The traced ModelSettings dump is not copied; allowlisted settings are selected individually.
+    assert set(metadata) <= GENERATION_METADATA_ALLOWLIST, set(metadata) - GENERATION_METADATA_ALLOWLIST
+    assert metadata["model"] == TEST_MODEL
+    assert metadata["reasoning"]["effort"] == "none"
+    assert all(value is not None for value in metadata.values())
+    if traces_tools:
+        assert metadata["tool_choice"] == "none"
+    else:
+        assert "tool_choice" not in metadata
     if traces_tools:
         (tool,) = metadata["tools"]
         assert tool["type"] == "function"
@@ -364,8 +433,9 @@ async def test_openai_agents_chat_completions_requested_service_tier(memory_logg
         assert "tools" not in metadata
     # Generation spans carry no response tier, so only the requested tier can be recorded.
     assert "served_service_tier" not in metadata
-    # openai-agents >= 0.14 no longer traces ``extra_args``, so the requested tier is unavailable.
-    if "extra_args" in (metadata.get("model_config") or {}):
+    # openai-agents >= 0.14 traces ``ModelSettings.to_traceable_dict()``, which omits
+    # ``extra_args``, so the requested tier is unavailable there.
+    if not hasattr(agents.ModelSettings, "to_traceable_dict"):
         assert metadata["requested_service_tier"] == "auto"
     else:
         assert "requested_service_tier" not in metadata
@@ -415,6 +485,41 @@ async def test_openai_agents_incomplete_response_usage(memory_logger):
     assert metrics["prompt_cache_creation_tokens"] == usage.input_tokens_details.cache_write_tokens
     assert "prompt_cache_write_tokens" not in metrics
     assert metrics["completion_reasoning_tokens"] == usage.output_tokens_details.reasoning_tokens
+
+
+def test_voice_span_model_config_allowlist(memory_logger):
+    """Transcription/speech spans keep allowlisted voice settings, not the whole model_config."""
+    import agents
+    from agents.tracing import speech_span, trace, transcription_span
+
+    agents.set_tracing_disabled(False)
+    agents.set_trace_processors([BraintrustTracingProcessor()])
+
+    with trace("voice-workflow"):
+        with transcription_span(
+            model="gpt-4o-transcribe",
+            input="<audio>",
+            output="hello",
+            model_config={
+                "temperature": 0.2,
+                "language": "en",
+                "prompt": "Customer support call for account 1234",
+                "keywords": ["account"],
+                "turn_detection": {"type": "server_vad"},
+            },
+        ):
+            pass
+        with speech_span(
+            model="gpt-4o-mini-tts",
+            input="hello",
+            output="<audio>",
+            model_config={"voice": "ash", "speed": 1.0, "instructions": "Speak like a pirate."},
+        ):
+            pass
+
+    spans = {span["span_attributes"]["name"]: span for span in memory_logger.pop()}
+    assert spans["Transcription"]["metadata"] == {"model": "gpt-4o-transcribe", "temperature": 0.2, "language": "en"}
+    assert spans["Speech"]["metadata"] == {"model": "gpt-4o-mini-tts", "voice": "ash", "speed": 1.0}
 
 
 class TestAutoInstrumentOpenAIAgents:
