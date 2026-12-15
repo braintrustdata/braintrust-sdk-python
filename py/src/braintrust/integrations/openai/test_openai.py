@@ -149,6 +149,16 @@ def _supports_agents_api() -> bool:
     return True
 
 
+def _supports_agent_session_expiration() -> bool:
+    try:
+        from openai.resources.beta.agents.sessions.sessions import Sessions
+
+        parameters = inspect.signature(Sessions.create).parameters
+        return "access_programs" in parameters and "expires_after" in parameters
+    except (ImportError, AttributeError, ValueError):
+        return False
+
+
 def _supports_responses_access_programs() -> bool:
     try:
         from openai.resources.responses import Responses
@@ -820,6 +830,37 @@ def test_openai_agents_session_budget_reached(memory_logger):
     }
     assert task_span["metadata"]["spend_control"] == {"limit": 1}
     assert task_span["metrics"]["start"] <= span_update["metrics"]["end"]
+
+
+@pytest.mark.skipif(
+    not _supports_agent_session_expiration(),
+    reason="Agents API session access programs and expiration are not available in this SDK version",
+)
+@pytest.mark.parametrize(
+    "expires_after",
+    ({"anchor": "last_active_at", "minutes": 5}, None),
+    ids=("expires_after", "no_expiration"),
+)
+@pytest.mark.vcr
+def test_openai_agents_session_access_programs_and_expiration(memory_logger, expires_after):
+    access_programs = {"cyber": "standard"}
+    client = wrap_openai(openai.OpenAI())
+    with client.beta.agents.sessions.create(
+        access_programs=access_programs,
+        agent={"model": "gpt-6-astra"},
+        environment={"type": "none"},
+        expires_after=expires_after,
+        input="Reply with exactly OK.",
+        stream=True,
+        stream_options={"include_obfuscation": False},
+    ) as stream:
+        for _ in stream:
+            pass
+
+    (task_span,) = _find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.TASK)
+    assert task_span["metadata"]["access_programs"] == access_programs
+    # An explicit None disables expiration and must stay visible in the trace.
+    assert task_span["metadata"]["expires_after"] == expires_after
 
 
 @sync_async
