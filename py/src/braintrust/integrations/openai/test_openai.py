@@ -2213,8 +2213,9 @@ def test_openai_images_generate(memory_logger):
 
     prompt = "A tiny red square on a white background"
     client = wrap_openai(openai.OpenAI())
+    # Request a model alias; the response reports the dated model that served it.
     response = client.images.generate(
-        model=IMAGE_MODEL,
+        model="gpt-image-2",
         prompt=prompt,
         size="1024x1024",
     )
@@ -2226,7 +2227,8 @@ def test_openai_images_generate(memory_logger):
     spans = memory_logger.pop()
     assert len(spans) == 1
     span = spans[0]
-    assert span["metadata"]["model"] == IMAGE_MODEL
+    # Older SDKs don't expose the served model, so the requested alias is logged.
+    assert span["metadata"]["model"] == (getattr(response, "model", None) or "gpt-image-2")
     assert span["metadata"]["provider"] == "openai"
     assert span["input"] == prompt
     assert span["output"]["images_count"] == 1

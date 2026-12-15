@@ -1,15 +1,15 @@
 interactions:
 - request:
-    body: '{"model":"gpt-image-2.6-flare","prompt":"A tiny red square on a white background","size":"1024x1024"}'
+    body: '{"model":"gpt-image-2","prompt":"A tiny red square on a white background","size":"1024x1024"}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
-      - '101'
+      - '93'
       content-type:
       - application/json
       host:
@@ -33,18 +33,18 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/images/generations
   response:
     body:
-      string: '{"created": 1797265020, "background": "opaque", "data": [{"b64_json":
+      string: '{"created": 1797268976, "background": "opaque", "data": [{"b64_json":
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
-        "generation_id": "09785313-f6fb-46b1-adb2-4181bec1464d"}], "model": "gpt-image-2.6-flare",
-        "output_format": "png", "quality": "high", "safety_identifier": null, "size":
+        "generation_id": "ae7f1674-e91b-4bad-9cb3-e032e047b93e"}], "model": "gpt-image-2-2026-04-21",
+        "output_format": "png", "quality": "low", "safety_identifier": null, "size":
         "1024x1024", "usage": {"input_tokens": 14, "input_tokens_details": {"image_tokens":
-        0, "text_tokens": 14}, "output_tokens": 1758, "output_tokens_details": {"image_tokens":
-        1758, "text_tokens": 0}, "total_tokens": 1772}}'
+        0, "text_tokens": 14}, "output_tokens": 196, "output_tokens_details": {"image_tokens":
+        196, "text_tokens": 0}, "total_tokens": 210}}'
     headers:
       access-control-expose-headers:
       - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
@@ -54,17 +54,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e8404fafae080-YYZ
+      - a69ee4950e04b9b7-YYZ
       connection:
       - keep-alive
       content-length:
-      - '558'
+      - '557'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:17:00 GMT
+      - Mon, 14 Dec 2026 17:22:56 GMT
       openai-processing-ms:
-      - '5574'
+      - '6188'
       openai-version:
       - '2020-10-01'
       server:
@@ -76,7 +76,7 @@ interactions:
       x-content-type-options:
       - nosniff
       x-request-id:
-      - req_e0ea42fbce9c42399a118b389635240c
+      - req_2871a73bec074ba7ace2df84754f1051
     status:
       code: 200
       message: OK
