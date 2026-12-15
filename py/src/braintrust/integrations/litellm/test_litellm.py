@@ -1128,6 +1128,191 @@ def test_litellm_image_generation(memory_logger, is_async):
     assert span["input"] == prompt
     assert span["output"]["images_count"] == 1
     assert span["metrics"]["duration"] >= 0
+    # Only spec'd usage detail metrics; image models report completion_image_tokens.
+    assert not {"prompt_image_tokens", "prompt_text_tokens", "completion_text_tokens"} & set(span["metrics"])
+    if "completion_tokens" in span["metrics"]:
+        assert span["metrics"]["completion_image_tokens"] > 0
+
+
+# Metric keys the instrumentation spec allows on a streaming image span.
+_IMAGE_STREAM_METRIC_KEYS = {
+    "start",
+    "end",
+    "time_to_first_token",
+    "prompt_tokens",
+    "completion_tokens",
+    "tokens",
+    "completion_image_tokens",
+}
+_TINY_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="
+
+
+def _sanitize_image_stream_events(response):
+    """Replace streamed ``b64_json`` image payloads with a tiny PNG, keeping the SSE event shape."""
+    response = sanitize_generated_images(response)
+    body = response.get("body", {}).get("string")
+    if not body:
+        return response
+    text = body.decode() if isinstance(body, bytes) else body
+    if "b64_json" not in text:
+        return response
+    sanitized = re.sub(r'"b64_json":\s*"[^"]*"', f'"b64_json":"{_TINY_PNG_B64}"', text)
+    response["body"]["string"] = sanitized.encode() if isinstance(body, bytes) else sanitized
+    for name in response.get("headers", {}):
+        if name.lower() == "content-length":
+            response["headers"][name] = [str(len(sanitized.encode()))]
+    return response
+
+
+@pytest.mark.parametrize(
+    "is_async",
+    [
+        pytest.param(
+            is_async,
+            id=case,
+            marks=pytest.mark.vcr(
+                cassette_name=f"test_litellm_image_generation_streaming[{case}]",
+                before_record_response=_sanitize_image_stream_events,
+            ),
+        )
+        for is_async, case in ((False, "sync"), (True, "async"))
+    ],
+)
+@pytest.mark.parametrize("consumption", ["exhaust", "close"])
+def test_litellm_image_generation_streaming(memory_logger, is_async, consumption):
+    image_streaming = pytest.importorskip("litellm.images.streaming")
+    assert not memory_logger.pop()
+
+    caller_span = logger.current_span()
+    prompt = "A tiny green square on a white background"
+    request = dict(
+        # The provider prefix is stripped before the request, so the response reports a different model string.
+        model="openai/gpt-image-2.6-flare",
+        prompt=prompt,
+        size="1024x1024",
+        quality="low",
+        stream=True,
+        partial_images=1,
+    )
+    start = time.time()
+    if is_async:
+
+        async def consume():
+            stream = await litellm.aimage_generation(**request)
+            assert isinstance(stream, image_streaming.AsyncImageStream)
+            assert logger.current_span() is caller_span
+            events = []
+            if consumption == "close":
+                await stream.aclose()
+                return events
+            async for event in stream:
+                events.append(event)
+                # Consumers may drop the image payload once saved; the span must keep its copy.
+                event.b64_json = None
+            return events
+
+        events = asyncio.run(consume())
+    else:
+        stream = litellm.image_generation(**request)
+        assert isinstance(stream, image_streaming.ImageStream)
+        assert logger.current_span() is caller_span
+        events = []
+        if consumption == "close":
+            stream.close()
+        else:
+            for event in stream:
+                events.append(event)
+                event.b64_json = None
+    end = time.time()
+
+    assert logger.current_span() is caller_span
+    spans = memory_logger.pop()
+    assert len(spans) == 1
+    span = spans[0]
+    assert "error" not in span
+    assert span["span_attributes"]["name"] == "Image Generation"
+    assert span["span_attributes"]["type"] == "llm"
+    assert span["context"]["span_origin"]["instrumentation"]["name"] == "litellm-auto"
+    assert span["input"] == prompt
+    # Spec: metadata.model SHOULD be the model string from the API response.
+    assert span["metadata"]["model"] == "gpt-image-2.6-flare"
+    assert span["metadata"]["provider"] == "openai"
+    assert span["metadata"]["stream"] is True
+    assert span["metadata"]["partial_images"] == 1
+    metrics = span["metrics"]
+    assert start <= metrics["start"] <= metrics["end"] <= end
+    assert set(metrics) <= _IMAGE_STREAM_METRIC_KEYS
+
+    output = span["output"]
+    assert output["images_count"] == 1
+    assert output["size"] == "1024x1024"
+    assert output["quality"] == "low"
+    (image,) = output["images"]
+    assert isinstance(image["image_url"]["url"], Attachment)
+    assert image["mime_type"] == f"image/{output['output_format']}"
+    assert image["image_size_bytes"] > 0
+    # Usage is billed even when the caller closes early; LiteLLM reads the rest of the stream.
+    assert metrics["prompt_tokens"] > 0
+    assert metrics["completion_tokens"] > 0
+    assert metrics["tokens"] == metrics["prompt_tokens"] + metrics["completion_tokens"]
+    assert 0 < metrics["completion_image_tokens"] <= metrics["completion_tokens"]
+    # The spec has no field for a partial-image count, so it is not logged.
+    assert "partial_images_count" not in output
+
+    if consumption == "close":
+        # The caller never saw an event, so there is no time to first token.
+        assert "time_to_first_token" not in metrics
+        return
+
+    partials = [event for event in events if event.type == "image_generation.partial_image"]
+    completed = events[-1]
+    assert completed.type == "image_generation.completed"
+    # The provider may skip partial images for fast generations.
+    assert len(partials) + 1 == len(events)
+    assert output["output_format"] == completed.output_format
+    assert metrics["prompt_tokens"] == completed.usage.input_tokens
+    assert metrics["completion_tokens"] == completed.usage.output_tokens
+    assert metrics["tokens"] == completed.usage.total_tokens
+    assert metrics["completion_image_tokens"] == completed.usage.output_tokens_details["image_tokens"]
+    assert 0 <= metrics["time_to_first_token"] <= metrics["end"] - metrics["start"]
+
+
+@pytest.mark.vcr(
+    cassette_name="test_litellm_image_generation[async]",
+    before_record_response=sanitize_generated_images,
+    match_on=["method", "scheme", "host", "port", "path", "query", "body"],
+)
+@pytest.mark.asyncio
+async def test_litellm_aimage_generation_cancelled(memory_logger):
+    assert not memory_logger.pop()
+    response_received = asyncio.Event()
+
+    async def pause_response(_response):
+        # Hold the replayed response in the HTTP client until the caller cancels.
+        response_received.set()
+        await asyncio.Future()
+
+    model = "openai/gpt-image-2.6-flare" if LEGACY_CASSETTES else "gpt-image-2.6-flare"
+    async with AsyncOpenAI(http_client=httpx.AsyncClient(event_hooks={"response": [pause_response]})) as client:
+        attempt = asyncio.create_task(
+            litellm.aimage_generation(
+                client=client,
+                model=model,
+                prompt="A tiny blue square on a white background",
+                size="1024x1024",
+            )
+        )
+        await asyncio.wait_for(response_received.wait(), timeout=10)
+        attempt.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await attempt
+
+    (span,) = memory_logger.pop()
+    assert span["span_attributes"]["name"] == "Image Generation"
+    assert span["metadata"]["cancelled"] is True
+    assert "error" not in span
+    assert "output" not in span
+    assert span["metrics"]["end"] >= span["metrics"]["start"]
 
 
 @pytest.mark.vcr
