@@ -1531,6 +1531,18 @@ def _managed_agents_permission_policy(call_item: dict[str, Any] | None) -> str |
     return policy if isinstance(policy, str) else None
 
 
+def _managed_agents_permission_reason_code(call_item: dict[str, Any] | None) -> str | None:
+    # Only the auto policy's ask/deny judgement carries a reason_code (e.g. "high_risk").
+    evaluation = (call_item or {}).get("evaluation")
+    if not isinstance(evaluation, dict) or evaluation.get("type") != "auto":
+        return None
+    judgement = evaluation.get("evaluated_permission")
+    if not isinstance(judgement, dict):
+        return None
+    reason_code = judgement.get("reason_code")
+    return reason_code if isinstance(reason_code, str) else None
+
+
 def _managed_agents_tool_span_metadata(
     call_item: dict[str, Any] | None, result_item: dict[str, Any] | None
 ) -> dict[str, Any] | None:
@@ -1545,6 +1557,7 @@ def _managed_agents_tool_span_metadata(
             "evaluated_permission": (call_item or {}).get("evaluated_permission"),
             "tool_approval": _managed_agents_tool_approval(call_item),
             "permission_policy": _managed_agents_permission_policy(call_item),
+            "permission_reason_code": _managed_agents_permission_reason_code(call_item),
         }.items()
         if value is not None
     }
