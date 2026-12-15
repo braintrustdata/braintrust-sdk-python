@@ -5,7 +5,8 @@ import pytest
 from braintrust import logger
 from braintrust.integrations.openai_agents import BraintrustTracingProcessor, OpenAIAgentsIntegration
 from braintrust.integrations.test_utils import verify_autoinstrument_script
-from braintrust.test_helpers import init_test_logger
+from braintrust.span_types import SpanTypeAttribute
+from braintrust.test_helpers import find_spans_by_type, init_test_logger
 
 
 PROJECT_NAME = "test-project-openai-agents-tracing"
@@ -534,6 +535,46 @@ def test_voice_span_model_config_allowlist(memory_logger):
     spans = {span["span_attributes"]["name"]: span for span in memory_logger.pop()}
     assert spans["Transcription"]["metadata"] == {"model": "gpt-4o-transcribe", "temperature": 0.2, "language": "en"}
     assert spans["Speech"]["metadata"] == {"model": "gpt-4o-mini-tts", "voice": "ash", "speed": 1.0}
+
+
+@pytest.mark.asyncio
+@pytest.mark.vcr
+async def test_openai_agents_function_tool_call_id(memory_logger):
+    import agents
+    from agents import Agent, ModelSettings, function_tool
+    from agents.items import ToolCallItem
+    from agents.run import AgentRunner
+
+    agents.set_tracing_disabled(False)
+    agents.set_trace_processors([BraintrustTracingProcessor()])
+
+    @function_tool
+    def double(value: int) -> int:
+        """Double an integer."""
+        return 2 * value
+
+    agent = Agent(
+        name="test-agent",
+        model=TEST_MODEL,
+        instructions="Use the double tool to answer.",
+        tools=[double],
+        tool_use_behavior="stop_on_first_tool",
+        model_settings=ModelSettings(tool_choice="required"),
+    )
+    result = await AgentRunner().run(agent, "What is 21 doubled?")
+    assert result.final_output == "42"
+
+    (tool_call,) = [item for item in result.new_items if isinstance(item, ToolCallItem)]
+    call_id = tool_call.raw_item.call_id
+    assert call_id
+
+    (function_span,) = find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.TOOL)
+    assert function_span["span_attributes"]["name"] == "double"
+    # openai-agents >= 0.27 passes the tool call ID through an opt-in processor hook.
+    if hasattr(agents.tracing.TracingProcessor, "on_function_tool_call_id"):
+        assert function_span["metadata"]["tool_call_id"] == call_id
+    else:
+        assert "tool_call_id" not in (function_span.get("metadata") or {})
 
 
 class TestAutoInstrumentOpenAIAgents:
