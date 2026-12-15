@@ -3310,7 +3310,7 @@ Optional data scope for topic automation.
 
 
 TopicAutomationFacetModel: TypeAlias = Literal[
-    'brain-facet-latest', 'brain-facet-1', 'brain-facet-2'
+    'brain-facet-latest', 'brain-facet-1', 'brain-facet-2', 'brain-facet-3'
 ]
 """
 Optional facet model override for topic automation
