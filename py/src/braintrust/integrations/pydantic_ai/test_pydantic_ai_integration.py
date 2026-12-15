@@ -28,6 +28,7 @@ TEST_PROMPT = "What is 2+2? Answer with just the number."
 MAX_REASONABLE_TTFT_SECONDS = 30.0
 CONVERSATION_SUPPORTED = Version(pydantic_ai.__version__) >= Version("2.55.0")
 COMPACTION_SUPPORTED = Version(pydantic_ai.__version__) >= Version("2.77.0")
+ANSWERED_BY_SUPPORTED = Version(pydantic_ai.__version__) >= Version("2.81.0")
 COMPACTION_PROMPT = "Remember that my favorite color is blue. Reply with just the color."
 COMPACTION_FOCUS = "Keep the user's favorite color."
 
@@ -2000,9 +2001,11 @@ async def test_approval_required_tool_is_not_logged_as_error_and_resumes(memory_
 
     _assert_deferred_tool_span(_single_tool_span(memory_logger.pop(), "delete_file"), tool_call_id, "unapproved")
 
+    # answered_by is client-side only, so it doesn't change the recorded requests.
+    answered_by = {"answered_by": {tool_call_id: "reviewer@example.com"}} if ANSWERED_BY_SUPPORTED else {}
     second = await agent.run(
         message_history=first.all_messages(),
-        deferred_tool_results=DeferredToolResults(approvals={tool_call_id: True}),
+        deferred_tool_results=DeferredToolResults(approvals={tool_call_id: True}, **answered_by),
     )
 
     assert isinstance(second.output, str)
@@ -2012,7 +2015,45 @@ async def test_approval_required_tool_is_not_logged_as_error_and_resumes(memory_
     assert approved_span["output"] == "Deleted /tmp/report.txt"
     assert approved_span["metadata"]["tool_call_id"] == tool_call_id
     assert approved_span["metadata"]["tool_approval"] == "approved"
+    if ANSWERED_BY_SUPPORTED:
+        assert approved_span["metadata"]["tool_approval_answered_by"] == "reviewer@example.com"
     assert "deferred" not in approved_span["metadata"]
+
+
+@pytest.mark.vcr(cassette_name="test_answered_external_call_has_no_approval_metadata")
+@pytest.mark.asyncio
+@pytest.mark.skipif(not ANSWERED_BY_SUPPORTED, reason="answered_by requires pydantic-ai >= 2.81.0")
+async def test_answered_external_call_has_no_approval_metadata(memory_logger, tool_span_outcome):
+    """answered_by on a deferred call that was never an approval must not surface as approval metadata."""
+    from pydantic_ai import DeferredToolRequests, DeferredToolResults, RunContext
+    from pydantic_ai.capabilities import HandleDeferredToolCalls
+    from pydantic_ai.exceptions import CallDeferred
+
+    assert not memory_logger.pop()
+
+    async def answer(ctx: RunContext[None], requests: DeferredToolRequests) -> DeferredToolResults:
+        return DeferredToolResults(
+            calls={call.tool_call_id: "Job finished." for call in requests.calls},
+            answered_by={call.tool_call_id: "job-runner" for call in requests.calls},
+        )
+
+    agent = Agent(
+        MODEL,
+        model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=200),
+        capabilities=[HandleDeferredToolCalls(answer)],
+    )
+
+    @agent.tool_plain
+    def run_long_job(job_name: str) -> str:
+        """Start a long-running background job by name."""
+        raise CallDeferred()
+
+    result = await agent.run("Start the background job named 'nightly-report', then report its result.")
+
+    assert isinstance(result.output, str)
+    tool_span = _single_tool_span(memory_logger.pop(), "run_long_job")
+    assert "tool_approval" not in tool_span["metadata"]
+    assert "tool_approval_answered_by" not in tool_span["metadata"]
 
 
 @pytest.mark.vcr

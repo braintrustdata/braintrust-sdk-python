@@ -1290,14 +1290,24 @@ async def _process_tool_calls_wrapper(wrapped: Any, instance: Any, args: Any, kw
                     call = calls_by_id.get(part.tool_call_id)
                     if call is not None and call.tool_name == part.tool_name:
                         state.non_execution_call_ids.add(part.tool_call_id)
+                        metadata = {"tool_call_id": part.tool_call_id}
+                        _set_tool_approval(metadata, "denied", getattr(part, "answered_by", None))
                         with start_span(
                             name=call.tool_name,
                             type=SpanTypeAttribute.TOOL,
                             input=_tool_call_input(call),
-                            metadata={"tool_call_id": part.tool_call_id, "tool_approval": "denied"},
+                            metadata=metadata,
                         ):
                             pass
             yield event
+
+
+def _set_tool_approval(metadata: dict[str, Any], approval: str, answered_by: Any) -> None:
+    metadata["tool_approval"] = approval
+    # pydantic_ai >= 2.81 records who answered a deferred call (DeferredToolResults.answered_by). It also
+    # covers answered external calls, so only record it next to a known approval decision.
+    if answered_by is not None:
+        metadata["tool_approval_answered_by"] = answered_by
 
 
 async def _trace_tool_execution(
@@ -1320,7 +1330,8 @@ async def _trace_tool_execution(
     if args_valid:
         metadata["tool_outcome"] = "executed"
     if getattr(ctx, "tool_call_approved", False):
-        metadata["tool_approval"] = "approved"
+        # Private, but the only place the approver exists while the span is open (pydantic_ai's own instrumentation reads it too).
+        _set_tool_approval(metadata, "approved", getattr(ctx, "_answered_by", None))
 
     _mark_tool_span_emitted()
     deferral: CallDeferred | ApprovalRequired | None = None
@@ -1452,7 +1463,7 @@ def _create_tool_spans_from_messages_impl(result: Any) -> None:
             call, call_ts = matched_call
             metadata = {"tool_outcome": "reconstructed", "tool_call_id": tool_call_id}
             if outcome == "denied":
-                metadata["tool_approval"] = "denied"
+                _set_tool_approval(metadata, "denied", getattr(part, "answered_by", None))
 
             with start_span(
                 name=tool_name,
