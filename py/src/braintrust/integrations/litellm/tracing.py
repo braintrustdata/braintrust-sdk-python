@@ -1246,6 +1246,27 @@ async def _arerank_wrapper_async(wrapped, instance, args, kwargs):
         return rerank_response
 
 
+@dataclass
+class _TranscriptionUsageCapture:
+    response: Any = None
+    usage: Any = None
+
+
+_transcription_usage_capture: ContextVar[_TranscriptionUsageCapture | None] = ContextVar(
+    "litellm_transcription_usage_capture", default=None
+)
+
+
+def _audio_transcription_conversion_wrapper(wrapped, instance, args, kwargs):
+    response = wrapped(*args, **kwargs)
+    capture = _transcription_usage_capture.get()
+    if capture is not None:
+        # LiteLLM 1.74.0 filters usage out of the OpenAI response during conversion.
+        capture.response = response
+        capture.usage = _get_field(kwargs.get("response_object"), "usage")
+    return response
+
+
 @contextmanager
 def _trace_transcription(args, kwargs) -> Iterator[Callable[[Any], Any]]:
     params = dict(zip(("model", "file"), args)) | kwargs
@@ -1256,6 +1277,7 @@ def _trace_transcription(args, kwargs) -> Iterator[Callable[[Any], Any]]:
         )
     )
     stream_owns_span = False
+    capture = _TranscriptionUsageCapture()
 
     def trace_response(response: Any) -> Any:
         nonlocal stream_owns_span
@@ -1265,7 +1287,10 @@ def _trace_transcription(args, kwargs) -> Iterator[Callable[[Any], Any]]:
             stream_owns_span = True
             return stream
 
-        usage_metrics, usage_metadata = _transcription_usage(_get_field(response, "usage"))
+        usage = _get_field(response, "usage")
+        if usage is None and capture.response is response:
+            usage = capture.usage
+        usage_metrics, usage_metadata = _transcription_usage(usage)
         span.log(
             metrics=usage_metrics,
             output=_extract_transcription_text(response),
@@ -1278,6 +1303,7 @@ def _trace_transcription(args, kwargs) -> Iterator[Callable[[Any], Any]]:
         return response
 
     span.set_current()
+    token = _transcription_usage_capture.set(capture)
     try:
         start = time.time()
         yield trace_response
@@ -1285,6 +1311,7 @@ def _trace_transcription(args, kwargs) -> Iterator[Callable[[Any], Any]]:
         log_exc_info_to_span(span, type(error), error, error.__traceback__)
         raise
     finally:
+        _transcription_usage_capture.reset(token)
         span.unset_current()
         if not stream_owns_span:
             span.end()
@@ -1736,6 +1763,9 @@ def _update_audio_span_payload_from_params(params: dict[str, Any]) -> dict[str, 
 
     input_data = {"file": audio_file.attachment} if audio_file is not None else None
     metadata = _build_span_metadata(params, model)
+    if metadata["provider"] == "openai" and isinstance(model, str):
+        # The routing prefix is not part of the provider's pricing model ID.
+        metadata["model"] = model.removeprefix("openai/")
 
     return merge_dicts(
         span_info_d,

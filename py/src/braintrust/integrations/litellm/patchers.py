@@ -3,6 +3,7 @@
 from typing import Any
 
 from braintrust.integrations.base import FunctionWrapperPatcher
+from braintrust.integrations.versioning import detect_module_version
 
 from .tracing import (
     _acompletion_wrapper_async,
@@ -16,6 +17,7 @@ from .tracing import (
     _aspeech_wrapper_async,
     _atext_completion_wrapper_async,
     _atranscription_wrapper_async,
+    _audio_transcription_conversion_wrapper,
     _completion_wrapper,
     _decisions_wrapper,
     _embedding_wrapper,
@@ -230,6 +232,14 @@ class LiteLLMATranscriptionPatcher(FunctionWrapperPatcher):
     wrapper = _atranscription_wrapper_async
 
 
+class LiteLLMLegacyOpenAITranscriptionPatcher(_LiteLLMSubmodulePatcher):
+    name = "litellm.openai.transcription_usage"
+    target_module = "litellm.llms.openai.transcriptions.handler"
+    target_path = "convert_to_model_response_object"
+    version_spec = "==1.74.0"
+    wrapper = _audio_transcription_conversion_wrapper
+
+
 class LiteLLMRerankPatcher(FunctionWrapperPatcher):
     name = "litellm.rerank"
     target_path = "rerank"
@@ -279,6 +289,7 @@ _LITELLM_SUBMODULE_PATCHERS = (
     LiteLLMDecisionsModuleAdecisionsPatcher,
     LiteLLMSystemOneModuleSystemOnePatcher,
     LiteLLMSystemOneModuleASystemOnePatcher,
+    LiteLLMLegacyOpenAITranscriptionPatcher,
 )
 
 _ALL_LITELLM_PATCHERS = _LITELLM_MODULE_PATCHERS + _LITELLM_SUBMODULE_PATCHERS
@@ -296,7 +307,8 @@ def wrap_litellm(litellm: Any) -> Any:
     """
     for patcher in _LITELLM_MODULE_PATCHERS:
         patcher.wrap_target(litellm)
+    version = detect_module_version(litellm, ("litellm",))
     for patcher in _LITELLM_SUBMODULE_PATCHERS:
-        if patcher.applies(None, None, target=litellm) and not patcher.is_patched(None, None, target=litellm):
-            patcher.patch(None, None, target=litellm)
+        if patcher.applies(None, version, target=litellm) and not patcher.is_patched(None, version, target=litellm):
+            patcher.patch(None, version, target=litellm)
     return litellm
