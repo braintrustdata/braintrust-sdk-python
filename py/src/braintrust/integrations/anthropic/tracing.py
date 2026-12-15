@@ -1510,6 +1510,27 @@ def _managed_agents_tool_span_error(result_item: dict[str, Any] | None) -> str |
     return None
 
 
+# Spec tool approval states (features/tool-approval-metadata.md). "ask" is omitted
+# because the outcome depends on a later user.tool_confirmation event.
+_MANAGED_AGENTS_TOOL_APPROVAL = {"allow": "approved", "deny": "denied"}
+
+
+def _managed_agents_tool_approval(call_item: dict[str, Any] | None) -> str | None:
+    permission = (call_item or {}).get("evaluated_permission")
+    if not isinstance(permission, str):
+        return None
+    return _MANAGED_AGENTS_TOOL_APPROVAL.get(permission)
+
+
+def _managed_agents_permission_policy(call_item: dict[str, Any] | None) -> str | None:
+    # Select only the policy name; the evaluation object is an open provider union.
+    evaluation = (call_item or {}).get("evaluation")
+    if not isinstance(evaluation, dict):
+        return None
+    policy = evaluation.get("type")
+    return policy if isinstance(policy, str) else None
+
+
 def _managed_agents_tool_span_metadata(
     call_item: dict[str, Any] | None, result_item: dict[str, Any] | None
 ) -> dict[str, Any] | None:
@@ -1522,7 +1543,8 @@ def _managed_agents_tool_span_metadata(
             "tool_result_type": (result_item or {}).get("type"),
             "mcp_server_name": (call_item or {}).get("mcp_server_name"),
             "evaluated_permission": (call_item or {}).get("evaluated_permission"),
-            "evaluation": (call_item or {}).get("evaluation"),
+            "tool_approval": _managed_agents_tool_approval(call_item),
+            "permission_policy": _managed_agents_permission_policy(call_item),
         }.items()
         if value is not None
     }
