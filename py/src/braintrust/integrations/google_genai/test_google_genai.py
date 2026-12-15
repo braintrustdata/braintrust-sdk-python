@@ -72,6 +72,12 @@ NEEDS_GENERATE_CONTENT_SERVICE_TIER = pytest.mark.skipif(
     reason="google-genai too old for GenerateContentConfig.service_tier",
 )
 SERVICE_TIER_MODEL = "gemini-2.5-flash-lite"
+# ``interactions.create(cache_control=...)`` arrived in google-genai 3.9 together
+# with this type.
+_needs_interaction_cache_control = pytest.mark.skipif(
+    not hasattr(interactions, "CreateModelInteractionCacheControlParam"),
+    reason="google-genai too old for interactions cache_control",
+)
 
 
 def _sanitize_media_body(value):
@@ -1726,6 +1732,29 @@ def test_interactions_service_tier(memory_logger):
     create_span = find_span_by_name(find_spans_by_type(spans, SpanTypeAttribute.LLM), "interactions.create")
     assert response.service_tier == "flex"
     assert_service_tiers(create_span["metadata"], requested="flex", served="flex")
+
+
+@_needs_interaction_cache_control
+@pytest.mark.vcr
+def test_interactions_cache_control(memory_logger):
+    """``cache_control`` passed to ``interactions.create()`` is recorded on the span input."""
+    assert not memory_logger.pop()
+
+    client = _v1beta_client()
+    response = client.interactions.create(
+        model=INTERACTIONS_MODEL, input="Say hi in five words or less.", cache_control={"mode": "off"}
+    )
+    assert response.status == "completed"
+
+    spans = memory_logger.pop()
+    create_span = find_span_by_name(find_spans_by_type(spans, SpanTypeAttribute.LLM), "interactions.create")
+    assert create_span["input"]["cache_control"] == {"mode": "off"}
+    # Spec: metadata.model comes from the response, and Interactions
+    # total_cached_tokens maps to prompt_cached_tokens (reported zeros preserved).
+    assert create_span["metadata"]["model"] == response.model
+    assert create_span["metadata"]["provider"] == "google"
+    assert "cache_control" not in create_span["metadata"]
+    assert create_span["metrics"]["prompt_cached_tokens"] == response.usage.total_cached_tokens
 
 
 class TestAutoInstrumentGoogleGenAI:
