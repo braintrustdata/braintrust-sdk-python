@@ -22,6 +22,8 @@ from braintrust.test_helpers import find_spans_by_type, init_test_logger
 
 PROJECT_NAME = "test-cursor-sdk"
 TEST_MODEL = "composer-2.5"
+# Cursor rejects `output_schema` for Composer models.
+STRUCTURED_OUTPUT_MODEL = "grok-4.5"
 _REQUIRES_SYNC_BRIDGE = pytest.mark.skipif(
     os.name == "nt",
     reason="cursor-sdk's sync bridge uses os.get_blocking(), which is unavailable on Windows",
@@ -236,6 +238,78 @@ async def test_explicit_summary_traces_run(memory_logger, tmp_path, async_agent)
     assert all(
         span["context"]["span_origin"]["instrumentation"]["name"] == "cursor-sdk-auto" for span in (root, summary)
     )
+
+
+@pytest.mark.parametrize("async_agent", _BRIDGE_MODES)
+@pytest.mark.vcr
+@pytest.mark.asyncio
+async def test_structured_output_is_logged_as_output(memory_logger, tmp_path, async_agent):
+    import cursor_sdk
+
+    if not hasattr(cursor_sdk.SendOptions, "output_schema"):
+        pytest.skip("Cursor SDK does not support output_schema")
+    assert CursorSDKIntegration.setup()
+    workspace = str(_workspace(tmp_path))
+    schema = {
+        "type": "object",
+        "properties": {"city": {"type": "string"}, "country": {"type": "string"}},
+        "required": ["city", "country"],
+        "additionalProperties": False,
+    }
+    prompt = "What is the capital of France? Answer as JSON with the city and its country."
+    options = {
+        "model": STRUCTURED_OUTPUT_MODEL,
+        "api_key": _api_key(),
+        "local": cursor_sdk.LocalAgentOptions(cwd=workspace),
+    }
+    send_options = cursor_sdk.SendOptions(output_schema=schema)
+    if async_agent:
+        async with await cursor_sdk.AsyncClient.launch_bridge(workspace=workspace) as client:
+            async with await client.agents.create(**options) as agent:
+                result = await (await agent.send(prompt, send_options)).wait()
+    else:
+        with cursor_sdk.CursorClient.launch_bridge(workspace=workspace) as client:
+            with client.agents.create(**options) as agent:
+                result = agent.send(prompt, send_options).wait()
+
+    assert result.status == "finished"
+    assert result.structured_output == {"city": "Paris", "country": "France"}
+    (root,) = find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.TASK)
+    assert root["span_attributes"]["name"] == "Cursor Agent"
+    assert root["input"] == [{"role": "user", "content": prompt}]
+    assert root["output"] == result.structured_output
+    assert root["metadata"]["response_format"] == {"type": "json_schema", "json_schema": {"schema": schema}}
+    assert "output_schema" not in root["metadata"]
+    assert "result" not in root["metadata"]
+    assert root["context"]["span_origin"]["instrumentation"]["name"] == "cursor-sdk-auto"
+
+
+@_REQUIRES_SYNC_BRIDGE
+@pytest.mark.vcr
+def test_empty_structured_output_is_still_logged(memory_logger, tmp_path):
+    """A falsy structured reply such as `{}` is still the run's output."""
+    import cursor_sdk
+
+    if not hasattr(cursor_sdk.SendOptions, "output_schema"):
+        pytest.skip("Cursor SDK does not support output_schema")
+    assert CursorSDKIntegration.setup()
+    workspace = str(_workspace(tmp_path))
+    schema = {"type": "object", "properties": {}, "additionalProperties": False}
+    with cursor_sdk.CursorClient.launch_bridge(workspace=workspace) as client:
+        with client.agents.create(
+            model=STRUCTURED_OUTPUT_MODEL,
+            api_key=_api_key(),
+            local=cursor_sdk.LocalAgentOptions(cwd=workspace),
+        ) as agent:
+            result = agent.send(
+                "Reply with an empty JSON object.", cursor_sdk.SendOptions(output_schema=schema)
+            ).wait()
+
+    assert result.status == "finished"
+    assert result.structured_output == {}
+    (root,) = find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.TASK)
+    assert root["output"] == {}
+    assert "result" not in root["metadata"]
 
 
 @pytest.mark.parametrize("async_agent", _BRIDGE_MODES)
