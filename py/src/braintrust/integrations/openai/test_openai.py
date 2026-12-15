@@ -46,6 +46,7 @@ from packaging.version import Version
 from pydantic import BaseModel
 
 
+FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "fixtures")
 TEST_ORG_ID = "test-org-openai-py-tracing"
 PROJECT_NAME = "test-project-openai-py-tracing"
 TEST_MODEL = "gpt-6-luna"
@@ -157,6 +158,16 @@ def _supports_agent_session_expiration() -> bool:
         return "access_programs" in parameters and "expires_after" in parameters
     except (ImportError, AttributeError, ValueError):
         return False
+
+
+def _supports_responses_audio_and_video_inputs() -> bool:
+    try:
+        from openai.types.responses import response_input_audio_url_param, response_video_read_call_output_input_param
+
+        del response_input_audio_url_param, response_video_read_call_output_input_param
+    except ImportError:
+        return False
+    return True
 
 
 def _supports_responses_access_programs() -> bool:
@@ -1120,6 +1131,96 @@ def test_openai_chat_audio_input_tokens(memory_logger):
     assert metrics["completion_audio_tokens"] == response.usage.completion_tokens_details.audio_tokens == 0
 
 
+def _assert_logged_audio_url(part, capture_audio):
+    if capture_audio:
+        assert isinstance(part["audio_url"], Attachment)
+        assert part["audio_url"].reference["content_type"] == "audio/wav"
+    else:
+        assert "audio_url" not in part
+
+
+@pytest.mark.skipif(
+    not _supports_responses_audio_and_video_inputs(),
+    reason="Responses audio URL and video read inputs are not available in this SDK version",
+)
+@pytest.mark.parametrize("capture_audio", (True, False), ids=("capture_audio", "no_capture_audio"))
+@pytest.mark.vcr(cassette_name="test_openai_responses_audio_and_video_inputs")
+def test_openai_responses_audio_and_video_inputs(memory_logger, monkeypatch, capture_audio):
+    monkeypatch.setenv("BRAINTRUST_CAPTURE_USER_AUDIO_ATTACHMENTS", "true" if capture_audio else "false")
+    assert not memory_logger.pop()
+
+    # test_audio.wav is exactly one second long, matching the requested video interval.
+    audio_path = os.path.join(FIXTURES_DIR, "test_audio.wav")
+    with open(audio_path, "rb") as f:
+        audio_url = "data:audio/wav;base64," + base64.b64encode(f.read()).decode()
+    with open(os.path.join(FIXTURES_DIR, "decision-box.png"), "rb") as f:
+        frame_url = "data:image/png;base64," + base64.b64encode(f.read()).decode()
+
+    raw_client = openai.OpenAI()
+    with open(audio_path, "rb") as f:
+        audio_file = raw_client.files.create(file=f, purpose="user_data")
+
+    client = wrap_openai(openai.OpenAI())
+    tools = [{"type": "video_read", "execution": "client"}]
+    input_items = [
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "input_text",
+                    "text": "Describe both audio clips, then read the first second of the video (frames and audio) "
+                    "and describe what you see and hear.",
+                },
+                {"type": "input_audio", "audio_url": audio_url, "format": {"type": "audio/wav"}},
+                {"type": "input_audio", "file_id": audio_file.id, "format": {"type": "audio/wav"}},
+                {"type": "input_video_reference", "execution": "client", "video_id": "clip-1"},
+            ],
+        }
+    ]
+    try:
+        first = client.responses.create(model="gpt-6.3-astra", tools=tools, input=input_items)
+        call = next(item for item in first.output if item.type == "video_read_call")
+        video_output = {
+            "type": "video_read_call_output",
+            "call_id": call.call_id,
+            "execution": "client",
+            "status": "completed",
+            "output": {
+                "frames": [{"image_url": frame_url, "timestamp_seconds": call.start_seconds}],
+                "audio": {"audio_url": audio_url, "start_seconds": call.start_seconds},
+            },
+        }
+        second = client.responses.create(
+            model="gpt-6.3-astra",
+            tools=tools,
+            input=input_items + [item.model_dump(exclude_none=True) for item in first.output] + [video_output],
+        )
+    finally:
+        raw_client.files.delete(audio_file.id)
+    assert second.output_text
+
+    llm_spans = _find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.LLM)
+    assert len(llm_spans) == 2
+    for span in llm_spans:
+        _, audio_url_part, file_part, _ = span["input"][0]["content"]
+        # Files API references are not media and are logged unchanged.
+        assert file_part == {"type": "input_audio", "file_id": audio_file.id, "format": {"type": "audio/wav"}}
+        assert audio_url_part["format"] == {"type": "audio/wav"}
+        assert "input_audio" not in audio_url_part
+        _assert_logged_audio_url(audio_url_part, capture_audio)
+
+    logged_video_output = llm_spans[1]["input"][-1]
+    assert logged_video_output["call_id"] == call.call_id
+    (frame,) = logged_video_output["output"]["frames"]
+    assert isinstance(frame["image_url"], Attachment)
+    assert frame["image_url"].reference["content_type"] == "image/png"
+    assert frame["timestamp_seconds"] == call.start_seconds
+    logged_audio = logged_video_output["output"]["audio"]
+    assert logged_audio["start_seconds"] == call.start_seconds
+    _assert_logged_audio_url(logged_audio, capture_audio)
+    assert "base64," not in str(llm_spans[1]["input"])
+
+
 @pytest.mark.parametrize("value", [None, "false", "invalid", "true"])
 @pytest.mark.vcr(cassette_name="test_openai_chat_streaming_sync_preserves_audio_attachment")
 def test_openai_chat_streaming_sync_preserves_audio_attachment(memory_logger, monkeypatch, value):
@@ -2051,7 +2152,7 @@ def _is_wrapped(client):
 
 
 # Real speech keeps modern transcription coverage independent of silence hallucinations.
-TEST_AUDIO_FILE = os.path.join(os.path.dirname(__file__), "..", "..", "fixtures", "test_speech.wav")
+TEST_AUDIO_FILE = os.path.join(FIXTURES_DIR, "test_speech.wav")
 STREAMING_TRANSCRIPTION_MODEL = "gpt-transcribe"
 
 
