@@ -1753,6 +1753,9 @@ def _extract_model_info_from_model_instance(model: Any) -> tuple[str | None, str
 
     if hasattr(model, "model_name"):
         model_name = model.model_name
+        if provider := getattr(model, "system", None):
+            return model_name, provider
+
         class_name = type(model).__name__
         provider = None
         if "OpenAI" in class_name:
@@ -2054,7 +2057,7 @@ def _build_agent_input_and_metadata(args: Any, kwargs: Any, instance: Any) -> tu
             logger.debug(f"Failed to extract conversation for tracing: {e}")
 
     if "model" in kwargs:
-        model_name, provider = _parse_model_string(kwargs["model"])
+        model_name, provider = _extract_model_info_from_model_instance(kwargs["model"])
     else:
         model_name, provider = _extract_model_info(instance)
 

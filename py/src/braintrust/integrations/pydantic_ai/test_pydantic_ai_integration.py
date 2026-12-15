@@ -392,9 +392,12 @@ async def test_agent_compact_history_with_wrapped_model(memory_logger, model_kin
 
     assert inspect.getattr_static(model_class, "compact_messages") is compact_messages
     assert len(result.compactions) == 1
-    (compaction_span,) = [
-        span for span in memory_logger.pop() if span["span_attributes"]["name"] == "compact gpt-6-luna"
-    ]
+    spans = memory_logger.pop()
+    (agent_span,) = [span for span in spans if span["span_attributes"]["name"] == "agent_run [agent]"]
+    assert agent_span["metadata"]["model"] == model.model_name
+    assert agent_span["metadata"]["provider"] == "openai"
+
+    (compaction_span,) = [span for span in spans if span["span_attributes"]["name"] == "compact gpt-6-luna"]
     assert compaction_span["metrics"]["tokens"] > 0
 
 
