@@ -1339,18 +1339,17 @@ def test_litellm_transcription(memory_logger, is_async):
     spans = memory_logger.pop()
     assert len(spans) == 1
     span = spans[0]
-    assert span["metadata"]["model"] == model
     assert span["metadata"]["provider"] == "openai"
     assert isinstance(span["input"]["file"], Attachment)
     assert span["input"]["file"].reference["filename"] == Path(TEST_TRANSCRIPTION_FILE).name
     assert span["input"]["file"].reference["content_type"] in ("audio/x-wav", "audio/wav")  # OS-dependent
     assert span["output"] == response.text
     assert "seconds" not in span["metrics"]
-    if getattr(response, "usage", None) is not None:
-        assert span["metrics"]["usage_seconds"] == 3
-        assert span["metadata"]["contrib.litellm.usage"] == {"type": "duration", "seconds": 3}
-    else:
-        assert "usage_seconds" not in span["metrics"]
+    assert span["metrics"]["usage_seconds"] == 3
+    assert span["metadata"]["contrib.litellm.usage"] == {"type": "duration", "seconds": 3}
+    assert span["metadata"]["model"] == TEST_TRANSCRIPTION_MODEL
+    if LEGACY_CASSETTES:
+        assert getattr(response, "usage", None) is None
     if "languages" in inspect.signature(litellm.transcription).parameters:
         assert span["metadata"]["languages"] == [{"code": "en"}]
 
