@@ -1,6 +1,6 @@
 interactions:
 - request:
-    body: '{"model":"gpt-6-luna","input":"What''s 12 + 12?","reasoning":{"effort":"low"},"service_tier":"auto"}'
+    body: '{"model":"gpt-6-luna","input":"What''s 12 + 12?","reasoning":{"effort":"low"},"service_tier":"auto","background_options":{"completion_window":"soonest"}}'
     headers:
       accept:
       - '*/*'
@@ -9,7 +9,7 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '99'
+      - '152'
       content-type:
       - application/json
       host:
@@ -21,16 +21,16 @@ interactions:
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265178,\n  \"created_at\":
-        1797265177,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_046c723cfff2412a016b201719972487d2b6c181831c8324c2\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797268373,\n  \"created_at\":
+        1797268373,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_044387cbb769ec0a016b20239544d887d2960a1f0db7835483\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
         \         \"text\": \"24\",\n          \"type\": \"output_text\"\n        }\n
-        \     ],\n      \"id\": \"msg_046c723cfff2412a016b201719d37c87d2871fc2b2ea12e281\",\n
+        \     ],\n      \"id\": \"msg_044387cbb769ec0a016b202395795487d2945f8e5168576d88\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
@@ -61,7 +61,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e87ff1deaac25-YYZ
+      - a69ed6049a704676-YYZ
       connection:
       - keep-alive
       content-length:
@@ -69,9 +69,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:19:38 GMT
+      - Mon, 14 Dec 2026 17:12:53 GMT
       openai-processing-ms:
-      - '758'
+      - '438'
       openai-version:
       - '2020-10-01'
       server:
@@ -95,7 +95,7 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_16d958c2fccc4f5d88aad9c54b933898
+      - req_dca819c6f72b426f9863939d81ae96ff
     status:
       code: 200
       message: OK

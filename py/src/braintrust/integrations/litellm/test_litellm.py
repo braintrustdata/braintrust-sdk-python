@@ -30,6 +30,7 @@ from braintrust.integrations.test_utils import (
 )
 from braintrust.integrations.versioning import detect_module_version, version_satisfies
 from braintrust.test_helpers import assert_dict_matches, init_test_logger
+from litellm.types.llms.openai import ResponsesAPIOptionalRequestParams
 from openai import AsyncOpenAI, AsyncStream, OpenAI, Stream
 
 
@@ -50,6 +51,9 @@ TEST_CACHE_MODEL = TEST_TEXT_MODEL
 TEST_CACHEABLE_PROMPT = "Braintrust LiteLLM prompt caching regression context. " * 400
 TEST_AUDIO_FILE = os.path.join(os.path.dirname(__file__), "..", "..", "fixtures", "test_audio.wav")
 TEST_TRANSCRIPTION_FILE = str(Path(TEST_AUDIO_FILE).with_name("test_speech.wav"))
+# Newer LiteLLM forwards Responses ``background_options`` to the provider. It arrives through
+# ``**kwargs``, so ``inspect.signature(litellm.responses)`` can't detect it; read the TypedDict.
+SUPPORTS_BACKGROUND_OPTIONS = "background_options" in ResponsesAPIOptionalRequestParams.__annotations__
 
 
 @pytest.fixture(scope="module")
@@ -319,20 +323,34 @@ def _read_speech(is_async: bool, stream: bool, **kwargs) -> bytes:
     return b"".join(response.iter_bytes()) if stream else response.content
 
 
-@pytest.mark.vcr(match_on=["method", "scheme", "host", "port", "path", "query", "body"])
-@sync_async
-@pytest.mark.parametrize("stream", [False, True], ids=["blocking", "streaming"])
-def test_litellm_speech(memory_logger, is_async, stream):
+@pytest.mark.parametrize(
+    "extra,stream,is_async",
+    [
+        pytest.param(
+            extra,
+            stream,
+            is_async,
+            id=f"{fmt}-{mode}-{flavor}",
+            marks=pytest.mark.vcr(
+                cassette_name=f"{cassette}[{mode}-{flavor}]",
+                match_on=["method", "scheme", "host", "port", "path", "query", "body"],
+            ),
+        )
+        for fmt, extra, cassette in (
+            ("mp3", {"response_format": "mp3"}, "test_litellm_speech"),
+            # Without ``response_format``, the attachment still gets the provider's audio type.
+            ("default", {}, "test_litellm_speech_default_format"),
+        )
+        for stream, mode in ((False, "blocking"), (True, "streaming"))
+        for is_async, flavor in ((False, "sync"), (True, "async"))
+    ],
+)
+def test_litellm_speech(memory_logger, is_async, stream, extra):
     if not version_satisfies(detect_module_version(litellm, ("litellm",)), ">=1.112.0"):
         pytest.skip("speech(stream=True) and OpenAI speech usage require LiteLLM >=1.112.0")
 
     audio = _read_speech(
-        is_async,
-        stream,
-        model=TEST_SPEECH_MODEL,
-        input="Hello from Braintrust.",
-        voice="alloy",
-        response_format="mp3",
+        is_async, stream, model=TEST_SPEECH_MODEL, input="Hello from Braintrust.", voice="alloy", **extra
     )
     assert audio
 
@@ -347,6 +365,8 @@ def test_litellm_speech(memory_logger, is_async, stream):
     (attachment,) = memory_logger.upload_attempts
     assert isinstance(attachment, Attachment)
     assert attachment.reference["filename"].startswith("generated_speech")
+    assert attachment.reference["filename"].endswith(".mp3")
+    assert attachment.reference["content_type"] == "audio/mpeg"
     assert span["output"]["file"]["file_data"] == attachment.reference
     assert attachment.data == audio
     assert span["metrics"]["prompt_tokens"] > 0
@@ -355,26 +375,6 @@ def test_litellm_speech(memory_logger, is_async, stream):
     if stream:
         assert span["metadata"]["stream"] is True
         assert 0 <= span["metrics"]["time_to_first_token"] <= span["metrics"]["duration"]
-
-
-@pytest.mark.vcr(match_on=["method", "scheme", "host", "port", "path", "query", "body"])
-@sync_async
-@pytest.mark.parametrize("stream", [False, True], ids=["blocking", "streaming"])
-def test_litellm_speech_default_format(memory_logger, is_async, stream):
-    """Without ``response_format``, the attachment still gets the provider's audio type."""
-    if not version_satisfies(detect_module_version(litellm, ("litellm",)), ">=1.112.0"):
-        pytest.skip("speech(stream=True) requires LiteLLM >=1.112.0")
-
-    audio = _read_speech(is_async, stream, model=TEST_SPEECH_MODEL, input="Hello from Braintrust.", voice="alloy")
-    assert audio
-
-    memory_logger.flush()
-    (span,) = memory_logger.pop()
-    assert span["output"]["mime_type"] == "audio/mpeg"
-    (attachment,) = memory_logger.upload_attempts
-    assert attachment.reference["content_type"] == "audio/mpeg"
-    assert attachment.reference["filename"].endswith(".mp3")
-    assert attachment.data == audio
 
 
 @pytest.mark.vcr(
@@ -900,6 +900,8 @@ def test_litellm_responses(memory_logger, is_async, stream):
         params["instructions"] = "Just the number please"
     else:
         params["service_tier"] = "auto"
+        if SUPPORTS_BACKGROUND_OPTIONS:
+            params["background_options"] = {"completion_window": "soonest"}
     start = time.time()
     response = run(
         is_async,
@@ -938,6 +940,8 @@ def test_litellm_responses(memory_logger, is_async, stream):
     assert_service_tiers(
         span["metadata"], requested=params.get("service_tier") if forwards_tier else None, served="default"
     )
+    if "background_options" in params:
+        assert span["metadata"]["background_options"] == {"completion_window": "soonest"}
 
 
 @sync_async
