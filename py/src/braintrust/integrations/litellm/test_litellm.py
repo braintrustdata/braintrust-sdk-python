@@ -36,11 +36,11 @@ from openai import AsyncOpenAI, AsyncStream, OpenAI, Stream
 
 TEST_ORG_ID = "test-org-litellm-py-tracing"
 PROJECT_NAME = "test-project-litellm-py-tracing"
-# Use bundled chat and transcription models for the legacy recordings.
+# Use the bundled chat model for the legacy recordings.
 LEGACY_CASSETTES = os.getenv("BRAINTRUST_TEST_PACKAGE_VERSION") == "1.74.0"
 LATEST_TEST_MODEL = "gpt-6-luna"
 TEST_MODEL = "gpt-4.1-mini" if LEGACY_CASSETTES else LATEST_TEST_MODEL
-TEST_TRANSCRIPTION_MODEL = "whisper-1" if LEGACY_CASSETTES else "gpt-transcribe"
+TEST_TRANSCRIPTION_MODEL = "gpt-transcribe"
 COMPLETION_REASONING_PARAMS = (
     {} if LEGACY_CASSETTES else {"reasoning_effort": "none", "allowed_openai_params": ["reasoning_effort"]}
 )
@@ -1315,17 +1315,19 @@ async def test_litellm_aimage_generation_cancelled(memory_logger):
     assert span["metrics"]["end"] >= span["metrics"]["start"]
 
 
-@pytest.mark.vcr
+@pytest.mark.vcr(filter_post_data_parameters=[("file", "<audio>")])
 @sync_async
 def test_litellm_transcription(memory_logger, is_async):
     assert not memory_logger.pop()
 
+    # LiteLLM 1.74.0 needs an explicit provider for models outside its bundled catalog.
+    model = f"openai/{TEST_TRANSCRIPTION_MODEL}" if LEGACY_CASSETTES else TEST_TRANSCRIPTION_MODEL
     with open(TEST_TRANSCRIPTION_FILE, "rb") as f:
         response = _run(
             is_async,
             litellm.transcription,
             litellm.atranscription,
-            model=TEST_TRANSCRIPTION_MODEL,
+            model=model,
             file=f,
             response_format="json",
             extra_body={"response_format": "json"},
@@ -1337,7 +1339,7 @@ def test_litellm_transcription(memory_logger, is_async):
     spans = memory_logger.pop()
     assert len(spans) == 1
     span = spans[0]
-    assert span["metadata"]["model"] == TEST_TRANSCRIPTION_MODEL
+    assert span["metadata"]["model"] == model
     assert span["metadata"]["provider"] == "openai"
     assert isinstance(span["input"]["file"], Attachment)
     assert span["input"]["file"].reference["filename"] == Path(TEST_TRANSCRIPTION_FILE).name
