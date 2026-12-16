@@ -118,6 +118,19 @@ def test_dataclass_unreadable_field_keeps_readable_fields():
     }
 
 
+def test_deep_copy_floats_at_depth_limit():
+    class FloatSubclass(float):
+        pass
+
+    finite_subclass = FloatSubclass(1.5)
+    payload = [0.5, float("nan"), float("inf"), finite_subclass, FloatSubclass("-inf")]
+
+    copied = bt_safe_deep_copy(payload, max_depth=1)
+
+    assert copied == [0.5, "NaN", "Infinity", finite_subclass, "-Infinity"]
+    assert copied[3] is finite_subclass
+
+
 class TestBTJson(TestCase):
     def testdeep_copy_event_basic(self):
         original = {
