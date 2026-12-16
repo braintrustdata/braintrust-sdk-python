@@ -218,20 +218,20 @@ def bt_safe_deep_copy(obj: Any, max_depth: int = MAX_DEPTH):
 
     def _deep_copy_object(v: Any, depth: int = 0) -> Any:
         # Fast path: primitives don't need deep copy or circular ref tracking.
-        if v is None or v is True or v is False:
-            return v
         tv = type(v)
-        if tv is int or tv is str:
+        if tv is str or tv is int or tv is bool or v is None:
             return v
-        if tv is float or isinstance(v, float):
-            if math.isnan(v):
-                return "NaN"
-            if math.isinf(v):
-                return "Infinity" if v > 0 else "-Infinity"
-            return v
-        # Catch str/int subclasses (e.g. str-enums)
-        if isinstance(v, (int, str)):
-            return v
+        if tv is float:
+            return v if math.isfinite(v) else _json_safe_float(v)
+
+        # Built-in containers can skip the checks for scalar subclasses.
+        is_dict = tv is dict
+        is_sequence = tv is list or tv is tuple
+        if not (is_dict or is_sequence):
+            if isinstance(v, float):
+                return _json_safe_float(v)
+            if isinstance(v, (int, str)):
+                return v
 
         if depth >= max_depth:
             return "<max depth exceeded>"
@@ -240,10 +240,11 @@ def bt_safe_deep_copy(obj: Any, max_depth: int = MAX_DEPTH):
         if obj_id in visited:
             return "<circular reference>"
         visited_add(obj_id)
+        next_depth = depth + 1
         try:
             # Fast paths for builtin containers (the most common values in log data).
             # Type identity checks avoid the slow isinstance(v, Mapping) for them.
-            if tv is dict or (tv is not list and tv is not tuple and isinstance(v, Mapping)):
+            if is_dict or (not is_sequence and isinstance(v, Mapping)):
                 result = {}
                 for k in v:
                     if type(k) is str:
@@ -253,15 +254,15 @@ def bt_safe_deep_copy(obj: Any, max_depth: int = MAX_DEPTH):
                             key_str = str(k)
                         except Exception:
                             key_str = f"<non-stringifiable-key: {type(k).__name__}>"
-                    result[key_str] = _deep_copy_object(v[k], depth + 1)
+                    result[key_str] = _deep_copy_object(v[k], next_depth)
                 return result
-            if tv is list or tv is tuple or isinstance(v, set):
-                return [_deep_copy_object(x, depth + 1) for x in v]
+            if is_sequence or isinstance(v, set):
+                return [_deep_copy_object(x, next_depth) for x in v]
 
             try:
                 # Dataclass fields go back through this walker so nested attachments keep
                 # their identity and share its cycle/depth tracking.
-                converted = _to_bt_safe(v, _deep_copy_object, depth + 1)
+                converted = _to_bt_safe(v, _deep_copy_object, next_depth)
             except Exception:
                 return f"<non-sanitizable: {type(v).__name__}>"
             # Other conversions (model_dump(), dict(), JSON round-trips) return fresh
