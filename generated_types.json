@@ -7819,7 +7819,20 @@
               "description": "A delivery action available to an automation"
             },
             "maxItems": 20,
-            "description": "Project-wide Slack, webhook, and PagerDuty destinations for new and reactivated Pattern alerts. An empty array disables alerts."
+            "description": "Project-wide Slack, webhook, and PagerDuty destinations for every Pattern alert. A Pattern alert with routing rules also goes to the destinations of each one the project uses, and their Slack channels link to the alert in this Slack destination. An empty array disables alerts that match none of the routing rules."
+          },
+          "alert_routing_rule_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "ID of a routing rule"
+            },
+            "description": "IDs of the routing rules this project uses. They can belong to any project in the organization. Agents see only these rules, and routed alerts go only to their destinations. Unset or empty uses none."
           },
           "pattern_alert_min_severity": {
             "type": [

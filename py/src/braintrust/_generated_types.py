@@ -2473,7 +2473,11 @@ class ProjectSettings(TypedDict):
         ]
     ]
     """
-    Project-wide Slack, webhook, and PagerDuty destinations for new and reactivated Pattern alerts. An empty array disables alerts.
+    Project-wide Slack, webhook, and PagerDuty destinations for every Pattern alert. A Pattern alert with routing rules also goes to the destinations of each one the project uses, and their Slack channels link to the alert in this Slack destination. An empty array disables alerts that match none of the routing rules.
+    """
+    alert_routing_rule_ids: NotRequired[Sequence[str] | None]
+    """
+    IDs of the routing rules this project uses. They can belong to any project in the organization. Agents see only these rules, and routed alerts go only to their destinations. Unset or empty uses none.
     """
     pattern_alert_min_severity: NotRequired[Literal['high', 'medium', 'low'] | None]
     """
