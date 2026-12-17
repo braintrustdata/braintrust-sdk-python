@@ -512,11 +512,13 @@ async def test_embed_content(memory_logger, mode, batch_embedding_client):
     assert span["output"]["embeddings_count"] == 2
     _assert_timing_metrics_are_valid(span["metrics"], start, end)
 
-    if "usage_metadata" in types.EmbedContentResponse.model_fields:
+    if hasattr(response, "usage_metadata"):
         assert all(embedding.statistics is None for embedding in response.embeddings)
-        assert response.usage_metadata.prompt_token_count > 0
-        assert span["metrics"]["prompt_tokens"] == response.usage_metadata.prompt_token_count
-        assert span["metrics"]["tokens"] == response.usage_metadata.prompt_token_count
+        usage = response.usage_metadata
+        assert usage is not None
+        assert usage.prompt_token_count > 0
+        assert span["metrics"]["prompt_tokens"] == usage.prompt_token_count
+        assert span["metrics"]["tokens"] == usage.prompt_token_count
 
 
 def test_inline_data_decodes_base64_when_a_file_has_the_same_name(tmp_path, monkeypatch):
