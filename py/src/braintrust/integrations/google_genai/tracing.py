@@ -1055,14 +1055,6 @@ def _activate_interaction_tool_span(
         active_tool_spans[call_id].is_current = True
 
 
-def _serialize_interaction_items(value: Any) -> list[dict[str, Any]]:
-    serialized = _materialize_interaction_value(value)
-    if serialized is None:
-        return []
-    items = serialized if isinstance(serialized, list) else [serialized]
-    return [item for item in items if isinstance(item, dict)]
-
-
 def _close_interaction_tool_spans_from_input(input_value: Any) -> None:
     # Tool spans should end when the client hands the tool result back to the
     # interactions API, before the follow-up LLM/TASK span begins.

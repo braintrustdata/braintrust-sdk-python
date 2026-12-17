@@ -19,7 +19,6 @@ from braintrust.integrations.utils import (
     _materialize_attachment,
     _parse_openai_audio_usage_metrics,
     _parse_openai_usage_metrics,
-    _prettify_response_params,
     _serialize_response_format,
     _ServedServiceTierTracker,
     _service_tier_metadata,
@@ -2700,9 +2699,3 @@ def _svg_usage_metadata(response: Any) -> dict[str, Any]:
     """
     svg_usage = _try_to_dict(response.get("svg_usage")) if isinstance(response, Mapping) else None
     return {"svg_usage": svg_usage} if svg_usage else {}
-
-
-def prettify_params(params: dict[str, Any]) -> dict[str, Any]:
-    # Filter out NOT_GIVEN parameters
-    # https://linear.app/braintrustdata/issue/BRA-2467
-    return _prettify_response_params(params, drop_not_given=True)
