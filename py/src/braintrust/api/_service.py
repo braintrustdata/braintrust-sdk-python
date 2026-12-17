@@ -69,18 +69,6 @@ class ResourceAPI:
             **kwargs,
         )
 
-    def _request_json(
-        self,
-        target: RequestTarget,
-        method: str,
-        path: str,
-        *,
-        headers: Mapping[str, str] | None = None,
-        **kwargs: Any,
-    ) -> Any:
-        response = self._request(target, method, path, headers=headers, **kwargs)
-        return self._transport.decode_json_response(response, method=method, url=response.url)
-
     def execute(
         self,
         operation: Operation,

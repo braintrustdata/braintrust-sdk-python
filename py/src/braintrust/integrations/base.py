@@ -385,52 +385,6 @@ class FunctionWrapperPatcher(BasePatcher):
         return target
 
 
-def _call_wrapped(wrapped: Any, _instance: Any, args: Any, kwargs: Any) -> Any:
-    """Default wrapt callback that calls the wrapped target unchanged."""
-    return wrapped(*args, **kwargs)
-
-
-class InstanceSetupFunctionPatcher(FunctionWrapperPatcher):
-    """Function wrapper patcher that runs setup once per wrapped-method instance.
-
-    Use this for instrumentation that must be installed on each runtime object
-    encountered by a wrapped method, such as registering one event listener per
-    client/session instance. The regular ``FunctionWrapperPatcher`` marker still
-    tracks whether the function target is wrapped; this subclass adds a separate
-    per-instance marker for ``instance_setup``.
-    """
-
-    instance_setup: ClassVar[Any]
-    wrapper: ClassVar[Any] = staticmethod(_call_wrapped)
-
-    @classmethod
-    def instance_patch_marker_attr(cls) -> str:
-        """Return the sentinel attribute used to mark an instance as set up."""
-        suffix = re.sub(r"\W+", "_", cls.name).strip("_")
-        return f"__braintrust_instance_patched_{suffix}__"
-
-    @classmethod
-    def setup_instance(cls, instance: Any) -> None:
-        """Run one-time setup for the wrapped callable's instance."""
-        if instance is None:
-            return
-
-        marker = cls.instance_patch_marker_attr()
-        if getattr(instance, marker, False):
-            return
-
-        result = cls.instance_setup(instance)
-        if result is False:
-            return
-        setattr(instance, marker, True)
-
-    @classmethod
-    def _wrapper(cls, wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
-        """wrapt callback that runs instance setup before the subclass wrapper."""
-        cls.setup_instance(instance)
-        return cls.wrapper(wrapped, instance, args, kwargs)
-
-
 class ClassReplacementPatcher(BasePatcher):
     """Base patcher for replacing an exported class with a tracing wrapper class.
 

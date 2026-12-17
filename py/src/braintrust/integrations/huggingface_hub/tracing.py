@@ -569,14 +569,6 @@ class _TextGenerationStreamAggregator:
         return output, _text_generation_metrics(self.last_details), self.metadata
 
 
-def _aggregate_text_generation_stream(chunks: list[Any]) -> tuple[Any, dict[str, float], dict[str, Any]]:
-    """Aggregate streamed text-generation chunks into (output, metrics, metadata)."""
-    aggregator = _TextGenerationStreamAggregator()
-    for chunk in chunks:
-        aggregator.record(chunk)
-    return aggregator.finish()
-
-
 # ---------------------------------------------------------------------------
 # Span creation / wrappers
 # ---------------------------------------------------------------------------

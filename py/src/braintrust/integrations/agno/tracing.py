@@ -242,12 +242,6 @@ def _materialize_agno_media(value: Any, media_kind: str) -> Any:
     return result
 
 
-def _materialize_agno_media_list(value: Any, media_kind: str) -> Any:
-    if not isinstance(value, list):
-        return value
-    return [_materialize_agno_media(v, media_kind) for v in value]
-
-
 _AGNO_MESSAGE_MEDIA_FIELDS = (
     ("images", "image"),
     ("image_output", "image"),
