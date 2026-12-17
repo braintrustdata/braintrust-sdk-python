@@ -37,7 +37,7 @@ PROJECT_NAME = "test-genai-app"
 VERTEX_RECORDING_PROJECT_ENV = "BRAINTRUST_GOOGLE_GENAI_VERTEX_PROJECT"
 VERTEX_CASSETTE_PROJECT = "test-project"
 MODEL = "gemini-2.5-flash-lite"
-EMBEDDING_MODEL = "gemini-embedding-001"
+EMBEDDING_MODEL = "gemini-embedding-2"
 REASONING_MODEL = "gemini-3.5-flash-lite"
 TOOL_MODEL = "gemini-3.5-flash-lite"
 INTERACTIONS_MODEL = REASONING_MODEL
@@ -234,15 +234,6 @@ def _assert_tool_use_span(span, start, end):
     assert "Paris" in str(span["input"]) or "weather" in str(span["input"])
     assert span["output"]
     _assert_metrics_are_valid(span["metrics"], start, end)
-
-
-def _assert_embed_span(span, start, end):
-    assert span["metadata"]["model"] == EMBEDDING_MODEL
-    assert "RETRIEVAL_DOCUMENT" in str(span["input"])
-    assert "This is a test" in str(span["input"])
-    assert span["output"]["embedding_length"] == 32
-    assert span["output"]["embeddings_count"] == 2
-    _assert_timing_metrics_are_valid(span["metrics"], start, end)
 
 
 def _assert_attachment_part(part, *, content_type, filename):
@@ -447,41 +438,9 @@ async def test_stream_completion_parent(memory_logger, mode, parent_wraps):
         assert stream_span.get("span_parents") is None
 
 
-@pytest.mark.vcr
-@pytest.mark.asyncio
-@pytest.mark.parametrize("mode", ["sync", "async"])
-async def test_embed_content(memory_logger, mode):
-    assert not memory_logger.pop()
-
-    client = Client()
-    start = time.time()
-    kwargs = {
-        "model": EMBEDDING_MODEL,
-        "contents": ["This is a test", "This is another test"],
-        "config": types.EmbedContentConfig(
-            task_type="RETRIEVAL_DOCUMENT",
-            output_dimensionality=32,
-        ),
-    }
-    if mode == "async":
-        response = await client.aio.models.embed_content(**kwargs)
-    else:
-        response = client.models.embed_content(**kwargs)
-    end = time.time()
-
-    assert response.embeddings
-    assert len(response.embeddings) == 2
-    assert response.embeddings[0].values
-    assert len(response.embeddings[0].values) == 32
-
-    spans = memory_logger.pop()
-    assert len(spans) == 1
-    _assert_embed_span(spans[0], start, end)
-
-
 @pytest.fixture
 def batch_embedding_client(request, vertex):
-    client_options = {}
+    client_options = {"http_options": types.HttpOptions(api_version="v1")}
     if vertex:
         project = VERTEX_CASSETTE_PROJECT
         token = "vcr-playback-token"
@@ -491,46 +450,73 @@ def batch_embedding_client(request, vertex):
             token = subprocess.check_output(
                 ["gcloud", "auth", "application-default", "print-access-token"], text=True
             ).strip()
-        client_options = {
-            "vertexai": True,
-            "credentials": Credentials(token=token),
-            "project": project,
-            "location": "global",
-            "http_options": types.HttpOptions(api_version="v1"),
-        }
-    with Client(**client_options) as client:
+        client_options.update(
+            vertexai=True,
+            credentials=Credentials(token=token),
+            project=project,
+            location="global",
+        )
+    client = Client(**client_options)
+    # google-genai 1.30.0 predates the client context managers.
+    with client if hasattr(client, "__enter__") else contextlib.nullcontext(client):
         yield client
 
 
-@_needs_genai_3_4
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["sync", "async"])
 @pytest.mark.parametrize(
     "vertex",
     [
-        pytest.param(False, id="developer", marks=pytest.mark.vcr(cassette_name="test_embed_content_batch_usage")),
-        pytest.param(True, id="vertex", marks=pytest.mark.vcr(cassette_name="test_embed_content_batch_usage_vertex")),
+        pytest.param(
+            False,
+            id="developer",
+            marks=pytest.mark.vcr(
+                cassette_name="test_embed_content_developer",
+                match_on=("method", "uri", "body"),
+            ),
+        ),
+        pytest.param(
+            True,
+            id="vertex",
+            marks=(_needs_genai_3_4, pytest.mark.vcr(cassette_name="test_embed_content_vertex")),
+        ),
     ],
 )
-async def test_embed_content_batch_usage(memory_logger, mode, batch_embedding_client):
+async def test_embed_content(memory_logger, mode, batch_embedding_client):
+    assert not memory_logger.pop()
+
     kwargs = {
-        "model": "gemini-embedding-2",
+        "model": EMBEDDING_MODEL,
         "contents": [types.Content(parts=[types.Part(text=text)]) for text in ("This is a test", "Another test")],
         "config": types.EmbedContentConfig(output_dimensionality=32),
     }
+    start = time.time()
     if mode == "async":
-        async with batch_embedding_client.aio as async_client:
+        async_client = batch_embedding_client.aio
+        async with async_client if hasattr(async_client, "__aenter__") else contextlib.nullcontext(async_client):
             response = await async_client.models.embed_content(**kwargs)
     else:
         response = batch_embedding_client.models.embed_content(**kwargs)
+    end = time.time()
 
     assert len(response.embeddings) == 2
-    assert all(embedding.statistics is None for embedding in response.embeddings)
-    assert response.usage_metadata.prompt_token_count > 0
+    assert all(embedding.values and len(embedding.values) == 32 for embedding in response.embeddings)
 
-    (span,) = find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.LLM)
-    assert span["metrics"]["prompt_tokens"] == response.usage_metadata.prompt_token_count
-    assert span["metrics"]["tokens"] == response.usage_metadata.prompt_token_count
+    (span,) = memory_logger.pop()
+    assert span["span_attributes"]["type"] == SpanTypeAttribute.LLM
+    assert span["span_attributes"]["name"] == "embed_content"
+    assert span["metadata"]["model"] == EMBEDDING_MODEL
+    assert span["metadata"]["provider"] == "google"
+    assert "This is a test" in str(span["input"])
+    assert span["output"]["embedding_length"] == 32
+    assert span["output"]["embeddings_count"] == 2
+    _assert_timing_metrics_are_valid(span["metrics"], start, end)
+
+    if "usage_metadata" in types.EmbedContentResponse.model_fields:
+        assert all(embedding.statistics is None for embedding in response.embeddings)
+        assert response.usage_metadata.prompt_token_count > 0
+        assert span["metrics"]["prompt_tokens"] == response.usage_metadata.prompt_token_count
+        assert span["metrics"]["tokens"] == response.usage_metadata.prompt_token_count
 
 
 def test_inline_data_decodes_base64_when_a_file_has_the_same_name(tmp_path, monkeypatch):

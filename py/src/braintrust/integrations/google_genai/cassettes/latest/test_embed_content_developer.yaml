@@ -1,0 +1,76 @@
+interactions:
+- request:
+    body: '{"requests": [{"content": {"parts": [{"text": "This is a test"}]}, "outputDimensionality":
+      32, "model": "models/gemini-embedding-2"}, {"content": {"parts": [{"text": "Another
+      test"}]}, "outputDimensionality": 32, "model": "models/gemini-embedding-2"}]}'
+    headers:
+      accept:
+      - '*/*'
+      accept-encoding:
+      - gzip, deflate
+      connection:
+      - keep-alive
+      content-length:
+      - '252'
+      content-type:
+      - application/json
+      host:
+      - generativelanguage.googleapis.com
+      user-agent:
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      x-goog-api-client:
+      - google-genai-sdk/3.9.0 gl-python/3.13.13
+    method: POST
+    uri: https://generativelanguage.googleapis.com/v1/models/gemini-embedding-2:batchEmbedContents
+  response:
+    body:
+      string: "{\n  \"embeddings\": [\n    {\n      \"values\": [\n        -0.12254894,\n
+        \       0.011119392,\n        0.16097842,\n        0.054861065,\n        0.03531074,\n
+        \       0.027746424,\n        -0.053305544,\n        -0.07225027,\n        0.11748451,\n
+        \       -0.33255866,\n        0.046297245,\n        -0.057756666,\n        -0.050819464,\n
+        \       0.040630873,\n        0.009523103,\n        0.02756424,\n        0.10011065,\n
+        \       -0.024206122,\n        -0.00094697863,\n        0.10980444,\n        -0.020503456,\n
+        \       0.03662304,\n        0.033820875,\n        0.08078078,\n        -0.08176994,\n
+        \       -0.039372575,\n        0.06310965,\n        -0.1330812,\n        0.064160645,\n
+        \       0.8623039,\n        -0.007676468,\n        0.033532742\n      ]\n
+        \   },\n    {\n      \"values\": [\n        -0.06922395,\n        0.017557684,\n
+        \       0.20476797,\n        -0.03354591,\n        0.1347666,\n        0.05320435,\n
+        \       -0.07510467,\n        0.021359399,\n        0.14953846,\n        -0.3197717,\n
+        \       0.058528505,\n        0.04257658,\n        -0.04190079,\n        0.025943188,\n
+        \       0.024775987,\n        0.05041139,\n        0.08988926,\n        -0.0905312,\n
+        \       -0.041454077,\n        0.09580498,\n        -0.027552666,\n        -0.05727258,\n
+        \       0.11340179,\n        0.044992086,\n        0.01427281,\n        0.039325763,\n
+        \       -0.0104018105,\n        -0.07006059,\n        -0.044850256,\n        0.8555654,\n
+        \       -0.045900747,\n        -0.018518046\n      ]\n    }\n  ],\n  \"usageMetadata\":
+        {\n    \"promptTokenCount\": 6,\n    \"promptTokenDetails\": [\n      {\n
+        \       \"modality\": \"TEXT\",\n        \"tokenCount\": 6\n      }\n    ]\n
+        \ }\n}\n"
+    headers:
+      alt-svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      content-length:
+      - '1590'
+      content-type:
+      - application/json; charset=UTF-8
+      date:
+      - Mon, 14 Dec 2026 16:17:46 GMT
+      server:
+      - scaffolding on HTTPServer2
+      server-timing:
+      - gfet4t7; dur=222
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - X-Origin
+      - Referer
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - SAMEORIGIN
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: OK
+version: 1
