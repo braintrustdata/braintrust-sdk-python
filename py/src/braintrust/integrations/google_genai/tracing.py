@@ -617,8 +617,13 @@ def _extract_interaction_usage_metrics(usage: Any, metrics: dict[str, Any]) -> N
     if usage is None:
         return
 
-    if hasattr(usage, "total_input_tokens") and usage.total_input_tokens is not None:
-        metrics["prompt_tokens"] = usage.total_input_tokens
+    # ``total_input_tokens`` excludes tool-use prompt tokens (code execution, tool search), but
+    # they are input usage, so fold them into ``prompt_tokens`` as GenerateContent does with
+    # ``tool_use_prompt_token_count``. The raw count is kept in ``metadata.total_tool_use_tokens``.
+    total_input_tokens = getattr(usage, "total_input_tokens", None)
+    total_tool_use_tokens = getattr(usage, "total_tool_use_tokens", None)
+    if total_input_tokens is not None or total_tool_use_tokens is not None:
+        metrics["prompt_tokens"] = (total_input_tokens or 0) + (total_tool_use_tokens or 0)
 
     total_output_tokens = getattr(usage, "total_output_tokens", None)
     total_thought_tokens = getattr(usage, "total_thought_tokens", None)

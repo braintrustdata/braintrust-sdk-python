@@ -1408,6 +1408,36 @@ def test_interaction_cached_audio_usage(cached_audio):
     }
 
 
+@_needs_interactions
+@pytest.mark.parametrize(
+    "input_tokens,tool_use_tokens,expected",
+    [(None, None, None), (20, None, 20), (None, 7, 7), (20, 0, 20), (20, 7, 27)],
+)
+def test_interaction_tool_use_prompt_tokens(input_tokens, tool_use_tokens, expected):
+    # Recordings always report both counts; this covers the spec's missing-component-is-zero rule.
+    usage = interactions.Usage(total_input_tokens=input_tokens, total_tool_use_tokens=tool_use_tokens)
+    metrics = {}
+
+    _extract_interaction_usage_metrics(usage, metrics)
+
+    assert metrics.get("prompt_tokens") == expected
+    assert "tool_use_tokens" not in metrics
+
+
+def _assert_interaction_usage_metrics(span, usage):
+    """Check the Interactions usage mapping in the Google Gemini usage metadata spec."""
+    metrics = span["metrics"]
+    assert metrics["prompt_tokens"] == usage.total_input_tokens + (usage.total_tool_use_tokens or 0)
+    assert metrics["completion_tokens"] == (usage.total_output_tokens or 0) + (usage.total_thought_tokens or 0)
+    if usage.total_thought_tokens is not None:
+        assert metrics["completion_reasoning_tokens"] == usage.total_thought_tokens
+    assert metrics["tokens"] == usage.total_tokens
+    assert metrics["tokens"] == metrics["prompt_tokens"] + metrics["completion_tokens"]
+    assert "tool_use_tokens" not in metrics
+    if usage.total_tool_use_tokens is not None:
+        assert span["metadata"]["total_tool_use_tokens"] == usage.total_tool_use_tokens
+
+
 def _interaction_function_tool():
     return interactions.Function(
         type="function",
@@ -1479,14 +1509,7 @@ async def test_interactions_round_trip(memory_logger, mode):
     assert "response_modalities" not in create_span["metadata"]
     assert create_span["output"]["status"] == "completed"
     assert "Paris" in create_span["output"]["text"]
-    assert create_span["metrics"]["prompt_tokens"] == response.usage.total_input_tokens
-    assert create_span["metrics"]["completion_reasoning_tokens"] == response.usage.total_thought_tokens
-    assert create_span["metrics"]["completion_tokens"] == (
-        response.usage.total_output_tokens + response.usage.total_thought_tokens
-    )
-    assert create_span["metrics"]["tokens"] == response.usage.total_tokens
-    assert "tool_use_tokens" not in create_span["metrics"]
-    assert create_span["metadata"]["total_tool_use_tokens"] == response.usage.total_tool_use_tokens
+    _assert_interaction_usage_metrics(create_span, response.usage)
 
     assert response.service_tier == "standard"
     assert_service_tiers(create_span["metadata"], served="standard")
@@ -1529,10 +1552,7 @@ async def test_interactions_create_stream(memory_logger, mode):
     assert create_span["output"]["text"]
     assert create_span["metrics"]["time_to_first_token"] >= 0
     final_interaction = next(event.interaction for event in reversed(events) if getattr(event, "interaction", None))
-    assert create_span["metrics"]["completion_reasoning_tokens"] == final_interaction.usage.total_thought_tokens
-    assert create_span["metrics"]["completion_tokens"] == (
-        final_interaction.usage.total_output_tokens + final_interaction.usage.total_thought_tokens
-    )
+    _assert_interaction_usage_metrics(create_span, final_interaction.usage)
     assert any(
         event_type in create_span["metadata"]["stream_event_types"] for event_type in ("content.start", "step.start")
     )
@@ -1666,6 +1686,9 @@ def test_interactions_code_execution_tool_span(memory_logger):
     assert tool_span["input"]["code"] == code_call.arguments.code
     assert tool_span["metadata"]["call_id"] == code_call.id
     assert tool_span["output"] == code_result.result
+    # Code execution reports tool-use prompt tokens outside ``total_input_tokens``.
+    assert response.usage.total_tool_use_tokens
+    _assert_interaction_usage_metrics(llm_span, response.usage)
 
     # The plot comes back as image content and must be logged as an attachment, not base64.
     images = [item for item in llm_span["output"]["outputs"] if item.get("type") == "image"]
@@ -1710,6 +1733,7 @@ def test_interactions_server_tool_span(memory_logger, tool_type):
         for span in find_spans_by_type(spans, SpanTypeAttribute.LLM)
         if span["metadata"]["interaction_id"] == response.id
     )
+    _assert_interaction_usage_metrics(llm_span, response.usage)
     tool_span = find_span_by_name(find_spans_by_type(spans, SpanTypeAttribute.TOOL), call.type)
     assert tool_span["span_parents"] == [llm_span["span_id"]]
     assert tool_span["metadata"]["call_id"] == call.id
