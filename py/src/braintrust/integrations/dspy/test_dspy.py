@@ -311,6 +311,14 @@ def test_dspy_lm_usage(memory_logger, prompt_kind, asynchronous, model_type):
     assert metrics["prompt_tokens"] > 0
     assert metrics["completion_tokens"] > 0
     assert metrics["tokens"] == metrics["prompt_tokens"] + metrics["completion_tokens"]
+    usage = lm.history[-1]["usage"]
+    prompt_details = dict(usage["prompt_tokens_details"])
+    completion_details = dict(usage["completion_tokens_details"])
+    assert metrics["prompt_cached_tokens"] == prompt_details["cached_tokens"]
+    # LiteLLM names the cache write count differently across versions.
+    cache_writes = prompt_details.get("cache_write_tokens", prompt_details.get("cache_creation_tokens"))
+    assert metrics["prompt_cache_creation_tokens"] == cache_writes
+    assert metrics["completion_reasoning_tokens"] == completion_details["reasoning_tokens"]
     if prompt_kind == "request":
         assert span["input"]["messages"] == prompt_to_openai_messages(
             Prompt(messages=prompt.messages, system=prompt.system)
