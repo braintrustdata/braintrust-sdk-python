@@ -1131,6 +1131,7 @@ def test_audio_input_tokens(logger_memory_logger):
     assert metrics["prompt_audio_tokens"] == input_details["audio"]
     assert metrics["prompt_audio_tokens"] <= metrics["prompt_tokens"]
     assert metrics["completion_audio_tokens"] == output_details["audio"] == 0
+    assert metrics["completion_reasoning_tokens"] == output_details["reasoning"] == 0
 
 
 @pytest.mark.vcr
