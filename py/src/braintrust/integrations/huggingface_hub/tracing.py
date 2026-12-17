@@ -31,6 +31,7 @@ from braintrust.integrations.utils import (
     _log_and_end_span,
     _log_error_and_end_span,
     _normalize_chat_messages,
+    _parse_openai_usage_metrics,
     _tensor_shape,
     _timing_metrics,
 )
@@ -213,24 +214,38 @@ def _extract_response_metadata(result: Any) -> dict[str, Any]:
     return metadata
 
 
-def _parse_usage_metrics(result: Any) -> dict[str, float]:
+_USAGE_NAME_MAP = {
+    "prompt_tokens": "prompt_tokens",
+    "input_tokens": "prompt_tokens",
+    "completion_tokens": "completion_tokens",
+    "output_tokens": "completion_tokens",
+    "total_tokens": "tokens",
+}
+_USAGE_PREFIX_MAP = {
+    "input": "prompt",
+    "output": "completion",
+}
+
+
+def _parse_usage_metrics(result: Any) -> dict[str, Any]:
     """Extract token usage from a chat or text-generation response."""
     if result is None:
         return {}
 
-    usage = result.get("usage")
+    usage = getattr(result, "usage", None)
+    if usage is None and isinstance(result, dict):
+        usage = result.get("usage")
     if usage is None:
         return {}
 
-    metrics: dict[str, float] = {}
-    for key, metric in (
-        ("prompt_tokens", "prompt_tokens"),
-        ("completion_tokens", "completion_tokens"),
-        ("total_tokens", "tokens"),
-    ):
-        value = usage.get(key)
-        if is_numeric(value):
-            metrics[metric] = float(value)
+    metrics = _parse_openai_usage_metrics(
+        usage,
+        token_name_map=_USAGE_NAME_MAP,
+        token_prefix_map=_USAGE_PREFIX_MAP,
+    )
+    cache_write_tokens = metrics.pop("prompt_cache_write_tokens", None)
+    if cache_write_tokens is not None:
+        metrics.setdefault("prompt_cache_creation_tokens", cache_write_tokens)
 
     if "tokens" not in metrics and "prompt_tokens" in metrics and "completion_tokens" in metrics:
         metrics["tokens"] = metrics["prompt_tokens"] + metrics["completion_tokens"]

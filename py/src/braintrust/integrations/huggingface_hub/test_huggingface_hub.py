@@ -241,6 +241,8 @@ def test_wrap_huggingface_hub_chat_completion_streaming(memory_logger):
     metrics = span["metrics"]
     assert metrics["start"] <= metrics["end"]
     assert start <= metrics["start"] <= metrics["end"] <= end
+    assert metrics["prompt_cached_tokens"] == 0
+    assert metrics["completion_reasoning_tokens"] == 0
 
 
 @pytest.mark.vcr
@@ -344,6 +346,8 @@ def test_wrap_huggingface_hub_chat_completion_tool_calls(memory_logger):
     fn = first_tc.function if hasattr(first_tc, "function") else first_tc["function"]
     name = fn.name if hasattr(fn, "name") else fn["name"]
     assert name == "get_weather"
+    assert span["metrics"]["prompt_cached_tokens"] == 256
+    assert span["metrics"]["completion_reasoning_tokens"] == 0
 
 
 @pytest.mark.vcr
