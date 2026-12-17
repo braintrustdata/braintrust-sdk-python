@@ -311,6 +311,8 @@ def test_dspy_lm_usage(memory_logger, prompt_kind, asynchronous, model_type):
     assert metrics["prompt_tokens"] > 0
     assert metrics["completion_tokens"] > 0
     assert metrics["tokens"] == metrics["prompt_tokens"] + metrics["completion_tokens"]
+    for name in ("prompt_cached_tokens", "prompt_cache_creation_tokens", "completion_reasoning_tokens"):
+        assert name in metrics
     if prompt_kind == "request":
         assert span["input"]["messages"] == prompt_to_openai_messages(
             Prompt(messages=prompt.messages, system=prompt.system)
@@ -400,6 +402,31 @@ def test_dspy_callback_correlates_concurrent_lm_usage(memory_logger):
 
     spans = [span for span in memory_logger.pop() if span["span_attributes"]["name"] == "dspy.lm"]
     assert [span["metrics"]["tokens"] for span in spans] == [12, 35]
+
+
+def test_dspy_callback_logs_usage_token_details(memory_logger):
+    """LiteLLM history usage keeps its token details as objects, not dicts."""
+    instance = SimpleNamespace(model=MODEL, history=[])
+    callback = BraintrustDSpyCallback()
+    callback.on_lm_start("call", instance, {"prompt": "request"})
+
+    outputs = ["response"]
+    usage = {
+        "prompt_tokens": 100,
+        "completion_tokens": 20,
+        "total_tokens": 120,
+        "prompt_tokens_details": SimpleNamespace(cached_tokens=64, cache_write_tokens=32, audio_tokens=None),
+        "completion_tokens_details": {"reasoning_tokens": 8},
+    }
+    instance.history.append({"prompt": "request", "outputs": outputs, "usage": usage})
+    callback.on_lm_end("call", outputs)
+
+    metrics = next(span for span in memory_logger.pop() if span["span_attributes"]["name"] == "dspy.lm")["metrics"]
+    assert metrics["prompt_cached_tokens"] == 64
+    assert metrics["prompt_cache_creation_tokens"] == 32
+    assert metrics["completion_reasoning_tokens"] == 8
+    assert metrics["tokens"] == 120
+    assert "prompt_audio_tokens" not in metrics
 
 
 def test_dspy_adapter_callbacks(memory_logger):
