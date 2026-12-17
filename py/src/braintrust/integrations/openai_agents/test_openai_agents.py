@@ -142,6 +142,8 @@ async def test_openai_agents_integration_setup_creates_spans(memory_logger, monk
     assert any(metrics.get("completion_tokens") is not None for metrics in llm_metrics)
     assert any(metrics.get("tokens") is not None for metrics in llm_metrics)
     assert any(metrics.get("prompt_cached_tokens") == 0 for metrics in llm_metrics)
+    assert any(metrics.get("prompt_cache_creation_tokens") == 0 for metrics in llm_metrics)
+    assert all("prompt_cache_write_tokens" not in metrics for metrics in llm_metrics)
     assert any(metrics.get("completion_reasoning_tokens") == 0 for metrics in llm_metrics)
 
     assert response_metadata
@@ -386,6 +388,10 @@ async def test_openai_agents_chat_completions_requested_service_tier(memory_logg
     else:
         assert "tools" not in metadata
         assert "tool_choice" not in metadata
+    metrics = generation_spans[0]["metrics"]
+    if traces_tools:
+        assert metrics["prompt_cache_creation_tokens"] == 0
+    assert "prompt_cache_write_tokens" not in metrics
     # Generation spans carry no response tier, so only the requested tier can be recorded.
     assert "served_service_tier" not in metadata
     # openai-agents >= 0.14 traces ``ModelSettings.to_traceable_dict()``, which omits
