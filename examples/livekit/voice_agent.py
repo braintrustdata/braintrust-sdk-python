@@ -44,8 +44,14 @@ async def entrypoint(ctx: JobContext):
             ),
             tts=openai.TTS(model="tts-1", voice="alloy") if mode == "half-cascade" else None,
         )
+    elif mode == "gpt-live":
+        # OpenAI GPT-Live full-duplex voice through the LiveKit OpenAI plugin.
+        session = AgentSession(llm=openai.realtime.GPTLiveModel())
+    elif mode == "gpt-live-inference":
+        # The same model through LiveKit Inference, billed to the LiveKit project.
+        session = AgentSession(llm="openai/gpt-live-1")
     else:
-        raise ValueError("LIVEKIT_MODE must be cascade, realtime, or half-cascade")
+        raise ValueError("LIVEKIT_MODE must be cascade, realtime, half-cascade, gpt-live, or gpt-live-inference")
     closed = asyncio.Event()
     session.on("close", lambda _: closed.set())
     try:

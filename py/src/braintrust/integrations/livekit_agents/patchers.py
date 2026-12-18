@@ -3,7 +3,7 @@ from typing import Any
 
 from braintrust.integrations.base import CompositeFunctionWrapperPatcher, FunctionWrapperPatcher
 
-from . import eou, realtime, tracing
+from . import eou, gpt_live, realtime, tracing
 
 
 def _patcher(name, module, path, wrapper):
@@ -139,6 +139,63 @@ class AgentSessionPatcher(CompositeFunctionWrapperPatcher):
         _patcher("cascade_audio_forward", "voice.generation", "_audio_forwarding_task", tracing.audio_forward),
         _patcher("cascade_tool", "voice.tool_executor", "_ToolExecutor.execute", tracing.execute_tool),
     )
+
+
+def _accepts(method, asynchronous, **arguments) -> bool:
+    if not callable(method) or inspect.iscoroutinefunction(method) != asynchronous:
+        return False
+    try:
+        inspect.signature(method).bind(None, **arguments)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+class GPTLiveTranscriptPatcher(FunctionWrapperPatcher):
+    """Observe the full transcript a GPT-Live generation closes with.
+
+    Public events only carry the played prefix of an interrupted generation and
+    miss text-only generations that were never played. The wrapper reads the
+    returned message and acts only for generations a GPT-Live controller saw.
+    """
+
+    name = "livekit_gpt_live_transcript"
+    target_module = "livekit.agents.llm.duplex_adapter"
+    target_path = "_Burst.close"
+    wrapper = staticmethod(gpt_live.burst_close)
+
+    @classmethod
+    def applies(cls, module, version, *, target=None):
+        import dataclasses
+
+        burst = cls.resolve_target(module, version, target=target)
+        owner = getattr(cls.resolve_root(module, version, target=target), "_Burst", None)
+        if owner is None or not dataclasses.is_dataclass(owner) or not _accepts(burst, False):
+            return False
+        if not {"id", "message_ch"} <= {item.name for item in dataclasses.fields(owner)}:
+            return False
+        return super().applies(module, version, target=target)
+
+
+class GPTLiveToolContextPatcher(FunctionWrapperPatcher):
+    """Make an accepted GPT-Live tool span current before LiveKit starts the tool task.
+
+    LiveKit attaches the executor after duplicate rejection and immediately
+    before creating the task, so nested spans inherit the tool span. Only
+    dispatches the GPT-Live execute wrapper marked pending are affected.
+    """
+
+    name = "livekit_gpt_live_tool_context"
+    target_module = "livekit.agents.voice.events"
+    target_path = "RunContext._attach_executor"
+    wrapper = staticmethod(gpt_live.attach_executor)
+
+    @classmethod
+    def applies(cls, module, version, *, target=None):
+        method = cls.resolve_target(module, version, target=target)
+        if not _accepts(method, False, executor=None, first_update_fut=None):
+            return False
+        return super().applies(module, version, target=target)
 
 
 def wrap_livekit_agents(target: Any) -> Any:
