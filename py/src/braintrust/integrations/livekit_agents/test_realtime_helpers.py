@@ -193,16 +193,257 @@ class RealtimeCassette:
 
     @staticmethod
     def recording_key():
-        if "BRAINTRUST_LIVEKIT_RECORD_KEY_FILE" not in os.environ:
-            return os.environ["OPENAI_API_KEY"]
-        key_path = Path(os.environ["BRAINTRUST_LIVEKIT_RECORD_KEY_FILE"])
-        found = re.search(r"^(?:export\s+)?OPENAI_API_KEY\s*=\s*(.+)$", key_path.read_text(), re.M)
-        if found is None:
-            raise RuntimeError("No recording key configured")
-        return found[1].strip().strip("\"'")
+        return _secret("BRAINTRUST_LIVEKIT_RECORD_KEY_FILE", "OPENAI_API_KEY")
 
     def inference_credentials(self):
+        if not self.record:
+            return {"api_key": "test-key", "api_secret": "test-secret"}
+        # Read LiveKit Cloud credentials from a file so they never replace the
+        # local test server's LIVEKIT_API_KEY/SECRET in the environment.
         return {
-            "api_key": os.environ["LIVEKIT_INFERENCE_API_KEY"] if self.record else "test-key",
-            "api_secret": os.environ["LIVEKIT_INFERENCE_API_SECRET"] if self.record else "test-secret",
+            "api_key": _secret(
+                "BRAINTRUST_LIVEKIT_INFERENCE_KEY_FILE", "LIVEKIT_INFERENCE_API_KEY", "LIVEKIT_API_KEY"
+            ),
+            "api_secret": _secret(
+                "BRAINTRUST_LIVEKIT_INFERENCE_KEY_FILE", "LIVEKIT_INFERENCE_API_SECRET", "LIVEKIT_API_SECRET"
+            ),
         }
+
+
+def _secret(file_variable, *names):
+    """Read a recording credential from the environment or a dotenv-style file, never logging it."""
+    if file_variable not in os.environ:
+        for name in names:
+            if os.environ.get(name):
+                return os.environ[name]
+        raise RuntimeError(f"No recording credential configured; set {names[0]} or {file_variable}")
+    text = Path(os.environ[file_variable]).read_text()
+    for name in names:
+        found = re.search(rf"^(?:export\s+)?{name}\s*=\s*(.+)$", text, re.M)
+        if found is not None:
+            return found[1].strip().strip("\"'")
+    raise RuntimeError(f"No recording credential configured in {file_variable}")
+
+
+# Keys that could carry credentials if a provider ever echoed them. They are
+# removed before anything is persisted.
+_SECRET_KEYS = frozenset({"client_secret", "authorization", "api_key", "api-key", "token", "access_token"})
+# Account-scoped identifiers in GPT-Live backend response snapshots, and opaque
+# encrypted reasoning. Values are replaced so the payload shape stays real.
+_REDACTED = {
+    "user": "user-redacted",
+    "prompt_cache_key": "redacted",
+    "safety_identifier": "redacted",
+    "encrypted_content": "redacted",
+}
+
+
+def _sanitize(value):
+    if isinstance(value, dict):
+        return {
+            key: _REDACTED[key] if key in _REDACTED and item else _sanitize(item)
+            for key, item in value.items()
+            if key.lower() not in _SECRET_KEYS
+        }
+    if isinstance(value, list):
+        return [_sanitize(item) for item in value]
+    return value
+
+
+class LiveCassette(RealtimeCassette):
+    """GPT-Live ``/live/sessions`` WebSocket recording and replay.
+
+    GPT-Live streams output audio continuously, silence included. Server events
+    are released in recorded order once the client has sent at least as much
+    input audio as when they were recorded, and never ahead of a recorded client
+    event. Client events must match the recording, with event IDs remapped.
+    Input audio is counted, not stored: replay feeds the committed PCM files.
+
+    Relaxations are counted so tests can bound them: ``forced`` lists server
+    events a client event released ahead of their input-audio gate (type and
+    byte deficit). An early close lists client events with no later recorded
+    counterpart in ``skipped``, and the recorded server and client events it
+    jumped over in ``dropped`` and ``jumped``. ``delivered`` keeps the non-audio
+    server events actually sent.
+    """
+
+    def __init__(self, path: Path, *, route: str, early_close=False):
+        assert route in ("plugin", "inference")
+        self.route = route
+        # Replay perturbation: accept session.close before the recorded point by
+        # skipping to the recorded close and its final session.closed.
+        self.early_close = early_close
+        self.skipped = []
+        self.dropped = []
+        self.jumped = []
+        self.forced = []
+        self.delivered = []
+        super().__init__(path, operation="live/sessions")
+        for entry in self.events:
+            if "silence_bytes" in entry:
+                entry["message"]["delta"] = base64.b64encode(bytes(entry.pop("silence_bytes"))).decode()
+
+    @staticmethod
+    def compact(events):
+        """Store exact digital silence as a byte count; ``__init__`` restores it losslessly."""
+        for entry in events:
+            message = entry["message"]
+            if message.get("type") == "session.output_audio.delta" and message.get("delta"):
+                data = base64.b64decode(message["delta"])
+                if not any(data):
+                    entry["silence_bytes"] = len(data)
+                    message["delta"] = ""
+        return events
+
+    async def _pump(self):
+        while self.index < len(self.events):
+            entry = self.events[self.index]
+            if entry["direction"] == "send" or entry["audio_bytes"] > self.audio_bytes:
+                break
+            self.index += 1
+            await self._deliver(entry)
+
+    async def _deliver(self, entry):
+        message = self._remap(entry["message"])
+        await self.client.send_json(message)
+        if message["type"] != "session.output_audio.delta":
+            self.delivered.append(message)
+
+    @staticmethod
+    def _input_bytes(message):
+        if message.get("type") != "session.input_audio.append":
+            return None
+        data = message.get("audio", "")
+        return len(data) * 3 // 4 - (len(data) - len(data.rstrip("=")))
+
+    async def _connect(self, request):
+        self.client = web.WebSocketResponse()
+        await self.client.prepare(request)
+        try:
+            if self.route == "inference":
+                assert request.query.get("model"), "LiveKit Inference must select a model in the query"
+                self.query_model = request.query["model"]
+            if self.record:
+                await self._record_live(request)
+            else:
+                await self._pump()
+                async for item in self.client:
+                    if item.type != aiohttp.WSMsgType.TEXT:
+                        continue
+                    message = json.loads(item.data)
+                    if (count := self._input_bytes(message)) is not None:
+                        self.audio_bytes += count
+                    else:
+                        if self.early_close:
+                            # Closing early also reorders the client's last
+                            # events: match the next recorded one of this type,
+                            # and ignore events the recording has no later
+                            # counterpart for (the server never answers those).
+                            found = next(
+                                (
+                                    index
+                                    for index in range(self.index, len(self.events))
+                                    if self.events[index]["direction"] == "send"
+                                    and self.events[index]["message"]["type"] == message["type"]
+                                ),
+                                None,
+                            )
+                            if found is None:
+                                self.skipped.append(message["type"])
+                                await self._pump()
+                                continue
+                            for entry in self.events[self.index : found]:
+                                if entry["direction"] == "receive":
+                                    self.dropped.append(entry["message"]["type"])
+                                else:
+                                    self.jumped.append(entry["message"]["type"])
+                            self.index = found
+                        # The client acted after these server events in the
+                        # recording; its own timing may run slightly ahead of
+                        # the input-audio gate, so release them first.
+                        while self.index < len(self.events) and self.events[self.index]["direction"] == "receive":
+                            entry = self.events[self.index]
+                            if entry["audio_bytes"] > self.audio_bytes:
+                                self.forced.append((entry["message"]["type"], entry["audio_bytes"] - self.audio_bytes))
+                            self.index += 1
+                            await self._deliver(entry)
+                        assert self.index < len(self.events), ("unexpected client event", message["type"])
+                        entry = self.events[self.index]
+                        assert entry["direction"] == "send", (message["type"], entry["message"]["type"])
+                        self._match(message, entry["message"])
+                        self.index += 1
+                        if message["type"] == "session.close":
+                            # A closing client stops sending audio; the final
+                            # usage and session.closed follow the close itself.
+                            self.audio_bytes = float("inf")
+                    await self._pump()
+                    if self.index >= len(self.events):
+                        break
+        except Exception as error:
+            self.error = error
+        finally:
+            await self.client.close()
+        return self.client
+
+    async def __aexit__(self, *exc):
+        if self.record:
+            self.compact(self.events)
+        if not self.record and self.error is None and self.index < len(self.events):
+            remaining = self.events[self.index]
+            self.error = AssertionError(
+                f"unused recorded traffic at {self.index}: {remaining['direction']} {remaining['message']['type']}"
+            )
+        await super().__aexit__(*exc)
+
+    async def _record_live(self, request):
+        if self.route == "inference":
+            from livekit.agents.inference._utils import get_default_inference_url
+
+            url = get_default_inference_url().replace("https://", "wss://").rstrip("/") + "/live/sessions"
+            query = {"model": request.query["model"]}
+            # The client signed a short-lived token with the recording credentials.
+            headers = {
+                name: value
+                for name, value in request.headers.items()
+                if name.lower() == "authorization" or name.lower().startswith("x-livekit-")
+            }
+        else:
+            url = "wss://api.openai.com/v1/live/sessions"
+            query = {}
+            headers = {"Authorization": "Bearer " + self.recording_key()}
+        async with aiohttp.ClientSession() as session:
+            async with session.ws_connect(url, params=query, headers=headers) as upstream:
+
+                async def caller():
+                    async for item in self.client:
+                        if item.type != aiohttp.WSMsgType.TEXT:
+                            continue
+                        message = json.loads(item.data)
+                        if (count := self._input_bytes(message)) is not None:
+                            self.audio_bytes += count
+                        else:
+                            self.events.append(
+                                {"direction": "send", "audio_bytes": self.audio_bytes, "message": _sanitize(message)}
+                            )
+                        await upstream.send_str(item.data)
+
+                async def provider():
+                    async for item in upstream:
+                        if item.type == aiohttp.WSMsgType.TEXT:
+                            message = json.loads(item.data)
+                            self.events.append(
+                                {
+                                    "direction": "receive",
+                                    "audio_bytes": self.audio_bytes,
+                                    "message": _sanitize(message),
+                                }
+                            )
+                            await self.client.send_str(item.data)
+
+                tasks = [asyncio.create_task(caller()), asyncio.create_task(provider())]
+                try:
+                    await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                finally:
+                    for task in tasks:
+                        task.cancel()
+                    await asyncio.gather(*tasks, return_exceptions=True)
