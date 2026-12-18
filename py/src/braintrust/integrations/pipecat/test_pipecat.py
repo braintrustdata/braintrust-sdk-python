@@ -139,9 +139,13 @@ def _instrument(**options):
 
 
 def _import(path):
-    # Pipecat's sentence aggregation loads NLTK data on import.
+    # Pipecat 1.3 downloads NLTK punkt_tab on import and splits TTS text with
+    # it. Empty English parameters split on sentence punctuation, offline.
     data_dir = Path(tempfile.gettempdir()) / "braintrust-pipecat-nltk-data"
-    (data_dir / "tokenizers" / "punkt_tab").mkdir(parents=True, exist_ok=True)
+    english = data_dir / "tokenizers" / "punkt_tab" / "english"
+    english.mkdir(parents=True, exist_ok=True)
+    for name in ("collocations.tab", "sent_starters.txt", "abbrev_types.txt", "ortho_context.tab"):
+        (english / name).touch()
     os.environ.setdefault("NLTK_DATA", str(data_dir))
     module_name, attr = path.rsplit(".", 1)
     return getattr(importlib.import_module(module_name), attr)
