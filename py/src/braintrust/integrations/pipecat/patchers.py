@@ -1,5 +1,6 @@
 """Pipecat integration patchers."""
 
+import asyncio
 import inspect
 import json
 from collections import deque
@@ -7,6 +8,7 @@ from contextlib import ExitStack
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any
+from weakref import ref
 
 from braintrust._audio.config import AudioRecordingOptions
 from braintrust.bt_json import bt_safe_deep_copy
@@ -16,7 +18,8 @@ from braintrust.integrations.utils import _normalize_chat_messages
 from .tracing import BraintrustPipecatObserver
 from .tracing._common import LOG, MAX_PENDING, processor_kind
 from .tracing._live import is_live_service
-from .tracing._model import _ACTIVE_MODEL, _REALTIME_USAGE_ATTR, RealtimeUsage, client_covered, request_metadata
+from .tracing._model import _ACTIVE_MODEL, client_covered, request_metadata
+from .tracing._realtime import Connection, is_realtime
 
 
 _DEFAULT_OBSERVER_OPTIONS: dict[str, Any] = {
@@ -33,7 +36,9 @@ def set_default_observer_options(**options: Any) -> None:
 
 
 _OBSERVER_ATTR = "_braintrust_pipecat_observer"
-_REALTIME_RECEIVE: ContextVar[RealtimeUsage | None] = ContextVar("braintrust_pipecat_realtime_receive", default=None)
+_REALTIME_RECEIVE: ContextVar[Connection | None] = ContextVar("braintrust_pipecat_realtime_receive", default=None)
+# (service, submission) while the service sends a pushed tool result or cancellation.
+_TOOL_SUBMISSION: ContextVar[Any] = ContextVar("braintrust_pipecat_tool_submission", default=None)
 _LLM_EXECUTION: ContextVar[Any] = ContextVar("braintrust_pipecat_llm_execution", default=None)
 _ASSISTANT_TURN: ContextVar[Any] = ContextVar("braintrust_pipecat_assistant_turn", default=None)
 # The observer of the running worker. Every processor task inherits it.
@@ -92,7 +97,7 @@ def traced_pipeline_worker_init(wrapped: Any, instance: Any, args: tuple[Any, ..
         observer._terminal_processor = pipeline.processors[-1]
         _trace_processors(pipeline, observer)
     except Exception:
-        LOG.warning("Unable to install Pipecat execution hooks", exc_info=True)
+        LOG.warning("Unable to install Pipecat execution hooks")
     return result
 
 
@@ -107,8 +112,12 @@ async def traced_pipeline_worker_run(
     try:
         with observer._current_session():
             return await wrapped(*args, **kwargs)
+    except BaseException:
+        observer._realtime_failure("Realtime worker failed")
+        raise
     finally:
         _ACTIVE_OBSERVER.reset(token)
+        await observer._finish_safely()
 
 
 async def traced_llm_push_frame(wrapped: Any, instance: Any, args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
@@ -121,7 +130,7 @@ async def traced_llm_push_frame(wrapped: Any, instance: Any, args: tuple[Any, ..
     observer = _ACTIVE_OBSERVER.get()
     frame = args[0] if args else kwargs.get("frame")
     kind = type(frame).__name__
-    if observer is None or kind != "LLMFullResponseStartFrame" or is_live_service(instance):
+    if observer is None or kind != "LLMFullResponseStartFrame" or is_live_service(instance) or is_realtime(instance):
         return await wrapped(*args, **kwargs)
     scope = _LLM_EXECUTION.get()
     if scope is not None and scope.processor is instance:
@@ -194,7 +203,7 @@ async def traced_controller_frame(wrapped, instance, args, kwargs):
                 ):
                     condition = (strategy, "transcription_finalized")
     except Exception:
-        LOG.warning("Unable to observe Pipecat turn wait", exc_info=True)
+        LOG.warning("Unable to observe Pipecat turn wait")
     token = CONDITION.set(condition)
     try:
         return await wrapped(*args, **kwargs)
@@ -210,7 +219,7 @@ async def traced_controller_event(wrapped, instance, args, kwargs):
             if wait is not None:
                 wait.event(name, args[1:])
     except Exception:
-        LOG.warning("Unable to observe Pipecat turn decision", exc_info=True)
+        LOG.warning("Unable to observe Pipecat turn decision")
     return await wrapped(*args, **kwargs)
 
 
@@ -295,6 +304,13 @@ def _trace_processors(pipeline: Any, observer: BraintrustPipecatObserver, *, nat
         # this downstream route. A bare model response is not a native turn.
         if member:
             observer._native_turn_processors.add(id(processor))
+        if is_realtime(processor):
+            observer._realtime.add(processor)
+            processor._braintrust_realtime_observer = ref(observer)
+            for hook in (RealtimeFramePatcher, RealtimeProcessPatcher):
+                if hook.applies(None, None, target=processor):
+                    hook.wrap_target(processor)
+            continue
         if is_live_service(processor):
             continue
         kind = processor_kind(type(processor))
@@ -302,6 +318,8 @@ def _trace_processors(pipeline: Any, observer: BraintrustPipecatObserver, *, nat
         # Composite patch() skips the composite's own applies() gate.
         if patcher is not None and patcher.applies(None, None, target=processor):
             patcher.patch(None, None, target=processor)
+            if kind == "tts":
+                observer._instrumented_tts.add(processor)
         # FunctionWrapperPatcher.patch() checks applies() itself.
         if kind == "llm":
             ModelRequestPatcher.patch(None, None, target=processor)
@@ -327,12 +345,12 @@ async def _traced_response(wrapped: Any, instance: Any, args: tuple, kwargs: dic
         try:
             return await wrapped(*args, **kwargs)
         except BaseException as exc:
-            execution.error = exc
+            execution.error = active._safe_error(exc)
             operation = execution.operation
             if operation is not None:
-                operation.error = exc
+                operation.error = execution.error
                 if operation.parent is not None:
-                    operation.parent.log(error=exc)
+                    operation.parent.log(error=execution.error)
             raise
         finally:
             _LLM_EXECUTION.reset(token)
@@ -386,7 +404,7 @@ def _traced_model_prompt(wrapped: Any, instance: Any, args: tuple, kwargs: dict)
                     # Keep only what bind() logs, not the whole request.
                     execution.request = bt_safe_deep_copy((normalized, request_metadata(params)))
             except Exception:
-                LOG.warning("Unable to trace Pipecat model prompt", exc_info=True)
+                LOG.warning("Unable to trace Pipecat model prompt")
                 return params
             if operation is not None:
                 operation.span.log(input=normalized)
@@ -413,7 +431,7 @@ async def _traced_service_push(wrapped: Any, instance: Any, args: tuple, kwargs:
             try:
                 observer._execution_metrics(operation, frame)
             except Exception:
-                LOG.warning("Unable to trace Pipecat model metrics", exc_info=True)
+                LOG.warning("Unable to trace Pipecat model metrics")
     return await wrapped(*args, **kwargs)
 
 
@@ -421,14 +439,22 @@ async def _traced_tts_frame(wrapped: Any, instance: Any, args: tuple, kwargs: di
     observer = _ACTIVE_OBSERVER.get()
     frame = args[0] if args else kwargs.get("frame")
     kind = type(frame).__name__
+    previous = getattr(instance, "_braintrust_response", None)
     if observer is not None and kind == "LLMFullResponseStartFrame":
         instance._braintrust_response = observer._response_frames.get(frame.id)
+    elif observer is not None and observer._realtime and kind == "LLMTextFrame":
+        source = observer._response_frames.get(frame.id)
+        if source is not previous:
+            # The service may aggregate multiple deltas into a single argument.
+            instance._braintrust_response = None
     elif kind == "TTSSpeakFrame":
         instance._braintrust_response = None
     try:
         return await wrapped(*args, **kwargs)
     finally:
-        if kind in {"LLMFullResponseEndFrame", "InterruptionFrame", "CancelFrame", "EndFrame"}:
+        if kind == "TTSSpeakFrame":
+            instance._braintrust_response = previous
+        elif kind in {"LLMFullResponseEndFrame", "InterruptionFrame", "CancelFrame", "EndFrame"}:
             instance._braintrust_response = None
 
 
@@ -451,7 +477,7 @@ async def _traced_aggregate_transcript(wrapped: Any, instance: Any, args: tuple,
             if len(observer._aggregation_parts) > MAX_PENDING:
                 observer._aggregation_parts.popitem(last=False)
     except Exception:
-        LOG.warning("Unable to trace Pipecat transcript lineage", exc_info=True)
+        LOG.warning("Unable to trace Pipecat transcript lineage")
     return result
 
 
@@ -465,7 +491,7 @@ async def _traced_push_aggregation(wrapped: Any, instance: Any, args: tuple, kwa
                 if evidence is not None and evidence[0] is part:
                     frame_ids.append(evidence[1])
     except Exception:
-        LOG.warning("Unable to trace Pipecat aggregation lineage", exc_info=True)
+        LOG.warning("Unable to trace Pipecat aggregation lineage")
         frame_ids.clear()
     token = _AGGREGATION.set(tuple(frame_ids))
     try:
@@ -482,7 +508,7 @@ def traced_context_add_message(wrapped: Any, instance: Any, args: tuple, kwargs:
         try:
             observer._associate_message(message, frame_ids)
         except Exception:
-            LOG.warning("Unable to trace Pipecat context provenance", exc_info=True)
+            LOG.warning("Unable to trace Pipecat context provenance")
     return wrapped(*args, **kwargs)
 
 
@@ -516,7 +542,10 @@ def traced_assistant_stopped(processor: Any, _message: Any, *_args: Any) -> None
         def complete():
             session = observer._session
             turn = observer._response_turns.get(response_id)
-            if session is not None and turn is not None and session.agent._turn is turn:
+            if session is not None and turn is not None and hasattr(turn, "stop_turn"):
+                with session.clock.event(timestamp):
+                    turn.stop_turn(session.clock)
+            elif session is not None and turn is not None and session.agent._turn is turn:
                 with session.clock.event(timestamp):
                     session.agent.request_completion()
 
@@ -526,7 +555,7 @@ def traced_assistant_stopped(processor: Any, _message: Any, *_args: Any) -> None
         if observer._assistant_turns.get(id(processor)) == response_id:
             observer._assistant_turns.pop(id(processor), None)
     except Exception:
-        LOG.warning("Unable to trace Pipecat assistant completion", exc_info=True)
+        LOG.warning("Unable to trace Pipecat assistant completion")
 
 
 class ServiceMetricsPatcher(FunctionWrapperPatcher):
@@ -815,46 +844,148 @@ class OpenAILivePatcher(CompositeFunctionWrapperPatcher):
         return super().applies(module, version, target=target)
 
 
-async def traced_realtime_receive(wrapped: Any, instance: Any, args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
-    if _ACTIVE_OBSERVER.get() is None:
+def _receiving():
+    connection = _REALTIME_RECEIVE.get()
+    if connection is not None and connection.task is asyncio.current_task():
+        return connection
+    return None
+
+
+def _realtime_observer(instance):
+    # reset_conversation() can start the next receive task from application
+    # code outside the worker's context. A service belongs to one pipeline.
+    owner = getattr(instance, "_braintrust_realtime_observer", None)
+    return owner() if owner else None
+
+
+async def traced_realtime_receive(wrapped, instance, args, kwargs):
+    observer = _realtime_observer(instance)
+    if observer is None or observer._session is None:
         return await wrapped(*args, **kwargs)
-    usage = RealtimeUsage()
-    setattr(instance, _REALTIME_USAGE_ATTR, usage)
-    token = _REALTIME_RECEIVE.set(usage)
+    try:
+        connection = observer._tracker(instance).connect()
+    except Exception:
+        LOG.warning("Unable to trace Pipecat Realtime connection")
+        return await wrapped(*args, **kwargs)
+    token = _REALTIME_RECEIVE.set(connection)
     try:
         return await wrapped(*args, **kwargs)
     finally:
         _REALTIME_RECEIVE.reset(token)
-        if getattr(instance, _REALTIME_USAGE_ATTR, None) is usage:
-            delattr(instance, _REALTIME_USAGE_ATTR)
+        try:
+            connection.close()
+        except Exception:
+            LOG.warning("Unable to close Pipecat Realtime connection")
 
 
-def traced_realtime_server_event(wrapped: Any, _instance: Any, args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
-    event = wrapped(*args, **kwargs)
-    observation = _REALTIME_RECEIVE.get()
-    if observation is None:
-        return event
+def traced_realtime_server_event(wrapped, _instance, args, kwargs):
+    connection = _receiving()
+    if connection is None:
+        return wrapped(*args, **kwargs)
     try:
-        kind = getattr(event, "type", None)
-        if kind == "session.created":
-            observation.session_metadata = {
-                key: value
-                for key, value in (
-                    ("contrib.pipecat.session_id", event.session.id),
-                    ("model", event.session.model),
-                )
-                if value is not None
-            }
-        elif kind == "response.created":
-            observation.response_id = event.response.id
-        elif kind == "response.done":
-            # Pipecat's model can drop native breakdowns or default missing
-            # counts to zero. Read usage from the terminal wire event.
-            raw = json.loads(args[0] if args else kwargs["str"])
-            observation.response_done(event.response.id, raw["response"].get("usage"))
+        event = wrapped(*args, **kwargs)
     except Exception:
-        LOG.warning("Unable to trace Pipecat Realtime server event", exc_info=True)
+        connection.tracker.observer._realtime_failure("Realtime event parsing failed")
+        raise
+    try:
+        # Read the wire event for fields Pipecat drops or defaults. Never
+        # decode or copy audio here. The service pushes the PCM itself.
+        if event.type == "response.output_audio.delta":
+            connection.server(
+                {
+                    "type": event.type,
+                    "response_id": event.response_id,
+                    "item_id": event.item_id,
+                    "output_index": event.output_index,
+                    "delta": bool(event.delta),
+                }
+            )
+        else:
+            connection.server(json.loads(args[0] if args else kwargs["str"]))
+    except Exception:
+        LOG.warning("Unable to trace Pipecat Realtime server event")
     return event
+
+
+async def traced_realtime_send(wrapped, instance, args, kwargs):
+    observer = _realtime_observer(instance)
+    event = args[0] if args else kwargs.get("event")
+    if (
+        observer is not None
+        and observer._session is not None
+        and getattr(event, "type", None) in {"conversation.item.create", "response.create"}
+    ):
+        try:
+            connection = observer._tracker(instance).connection
+            submission = _TOOL_SUBMISSION.get()
+            if connection:
+                connection.sent(event, submission[1] if submission and submission[0] is instance else None)
+        except Exception:
+            LOG.warning("Unable to trace Pipecat Realtime request")
+    return await wrapped(*args, **kwargs)
+
+
+async def traced_realtime_process(wrapped, instance, args, kwargs):
+    frame = args[0] if args else kwargs.get("frame")
+    if type(frame).__name__ == "InterruptionFrame":
+        observer = _realtime_observer(instance)
+        tracker = observer._trackers.get(instance) if observer else None
+        connection = tracker.connection if tracker else None
+        if connection and len(connection.responses) == 1:
+            next(iter(connection.responses.values())).interrupted = True
+    return await wrapped(*args, **kwargs)
+
+
+async def traced_realtime_push(wrapped, instance, args, kwargs):
+    observer = _realtime_observer(instance)
+    submission = None
+    if observer is not None and observer._session is not None:
+        try:
+            frame = args[0] if args else kwargs["frame"]
+            tracker = observer._tracker(instance)
+            connection = _receiving()
+            tracker.frame(frame, connection if connection and connection.tracker is tracker else None)
+            # The observer can admit a forwarded result first. Either way the
+            # tracker recorded what this frame answers before the service sends it.
+            if type(frame).__name__ in {"FunctionCallResultFrame", "FunctionCallCancelFrame"}:
+                submission = tracker.submission(frame)
+        except Exception:
+            LOG.warning("Unable to trace Pipecat Realtime frame")
+    if submission is None:
+        return await wrapped(*args, **kwargs)
+    token = _TOOL_SUBMISSION.set((instance, submission))
+    try:
+        return await wrapped(*args, **kwargs)
+    finally:
+        _TOOL_SUBMISSION.reset(token)
+
+
+class RealtimeFramePatcher(FunctionWrapperPatcher):
+    name = "openai_realtime_frame"
+    target_path = "push_frame"
+    wrapper = staticmethod(traced_realtime_push)
+
+    @classmethod
+    def applies(cls, module, version, *, target=None):
+        push = cls.resolve_target(module, version, target=target)
+        return (
+            inspect.iscoroutinefunction(push)
+            and _accepts(push, target, (None, None))
+            and super().applies(module, version, target=target)
+        )
+
+
+class RealtimeProcessPatcher(RealtimeFramePatcher):
+    name = "openai_realtime_process"
+    target_path = "process_frame"
+    wrapper = staticmethod(traced_realtime_process)
+
+
+class OpenAIRealtimeSendPatcher(FunctionWrapperPatcher):
+    name = "openai_realtime_send"
+    target_module = "pipecat.services.openai.realtime.llm"
+    target_path = "OpenAIRealtimeLLMService.send_client_event"
+    wrapper = staticmethod(traced_realtime_send)
 
 
 class OpenAIRealtimeReceivePatcher(FunctionWrapperPatcher):
@@ -873,13 +1004,23 @@ class OpenAIRealtimeServerEventPatcher(FunctionWrapperPatcher):
 
 class OpenAIRealtimePatcher(CompositeFunctionWrapperPatcher):
     name = "openai_realtime"
-    sub_patchers = (OpenAIRealtimeReceivePatcher, OpenAIRealtimeServerEventPatcher)
+    sub_patchers = (OpenAIRealtimeReceivePatcher, OpenAIRealtimeServerEventPatcher, OpenAIRealtimeSendPatcher)
 
     @classmethod
     def applies(cls, module: Any | None, version: str | None, *, target: Any | None = None) -> bool:
         receive = OpenAIRealtimeReceivePatcher.resolve_target(module, version, target=target)
         parse = OpenAIRealtimeServerEventPatcher.resolve_target(module, version, target=target)
-        return inspect.iscoroutinefunction(receive) and callable(parse) and not inspect.iscoroutinefunction(parse)
+        send = OpenAIRealtimeSendPatcher.resolve_target(module, version, target=target)
+        return (
+            inspect.iscoroutinefunction(receive)
+            and _accepts(receive, None, ())
+            and callable(parse)
+            and not inspect.iscoroutinefunction(parse)
+            and _accepts(parse, None, (None,))
+            and inspect.iscoroutinefunction(send)
+            and _accepts(send, None, (None,))
+            and super().applies(module, version, target=target)
+        )
 
 
 def wrap_pipeline_worker(
