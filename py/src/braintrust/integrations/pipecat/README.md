@@ -1,10 +1,33 @@
-# Pipecat tracing compatibility
+# Trace Pipecat voice agents
 
-`setup_pipecat()` and `wrap_pipeline_worker()` trace cascade operations through
-Pipecat's observer, public frame-processing methods, and public STT/TTS async
-generators. Provider SDK spans join the framework task in the executing service
-task. Uncovered transports emit `pipecat.*` model children instead. Model usage
-and timing belong on those children, not their task wrappers.
+Call `setup_pipecat` before constructing a pipeline worker. Each run produces a `session` with the speech, transcript, model and tool operations Pipecat exposes. Try the [microphone example](../../../../../examples/pipecat/README.md) in native or half-cascade mode.
+
+```python
+from braintrust.integrations.pipecat import setup_pipecat
+from braintrust.integrations.openai import setup_openai
+
+setup_pipecat(project_name="pipecat-voice")
+setup_openai(project_name="pipecat-voice")  # Optional, before creating OpenAI clients.
+```
+
+## OpenAI Realtime
+
+Use `LLMContextAggregatorPair` around the service and output transport. Configure server turn detection and input transcription through `OpenAIRealtimeLLMService.Settings(session_properties=SessionProperties(...))`.
+
+| Mode | Output modalities | Service after Realtime | Trace |
+| --- | --- | --- | --- |
+| Native speech | `["audio"]` | None | `llm_response` → `pipecat.llm_response` |
+| Half-cascade | `["text"]` | `OpenAITTSService` | Same model spans, then a `tts` task with a `Speech` child per call when OpenAI tracing is enabled |
+
+Pipecat opens its own Realtime WebSocket, so the model child appears with either OpenAI tracing setting. The child owns model timing, usage and generated audio. The task retains the generated answer even when the caller interrupts playback. Input transcripts can arrive later as `transcript_received`. A transcript alone does not imply a separate STT call. Turn grouping and links depend on native frame and item identities. Operations without an established turn appear under the session.
+
+The `tts` task records the text passed to synthesis after transformations. It starts when the generator runs. A service can announce a context and skip synthesis. OpenAI's separate `RealtimeTTSService` uses a different transport.
+
+## Playback and privacy
+
+`agent_speech` starts when the output transport pushes accepted audio downstream after bot speech starts. This is the observable playback boundary. It cannot confirm delivery to a device. Some transports, including Pipecat 1.3's WebSocket server, can swallow a send error. An accepted in-flight chunk can still reach the recording after an interruption. Generated words alone cannot establish how much the caller heard.
+
+Audio capture defaults to off. Use `capture_user_audio_attachments=True` or `capture_agent_audio_attachments=True` on `setup_pipecat` to enable either direction. Agent capture also attaches identified Realtime output audio to the model child. Session recording limits apply to the session recording. OpenAI Speech independently reads `BRAINTRUST_CAPTURE_AGENT_AUDIO_ATTACHMENTS`. Conversation text, tool arguments and results can be recorded even when audio is off.
 
 ## Custom service clients
 
@@ -56,8 +79,20 @@ for the earlier static bytecode inference.
   reserves the task identity for provider children while the queued observer
   supplies its actual parent and operation data. Shutdown closes any remaining
   pending task as incomplete, without extending the wait or buffering audio.
+- Realtime uses a guarded receive-loop and parser hook for response identity and raw usage. On unsupported hook signatures, frame observations and independently instrumented services can still be traced.
 
-The GPT Live hooks are unchanged by the cascade compatibility refactor.
-Non-OpenAI native adapters and WebSocket TTS require additional runtime coverage;
-current provider-backed regressions use real OpenAI services and recorded HTTP
-responses on Pipecat 1.3.0 and 1.16.0.
+## Replay tests
+
+From `py/`, run the versioned Pipecat sessions offline.
+
+```sh
+CI=true UV_PYTHON=3.12 mise exec python@3.12 -- uv run nox -s 'test_pipecat(1.3.0)' 'test_pipecat(latest)' -- --vcr-record=none
+```
+
+To capture a missing Realtime conversation locally, use the repository's synthetic speech fixture and a test OpenAI key. Move the corresponding `test_realtime_<mode>.jsonl` aside first, along with `test_realtime_text.yaml` for text mode. Set `BRAINTRUST_TEST_PIPECAT_RECORD=1`, leave both `CI` and `GITHUB_ACTIONS` unset, and select only the missing mode and pin. For example, to record text mode for the latest pin, run
+
+```sh
+BRAINTRUST_TEST_PIPECAT_RECORD=1 UV_PYTHON=3.12 mise exec python@3.12 -- uv run nox -s 'test_pipecat(latest)' -- --vcr-record=once -k 'test_realtime and False and text'
+```
+
+Inspect the JSONL and YAML for credentials and unintended content before sharing. The WebSocket recording stores a digest of caller PCM. The tests need the generated PCM to compare model output with transport playback. Repeat the offline command after capture.

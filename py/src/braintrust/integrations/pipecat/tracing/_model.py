@@ -13,7 +13,6 @@ from weakref import WeakValueDictionary
 
 from braintrust.integrations.utils import (
     _is_not_given,
-    _parse_openai_audio_usage_metrics,
     _parse_openai_usage_metrics,
     _pcm_to_wav,
 )
@@ -26,7 +25,6 @@ from ._common import LOG, SpanFactory, metadata_from_processor
 # Operation identity follows the executing task, including metrics emitted
 # before queued start events and after queued completion events.
 _ACTIVE_MODEL: ContextVar[Any] = ContextVar("braintrust_pipecat_model", default=None)
-_REALTIME_USAGE_ATTR = "_braintrust_pipecat_realtime_usage"
 # Pipecat LLMTokenUsage field -> Braintrust metric.
 _USAGE_METRIC_NAMES = {
     "prompt_tokens": "prompt_tokens",
@@ -46,7 +44,7 @@ def client_covered(processor: Any, operation: str) -> bool:
     try:
         return provider_client_expected(processor, operation)
     except Exception:
-        LOG.warning("Unable to determine Pipecat client ownership", exc_info=True)
+        LOG.warning("Unable to determine Pipecat client ownership")
         # Uncertain ownership must not create duplicate billable spans.
         return True
 
@@ -76,7 +74,6 @@ class ModelOperation:
     ended: bool = False
     first_content: bool = False
     usage: dict[str, int | float] = field(default_factory=dict)
-    native_response_usage: bool = False
     speech_usage: dict[str, list[Any]] = field(default_factory=dict)
     request_metadata: dict[str, Any] = field(default_factory=dict)
     audio: bytearray = field(default_factory=bytearray)
@@ -135,10 +132,6 @@ class ModelOperation:
             if metric.processor != self.processor.name:
                 continue
             if isinstance(metric, metrics.LLMUsageMetricsData):
-                # The OpenAI Realtime handler observed the original report.
-                # Pipecat can fill in missing counts with zero in this frame.
-                if self.native_response_usage:
-                    continue
                 names = _USAGE_METRIC_NAMES
                 values = {name: getattr(metric.value, name, None) for name in names}
                 # Pipecat defines total_tokens as gross of prompt-cache usage,
@@ -167,12 +160,9 @@ class ModelOperation:
         if self.ended and self.span is not None:
             self.span.log(metadata={key: reports})
 
-    def report_usage(
-        self, usage: dict[str, int | float], *, metadata: dict[str, Any], native_response: bool = False
-    ) -> None:
+    def report_usage(self, usage: dict[str, int | float], *, metadata: dict[str, Any]) -> None:
         if self.span is None:
             return
-        self.native_response_usage |= native_response
         # Reports are snapshots. Repeated reports replace, never sum.
         self.usage.update({key: value for key, value in usage.items() if value >= 0})
         self.span.log(metrics=self.usage, metadata=metadata)
@@ -218,34 +208,3 @@ class ModelOperation:
             self.span.log(error=error)
         self.span.end(end_time=end_time)
         self.audio.clear()
-
-
-@dataclass
-class RealtimeUsage:
-    """The provider lifetime can extend past the framework response span."""
-
-    model: ModelOperation | None = None
-    response_id: str | None = None
-    session_metadata: dict[str, str] = field(default_factory=dict)
-
-    def model_started(self, model: ModelOperation) -> None:
-        # Realtime permits one active provider response per connection. Keep
-        # its model through local interruption until the terminal event.
-        if self.response_id is None or self.model is None:
-            self.model = model
-
-    def response_done(self, response_id: str | None, usage: Any) -> None:
-        if self.response_id is not None and self.response_id != response_id:
-            return
-        model, self.model = self.model, None
-        self.response_id = None
-        if model is None:
-            return
-        metadata: dict[str, Any] = dict(self.session_metadata)
-        if response_id is not None:
-            metadata["contrib.pipecat.response_id"] = response_id
-        metrics = {}
-        if isinstance(usage, dict):
-            metadata["contrib.pipecat.usage"] = usage
-            metrics = _parse_openai_audio_usage_metrics(usage)
-        model.report_usage(metrics, metadata=metadata, native_response=True)

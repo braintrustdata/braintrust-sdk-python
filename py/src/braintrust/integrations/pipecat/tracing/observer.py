@@ -1,7 +1,7 @@
 """Route Pipecat observer callbacks to the session trackers."""
 
 import asyncio
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
@@ -30,7 +30,8 @@ from ._common import (
 )
 from ._context import ContextLinker
 from ._live import LiveTracker, is_live_service
-from ._model import _ACTIVE_MODEL, _REALTIME_USAGE_ATTR, ModelOperation
+from ._model import _ACTIVE_MODEL, ModelOperation
+from ._realtime import REALTIME_PROJECTIONS, TOOL_FRAMES, RealtimeTracker
 from ._user import UserTracker
 
 
@@ -111,21 +112,29 @@ class _FrameAdmission:
         self.native = native
         self._seen: WeakValueDictionary[int, Frame] = WeakValueDictionary()
 
+        self._siblings = deque(maxlen=MAX_PENDING)
+
     def admit(self, frame: "Frame") -> bool:
-        if self.native:
+        # Native first_push only covers the queued observer. Tool frames can
+        # also reach a synchronous service hook before or after that callback.
+        tool = type(frame).__name__ in TOOL_FRAMES
+        if self.native and not tool:
             return True
         if frame.id in self._seen:
             return False
         self._seen[frame.id] = frame
+        if tool and (sibling := getattr(frame, "broadcast_sibling_id", None)) is not None:
+            if frame.id in self._siblings:
+                return False
+            self._siblings.append(sibling)
         return True
 
     def clear(self) -> None:
         self._seen.clear()
+        self._siblings.clear()
 
 
-_FrameAction = Callable[
-    ["BraintrustPipecatObserver", _Session, Any, "FrameProcessor | None", bool], Awaitable[None] | None
-]
+_FrameAction = Callable[["BraintrustPipecatObserver", _Session, Any, "FrameProcessor | None", bool], None]
 
 
 class _ControllerObservation(FrameProcessed):
@@ -173,8 +182,12 @@ class BraintrustPipecatObserver(BaseObserver):
         self._phase = _SessionPhase.NEW
         self._session: _Session | None = None
         self._finish_task: asyncio.Task[RecordingResult] | None = None
+        self._realtime: set[Any] = set()
+        self._trackers: dict[Any, RealtimeTracker] = {}
+        self._instrumented_tts: set[Any] = set()
         self._controllers: dict[Any, Any] = {}
         self._controller_queue: asyncio.Queue | None = None
+        self._draining = False
         # Response start frame ID -> its llm_response span, for the service.
         self._response_waiters: dict[int, asyncio.Future[Span | None]] = {}
         self._pending_response_spans: OrderedDict[int, tuple[Span, float]] = OrderedDict()
@@ -195,6 +208,9 @@ class BraintrustPipecatObserver(BaseObserver):
             self._start_session()
 
     async def on_process_frame(self, data: "FrameProcessed") -> None:
+        self._process_frame(data)
+
+    def _process_frame(self, data: "FrameProcessed") -> None:
         if self._phase is _SessionPhase.CLOSED:
             return
         try:
@@ -214,11 +230,14 @@ class BraintrustPipecatObserver(BaseObserver):
                 if stt_audio:
                     session.user.consume_audio(processor)
                 if terminal or not self._admission.native:
-                    await self._dispatch(session, frame, processor, played=False)
+                    self._dispatch(session, frame, processor, played=False)
         except Exception:
-            LOG.warning("Unable to trace Pipecat processing", exc_info=True)
+            LOG.warning("Unable to trace Pipecat processing")
 
     async def on_push_frame(self, data: "FramePushed") -> None:
+        self._push_frame(data)
+
+    def _push_frame(self, data: "FramePushed") -> None:
         if self._phase is _SessionPhase.CLOSED:
             return
         try:
@@ -237,12 +256,38 @@ class BraintrustPipecatObserver(BaseObserver):
                     self._observe_synthesis_audio(session, frame, data.source)
                 if self._admission.native and not getattr(data, "first_push", True):
                     return
-                await self._dispatch(session, frame, data.source, played=played)
+                self._dispatch(session, frame, data.source, played=played)
         except Exception:
-            LOG.warning("Unable to trace Pipecat frame push", exc_info=True)
+            LOG.warning("Unable to trace Pipecat frame push")
+
+    def _tracker(self, service):
+        if service not in self._trackers:
+            self._trackers[service] = RealtimeTracker(self, service)
+        return self._trackers[service]
+
+    def _safe_error(self, error):
+        return "Realtime operation failed" if self._realtime else error
+
+    def _realtime_failure(self, summary: str) -> None:
+        # Called while propagating the original exception. Logging must not
+        # replace it, even if the session has already been torn down.
+        if self._realtime and self._session is not None:
+            try:
+                self._session.span.log(error=summary)
+            except Exception:
+                LOG.warning("Unable to trace Pipecat Realtime failure")
+
+    async def _finish_safely(self) -> None:
+        try:
+            await self._finish()
+        except asyncio.CancelledError:
+            if self._finish_task is None or not self._finish_task.cancelled():
+                raise
+        except Exception:
+            LOG.warning("Unable to finish Pipecat trace")
 
     async def cleanup(self) -> None:
-        await self._finish()
+        await self._finish_safely()
         await super().cleanup()
 
     def _live_event(self, service: Any, event: Any) -> None:
@@ -259,21 +304,21 @@ class BraintrustPipecatObserver(BaseObserver):
                 session.live = LiveTracker(session, service)
             session.live.event(event)
         except Exception:
-            LOG.warning("Unable to trace Pipecat Live event", exc_info=True)
+            LOG.warning("Unable to trace Pipecat Live event")
 
     def _live_event_processed(self, event: Any) -> None:
         try:
             if self._session is not None and self._session.live is not None:
                 self._session.live.event_processed(event)
         except Exception:
-            LOG.warning("Unable to finish Pipecat Live response processing", exc_info=True)
+            LOG.warning("Unable to finish Pipecat Live response processing")
 
     def _live_client_event(self, event: Any) -> None:
         try:
             if self._session is not None and self._session.live is not None:
                 self._session.live.client_event(event)
         except Exception:
-            LOG.warning("Unable to trace Pipecat Live client event", exc_info=True)
+            LOG.warning("Unable to trace Pipecat Live client event")
 
     async def _response_span(self, frame: "Frame", push: Callable[[], Awaitable[Any]]) -> tuple[Any, Span | None]:
         """Push a service's response start frame, then return its span.
@@ -360,14 +405,9 @@ class BraintrustPipecatObserver(BaseObserver):
                 if kind == "tts":
                     text = args[0] if args else kwargs.get("text")
                     context_id = args[1] if len(args) > 1 else kwargs.get("context_id")
-                    synthesis = session.agent.start_tts(
-                        frames.TTSStartedFrame(context_id=context_id),
-                        processor,
-                        generator=getattr(processor, "_braintrust_response", None),
-                        observed=False,
-                    )
+                    synthesis = session.agent.start_tts(context_id, processor)
                     parent = synthesis.span
-                    parent.log(input={"text": text})
+                    synthesis.record(text, getattr(processor, "_braintrust_response", None))
                     settings = settings_from_processor(processor)
                     parameters = {name: getattr(settings, name, None) for name in ("voice", "speed", "language")}
                     parameters = {
@@ -404,23 +444,25 @@ class BraintrustPipecatObserver(BaseObserver):
                         operation.input_audio.extend(audio)
                         operation.input_rate = processor.sample_rate
         except Exception:
-            LOG.warning("Unable to start Pipecat model tracing", exc_info=True)
+            LOG.warning("Unable to start Pipecat model tracing")
         try:
             with self._model_scope(operation) if activate else nullcontext():
                 yield operation
         except BaseException as exc:
             if operation is not None:
-                operation.error = exc
+                operation.error = self._safe_error(exc)
             if parent is not None:
-                parent.log(error=exc)
+                parent.log(error=self._safe_error(exc))
             raise
         finally:
             if operation is not None and session is not None and kind == "tts":
-                if not operation.deferred or operation.error is not None:
-                    operation.finish(end_time=session.clock.wall(), output={"content": []}, error=operation.error)
-                if operation.error is not None and synthesis is not None and not synthesis.ended:
-                    session.agent._end_synthesis(synthesis)
-                    session.agent._close(synthesis.work)
+                try:
+                    if not operation.deferred or operation.error is not None:
+                        operation.finish(end_time=session.clock.wall(), output={"content": []}, error=operation.error)
+                    if synthesis is not None:
+                        session.agent.execution_finished(synthesis, operation.error)
+                except Exception:
+                    LOG.warning("Unable to finish Pipecat synthesis")
 
     @contextmanager
     def _model_scope(self, operation: ModelOperation | None, *, parent: Span | None = None) -> Iterator[None]:
@@ -446,13 +488,13 @@ class BraintrustPipecatObserver(BaseObserver):
             elif isinstance(frame, frames.MetricsFrame):
                 self._execution_metrics(operation, frame)
             elif isinstance(frame, frames.ErrorFrame):
-                operation.error = frame.exception or frame.error
+                operation.error = self._safe_error(frame.exception or frame.error)
             elif kind == "tts" and isinstance(frame, frames.AudioRawFrame):
                 operation.audio_chunk(frame, capture=self.capture_agent_audio_attachments)
             elif kind == "stt" and isinstance(frame, frames.TranscriptionFrame):
                 operation.content()
         except Exception:
-            LOG.warning("Unable to trace Pipecat model output", exc_info=True)
+            LOG.warning("Unable to trace Pipecat model output")
 
     @contextmanager
     def _current_recognition(self, processor: "FrameProcessor") -> Iterator[None]:
@@ -467,7 +509,7 @@ class BraintrustPipecatObserver(BaseObserver):
             if span is not None:
                 span.set_current()
         except Exception:
-            LOG.warning("Unable to activate Pipecat recognition", exc_info=True)
+            LOG.warning("Unable to activate Pipecat recognition")
             span = None
         try:
             yield
@@ -545,6 +587,7 @@ class BraintrustPipecatObserver(BaseObserver):
             AgentTracker(spans, clock, recorder),
         )
         self._session.agent.native_turn_processors = self._native_turn_processors
+        self._session.agent.realtime = bool(self._realtime)
         self._phase = _SessionPhase.RUNNING
         return self._session
 
@@ -553,6 +596,24 @@ class BraintrustPipecatObserver(BaseObserver):
             if self._finish_task is not None:
                 await asyncio.shield(self._finish_task)
             return
+        # WorkerObserver stops the proxy before cleanup. Drain only the
+        # existing prefix of our queue, without calling user-overridden callbacks.
+        self._draining = True
+        queue, self._controller_queue = self._controller_queue, None
+        if queue is not None:
+            for _ in range(queue.qsize()):
+                try:
+                    data = queue.get_nowait()
+                except asyncio.QueueEmpty:
+                    break
+                try:
+                    if isinstance(data, FrameProcessed):
+                        self._process_frame(data)
+                    elif hasattr(data, "source") and hasattr(data, "frame"):
+                        self._push_frame(data)
+                finally:
+                    queue.task_done()
+        self._draining = False
         self._phase = _SessionPhase.CLOSED
         session, self._session = self._session, None
         if session is None:
@@ -564,18 +625,22 @@ class BraintrustPipecatObserver(BaseObserver):
         closers: tuple[Callable[[], None], ...] = (
             *(partial(controller.close, ended) for controller in controllers.values()),
             lambda: session.live.close(end_ms) if session.live is not None else None,
+            *(tracker.close for tracker in self._trackers.values()),
             lambda: session.user.close(end_ms),
             lambda: self._finish_pending_responses(session, end_ms),
             lambda: session.agent.interrupt(interrupted=False, end_ms=end_ms),
             session.linker.clear,
-            lambda: session.span.end(end_time=ended),
+            lambda: session.span.end(end_time=session.clock.wall()),
         )
         for close in closers:
             try:
                 close()
             except Exception:
                 # Still end the session and upload audio already recorded.
-                LOG.warning("Unable to close Pipecat trace", exc_info=True)
+                LOG.warning("Unable to close Pipecat trace")
+        self._trackers.clear()
+        self._realtime.clear()
+        self._instrumented_tts.clear()
         self._admission.clear()
         self._response_frames.clear()
         self._response_turns.clear()
@@ -589,7 +654,7 @@ class BraintrustPipecatObserver(BaseObserver):
                     remove("on_assistant_turn_stopped", handler)
                     processor._braintrust_assistant_handler = False
                 except Exception:
-                    LOG.warning("Unable to remove Pipecat turn handler", exc_info=True)
+                    LOG.warning("Unable to remove Pipecat turn handler")
         self._assistant_handlers.clear()
         self._aggregation_parts.clear()
         self._handled_metrics.clear()
@@ -601,10 +666,13 @@ class BraintrustPipecatObserver(BaseObserver):
 
     # Frame routing
 
-    async def _dispatch(
+    def _dispatch(
         self, session: _Session, frame: "Frame", processor: "FrameProcessor | None", *, played: bool
     ) -> None:
         kind = type(frame).__name__
+        if processor in self._realtime and kind in REALTIME_PROJECTIONS:
+            self._admission.admit(frame)
+            return
         live_service = is_live_service(processor)
         if live_service:
             # Even without compatible event hooks, never reinterpret Live's
@@ -641,12 +709,10 @@ class BraintrustPipecatObserver(BaseObserver):
             return
         if not self._admission.admit(frame):
             return
-        pending = action(self, session, frame, processor, played)
-        if pending is not None:
-            await pending
+        action(self, session, frame, processor, played)
 
     def _observe_synthesis_audio(self, session: _Session, frame: Any, processor: Any) -> None:
-        synthesis = session.agent._resolve_synthesis(frame)
+        synthesis = session.agent._resolve_synthesis(frame, processor)
         if synthesis is None or synthesis.processor is not processor:
             return
         active = [model for model in synthesis.models if not model.ended]
@@ -675,37 +741,33 @@ class BraintrustPipecatObserver(BaseObserver):
                 now_ns=session.clock.now_ns(),
             )
         except ValueError:
-            LOG.warning("Unable to record Pipecat audio frame", exc_info=True)
+            LOG.warning("Unable to record Pipecat audio frame")
 
     # Frame actions: translate native frames into tracker events.
 
     def _on_session_started(self, s: _Session, frame: "Frame", _p: "FrameProcessor | None", _played: bool) -> None:
+        if self._realtime:
+            return
         s.span.log(metadata={"contrib.pipecat.start_metadata": getattr(frame, "metadata", {}) or {}})
 
-    def _on_session_stopped(
-        self, s: _Session, frame: "Frame", _p: "FrameProcessor | None", _played: bool
-    ) -> Awaitable[None]:
-        s.span.log(
-            metadata={
-                "contrib.pipecat.terminal_frame": type(frame).__name__,
-                "contrib.pipecat.reason": getattr(frame, "reason", None),
-            }
-        )
-        return self._finish()
+    def _on_session_stopped(self, s: _Session, frame: "Frame", _p: "FrameProcessor | None", _played: bool) -> None:
+        metadata = {"contrib.pipecat.terminal_frame": type(frame).__name__}
+        if not self._realtime:
+            metadata["contrib.pipecat.reason"] = getattr(frame, "reason", None)
+        s.span.log(metadata=metadata)
 
     def _on_error(
         self, s: _Session, frame: "frames.ErrorFrame", processor: "FrameProcessor | None", _played: bool
-    ) -> Awaitable[None] | None:
-        error = frame.exception or frame.error
-        s.span.log(error=error, metadata={"contrib.pipecat.fatal": frame.fatal})
+    ) -> None:
         # A forwarded error names its origin; otherwise it is the emitter.
         origin = getattr(frame, "processor", None) or processor
+        error = self._safe_error(frame.exception or frame.error)
+        s.span.log(error=error, metadata={"contrib.pipecat.fatal": frame.fatal})
         kind = processor_kind(type(origin))
         if kind == "stt":
             s.user.fail(origin, error)
         else:
             s.agent.fail(origin, kind, error)
-        return self._finish() if frame.fatal else None
 
     def _on_user_turn_started(self, s: _Session, _f: "Frame", _p: "FrameProcessor | None", _played: bool) -> None:
         if not self._controllers:
@@ -739,6 +801,8 @@ class BraintrustPipecatObserver(BaseObserver):
     def _on_model_context(
         self, s: _Session, frame: "frames.LLMContextFrame", _p: "FrameProcessor | None", _played: bool
     ) -> None:
+        if self._realtime:
+            return
         message = s.linker.submit(frame.context)
         if message is not None:
             s.user.log_input(message)
@@ -757,18 +821,24 @@ class BraintrustPipecatObserver(BaseObserver):
             pending_span=pending[0] if pending else None,
         )
         if span is not None:
-            self._response_frames[frame.id] = span
-            self._response_turns[frame.id] = s.agent._turn
-            realtime_usage = getattr(processor, _REALTIME_USAGE_ATTR, None)
-            if realtime_usage is not None:
-                realtime_usage.model_started(s.agent._response.model)
+            if self._draining and pending is not None:
+                # A stalled callback lost the initial push. Old Pipecat can
+                # still report a later hop of the same frame in the tail.
+                span.log(metadata={"contrib.pipecat.incomplete": True})
+            self._remember_response(frame.id, span, s.agent._turn)
             execution = self._response_executions.pop(frame.id, None)
             if execution is not None:
                 execution.bind(self, s.agent._response.model)
-            if len(self._response_frames) > MAX_PENDING:
-                self._response_frames.popitem(last=False)
-                self._response_turns.popitem(last=False)
         self._resolve_response(frame, span)
+
+    def _remember_response(self, frame_id, span, turn):
+        self._response_frames[frame_id] = span
+        if len(self._response_frames) > MAX_PENDING:
+            self._response_frames.popitem(last=False)
+        if turn is not None:
+            self._response_turns[frame_id] = turn
+            if len(self._response_turns) > MAX_PENDING:
+                self._response_turns.popitem(last=False)
 
     def _on_response_text(
         self, s: _Session, frame: "frames.LLMTextFrame", _p: "FrameProcessor | None", _played: bool
@@ -790,10 +860,19 @@ class BraintrustPipecatObserver(BaseObserver):
     ) -> None:
         s.agent.start_tool(frame)
 
+    def _realtime_owner(self, frame: Any) -> RealtimeTracker | None:
+        # A forwarded result or cancellation can reach this queue before the
+        # owning service pushes it. The owner decides, never the generic path.
+        return next((tracker for tracker in self._trackers.values() if tracker.owns(frame)), None)
+
     def _on_tool_result(
         self, s: _Session, frame: "frames.FunctionCallResultFrame", _p: "FrameProcessor | None", _played: bool
     ) -> None:
-        s.agent.finish_tool(frame, s.linker)
+        if owner := self._realtime_owner(frame):
+            owner.tool(frame, "FunctionCallResultFrame")
+            return
+        error = getattr(frame, "error", None)
+        s.agent.finish_tool(frame, s.linker, self._safe_error(error) if error is not None else None)
         if s.live is not None and getattr(getattr(frame, "properties", None), "is_final", True):
             # Frame observation is queued separately from Live's result
             # submission. Both must finish before the parent task closes.
@@ -802,6 +881,9 @@ class BraintrustPipecatObserver(BaseObserver):
     def _on_tool_cancelled(
         self, s: _Session, frame: "frames.FunctionCallCancelFrame", _p: "FrameProcessor | None", _played: bool
     ) -> None:
+        if owner := self._realtime_owner(frame):
+            owner.tool(frame, "FunctionCallCancelFrame")
+            return
         s.agent.cancel_tool(frame.tool_call_id)
         if s.live is not None:
             s.live.tool_finished(frame.tool_call_id)
@@ -809,7 +891,9 @@ class BraintrustPipecatObserver(BaseObserver):
     def _on_tts_started(
         self, s: _Session, frame: "frames.TTSStartedFrame", processor: "FrameProcessor | None", _played: bool
     ) -> None:
-        s.agent.start_tts(frame, processor)
+        if processor not in self._instrumented_tts:
+            s.agent.start_tts(frame.context_id, processor)
+        s.agent.tts_started(frame, processor)
 
     def _on_tts_text(self, s: _Session, frame: "Frame", _p: "FrameProcessor | None", played: bool) -> None:
         if not played:
@@ -817,7 +901,7 @@ class BraintrustPipecatObserver(BaseObserver):
 
     def _on_tts_stopped(self, s: _Session, frame: "Frame", _p: "FrameProcessor | None", played: bool) -> None:
         if not played:
-            s.agent.stop_tts(frame)
+            s.agent.stop_tts(frame, _p)
 
     def _on_playback_started(self, s: _Session, _f: "Frame", _p: "FrameProcessor | None", _played: bool) -> None:
         s.agent.start_playback()
@@ -826,6 +910,8 @@ class BraintrustPipecatObserver(BaseObserver):
         s.agent.stop_playback()
 
     def _on_interruption(self, s: _Session, _f: "Frame", _p: "FrameProcessor | None", _played: bool) -> None:
+        # Playback belongs to the transport timeline. The service hook
+        # already observed which response was active at interruption.
         s.agent.interrupt()
 
     # Frame names preserve compatibility with version-specific Pipecat frames.
@@ -835,6 +921,7 @@ class BraintrustPipecatObserver(BaseObserver):
         "StopFrame": _on_session_stopped,
         "CancelFrame": _on_session_stopped,
         "ErrorFrame": _on_error,
+        "FatalErrorFrame": _on_error,
         "UserStartedSpeakingFrame": _on_user_turn_started,
         "UserStoppedSpeakingFrame": _on_user_turn_stopped,
         "VADUserStartedSpeakingFrame": _on_vad_started,

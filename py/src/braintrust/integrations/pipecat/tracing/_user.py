@@ -33,6 +33,7 @@ class _UserSpeech:
     # Created lazily: VAD detects speech before the aggregator starts its turn.
     span: Span | None = None
     participants: set[str] = field(default_factory=set)
+    server: bool = False
 
 
 class _RecognitionPhase(Enum):
@@ -122,27 +123,31 @@ class UserTracker:
         if turn is not None:
             turn.log(input=[message])
 
-    def start_speech(self, start_ms: float) -> None:
-        self._vad_seen = True
+    def start_speech(self, start_ms: float, *, server: bool = False) -> None:
+        self._vad_seen |= not server
         if self._speech is None:
             self._last_speech_participants = []
-            self._speech = _UserSpeech(start_ms)
+            self._speech = _UserSpeech(start_ms, server=server)
             if self._turn is not None:
                 self._speech_span(self._speech)
 
-    def stop_speech(self, end_ms: float | None = None) -> None:
+    def stop_speech(self, end_ms: float | None = None, *, incomplete: bool = False) -> Span | None:
         speech = self._speech
         if speech is None:
             return
         end_ms = max(speech.start_ms, self._clock.now_ms() if end_ms is None else end_ms)
         interval = selection(speech.start_ms, end_ms)
         span = self._speech_span(speech)
-        span.log(metadata={SELECTIONS: {"selection-0": interval}})
+        if incomplete:
+            span.log(metadata={"contrib.pipecat.incomplete": True})
+        if not speech.server:
+            span.log(metadata={SELECTIONS: {"selection-0": interval}})
         span.end(end_time=self._clock.wall(end_ms))
-        if self._turn is not None:
+        if self._turn is not None and not speech.server:
             self._turn.selections.append(interval)
         self._last_speech_participants = sorted(speech.participants)
         self._speech = None
+        return span
 
     def identify(self, frame: "Frame", span: Span | None = None) -> None:
         user_id = getattr(frame, "user_id", None)
