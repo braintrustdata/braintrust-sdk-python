@@ -135,6 +135,15 @@ class TestScore(unittest.TestCase):
         with self.assertRaises(ValueError):
             Score(name="invalid_over_one", score=1.1)
 
+        with self.assertRaises(ValueError):
+            Score(name="invalid_nan", score=float("nan"))
+
+        with self.assertRaises(ValueError):
+            Score(name="invalid_inf", score=float("inf"))
+
+        with self.assertRaises(ValueError):
+            Score(name="invalid_neg_inf", score=float("-inf"))
+
     def test_score_does_not_include_deprecated_error_field(self):
         """Test that as_dict() does not include the deprecated error field."""
         score = Score(name="test_scorer", score=0.5)
