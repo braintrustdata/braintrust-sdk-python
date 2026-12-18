@@ -1963,9 +1963,12 @@ async def test_realtime_links_transcript_received_before_queued_speech(monkeypat
 
     original = BraintrustPipecatObserver.on_process_frame
 
+    def speech_stop(action):
+        return "user_speech" in action.__qualname__ and not inspect.getclosurevars(action).nonlocals["start"]
+
     async def lagging(observer, data):
-        # Delay only speech boundaries; the socket delivers the transcript meanwhile.
-        if isinstance(data, _ControllerObservation) and "user_speech" in data.action.__qualname__:
+        # Delay only speech stops; the socket delivers the transcript meanwhile.
+        if isinstance(data, _ControllerObservation) and speech_stop(data.action):
             await asyncio.sleep(0.05)
         await original(observer, data)
 
