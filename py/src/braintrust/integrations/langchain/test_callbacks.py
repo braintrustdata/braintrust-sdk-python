@@ -68,8 +68,17 @@ def test_llm_calls(logger_memory_logger):
         presence_penalty=0,
         n=1,
     )
-    chain: RunnableSerializable[dict[str, str], BaseMessage] = prompt.pipe(model)
-    chain.invoke({"number": "2"}, config={"callbacks": [cast(BaseCallbackHandler, handler)], "tags": ["test"]})
+    chain: RunnableSerializable[dict[str, str], BaseMessage] = prompt.pipe(
+        model.bind(extra_headers={"X-Application-State": "internal"})
+    )
+    chain.invoke(
+        {"number": "2"},
+        config={
+            "callbacks": [cast(BaseCallbackHandler, handler)],
+            "tags": ["test"],
+            "metadata": {"application_state": "internal"},
+        },
+    )
 
     spans = memory_logger.pop()
     assert len(spans) == 3
@@ -93,6 +102,9 @@ def test_llm_calls(logger_memory_logger):
     # No tier requested; OpenAI reports the tier that served the call.
     llm_span = next(span for span in spans if span["span_attributes"]["type"] == "llm")
     assert_service_tiers(llm_span["metadata"], served=_served("default"))
+    assert llm_span["metadata"]["invocation_params"]["temperature"] == 1
+    assert "extra_headers" not in llm_span["metadata"]["invocation_params"]
+    assert all("application_state" not in span["metadata"].get("metadata", {}) for span in spans)
 
 
 @pytest.mark.vcr

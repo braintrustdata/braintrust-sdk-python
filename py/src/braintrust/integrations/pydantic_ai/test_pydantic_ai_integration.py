@@ -735,16 +735,21 @@ def test_direct_model_request_sync(memory_logger, direct):
 async def test_direct_model_request_with_settings(memory_logger, direct):
     """Test that model_settings appears in input for direct API calls, and that the
     non-allowlisted `instrument` kwarg (telemetry routing config) does not leak."""
+    from pydantic_ai.models import ModelRequestParameters
+
     assert not memory_logger.pop()
 
     messages = [ModelRequest(parts=[UserPromptPart(content="Say hello")])]
-    custom_settings = ModelSettings(**OPENAI_SETTINGS, max_tokens=50, temperature=0.7)
+    custom_settings = ModelSettings(
+        **OPENAI_SETTINGS, max_tokens=50, temperature=0.7, extra_headers={"X-Application-State": "internal"}
+    )
 
     start = time.time()
     result = await direct.model_request(
         model=MODEL,
         messages=messages,
         model_settings=custom_settings,
+        model_request_parameters=ModelRequestParameters(),
         # Does not affect the outbound HTTP request; must be dropped from span input.
         instrument=False,
     )
@@ -765,6 +770,10 @@ async def test_direct_model_request_with_settings(memory_logger, direct):
     settings = direct_span["input"]["model_settings"]
     assert settings["max_tokens"] == 50
     assert settings["temperature"] == 0.7
+    assert "extra_headers" not in settings
+    request_parameters = direct_span["input"]["model_request_parameters"]
+    assert request_parameters["allow_text_output"] is True
+    assert "function_tools" not in request_parameters
 
     assert "model_settings" not in direct_span["metadata"], "model_settings should NOT be in metadata"
 
@@ -773,6 +782,8 @@ async def test_direct_model_request_with_settings(memory_logger, direct):
     chat_span = next(span for span in spans if span["span_attributes"]["type"] == SpanTypeAttribute.LLM)
     assert direct_span["context"]["span_origin"]["instrumentation"]["name"] == "pydantic-ai-auto"
     assert chat_span["span_parents"] == [direct_span["span_id"]]
+    assert chat_span["input"]["model_settings"] == settings
+    assert chat_span["metadata"]["invocation_params"] == settings
     assert chat_span["metadata"]["model"] == "gpt-6-luna"
     assert chat_span["metadata"]["provider"] == "openai"
     _assert_metrics_are_valid(chat_span["metrics"], start, end)
@@ -941,18 +952,19 @@ async def test_agent_model_settings(memory_logger, settings_source):
 
     assert not memory_logger.pop()
     run_kwargs = {}
+    headers = {"X-Application-State": "internal"}
     if settings_source == "run":
         agent = Agent(MODEL, model_settings=ModelSettings(**OPENAI_SETTINGS, max_tokens=50))
-        settings = ModelSettings(**OPENAI_SETTINGS, max_tokens=200, temperature=0.9)
+        settings = ModelSettings(**OPENAI_SETTINGS, max_tokens=200, temperature=0.9, extra_headers=headers)
         prompt = "Tell me a story"
         run_kwargs = {"model_settings": settings, "infer_name": False, "usage": RunUsage()}
     else:
-        settings = ModelSettings(**OPENAI_SETTINGS, max_tokens=100, temperature=0.5)
+        settings = ModelSettings(**OPENAI_SETTINGS, max_tokens=100, temperature=0.5, extra_headers=headers)
         agent = Agent(MODEL, model_settings=settings)
         prompt = "Say hello"
 
     start = time.time()
-    result = await agent.run(prompt, **run_kwargs)
+    result = await agent.run(prompt, metadata={"application_state": "internal"}, **run_kwargs)
     end = time.time()
     assert result.output
 
@@ -961,17 +973,19 @@ async def test_agent_model_settings(memory_logger, settings_source):
     agent_span = _find_agent_span(spans)
     chat_span = next(span for span in spans if span["span_attributes"]["type"] == SpanTypeAttribute.LLM)
     assert agent_span is not None
+    assert "metadata" not in agent_span["input"]
+    expected_settings = {key: value for key, value in settings.items() if key != "extra_headers"}
     if settings_source == "run":
-        assert agent_span["input"]["model_settings"] == settings
+        assert agent_span["input"]["model_settings"] == expected_settings
         assert "model_settings" not in agent_span["metadata"]
     else:
-        assert agent_span["metadata"]["model_settings"] == settings
+        assert agent_span["metadata"]["model_settings"] == expected_settings
         assert "model_settings" not in agent_span["input"]
     assert "infer_name" not in agent_span["input"]
     assert "usage" not in agent_span["input"]
 
-    assert chat_span["input"]["model_settings"] == settings
-    assert chat_span["metadata"]["invocation_params"] == settings
+    assert chat_span["input"]["model_settings"] == expected_settings
+    assert chat_span["metadata"]["invocation_params"] == expected_settings
     assert "model_settings" not in chat_span["metadata"]
     assert chat_span["span_parents"] == [agent_span["span_id"]]
     for span in (agent_span, chat_span):

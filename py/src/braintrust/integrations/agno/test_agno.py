@@ -459,10 +459,12 @@ def test_agno_agent_tools_metadata_placement(memory_logger):
         instructions="Use the get_weather tool to answer questions.",
     )
 
-    response = agent.run("What's the weather in Paris?")
+    response = agent.run("What's the weather in Paris?", session_state={"application_state": "internal"})
     assert response and response.content
 
     spans = memory_logger.pop()
+    root = next(span for span in spans if span["span_attributes"]["name"] == "Weather Agent.run")
+    assert "session_state" not in root["metadata"]
     tool_spans = [s for s in spans if s["span_attributes"]["type"].value == "tool"]
     assert len(tool_spans) == 1
     assert tool_spans[0]["input"] == {"city": "Paris"}

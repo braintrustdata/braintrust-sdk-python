@@ -141,6 +141,66 @@ def _resolve_name(name: str | None, serialized: Mapping[str, Any] | None, defaul
     return name or (serialized or {}).get("name") or last_item((serialized or {}).get("id") or []) or default
 
 
+_CALLBACK_METADATA_KEYS = (
+    "langgraph_node",
+    "langgraph_step",
+    "ls_integration",
+    "ls_model_name",
+    "ls_model_type",
+    "ls_provider",
+    "ls_temperature",
+    "ls_max_tokens",
+    "ls_stop",
+    "lc_agent_name",
+)
+_CALLBACK_VERSION_KEYS = ("deepagents", "langchain", "langchain_core", "langgraph")
+_INVOCATION_PARAM_KEYS = (
+    "_type",
+    "model",
+    "model_name",
+    "model_id",
+    "temperature",
+    "top_p",
+    "top_k",
+    "max_tokens",
+    "max_completion_tokens",
+    "max_output_tokens",
+    "stop",
+    "stop_sequences",
+    "frequency_penalty",
+    "presence_penalty",
+    "n",
+    "seed",
+    "logprobs",
+    "top_logprobs",
+    "logit_bias",
+    "response_format",
+    "reasoning",
+    "reasoning_effort",
+    "thinking",
+    "verbosity",
+    "parallel_tool_calls",
+    "max_tool_calls",
+    "stream",
+    "streaming",
+    "stream_options",
+    "service_tier",
+    "serviceTier",
+)
+
+
+def _callback_metadata(metadata: Mapping[str, Any] | None) -> dict[str, Any]:
+    if not metadata:
+        return {}
+    result = {key: metadata[key] for key in _CALLBACK_METADATA_KEYS if key in metadata}
+    versions = metadata.get("lc_versions")
+    if isinstance(versions, Mapping):
+        selected = {key: versions[key] for key in _CALLBACK_VERSION_KEYS if key in versions}
+        if selected:
+            result["lc_versions"] = selected
+    return result
+
+
 _TOOL_KEYS = ("tools", "functions")
 _TOOL_CHOICE_KEYS = ("tool_choice", "function_call")
 
@@ -175,7 +235,8 @@ def _split_tools(
         if key in _TOOL_CHOICE_KEYS and tool_choice is None and value is not None:
             tool_choice = value
             continue
-        remaining[key] = value
+        if key in _INVOCATION_PARAM_KEYS:
+            remaining[key] = value
     if tool_logging == "names":
         definitions = tools if isinstance(tools, Sequence) else ()
         tools = [name for tool in definitions if (name := _tool_name(tool)) is not None]
@@ -484,7 +545,7 @@ class BraintrustCallbackHandler(BaseCallbackHandler):
             event={
                 "input": inputs,
                 "tags": tags,
-                "metadata": {"metadata": metadata},
+                "metadata": {"metadata": _callback_metadata(metadata)},
             },
         )
 
@@ -516,7 +577,7 @@ class BraintrustCallbackHandler(BaseCallbackHandler):
         self._ttft_ms.pop(run_id, None)
         self._streamed_service_tiers.pop(run_id, None)
 
-        span_metadata: dict[str, Any] = {"metadata": metadata or {}}
+        span_metadata: dict[str, Any] = {"metadata": _callback_metadata(metadata)}
         provider = _provider_from_start(serialized, metadata)
         if provider:
             span_metadata["provider"] = provider
@@ -553,7 +614,7 @@ class BraintrustCallbackHandler(BaseCallbackHandler):
 
         span_metadata: dict[str, Any] = {
             "invocation_params": remaining_params,
-            "metadata": metadata or {},
+            "metadata": _callback_metadata(metadata),
         }
         if tools:
             span_metadata["tools"] = tools
@@ -632,7 +693,7 @@ class BraintrustCallbackHandler(BaseCallbackHandler):
             event={
                 "input": inputs if inputs is not None else safe_parse_serialized_json(input_str),
                 "tags": tags,
-                "metadata": {"metadata": metadata or {}},
+                "metadata": {"metadata": _callback_metadata(metadata)},
             },
         )
 
@@ -666,7 +727,7 @@ class BraintrustCallbackHandler(BaseCallbackHandler):
             event={
                 "input": query,
                 "tags": tags,
-                "metadata": {"metadata": metadata or {}},
+                "metadata": {"metadata": _callback_metadata(metadata)},
             },
         )
 

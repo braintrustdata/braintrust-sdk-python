@@ -223,7 +223,7 @@ class BraintrustTracingProcessor(tracing.TracingProcessor):
         trace_meta = trace.export() or {}
         metadata = {
             "group_id": trace_meta.get("group_id"),
-            **(trace_meta.get("metadata") or {}),
+            **_select_metadata(trace_meta.get("metadata"), ("conversation_id",)),
         }
 
         current_context = current_span()
