@@ -1864,7 +1864,8 @@ async def _run_realtime(mode, directory, provider, *, record=False):
         assert [r["output"][0]["content"] for r in assistant] == [
             r["output"][0]["content"][0]["transcript"] for r in done if r["output"][0]["type"] == "message"
         ]
-        assert all(r["metrics"]["start"] < r["metrics"]["end"] for r in assistant)
+        # Replayed events can share one tick of a coarse clock, such as Windows'.
+        assert all(r["metrics"]["start"] <= r["metrics"]["end"] for r in assistant)
         if fallback:
             assert not models and not tasks and not _spans_named(logs, "tts")
             return
@@ -1952,6 +1953,25 @@ def test_realtime(request, monkeypatch, vcr_cassette_dir, mode, provider):
     monkeypatch.setenv("BRAINTRUST_TEST_PIPECAT_REALTIME", mode)
     monkeypatch.setenv("BRAINTRUST_TEST_PIPECAT_OPENAI", str(int(provider)))
     verify_autoinstrument_script("test_auto_pipecat.py", timeout=50)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["audio", "text"])
+async def test_realtime_links_transcript_received_before_queued_speech(monkeypatch, vcr_cassette_dir, mode):
+    """A lagging observer still links the input transcript to the speech it transcribes."""
+    from braintrust.integrations.pipecat.tracing.observer import BraintrustPipecatObserver, _ControllerObservation
+
+    original = BraintrustPipecatObserver.on_process_frame
+
+    async def lagging(observer, data):
+        # Delay only speech boundaries; the socket delivers the transcript meanwhile.
+        if isinstance(data, _ControllerObservation) and "user_speech" in data.action.__qualname__:
+            await asyncio.sleep(0.05)
+        await original(observer, data)
+
+    monkeypatch.setattr(BraintrustPipecatObserver, "on_process_frame", lagging)
+    _replay_environment(monkeypatch)
+    await _run_realtime(mode, Path(vcr_cassette_dir), False)
 
 
 @pytest.mark.asyncio
