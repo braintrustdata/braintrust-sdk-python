@@ -819,8 +819,11 @@ def _get_metrics_from_response(response: LLMResult):
         )
 
         output_token_details = usage_metadata.get("output_token_details")
-        if isinstance(output_token_details, dict) and output_token_details.get("audio") is not None:
-            metrics["completion_audio_tokens"] = output_token_details["audio"]
+        if isinstance(output_token_details, dict):
+            if output_token_details.get("audio") is not None:
+                metrics["completion_audio_tokens"] = output_token_details["audio"]
+            if output_token_details.get("reasoning") is not None:
+                metrics["completion_reasoning_tokens"] = output_token_details["reasoning"]
 
         input_token_details = usage_metadata.get("input_token_details")
         if not (input_token_details and isinstance(input_token_details, dict)):
