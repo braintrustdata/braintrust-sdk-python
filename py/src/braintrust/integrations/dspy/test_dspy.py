@@ -304,6 +304,7 @@ def test_dspy_lm_usage(memory_logger, prompt_kind, asynchronous, model_type):
         result = asyncio.run(lm.acall(prompt, **options)) if asynchronous else lm(prompt, **options)
     assert result
     span = next(span for span in memory_logger.pop() if span["span_attributes"]["name"] == "dspy.lm")
+    assert set(span["input"]) <= {"prompt", "messages"}
     assert span["metadata"]["temperature"] == 0.5
     assert span["metadata"]["model"] == MODEL
     assert span["metadata"]["provider"] == "openai"

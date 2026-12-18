@@ -805,12 +805,18 @@ class ChatCompletionWrapper:
     def _parse_params(cls, params: dict[str, Any]) -> dict[str, Any]:
         ret = params.pop("span_info", {})
         processed_input = _process_attachments_in_input(params.get("messages"))
+        metadata = _filter_metadata(params, _CHAT_COMPLETION_METADATA_PARAMS)
+        # DeepSeek uses the SDK's extra_body option for its Chat Completions thinking setting.
+        extra_body = params.get("extra_body")
+        thinking = extra_body.get("thinking") if isinstance(extra_body, Mapping) else None
+        if isinstance(thinking, Mapping) and thinking.get("type") in ("enabled", "disabled"):
+            metadata["thinking"] = {"type": thinking["type"]}
         return merge_dicts(
             ret,
             {
                 "input": processed_input,
                 "metadata": {
-                    **_filter_metadata(params, _CHAT_COMPLETION_METADATA_PARAMS),
+                    **metadata,
                     **_service_tier_metadata(requested=params.get("service_tier")),
                 },
             },

@@ -236,14 +236,13 @@ class BraintrustDSpyCallback(BaseCallback):
         if provider is not None:
             metadata["provider"] = provider
 
-        logged_inputs = dict(inputs)
+        logged_inputs = {key: inputs[key] for key in ("prompt", "messages") if key in inputs}
         try:
             prompt = inputs.get("prompt")
             if _HAS_LM15 and isinstance(prompt, lm15.Request):
-                parameters = {key: getattr(prompt.config, key, None) for key in _LM_METADATA_PARAM_ALLOWLIST}
-                messages = _prompt_messages(prompt)
                 logged_inputs.pop("prompt", None)
-                logged_inputs["messages"] = messages
+                logged_inputs["messages"] = _prompt_messages(prompt)
+                parameters = {key: getattr(prompt.config, key, None) for key in _LM_METADATA_PARAM_ALLOWLIST}
                 if prompt.tools:
                     metadata["tools"] = [
                         {

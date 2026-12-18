@@ -584,7 +584,7 @@ def _build_model_class_input_and_metadata(instance: Any, args: Any, kwargs: Any)
     display_name = model_name or type(instance).__name__
 
     messages = args[0] if len(args) > 0 else kwargs.get("messages")
-    model_settings = args[1] if len(args) > 1 else kwargs.get("model_settings")
+    model_settings = _select_model_settings(args[1] if len(args) > 1 else kwargs.get("model_settings"))
 
     shaped_messages = _shape_messages(messages)
 
@@ -592,7 +592,7 @@ def _build_model_class_input_and_metadata(instance: Any, args: Any, kwargs: Any)
     if model_settings is not None:
         input_data["model_settings"] = model_settings
 
-    metadata = _build_model_metadata(model_name, provider, model_settings=None)
+    metadata = _build_model_metadata(model_name, provider)
     if model_settings is not None:
         metadata["invocation_params"] = model_settings
 
@@ -659,7 +659,7 @@ async def _model_compact_messages_wrapper(wrapped: Any, instance: Any, args: Any
         model_name = instance.model_name
         metadata = _build_model_metadata(model_name, instance.system)
         input_data = {"messages": _shape_messages(request_context.messages)}
-        if (model_settings := request_context.model_settings) is not None:
+        if (model_settings := _select_model_settings(request_context.model_settings)) is not None:
             input_data["model_settings"] = model_settings
         if (instructions := kwargs.get("instructions")) is not None:
             input_data["instructions"] = instructions
@@ -1535,7 +1535,6 @@ _AGENT_INPUT_ALLOWLIST = (
     "model_settings",
     "usage_limits",
     "toolsets",
-    "metadata",
     "retries",
     "capabilities",
     "spec",
@@ -1544,12 +1543,15 @@ _AGENT_INPUT_ALLOWLIST = (
     "prog_name",
 )
 
-# direct.model_request / model_request_sync / model_request_stream* kwargs.
-# `model` and `messages` are handled positionally; `instrument` is telemetry
-# routing config.
-_DIRECT_MODEL_INPUT_ALLOWLIST = (
-    "model_settings",
-    "model_request_parameters",
+# Tool definitions are captured from the prepared request on the model span.
+_DIRECT_MODEL_REQUEST_PARAMETER_FIELDS = (
+    "output_mode",
+    "output_object",
+    "prompted_output_template",
+    "allow_text_output",
+    "allow_image_output",
+    "thinking",
+    "cache",
 )
 
 
@@ -1792,14 +1794,55 @@ def _extract_model_info(agent: Any) -> tuple[str | None, str | None]:
     return _extract_model_info_from_model_instance(agent.model)
 
 
+_MODEL_SETTINGS_KEYS = (
+    "max_tokens",
+    "temperature",
+    "top_p",
+    "top_k",
+    "presence_penalty",
+    "frequency_penalty",
+    "seed",
+    "stop_sequences",
+    "parallel_tool_calls",
+    "tool_choice",
+    "logit_bias",
+    "thinking",
+    "openai_reasoning_effort",
+    "openai_reasoning_mode",
+    "openai_reasoning_summary",
+    "openai_text_verbosity",
+    "openai_logprobs",
+    "openai_top_logprobs",
+    "openai_service_tier",
+    "openai_store",
+    "openai_truncation",
+    "openai_background",
+    "openai_prompt_cache_retention",
+    "openai_prompt_cache_options",
+    "anthropic_thinking",
+    "anthropic_effort",
+    "anthropic_cache_instructions",
+    "anthropic_cache_messages",
+    "anthropic_cache_tool_definitions",
+    "google_thinking_config",
+    "google_safety_settings",
+)
+
+
+def _select_model_settings(settings: Any) -> dict[str, Any] | None:
+    if not isinstance(settings, Mapping):
+        return None
+    return {key: settings[key] for key in _MODEL_SETTINGS_KEYS if key in settings}
+
+
 def _build_model_metadata(model_name: str | None, provider: str | None, model_settings: Any = None) -> dict[str, Any]:
     metadata = {}
     if model_name:
         metadata["model"] = model_name
     if provider:
         metadata["provider"] = provider
-    if model_settings:
-        metadata["model_settings"] = model_settings
+    if selected := _select_model_settings(model_settings):
+        metadata["model_settings"] = selected
     return metadata
 
 
@@ -2037,6 +2080,8 @@ def _build_agent_input_and_metadata(args: Any, kwargs: Any, instance: Any) -> tu
             input_data[key] = None
         elif key == "message_history":
             input_data[key] = _shape_messages(value)
+        elif key == "model_settings":
+            input_data[key] = _select_model_settings(value)
         elif key in ("output_type", "toolsets"):
             input_data[key] = _shape_type(value)
         else:
@@ -2132,9 +2177,15 @@ def _build_direct_model_input_and_metadata(args: Any, kwargs: Any) -> tuple[dict
     if messages:
         input_data["messages"] = _shape_messages(messages)
 
-    for key in _DIRECT_MODEL_INPUT_ALLOWLIST:
-        if key in kwargs:
-            input_data[key] = kwargs[key]
+    if "model_settings" in kwargs:
+        input_data["model_settings"] = _select_model_settings(kwargs["model_settings"])
+    if "model_request_parameters" in kwargs:
+        parameters = kwargs["model_request_parameters"]
+        input_data["model_request_parameters"] = (
+            _shape_object(parameters, fields=_DIRECT_MODEL_REQUEST_PARAMETER_FIELDS, overrides={})
+            if parameters is not None
+            else None
+        )
 
     model_name, provider = _parse_model_string(model)
     metadata = _build_model_metadata(model_name, provider)

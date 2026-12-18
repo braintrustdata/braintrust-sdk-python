@@ -202,6 +202,8 @@ async def test_openai_chat_metrics(memory_logger, is_async):
         model=TEST_MODEL,
         messages=[{"role": "user", "content": TEST_PROMPT}],
         extra_headers={RAW_RESPONSE_HEADER: "true"},
+        extra_body={"thinking": {"type": "enabled", "application_state": "internal"}, "unknown": "omitted"},
+        metadata={"application_state": "internal"},
         **CHAT_OPTIONS,
     )
     end = time.time()
@@ -225,6 +227,10 @@ async def test_openai_chat_metrics(memory_logger, is_async):
     assert_metrics_are_valid(metrics, start, end)
     assert TEST_MODEL in span["metadata"]["model"]
     assert span["metadata"]["provider"] == "openai"
+    assert span["metadata"]["thinking"] == {"type": "enabled"}
+    assert "extra_body" not in span["metadata"]
+    assert "unknown" not in span["metadata"]
+    assert "metadata" not in span["metadata"]
     assert span["input"] == [{"role": "user", "content": TEST_PROMPT}]
     # No tier was requested, but the provider still reports the tier that served it.
     assert parsed_response.service_tier == "default"

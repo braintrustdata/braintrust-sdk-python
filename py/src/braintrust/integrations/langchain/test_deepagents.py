@@ -102,4 +102,4 @@ def test_langchain_callback_traces_prebuilt_deep_agent(logger_memory_logger):
     spans = memory_logger.pop()
     _assert_deepagents_spans(spans, "manual-agent")
     root_spans = find_spans_by_attributes(spans, name="manual-agent", type="task")
-    assert root_spans[0]["metadata"]["metadata"]["user_metadata"] == "kept"
+    assert "user_metadata" not in root_spans[0]["metadata"]["metadata"]

@@ -78,6 +78,14 @@ def bound_args(args: Any, kwargs: Any, names: tuple[str, ...]) -> dict[str, Any]
     return bound
 
 
+_RUN_METADATA_KEYS = ("run_id", "session_id", "stream", "stream_events", "yield_run_output")
+_MODEL_INPUT_KEYS = ("messages", "assistant_message", "assistant_messages", "response_format", "send_media_to_model")
+
+
+def _run_metadata(kwargs: dict[str, Any]) -> dict[str, Any]:
+    return {key: kwargs[key] for key in _RUN_METADATA_KEYS if key in kwargs}
+
+
 # Keys the SDK-integrations spec routes into metadata rather than the span input.
 _MODEL_METADATA_KEYS = ("tools", "tool_choice", "functions", "tool_call_limit")
 
@@ -87,18 +95,14 @@ def _split_model_call(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Bind positional args to their names and split into (input, metadata_extras).
 
-    Tools, tool_choice, function schemas and tool-call limits go to metadata;
-    everything else that names a request field stays in input.
+    Put tools, tool choice, function schemas, and tool-call limits in metadata.
+    Keep only recognized request fields in the span input.
     """
-    combined: dict[str, Any] = dict(kwargs)
-    for i, key in enumerate(positional_order):
-        if i < len(args):
-            combined[key] = args[i]
-    metadata_extras: dict[str, Any] = {}
-    for k in _MODEL_METADATA_KEYS:
-        if k in combined:
-            metadata_extras[k] = combined.pop(k)
-    return combined, metadata_extras
+    positional = dict(zip(positional_order, args))
+    input_data = {key: kwargs[key] for key in _MODEL_INPUT_KEYS if key in kwargs}
+    input_data.update(positional)
+    metadata_extras = {key: kwargs[key] for key in _MODEL_METADATA_KEYS if key in kwargs}
+    return input_data, metadata_extras
 
 
 def _prepare_model_input(input_data: dict[str, Any]) -> dict[str, Any]:
@@ -835,7 +839,7 @@ def _agent_run_private_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: A
         type=SpanTypeAttribute.TASK,
         input=input_data,
         metadata={
-            **omit(kwargs, list(input_data.keys())),
+            **_run_metadata(kwargs),
             **extract_metadata(instance, "agent"),
             **_session_metadata(run_response),
         },
@@ -860,7 +864,7 @@ async def _agent_arun_private_wrapper(wrapped: Any, instance: Any, args: Any, kw
         type=SpanTypeAttribute.TASK,
         input=input_data,
         metadata={
-            **omit(kwargs, list(input_data.keys())),
+            **_run_metadata(kwargs),
             **extract_metadata(instance, "agent"),
             **_session_metadata(run_response),
         },
@@ -887,7 +891,7 @@ def _agent_run_stream_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: An
             type=SpanTypeAttribute.TASK,
             input={"run_response": run_response, "run_messages": run_messages},
             metadata={
-                **omit(kwargs, ["run_response", "run_messages"]),
+                **_run_metadata(kwargs),
                 **extract_metadata(instance, "agent"),
                 **_session_metadata(run_response),
             },
@@ -936,7 +940,7 @@ def _agent_arun_stream_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: A
             type=SpanTypeAttribute.TASK,
             input={"run_response": run_response, "input": input},
             metadata={
-                **omit(kwargs, ["run_response", "input"]),
+                **_run_metadata(kwargs),
                 **extract_metadata(instance, "agent"),
                 **_session_metadata(run_response),
             },
@@ -983,7 +987,7 @@ def _team_run_private_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: An
         type=SpanTypeAttribute.TASK,
         input=input_data,
         metadata={
-            **omit(kwargs, list(input_data.keys())),
+            **_run_metadata(kwargs),
             **extract_metadata(instance, "team"),
             **_session_metadata(run_response),
         },
@@ -1008,7 +1012,7 @@ async def _team_arun_private_wrapper(wrapped: Any, instance: Any, args: Any, kwa
         type=SpanTypeAttribute.TASK,
         input=input_data,
         metadata={
-            **omit(kwargs, list(input_data.keys())),
+            **_run_metadata(kwargs),
             **extract_metadata(instance, "team"),
             **_session_metadata(run_response),
         },
@@ -1035,7 +1039,7 @@ def _team_run_stream_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: Any
             type=SpanTypeAttribute.TASK,
             input={"run_response": run_response, "run_messages": run_messages},
             metadata={
-                **omit(kwargs, ["run_response", "run_messages"]),
+                **_run_metadata(kwargs),
                 **extract_metadata(instance, "team"),
                 **_session_metadata(run_response),
             },
@@ -1084,7 +1088,7 @@ def _team_arun_stream_wrapper(wrapped: Any, instance: Any, args: Any, kwargs: An
             type=SpanTypeAttribute.TASK,
             input={"run_response": run_response, "input": input},
             metadata={
-                **omit(kwargs, ["run_response", "input"]),
+                **_run_metadata(kwargs),
                 **extract_metadata(instance, "team"),
                 **_session_metadata(run_response),
             },
@@ -1141,7 +1145,7 @@ def _run_public_dispatch_wrapper(
     input_arg = args[0] if len(args) > 0 else kwargs.get(input_key)
     input_data = {input_key: input_arg}
     metadata = {
-        **omit(kwargs, [input_key]),
+        **_run_metadata(kwargs),
         **extract_metadata(instance, metadata_component),
         **(_session_metadata(input_arg) if input_key == "run_response" else {}),
         **_session_metadata(kwargs),
@@ -1188,7 +1192,7 @@ def _arun_public_dispatch_wrapper(
     input_arg = args[0] if len(args) > 0 else kwargs.get(input_key)
     input_data = {input_key: input_arg}
     metadata = {
-        **omit(kwargs, [input_key]),
+        **_run_metadata(kwargs),
         **extract_metadata(instance, metadata_component),
         **(_session_metadata(input_arg) if input_key == "run_response" else {}),
         **_session_metadata(kwargs),

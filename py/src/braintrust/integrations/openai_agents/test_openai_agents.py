@@ -457,8 +457,7 @@ def test_trace_span_nesting(memory_logger):
     agents.set_trace_processors([BraintrustTracingProcessor()])
 
     with braintrust.start_span(name="parent-span") as parent_span:
-        # ``trace(metadata=...)`` is user-authored application metadata and is kept.
-        with trace("user-workflow", metadata={"conversation_id": "conv-123"}):
+        with trace("user-workflow", metadata={"conversation_id": "conv-123", "application_state": "internal"}):
             assert braintrust.current_span() != parent_span
         assert braintrust.current_span() == parent_span
 
@@ -467,6 +466,7 @@ def test_trace_span_nesting(memory_logger):
     assert trace_span["span_parents"] == [spans["parent-span"]["span_id"]]
     assert trace_span["context"]["span_origin"]["instrumentation"]["name"] == "openai-agents-auto"
     assert trace_span["metadata"]["conversation_id"] == "conv-123"
+    assert "application_state" not in trace_span["metadata"]
 
 
 def test_user_supplied_span_data(memory_logger):
