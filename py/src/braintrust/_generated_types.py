@@ -737,10 +737,16 @@ class EnvVar(TypedDict):
     Optional classification for the secret (for example, the AI provider name)
     """
     secret_category: NotRequired[
-        Literal['env_var', 'ai_provider', 'sandbox_provider', 'automation_integration']
+        Literal[
+            'env_var',
+            'ai_provider',
+            'sandbox_provider',
+            'world_service',
+            'automation_integration',
+        ]
     ]
     """
-    The category of the secret: env_var for regular environment variables, ai_provider for AI provider API keys, sandbox_provider for sandbox provider credentials, automation_integration for automation delivery credentials
+    The category of the secret
     """
 
 
