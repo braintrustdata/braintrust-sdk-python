@@ -292,19 +292,19 @@ class RealtimeTracker:
         )
         end_time = self.clock.wall()
         connection = self.connection if role == "user" else None
-        if connection is None:
-            span.end(end_time=end_time)
-            return span
 
-        # The speech stop is queued for the observer and may not have run yet.
-        # Queue behind it so the speech span exists before linking.
         def link():
-            speech = connection.speech.get(item_id)
+            speech = connection.speech.get(item_id) if connection is not None else None
             if speech is not None:
                 set_links(span, [("transcribes", speech)])
             span.end(end_time=end_time)
 
-        self.observer._enqueue_controller(link)
+        if connection is None or item_id in connection.speech:
+            link()
+        else:
+            # The speech stop is queued for the observer and may not have run
+            # yet. Queue behind it so the speech span exists before linking.
+            self.observer._enqueue_controller(link)
         return span
 
     def owns(self, frame):
