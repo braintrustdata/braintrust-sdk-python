@@ -56,6 +56,62 @@ class TestSerializableDataClass(unittest.TestCase):
         round_trip = PromptSchema.from_dict_deep(prompt.as_dict())
         self.assertEqual(round_trip.as_dict(), test_dict)
 
+    def test_from_dict_deep_with_mixed_union_non_dict_value(self):
+        """Test that from_dict_deep handles non-dict values in unions containing SerializableDataClass."""
+        from .prompt import FunctionCall, PromptMessage
+
+        msg_with_str = PromptMessage.from_dict_deep(
+            {
+                "role": "assistant",
+                "content": "calling tool",
+                "function_call": "auto",
+            }
+        )
+        self.assertEqual(msg_with_str.function_call, "auto")
+
+        msg_with_obj = PromptMessage.from_dict_deep(
+            {
+                "role": "assistant",
+                "content": "calling tool",
+                "function_call": {"name": "search", "arguments": "{}"},
+            }
+        )
+        self.assertIsInstance(msg_with_obj.function_call, FunctionCall)
+        self.assertEqual(msg_with_obj.function_call.name, "search")
+
+    def test_from_dict_deep_with_optional_list_and_union_list_elements(self):
+        """Test that from_dict_deep deserializes Optional[list[T]] and list[A | B] inside unions."""
+        from .prompt import FunctionCall, ImagePart, ImageURL, PromptMessage, TextPart, ToolCall
+
+        msg = PromptMessage.from_dict_deep(
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "describe this"},
+                    {"type": "image_url", "image_url": {"url": "https://example.com/img.png", "detail": "high"}},
+                ],
+                "tool_calls": [
+                    {
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "lookup", "arguments": '{"q": "x"}'},
+                    }
+                ],
+            }
+        )
+
+        self.assertIsInstance(msg.content, list)
+        self.assertIsInstance(msg.content[0], TextPart)
+        self.assertEqual(msg.content[0].text, "describe this")
+        self.assertIsInstance(msg.content[1], ImagePart)
+        self.assertIsInstance(msg.content[1].image_url, ImageURL)
+        self.assertEqual(msg.content[1].image_url.url, "https://example.com/img.png")
+
+        self.assertIsInstance(msg.tool_calls, list)
+        self.assertIsInstance(msg.tool_calls[0], ToolCall)
+        self.assertIsInstance(msg.tool_calls[0].function, FunctionCall)
+        self.assertEqual(msg.tool_calls[0].function.name, "lookup")
+
 
 if __name__ == "__main__":
     unittest.main()
