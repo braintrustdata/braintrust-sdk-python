@@ -51,7 +51,24 @@ def _runner_kwargs(**overrides):
 
 
 async def main():
-    with autoinstrument_test_context("test_auto_pipecat", integration="pipecat") as memory_logger:
+    from braintrust.conftest import get_vcr_config
+    from braintrust.integrations.conftest import _versioned_cassette_dir
+
+    os.environ.pop("BRAINTRUST_TEST_PIPECAT_RECORD", None)
+    os.environ["OPENAI_API_KEY"] = "test"
+    os.environ["BRAINTRUST_API_KEY"] = "test"
+    base = Path(os.environ["BRAINTRUST_INTEGRATIONS_DIR"]) / "pipecat" / "cassettes"
+    directory = Path(_versioned_cassette_dir(str(base)))
+    mode = os.environ.get("BRAINTRUST_TEST_PIPECAT_REALTIME")
+    if mode:
+        from braintrust.integrations.pipecat.test_pipecat import _run_realtime
+
+        await _run_realtime(mode, directory, os.environ["BRAINTRUST_TEST_PIPECAT_OPENAI"] == "1")
+        return
+    assert (directory / "test_auto_pipecat.yaml").is_file()
+    with autoinstrument_test_context(
+        "test_auto_pipecat", integration="pipecat", vcr_config={**get_vcr_config(), "record_mode": "none"}
+    ) as memory_logger:
         _ensure_nltk_punkt_tab()
         if os.environ.get("BRAINTRUST_TEST_PIPECAT_ENTRYPOINT") == "wrap":
             from braintrust.integrations.pipecat import wrap_pipeline_worker
