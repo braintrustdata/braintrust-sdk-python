@@ -1,9 +1,12 @@
+import asyncio
 import json
+import os
+import sys
 from pathlib import Path
 
 import pytest
 from braintrust import Eval
-from braintrust.integrations.throng import _plan, throng_task
+from braintrust.integrations.throng import _plan, _run, throng_task
 
 
 # Captured with the 0.5.20 CLI and local Ollama, session ID redacted.
@@ -44,3 +47,31 @@ def test_refuses_workspace_configuration_before_install(tmp_path: Path, path: st
 def test_timeout_must_be_positive(tmp_path: Path, timeout: float):
     with pytest.raises(ValueError, match="timeout"):
         throng_task(tmp_path, model="ollama/local", timeout=timeout)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Requires POSIX process groups")
+def test_cancellation_stops_tool_after_cli_exits(tmp_path: Path):
+    # The parent exits, but its tool still holds the stdout pipe.
+    script = """
+import os, time
+from pathlib import Path
+if not os.fork():
+    Path("ready").touch()
+    time.sleep(1)
+    Path("survived").touch()
+"""
+
+    async def cancel():
+        task = asyncio.create_task(_run(sys.executable, "-c", script, cwd=tmp_path))
+        while not (tmp_path / "ready").exists():
+            if task.done():
+                await task
+                pytest.fail("Tool did not start")
+            await asyncio.sleep(0.01)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        await asyncio.sleep(1.1)
+
+    asyncio.run(asyncio.wait_for(cancel(), timeout=10))
+    assert not (tmp_path / "survived").exists()

@@ -4,6 +4,7 @@ import asyncio
 import json
 import math
 import os
+import signal
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
@@ -18,19 +19,24 @@ async def _run(*argv: str, cwd: Path, stdin: bytes | None = None) -> bytes:
     proc = await asyncio.create_subprocess_exec(
         *argv,
         cwd=cwd,
+        start_new_session=os.name == "posix",
         stdin=asyncio.subprocess.PIPE if stdin is not None else asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.DEVNULL,
     )
     try:
         stdout, _ = await proc.communicate(stdin)
-    finally:
-        if proc.returncode is None:
-            try:
+    except BaseException:
+        # Tools can keep stdout open even after the CLI exits.
+        try:
+            if os.name == "posix":
+                os.killpg(proc.pid, signal.SIGKILL)
+            elif proc.returncode is None:
                 proc.kill()
-            except ProcessLookupError:
-                pass
-            await proc.wait()
+        except ProcessLookupError:
+            pass
+        await proc.wait()
+        raise
     if proc.returncode != 0:
         raise RuntimeError(f"Throng task failed with process status {proc.returncode}")
     return stdout
@@ -96,7 +102,8 @@ def throng_task(
     Use an isolated, trusted checkout. Plan mode is not an OS sandbox.
     The configured provider can receive repository content and bill for it.
     Throng may retain local history. Do not delegate installation, checkout
-    selection or model selection to dataset inputs.
+    selection or model selection to dataset inputs. A timeout stops the process
+    group on POSIX and the direct child on Windows.
     """
     root = Path(repo).resolve(strict=True)
     if not root.is_dir() or not model.strip() or model.startswith("-"):
