@@ -599,6 +599,16 @@ _PROJECT_CACHE_MAX_SIZE = 1000
 _RequestResult = TypeVar("_RequestResult")
 _LoginKey = tuple[str, str, str | None, int]
 _ProjectCacheKey = tuple[str | None, str | None, str | None, str, str, str | None]
+_REQUEST_PROCESS_LOCK = threading.Lock()
+
+
+def _reset_request_process_lock_after_fork() -> None:
+    global _REQUEST_PROCESS_LOCK
+    _REQUEST_PROCESS_LOCK = threading.Lock()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_reset_request_process_lock_after_fork)
 
 
 @dataclasses.dataclass
@@ -701,15 +711,19 @@ class BraintrustState:
     def _ensure_request_process(self) -> None:
         pid = os.getpid()
         if self._request_pid != pid:
-            # Worker threads, timers, and held locks do not survive a fork.
-            # Replace their state before acquiring any inherited request lock.
-            self._client_lock = threading.RLock()
-            self._project_metadata_cache = OrderedDict()
-            self._pending_logins = {}
-            self._login_requests = set()
-            self._login_queue_tail = None
-            self._login_generation += 1
-            self._request_pid = pid
+            # The fork hook gives child callers a fresh guard, even when the
+            # parent forked while another thread held this lock.
+            with _REQUEST_PROCESS_LOCK:
+                if self._request_pid == pid:
+                    return
+                # Parent workers and timers are gone; their locks may be held.
+                self._client_lock = threading.RLock()
+                self._project_metadata_cache = OrderedDict()
+                self._pending_logins = {}
+                self._login_requests = set()
+                self._login_queue_tail = None
+                self._login_generation += 1
+                self._request_pid = pid
 
     def reset_login_info(self):
         self._ensure_request_process()

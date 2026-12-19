@@ -89,8 +89,10 @@ def test_concurrent_project_objects_share_one_http_registration(monkeypatch):
 
 
 @pytest.mark.skipif(not hasattr(os, "fork"), reason="requires POSIX fork")
-@pytest.mark.parametrize("hold_lock", [False, True], ids=["pending-lookup", "inherited-lock"])
-def test_forked_project_lookup_does_not_wait_for_parent(project_state, monkeypatch, hold_lock):
+@pytest.mark.parametrize(
+    "held_lock", [None, "state", "process"], ids=["pending-lookup", "inherited-lock", "inherited-process-lock"]
+)
+def test_forked_project_lookup_does_not_wait_for_parent(project_state, monkeypatch, held_lock):
     state, client = project_state
     monkeypatch.setattr(logger, "_state", state)
     parent_pid = os.getpid()
@@ -105,8 +107,9 @@ def test_forked_project_lookup_does_not_wait_for_parent(project_state, monkeypat
             return {"id": "parent-project", "name": body["name"]}
         return {"id": "child-project", "name": body["name"]}
 
-    def hold_state_lock():
-        with state._client_lock:
+    def hold_request_lock():
+        lock = state._client_lock if held_lock == "state" else logger._REQUEST_PROCESS_LOCK
+        with lock:
             locked.set()
             assert release.wait(5)
 
@@ -119,8 +122,8 @@ def test_forked_project_lookup_does_not_wait_for_parent(project_state, monkeypat
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         parent = pool.submit(_compute_logger_metadata, project_name="project", state=state)
         assert entered.wait(5)
-        if hold_lock:
-            pool.submit(hold_state_lock)
+        if held_lock is not None:
+            pool.submit(hold_request_lock)
             assert locked.wait(5)
         child = multiprocessing.get_context("fork").Process(target=resolve_in_child)
         try:
@@ -139,6 +142,63 @@ def test_forked_project_lookup_does_not_wait_for_parent(project_state, monkeypat
 
     assert _compute_logger_metadata(project_name="project", state=state).project.id == "parent-project"
     client.projects.post_project.assert_called_once()
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="requires POSIX fork")
+def test_concurrent_first_child_logins_share_one_login():
+    state = BraintrustState()
+
+    def login_in_child():
+        pid_checks = threading.Barrier(2)
+        credentials_ready = threading.Barrier(2)
+        comparison_lock = threading.Lock()
+
+        class InheritedPID(int):
+            checks = 0
+
+            def __ne__(self, pid):
+                # Force both callers to observe the parent PID before either
+                # can finish resetting the inherited request state.
+                with comparison_lock:
+                    synchronize = self.checks < 2
+                    self.checks += 1
+                if synchronize:
+                    pid_checks.wait(timeout=5)
+                return int.__ne__(self, pid)
+
+        state._request_pid = InheritedPID(state._request_pid)
+        require_api_key = logger._require_api_key
+
+        def credentials(api_key):
+            # Both callers must capture their login generation before either
+            # proceeds, exposing a duplicate child reset as a cancelled login.
+            credentials_ready.wait(timeout=5)
+            return require_api_key(api_key)
+
+        with patch.object(logger, "_require_api_key", side_effect=credentials):
+            with patch.object(logger, "login_to_state", wraps=logger.login_to_state) as login:
+                with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                    calls = [pool.submit(state.login, api_key=logger.TEST_API_KEY) for _ in range(2)]
+                    for call in calls:
+                        call.result(timeout=5)
+                assert state.logged_in
+                assert state.login_token == logger.TEST_API_KEY
+                login.assert_called_once()
+
+    child = multiprocessing.get_context("fork").Process(target=login_in_child)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            child.start()
+        child.join(timeout=8)
+        assert child.exitcode == 0, "concurrent first logins in the child failed or hung"
+    finally:
+        if child.is_alive():
+            child.kill()
+        child.join()
+        child.close()
+
+    assert not state.logged_in
 
 
 @pytest.mark.parametrize(("request_timeout", "retry_after"), [(None, 35), (120, 150)])
