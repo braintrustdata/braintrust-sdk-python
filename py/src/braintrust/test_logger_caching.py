@@ -13,13 +13,6 @@ from braintrust.logger import BraintrustState, _compute_logger_metadata
 from braintrust.util import GLOBAL_PROJECT
 
 
-@pytest.fixture(autouse=True)
-def real_metadata_resolution():
-    # Some older logger helpers replace the module function with a fake.
-    with patch.object(logger, "_compute_logger_metadata", _compute_logger_metadata):
-        yield
-
-
 @pytest.fixture
 def project_state():
     state = logger.login_to_state(api_key=logger.TEST_API_KEY)

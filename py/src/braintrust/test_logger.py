@@ -38,7 +38,6 @@ from braintrust.logger import (
     BraintrustState,
     RemoteEvalParameters,
     _check_org_info,
-    _compute_logger_metadata,
     _extract_attachments,
     parent_context,
     render_message,
@@ -62,12 +61,6 @@ from braintrust.test_helpers import (
 from braintrust.util import AugmentedHTTPError
 from requests import HTTPError
 from requests.exceptions import ConnectionError, SSLError
-
-
-@pytest.fixture(autouse=True)
-def real_project_resolution(monkeypatch):
-    # Legacy memory-logger helpers replace this function globally.
-    monkeypatch.setattr(logger, "_compute_logger_metadata", _compute_logger_metadata)
 
 
 def _project_api_state():
@@ -3363,10 +3356,6 @@ class TestExperimentGeneratedAPI(TestCase):
 
 class TestLoggerProjectGroup(TestCase):
     def setUp(self):
-        # init_test_logger permanently replaces the module-level function with a fake, so restore the real one.
-        metadata_patch = patch.object(logger, "_compute_logger_metadata", _compute_logger_metadata)
-        metadata_patch.start()
-        self.addCleanup(metadata_patch.stop)
         self.state = logger.login_to_state(api_key=logger.TEST_API_KEY)
         # These tests use a separate state, so the global memory override does
         # not apply. Keep their span exports local too.
