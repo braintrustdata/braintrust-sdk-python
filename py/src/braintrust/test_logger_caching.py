@@ -3,12 +3,14 @@
 import concurrent.futures
 import json
 import threading
+import time
 from unittest.mock import MagicMock, patch
 
 import pytest
 from braintrust import logger
-from braintrust.api import BraintrustClient
+from braintrust.api import BraintrustClient, RetryPolicy
 from braintrust.api._test_server import scripted_server
+from braintrust.api._transport import Transport
 from braintrust.logger import BraintrustState, _compute_logger_metadata
 from braintrust.util import GLOBAL_PROJECT
 
@@ -17,6 +19,7 @@ from braintrust.util import GLOBAL_PROJECT
 def project_state():
     state = logger.login_to_state(api_key=logger.TEST_API_KEY)
     client = MagicMock()
+    client.transport = Transport()
     client.projects.post_project.side_effect = lambda *, body: {
         "id": "project-id",
         "name": body["name"],
@@ -80,6 +83,31 @@ def test_concurrent_project_objects_share_one_http_registration(monkeypatch):
 
     assert ids == ["project-id"] * 16
     assert server.request_count == 1
+
+
+@pytest.mark.parametrize(("request_timeout", "retry_after"), [(None, 35), (120, 150)])
+def test_project_lookup_allows_transport_retry_budget(monkeypatch, request_timeout, retry_after):
+    scale = 0.01
+    timer = threading.Timer
+    monkeypatch.setattr(threading, "Timer", lambda interval, *args, **kwargs: timer(interval * scale, *args, **kwargs))
+    state = logger.login_to_state(api_key=logger.TEST_API_KEY)
+    response = {"id": "project-id", "name": "project"}
+    script = [
+        (429, {"Retry-After": str(retry_after)}, b"limited"),
+        (200, {"Content-Type": "application/json"}, json.dumps(response).encode()),
+    ]
+    with scripted_server(script) as (url, server):
+        with Transport(
+            request_timeout=request_timeout,
+            sleep=lambda delay: time.sleep(delay * scale),
+            monotonic=lambda: time.monotonic() / scale,
+        ) as transport:
+            with BraintrustClient(api_key=logger.TEST_API_KEY, api_url=url, transport=transport) as client:
+                monkeypatch.setattr(state, "api_client", lambda: client.openapi)
+                assert logger.init_logger(project="project", state=state, set_current=False).id == "project-id"
+                assert logger.init_logger(project="project", state=state, set_current=False).id == "project-id"
+
+    assert server.request_count == 2
 
 
 @pytest.mark.parametrize("resource", ["experiment", "dataset", "project", "functions"])
@@ -513,7 +541,12 @@ def test_stalled_requests_timeout_and_allow_retry(project_state, monkeypatch, ki
         target = patch.object(logger, "login_to_state", side_effect=blocked)
         invoke = lambda: state.login(api_key=logger.TEST_API_KEY)
     else:
-        monkeypatch.setattr(logger, "_PROJECT_LOOKUP_TIMEOUT_SECONDS", 0.05)
+        monkeypatch.setattr(logger, "_PROJECT_LOOKUP_TIMEOUT_GRACE_SECONDS", 0.03)
+        monkeypatch.setattr(
+            client.transport,
+            "_get_request_policy",
+            lambda mode: RetryPolicy(max_attempts=1, timeout=0.01, max_elapsed_time=0.02),
+        )
         target = patch.object(client.projects, "post_project", side_effect=blocked)
         invoke = lambda: _compute_logger_metadata(project_name="project", state=state)
     observe, discarded = _observe_discard(state)

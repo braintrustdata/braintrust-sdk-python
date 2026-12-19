@@ -32,6 +32,7 @@ from braintrust import (
     logger,
 )
 from braintrust.api import BraintrustTransportError
+from braintrust.api._transport import Transport
 from braintrust.db_fields import AUDIT_METADATA_FIELD
 from braintrust.git_fields import GitMetadataSettings, RepoInfo
 from braintrust.logger import (
@@ -66,6 +67,7 @@ from requests.exceptions import ConnectionError, SSLError
 def _project_api_state():
     state = logger.login_to_state(api_key=logger.TEST_API_KEY)
     state.api_client = MagicMock()
+    state.api_client.return_value.transport = Transport()
     state.app_conn = MagicMock()
     return state
 
@@ -114,6 +116,7 @@ class TestInit(TestCase):
     @staticmethod
     def _mock_api_client():
         api_client = MagicMock()
+        api_client.transport = Transport()
         api_client.projects.post_project.return_value = {
             "id": "test-project-id",
             "name": "test-project",
@@ -3362,6 +3365,7 @@ class TestLoggerProjectGroup(TestCase):
         self.state._global_bg_logger = LazyValue(logger._MemoryBackgroundLogger, use_mutex=True)
         self.state.org_name = "test-org"
         api_client = MagicMock()
+        api_client.transport = Transport()
         client_patch = patch.object(self.state, "api_client", return_value=api_client)
         client_patch.start()
         self.addCleanup(client_patch.stop)

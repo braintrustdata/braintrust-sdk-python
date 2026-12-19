@@ -61,7 +61,7 @@ from .api.errors import (
     BraintrustJSONDecodeError,
     BraintrustTransportError,
 )
-from .api.policies import DEFAULT_RETRYABLE_STATUSES, is_retryable_request_exception
+from .api.policies import DEFAULT_RETRYABLE_STATUSES, RetryMode, is_retryable_request_exception
 from .bt_json import bt_dumps, bt_safe_deep_copy
 from .db_fields import (
     AUDIT_METADATA_FIELD,
@@ -593,7 +593,7 @@ class _LoaderLoginEntry(Generic[_LoaderResource]):
 
 
 _LOGIN_TIMEOUT_SECONDS = 30.0
-_PROJECT_LOOKUP_TIMEOUT_SECONDS = 30.0
+_PROJECT_LOOKUP_TIMEOUT_GRACE_SECONDS = 1.0
 _PROJECT_CACHE_TTL_SECONDS = 15 * 60
 _PROJECT_CACHE_MAX_SIZE = 1000
 _RequestResult = TypeVar("_RequestResult")
@@ -2135,6 +2135,13 @@ def _compute_logger_metadata(
             # Capture the client and organization together so a forced login cannot
             # redirect an already-started lookup to another credential or organization.
             api_client = state.api_client()
+            retry_mode = RetryMode.IDEMPOTENT_WRITE if project_id is None else RetryMode.SAFE_READ
+            policy = api_client.transport._get_request_policy(retry_mode)
+            # Let the transport use its full retry budget, including configured
+            # request timeouts, before the shared-request watchdog expires.
+            lookup_timeout = (
+                policy.max_elapsed_time if policy.max_elapsed_time is not None else policy.timeout
+            ) + _PROJECT_LOOKUP_TIMEOUT_GRACE_SECONDS
             org_name = state.org_name
             entry = _ProjectMetadataEntry()
             cache[key] = entry
@@ -2163,9 +2170,7 @@ def _compute_logger_metadata(
                         cache.pop(key)
 
             entry.future.add_done_callback(complete)
-            state._start_request(
-                entry.future, compute, timeout=_PROJECT_LOOKUP_TIMEOUT_SECONDS, label="project lookup"
-            )
+            state._start_request(entry.future, compute, timeout=lookup_timeout, label="project lookup")
         else:
             cache.move_to_end(key)
     return copy.deepcopy(entry.future.result())

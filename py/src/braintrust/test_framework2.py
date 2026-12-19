@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from .api._transport import Transport
 from .framework import _set_lazy_load
 from .framework2 import ProjectIdCache, global_, projects
 from .logger import TEST_API_KEY, login_to_state
@@ -17,6 +18,7 @@ HAS_PYDANTIC = importlib.util.find_spec("pydantic") is not None
 def test_project_id_cache_uses_generated_project_registration():
     mock_state = login_to_state(api_key=TEST_API_KEY)
     mock_state.api_client = MagicMock()
+    mock_state.api_client.return_value.transport = Transport()
     mock_state.app_conn = MagicMock()
     mock_state.org_name = "test-org"
     mock_state.api_client.return_value.projects.post_project.return_value = {
@@ -36,6 +38,7 @@ def test_project_id_cache_uses_generated_project_registration():
 def test_project_id_cache_creates_the_project_in_its_project_group():
     mock_state = login_to_state(api_key=TEST_API_KEY)
     mock_state.api_client = MagicMock()
+    mock_state.api_client.return_value.transport = Transport()
     mock_state.org_name = "test-org"
     mock_state.api_client.return_value.projects.post_project.return_value = {
         "id": "generated-project-id",
@@ -54,6 +57,7 @@ def test_project_id_cache_creates_the_project_in_its_project_group():
 def test_project_id_cache_omits_project_group_name_when_unspecified():
     mock_state = login_to_state(api_key=TEST_API_KEY)
     mock_state.api_client = MagicMock()
+    mock_state.api_client.return_value.transport = Transport()
     mock_state.org_name = "test-org"
     mock_state.api_client.return_value.projects.post_project.return_value = {
         "id": "generated-project-id",
