@@ -79,13 +79,11 @@ def test_concurrent_project_objects_share_one_http_registration(monkeypatch):
     script = [(200, {"Content-Type": "application/json"}, json.dumps(response).encode())]
     state = logger.login_to_state(api_key=logger.TEST_API_KEY)
     monkeypatch.setattr(logger, "_state", state)
-    with (
-        scripted_server(script) as (url, server),
-        BraintrustClient(api_key=logger.TEST_API_KEY, api_url=url) as client,
-    ):
-        monkeypatch.setattr(state, "api_client", lambda: client.openapi)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-            ids = list(pool.map(lambda _: logger.Project(name="project").id, range(16)))
+    with scripted_server(script) as (url, server):
+        with BraintrustClient(api_key=logger.TEST_API_KEY, api_url=url) as client:
+            monkeypatch.setattr(state, "api_client", lambda: client.openapi)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+                ids = list(pool.map(lambda _: logger.Project(name="project").id, range(16)))
 
     assert ids == ["project-id"] * 16
     assert server.request_count == 1
