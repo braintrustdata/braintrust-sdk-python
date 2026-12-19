@@ -64,6 +64,19 @@ from requests import HTTPError
 from requests.exceptions import ConnectionError, SSLError
 
 
+@pytest.fixture(autouse=True)
+def real_project_resolution(monkeypatch):
+    # Legacy memory-logger helpers replace this function globally.
+    monkeypatch.setattr(logger, "_compute_logger_metadata", _compute_logger_metadata)
+
+
+def _project_api_state():
+    state = logger.login_to_state(api_key=logger.TEST_API_KEY)
+    state.api_client = MagicMock()
+    state.app_conn = MagicMock()
+    return state
+
+
 def test_login_to_state_uses_env_braintrust_api_key(tmp_path, monkeypatch):
     (tmp_path / ".env.braintrust").write_text(f"BRAINTRUST_API_KEY={logger.TEST_API_KEY}\n")
     monkeypatch.chdir(tmp_path)
@@ -3222,7 +3235,7 @@ class TestJSONAttachment(TestCase):
 
 class TestExperimentGeneratedAPI(TestCase):
     def test_init_uses_generated_registration_and_resolves_named_base(self):
-        mock_state = MagicMock(spec=BraintrustState)
+        mock_state = _project_api_state()
         mock_state.org_id = "test-org-id"
         mock_state.org_name = "test-org"
         api_client = mock_state.api_client.return_value
@@ -3476,7 +3489,7 @@ class TestLoggerProjectGroup(TestCase):
 
 class TestProjectGeneratedAPI(TestCase):
     def test_lazy_project_uses_generated_registration_and_lookup(self):
-        mock_state = MagicMock()
+        mock_state = _project_api_state()
         mock_state.org_name = "test-org"
         api_client = mock_state.api_client.return_value
         api_client.projects.post_project.return_value = {
@@ -3508,7 +3521,7 @@ class TestDatasetGeneratedAPI(TestCase):
             ({}, "logs"),
         ]:
             with self.subTest(options=options):
-                mock_state = MagicMock()
+                mock_state = _project_api_state()
                 mock_state.org_name = "test-org"
                 api_client = mock_state.api_client.return_value
                 api_client.projects.post_project.return_value = {"id": "test-project-id", "name": "test-project"}
@@ -3569,7 +3582,7 @@ class TestDatasetGeneratedAPI(TestCase):
         api_client.projects.post_project.assert_not_called()
 
     def test_init_dataset_looks_up_explicit_project_id(self):
-        mock_state = MagicMock()
+        mock_state = _project_api_state()
         api_client = mock_state.api_client.return_value
         api_client.projects.get_project_id.return_value = {
             "id": "test-project-id",
@@ -3697,7 +3710,16 @@ def test_init_dataset_forwards_bt_eval_internal_btql_runtime_value_to_fetch(monk
     from braintrust.logger import init_dataset
 
     monkeypatch.setattr(builtins, "__bt_eval_internal_btql", {"sample": 5}, raising=False)
-    mock_state = MagicMock()
+    mock_state = _project_api_state()
+    mock_state.api_client.return_value.projects.post_project.return_value = {
+        "id": "test-project-id",
+        "name": "test-project",
+    }
+    mock_state.api_client.return_value.datasets.post_dataset.return_value = {
+        "id": "test-dataset-id",
+        "name": "test-dataset",
+    }
+    mock_state.api_conn = MagicMock()
     mock_response = MagicMock()
     mock_response.json.return_value = {"data": [], "cursor": None}
     mock_state.api_conn.return_value.post.return_value = mock_response

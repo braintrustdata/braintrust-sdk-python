@@ -1,11 +1,14 @@
 """Regression tests for shared login and project resolution."""
 
 import concurrent.futures
+import json
 import threading
 from unittest.mock import MagicMock, patch
 
 import pytest
 from braintrust import logger
+from braintrust.api import BraintrustClient
+from braintrust.api._test_server import scripted_server
 from braintrust.logger import BraintrustState, _compute_logger_metadata
 from braintrust.util import GLOBAL_PROJECT
 
@@ -69,6 +72,88 @@ def _observe_discard(state):
         return start_request(*args, on_discard=discard, **kwargs)
 
     return patch.object(state, "_start_request", side_effect=start), discarded
+
+
+def test_concurrent_project_objects_share_one_http_registration(monkeypatch):
+    response = {"id": "project-id", "name": "project"}
+    script = [(200, {"Content-Type": "application/json"}, json.dumps(response).encode())]
+    state = logger.login_to_state(api_key=logger.TEST_API_KEY)
+    monkeypatch.setattr(logger, "_state", state)
+    with (
+        scripted_server(script) as (url, server),
+        BraintrustClient(api_key=logger.TEST_API_KEY, api_url=url) as client,
+    ):
+        monkeypatch.setattr(state, "api_client", lambda: client.openapi)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            ids = list(pool.map(lambda _: logger.Project(name="project").id, range(16)))
+
+    assert ids == ["project-id"] * 16
+    assert server.request_count == 1
+
+
+@pytest.mark.parametrize("resource", ["experiment", "dataset", "project", "functions"])
+@pytest.mark.parametrize("warm", [False, True])
+def test_resource_initializers_share_project_registration(project_state, monkeypatch, resource, warm):
+    from braintrust.framework2 import ProjectIdCache
+    from braintrust.git_fields import RepoInfo
+
+    state, client = project_state
+    monkeypatch.setattr(logger, "_state", state)
+    client.experiments.post_experiment.return_value = {"id": "experiment-id", "name": "experiment"}
+    client.datasets.post_dataset.return_value = {"id": "dataset-id", "name": "dataset"}
+    initializers = {
+        "experiment": lambda: (
+            logger.init(project="project", state=state, set_current=False, repo_info=RepoInfo(commit="abc")).project.id
+        ),
+        "dataset": lambda: logger.init_dataset(project="project", state=state).project.id,
+        "project": lambda: logger.Project(name="project").id,
+        "functions": lambda: ProjectIdCache().get_by_name("project"),
+    }
+    if warm:
+        assert logger.init_logger(project="project", state=state, set_current=False).id == "project-id"
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        ids = list(pool.map(lambda _: initializers[resource](), range(20)))
+
+    assert ids == ["project-id"] * 20
+    assert logger.init_logger(project="project", state=state, set_current=False).id == "project-id"
+    client.projects.post_project.assert_called_once_with(body={"name": "project", "org_name": state.org_name})
+    if resource == "experiment":
+        assert client.experiments.post_experiment.call_count == 20
+        assert all(
+            call.kwargs["body"]["project_id"] == "project-id"
+            for call in client.experiments.post_experiment.call_args_list
+        )
+    elif resource == "dataset":
+        assert client.datasets.post_dataset.call_count == 20
+        assert all(
+            call.kwargs["body"]["project_id"] == "project-id" for call in client.datasets.post_dataset.call_args_list
+        )
+
+
+@pytest.mark.parametrize("resource", ["experiment", "dataset"])
+def test_resource_initializers_preserve_project_id_precedence(project_state, resource):
+    from braintrust.git_fields import RepoInfo
+
+    state, client = project_state
+    client.experiments.post_experiment.return_value = {"id": "experiment-id", "name": "experiment"}
+    client.datasets.post_dataset.return_value = {"id": "dataset-id", "name": "dataset"}
+    for _ in range(2):
+        if resource == "experiment":
+            instance = logger.init(
+                project="ignored",
+                project_id="project-id",
+                state=state,
+                set_current=False,
+                repo_info=RepoInfo(commit="abc"),
+            )
+        else:
+            instance = logger.init_dataset(project="ignored", project_id="project-id", state=state)
+        assert instance.project.id == "project-id"
+        assert instance.project.name == "project"
+        assert instance.project.full_info == {"id": "project-id", "name": "project"}
+    client.projects.post_project.assert_not_called()
+    client.projects.get_project_id.assert_called_once_with("project-id")
 
 
 def test_project_cache_default_id_name_and_group_keys(project_state):

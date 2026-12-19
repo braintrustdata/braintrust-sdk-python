@@ -1918,15 +1918,12 @@ def init(
     # pylint: disable=function-redefined
     def compute_metadata():
         state.login(org_name=org_name, api_key=api_key, app_url=app_url)
-        if project_id is None:
-            project_info = state.api_client().projects.post_project(
-                body={"name": project or GLOBAL_PROJECT, "org_name": state.org_name}
-            )
-        else:
-            project_info = state.api_client().projects.get_project_id(project_id)
+        project_info = _compute_logger_metadata(
+            project_name=project if project_id is None else None, project_id=project_id, state=state
+        ).project
 
         args: dict[str, Any] = {
-            "project_id": project_info["id"],
+            "project_id": project_info.id,
             "ensure_new": update is not True,
         }
 
@@ -1957,7 +1954,7 @@ def init(
         elif base_experiment is not None:
             base_response = state.api_client().experiments.get_experiment(
                 experiment_name=base_experiment,
-                project_id=project_info["id"],
+                project_id=project_info.id,
                 org_name=state.org_name,
             )
             base_objects = base_response.get("objects") or []
@@ -1997,7 +1994,7 @@ def init(
         response = state.api_client().experiments.post_experiment(body=args)
 
         return ProjectExperimentMetadata(
-            project=ObjectMetadata(id=project_info["id"], name=project_info["name"], full_info=dict(project_info)),
+            project=project_info,
             experiment=ObjectMetadata(id=response["id"], name=response["name"], full_info=dict(response)),
         )
 
@@ -2074,10 +2071,9 @@ def init_dataset(
             resp_dataset = api_client.datasets.get_dataset_id(dataset_id)
             resp_project = api_client.projects.get_project_id(resp_dataset["project_id"])
         else:
-            if project_id is not None:
-                resp_project = api_client.projects.get_project_id(project_id)
-            else:
-                resp_project = api_client.projects.post_project(body={"name": project, "org_name": state.org_name})
+            resp_project = _compute_logger_metadata(
+                project_name=project if project_id is None else None, project_id=project_id, state=state
+            ).project.full_info
             body = _populate_args(
                 {"project_id": resp_project["id"], "name": name or "logs"},
                 description=description,
@@ -6277,15 +6273,12 @@ class Project:
     def lazy_init(self):
         if self._id is None or self._name is None:
             with self.init_lock:
-                if self._id is None:
-                    response = _state.api_client().projects.post_project(
-                        body={"name": self._name or GLOBAL_PROJECT, "org_name": _state.org_name}
-                    )
-                    self._id = response["id"]
-                    self._name = response["name"]
-                elif self._name is None:
-                    response = _state.api_client().projects.get_project_id(self._id)
-                    self._name = response["name"]
+                if self._id is None or self._name is None:
+                    project = _compute_logger_metadata(
+                        project_name=self._name if self._id is None else None, project_id=self._id, state=_state
+                    ).project
+                    self._id = project.id
+                    self._name = project.name
 
         return self
 

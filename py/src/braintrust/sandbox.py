@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from typing import Any, Literal, cast
 
 from .generated_types import IfExists
-from .logger import BraintrustState, _state
+from .logger import BraintrustState, _compute_logger_metadata, _state
 from .util import response_raise_for_status, slugify
 
 
@@ -89,8 +89,7 @@ def register_sandbox(
     state = state or _state
     state.login(api_key=api_key, app_url=app_url, org_name=org_name)
 
-    project_response = state.api_client().projects.post_project(body={"name": project, "org_name": state.org_name})
-    project_id = project_response["id"]
+    project_id = _compute_logger_metadata(project_name=project, state=state).project.id
 
     runtime_context = {
         "runtime": "python",

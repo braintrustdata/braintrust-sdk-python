@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from .logger import BraintrustState
+from .logger import BraintrustState, init_logger
 from .sandbox import RegisterSandboxResult, SandboxConfig, register_sandbox
 
 
@@ -51,6 +51,7 @@ def logged_in_state():
 
 @pytest.mark.vcr
 def test_register_sandbox_single_evaluator(logged_in_state):
+    assert init_logger(project=PROJECT, state=logged_in_state, set_current=False).id == PROJECT_ID
     result = register_sandbox(
         name="test-sandbox",
         project=PROJECT,
