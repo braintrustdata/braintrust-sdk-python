@@ -280,6 +280,21 @@ class Transport:
     def __exit__(self, *_: Any) -> None:
         self.close()
 
+    def _get_request_policy(self, retry_mode: RetryMode, retry_policy: RetryPolicy | None = None) -> RetryPolicy:
+        policy = retry_policy or RetryPolicy.for_mode(retry_mode)
+        if retry_policy is None and self._request_timeout is not None:
+            max_elapsed_time = policy.max_elapsed_time
+            if max_elapsed_time is not None:
+                # Preserve the policy's retry budget beyond the first attempt
+                # when the configured per-request timeout exceeds its default.
+                max_elapsed_time += max(0, self._request_timeout - policy.timeout)
+            policy = dataclasses.replace(
+                policy,
+                timeout=self._request_timeout,
+                max_elapsed_time=max_elapsed_time,
+            )
+        return policy
+
     def request(
         self,
         method: str,
@@ -295,18 +310,7 @@ class Transport:
         **kwargs: Any,
     ) -> requests.Response:
         method = method.upper()
-        policy = retry_policy or RetryPolicy.for_mode(retry_mode)
-        if retry_policy is None and self._request_timeout is not None:
-            max_elapsed_time = policy.max_elapsed_time
-            if max_elapsed_time is not None:
-                # Preserve the policy's retry budget beyond the first attempt
-                # when the configured per-request timeout exceeds its default.
-                max_elapsed_time += max(0, self._request_timeout - policy.timeout)
-            policy = dataclasses.replace(
-                policy,
-                timeout=self._request_timeout,
-                max_elapsed_time=max_elapsed_time,
-            )
+        policy = self._get_request_policy(retry_mode, retry_policy)
 
         replay_safe = retry_mode in (RetryMode.SAFE_READ, RetryMode.IDEMPOTENT_WRITE)
         body_replayable = _request_body_is_replayable(data, kwargs.get("files"))
