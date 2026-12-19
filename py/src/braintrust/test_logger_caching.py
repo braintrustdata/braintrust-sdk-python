@@ -2,8 +2,11 @@
 
 import concurrent.futures
 import json
+import multiprocessing
+import os
 import threading
 import time
+import warnings
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -83,6 +86,59 @@ def test_concurrent_project_objects_share_one_http_registration(monkeypatch):
 
     assert ids == ["project-id"] * 16
     assert server.request_count == 1
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="requires POSIX fork")
+@pytest.mark.parametrize("hold_lock", [False, True], ids=["pending-lookup", "inherited-lock"])
+def test_forked_project_lookup_does_not_wait_for_parent(project_state, monkeypatch, hold_lock):
+    state, client = project_state
+    monkeypatch.setattr(logger, "_state", state)
+    parent_pid = os.getpid()
+    entered = threading.Event()
+    locked = threading.Event()
+    release = threading.Event()
+
+    def lookup(*, body):
+        if os.getpid() == parent_pid:
+            entered.set()
+            assert release.wait(5)
+            return {"id": "parent-project", "name": body["name"]}
+        return {"id": "child-project", "name": body["name"]}
+
+    def hold_state_lock():
+        with state._client_lock:
+            locked.set()
+            assert release.wait(5)
+
+    def resolve_in_child():
+        assert logger.Project(name="project").id == "child-project"
+        assert logger.Project(name="project").id == "child-project"
+        assert client.projects.post_project.call_count == 2
+
+    client.projects.post_project.side_effect = lookup
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        parent = pool.submit(_compute_logger_metadata, project_name="project", state=state)
+        assert entered.wait(5)
+        if hold_lock:
+            pool.submit(hold_state_lock)
+            assert locked.wait(5)
+        child = multiprocessing.get_context("fork").Process(target=resolve_in_child)
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", DeprecationWarning)
+                child.start()
+            child.join(timeout=2)
+            assert child.exitcode == 0, "child hung or failed while resolving an inherited project"
+        finally:
+            if child.is_alive():
+                child.kill()
+            child.join()
+            child.close()
+            release.set()
+        assert parent.result(5).project.id == "parent-project"
+
+    assert _compute_logger_metadata(project_name="project", state=state).project.id == "parent-project"
+    client.projects.post_project.assert_called_once()
 
 
 @pytest.mark.parametrize(("request_timeout", "retry_after"), [(None, 35), (120, 150)])

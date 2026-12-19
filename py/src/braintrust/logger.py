@@ -639,6 +639,7 @@ class BraintrustState:
         self._context_manager = None
         self._context_manager_lock = threading.Lock()
         self._client_lock = threading.RLock()
+        self._request_pid = os.getpid()
         self._project_metadata_cache: OrderedDict[_ProjectCacheKey, _ProjectMetadataEntry] = OrderedDict()
         self._pending_logins: dict[_LoginKey, concurrent.futures.Future[BraintrustState]] = {}
         self._login_requests: set[concurrent.futures.Future[BraintrustState]] = set()
@@ -697,7 +698,21 @@ class BraintrustState:
         self.span_cache = SpanCache()
         self._otel_flush_callback: Any | None = None
 
+    def _ensure_request_process(self) -> None:
+        pid = os.getpid()
+        if self._request_pid != pid:
+            # Worker threads, timers, and held locks do not survive a fork.
+            # Replace their state before acquiring any inherited request lock.
+            self._client_lock = threading.RLock()
+            self._project_metadata_cache = OrderedDict()
+            self._pending_logins = {}
+            self._login_requests = set()
+            self._login_queue_tail = None
+            self._login_generation += 1
+            self._request_pid = pid
+
     def reset_login_info(self):
+        self._ensure_request_process()
         with self._client_lock:
             self._reset_login_info()
 
@@ -790,6 +805,7 @@ class BraintrustState:
 
     def copy_state(self, other: "BraintrustState"):
         """Copy login information from another BraintrustState instance."""
+        self._ensure_request_process()
         with self._client_lock:
             self._copy_state(other)
 
@@ -813,6 +829,7 @@ class BraintrustState:
                     "_last_otel_setting",
                     "_context_manager_lock",
                     "_client_lock",
+                    "_request_pid",
                     "_project_metadata_cache",
                     "_pending_logins",
                     "_login_requests",
@@ -833,6 +850,7 @@ class BraintrustState:
         org_name: str | None = None,
         force_login: bool = False,
     ) -> None:
+        self._ensure_request_process()
         with self._client_lock:
             generation = self._login_generation
             if not force_login and self.logged_in:
@@ -963,6 +981,7 @@ class BraintrustState:
     def api_client(self) -> BraintrustOpenApiClient:
         """Return the lazily bootstrapped OpenAPI client."""
 
+        self._ensure_request_process()
         if self._client is None:
             self.login()
         with self._client_lock:
