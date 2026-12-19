@@ -149,3 +149,172 @@ def test_bt_to_otel_simple_distributed_trace(otel_fixture):
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_bt_export_passed_via_explicit_context_kwarg(otel_fixture):
+    """context_from_span_export passed as context= to start_as_current_span/start_span propagates braintrust.parent."""
+    import braintrust
+    from braintrust.otel import add_span_parent_to_baggage, parent_from_headers
+    from opentelemetry.propagate import inject
+
+    project_a = "service-a-explicit-ctx"
+    tracer = otel_fixture.tracer
+    otel_exporter = otel_fixture.exporter
+    memory_logger = otel_fixture.memory_logger
+
+    logger_a = init_test_logger(project_a)
+    init_test_logger("service-c-default")
+
+    with logger_a.start_span(name="service_a_span") as service_a_span:
+        exported_context = service_a_span.export()
+        service_a_trace_id = service_a_span.root_span_id
+        service_a_span_id = service_a_span.span_id
+
+    ctx = context_from_span_export(exported_context)
+    with tracer.start_as_current_span("service_b_root", context=ctx) as service_b_root:
+        with tracer.start_as_current_span("service_b_child"):
+            pass
+        token = add_span_parent_to_baggage(service_b_root)
+        try:
+            outbound_headers = {}
+            inject(outbound_headers)
+        finally:
+            if token is not None:
+                from opentelemetry import context as otel_context
+
+                otel_context.detach(token)
+
+    direct_span = tracer.start_span("service_b_start_span", context=ctx)
+    direct_span.end()
+
+    parent_for_c = parent_from_headers(outbound_headers)
+    assert parent_for_c is not None
+    with braintrust.start_span(name="service_c_span", parent=parent_for_c):
+        pass
+
+    bt_spans = memory_logger.pop()
+    assert len(bt_spans) == 2
+
+    otel_spans = {s.name: s for s in otel_exporter.get_finished_spans()}
+    assert set(otel_spans) == {"service_b_root", "service_b_child", "service_b_start_span"}
+
+    for name, span in otel_spans.items():
+        assert format(span.context.trace_id, "032x") == service_a_trace_id, name
+        assert span.attributes.get("braintrust.parent") == f"project_name:{project_a}", name
+
+    assert format(otel_spans["service_b_root"].parent.span_id, "016x") == service_a_span_id
+    assert otel_spans["service_b_child"].parent.span_id == otel_spans["service_b_root"].context.span_id
+    assert format(otel_spans["service_b_start_span"].parent.span_id, "016x") == service_a_span_id
+    assert bt_spans[1]["project_id"] == project_a
+    assert bt_spans[1]["root_span_id"] == service_a_trace_id
+    assert bt_spans[1]["span_parents"] == [format(otel_spans["service_b_root"].context.span_id, "016x")]
+
+
+def test_w3c_extract_passed_via_explicit_context_kwarg(otel_fixture):
+    """W3C traceparent + baggage extracted via opentelemetry.propagate.extract sets braintrust.parent via context=."""
+    from opentelemetry.propagate import extract
+
+    tracer = otel_fixture.tracer
+    otel_exporter = otel_fixture.exporter
+    memory_logger = otel_fixture.memory_logger
+
+    logger = init_test_logger("w3c-upstream-project")
+    with logger.start_span(name="upstream_bt") as bt_span:
+        headers = bt_span.inject({})
+        expected_trace_id = bt_span.root_span_id
+        expected_parent_id = bt_span.span_id
+
+    extracted_ctx = extract(headers)
+    with tracer.start_as_current_span("http_server_request", context=extracted_ctx):
+        with tracer.start_as_current_span("db_query"):
+            pass
+
+    memory_logger.pop()
+    spans_by_name = {s.name: s for s in otel_exporter.get_finished_spans()}
+    server_span = spans_by_name["http_server_request"]
+    child_span = spans_by_name["db_query"]
+
+    assert format(server_span.context.trace_id, "032x") == expected_trace_id
+    assert format(server_span.parent.span_id, "016x") == expected_parent_id
+    assert server_span.attributes.get("braintrust.parent") == "project_name:w3c-upstream-project"
+    assert child_span.attributes.get("braintrust.parent") == "project_name:w3c-upstream-project"
+
+
+def test_explicit_parent_context_overrides_ambient_context_and_supports_detached_root(otel_fixture):
+    """Explicit context= takes precedence over unrelated ambient BT/baggage state, and empty Context() isolates."""
+    from braintrust.otel import add_parent_to_baggage
+    from braintrust.test_helpers import init_test_exp
+    from opentelemetry import context as otel_context
+    from opentelemetry.propagate import extract
+
+    tracer = otel_fixture.tracer
+    otel_exporter = otel_fixture.exporter
+    memory_logger = otel_fixture.memory_logger
+
+    remote_logger = init_test_logger("remote-caller")
+    ambient_logger = init_test_logger("ambient-local")
+    object_exp = init_test_exp("exp-object-route", "exp-project")
+
+    with remote_logger.start_span(name="remote_span") as remote_span:
+        inbound_headers = remote_span.inject({})
+
+    baggage_token = add_parent_to_baggage("project_name:ambient-baggage")
+    try:
+        with ambient_logger.start_span(name="ambient_bt_span"):
+            remote_ctx = extract(inbound_headers)
+            object_ctx = context_from_span_export(object_exp.export())
+
+            with tracer.start_as_current_span("handled_remote", context=remote_ctx):
+                with tracer.start_as_current_span("handled_remote_child"):
+                    pass
+
+            with tracer.start_as_current_span("handled_object_export", context=object_ctx) as obj_span:
+                assert obj_span.parent is None
+
+            with tracer.start_as_current_span("isolated_root", context=otel_context.Context()):
+                pass
+
+            with tracer.start_as_current_span(
+                "explicit_attr_span",
+                attributes={"braintrust.parent": "experiment_id:explicit-override"},
+            ):
+                pass
+    finally:
+        otel_context.detach(baggage_token)
+
+    memory_logger.pop()
+    got = {s.name: s.attributes.get("braintrust.parent") for s in otel_exporter.get_finished_spans()}
+    assert got == {
+        "handled_remote": "project_name:remote-caller",
+        "handled_remote_child": "project_name:remote-caller",
+        "handled_object_export": f"experiment_id:{object_exp.id}",
+        "isolated_root": None,
+        "explicit_attr_span": "experiment_id:explicit-override",
+    }
+
+
+def test_nested_bt_span_inside_otel_span_overrides_parent_for_inner_otel_child(otel_fixture):
+    """A nested Braintrust span inside an OTel span updates braintrust.parent for inner OTel children."""
+    from opentelemetry.propagate import extract
+
+    tracer = otel_fixture.tracer
+    otel_exporter = otel_fixture.exporter
+    memory_logger = otel_fixture.memory_logger
+
+    outer_logger = init_test_logger("outer-project")
+    inner_logger = init_test_logger("inner-project")
+
+    with outer_logger.start_span(name="outer_bt") as outer_bt:
+        headers = outer_bt.inject({})
+
+    with tracer.start_as_current_span("outer_otel", context=extract(headers)):
+        with inner_logger.start_span(name="inner_bt"):
+            with tracer.start_as_current_span("inner_otel"):
+                pass
+
+    memory_logger.pop()
+    got = {s.name: s.attributes.get("braintrust.parent") for s in otel_exporter.get_finished_spans()}
+    assert got == {
+        "outer_otel": "project_name:outer-project",
+        "inner_otel": "project_name:inner-project",
+    }
