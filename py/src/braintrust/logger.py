@@ -61,7 +61,7 @@ from .api.errors import (
     BraintrustJSONDecodeError,
     BraintrustTransportError,
 )
-from .api.policies import DEFAULT_RETRYABLE_STATUSES, RetryMode, is_retryable_request_exception
+from .api.policies import DEFAULT_RETRYABLE_STATUSES, is_retryable_request_exception
 from .bt_json import bt_dumps, bt_safe_deep_copy
 from .db_fields import (
     AUDIT_METADATA_FIELD,
@@ -2165,11 +2165,13 @@ def _compute_logger_metadata(
         cache = state._project_metadata_cache
         entry = cache.get(key)
         if entry is None or time.monotonic() >= entry.expires_at:
+            from .api._generated.projects import GET_PROJECT_ID, POST_PROJECT
+
             # Capture the client and organization together so a forced login cannot
             # redirect an already-started lookup to another credential or organization.
             api_client = state.api_client()
-            retry_mode = RetryMode.IDEMPOTENT_WRITE if project_id is None else RetryMode.SAFE_READ
-            policy = api_client.transport._get_request_policy(retry_mode)
+            operation = POST_PROJECT if project_id is None else GET_PROJECT_ID
+            policy = api_client.transport._get_request_policy(operation.retry_mode)
             # Let the transport use its full retry budget, including configured
             # request timeouts, before the shared-request watchdog expires.
             lookup_timeout = (
