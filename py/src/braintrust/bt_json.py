@@ -256,7 +256,8 @@ def bt_safe_deep_copy(obj: Any, max_depth: int = MAX_DEPTH):
                             key_str = f"<non-stringifiable-key: {type(k).__name__}>"
                     result[key_str] = _deep_copy_object(v[k], next_depth)
                 return result
-            if is_sequence or isinstance(v, set):
+            # list/tuple here also covers subclasses such as namedtuples.
+            if is_sequence or isinstance(v, (list, tuple, set)):
                 return [_deep_copy_object(x, next_depth) for x in v]
 
             try:

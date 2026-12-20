@@ -4,7 +4,7 @@
 import dataclasses
 import json
 import warnings
-from typing import Any
+from typing import Any, NamedTuple
 from unittest import TestCase
 
 import braintrust.bt_json as bt_json
@@ -17,6 +17,14 @@ from braintrust.test_helpers import DataclassAttachment, with_memory_logger  # n
 @dataclasses.dataclass
 class _Payload:
     value: Any
+
+
+class _NamedTuplePayload(NamedTuple):
+    value: Any
+
+
+class _ListPayload(list[Any]):
+    pass
 
 
 @dataclasses.dataclass
@@ -116,6 +124,24 @@ def test_dataclass_unreadable_field_keeps_readable_fields():
         "value": "<non-sanitizable: Payload.value>",
         "unset": "<non-sanitizable: Payload.unset>",
     }
+
+
+@pytest.mark.parametrize("wrap", [_NamedTuplePayload, lambda value: _ListPayload([value])], ids=["namedtuple", "list"])
+def test_sequence_subclass_copies_nested_values(wrap):
+    attachment = Attachment(data=b"data", filename="file.txt", content_type="text/plain")
+
+    assert bt_safe_deep_copy(wrap(attachment)) == [attachment]
+    assert bt_safe_deep_copy(wrap(_Payload(1))) == [{"value": 1}]
+    assert bt_safe_deep_copy(wrap(float("nan"))) == ["NaN"]
+    assert bt_safe_deep_copy(wrap({1: "a", "b": 2})) == [{"1": "a", "b": 2}]
+    assert bt_safe_deep_copy(wrap(wrap("leaf")), max_depth=1) == ["<max depth exceeded>"]
+
+
+def test_list_subclass_circular_reference():
+    payload = _ListPayload(["ok"])
+    payload.append(payload)
+
+    assert bt_safe_deep_copy(payload) == ["ok", "<circular reference>"]
 
 
 def test_deep_copy_floats_at_depth_limit():

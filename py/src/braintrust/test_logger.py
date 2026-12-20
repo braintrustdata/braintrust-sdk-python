@@ -3883,6 +3883,24 @@ def test_dataclass_attachments_reach_flush(with_memory_logger, with_simulate_log
     assert payload.files == [attachment, external]
 
 
+def test_namedtuple_attachments_reach_flush(with_memory_logger, with_simulate_login):
+    from typing import NamedTuple
+
+    class Payload(NamedTuple):
+        text: str
+        file: BaseAttachment
+
+    attachment = Attachment(data=b"data", filename="file.txt", content_type="text/plain")
+    test_logger = init_test_logger(__name__)
+    with test_logger.start_span(name="namedtuple-attachments") as span:
+        span.log(output=Payload("hi", attachment))
+    test_logger.flush()
+
+    assert with_memory_logger.upload_attempts == [attachment]
+    logged = with_memory_logger.pop()[0]
+    assert logged["output"] == ["hi", attachment.reference]
+
+
 def test_same_attachment_logged_twice_tracked_twice(with_memory_logger, with_simulate_login):
     """Test that same attachment logged twice appears twice in upload attempts."""
     attachment = Attachment(data=b"data", filename="file.txt", content_type="text/plain")
