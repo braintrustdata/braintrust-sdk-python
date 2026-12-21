@@ -10,7 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .identity import logical_task_key
+from .atif_v2 import adapt_consolidated
+from .identity import logical_task_key, try_parse_json
 
 
 logger = logging.getLogger(__name__)
@@ -187,7 +188,62 @@ def _step_paths(result: Any, *parts: str) -> list[tuple[str | None, Path]]:
 
 
 def trajectory_paths(result: Any) -> list[tuple[str | None, Path]]:
-    return _step_paths(result, "agent", "trajectory.json")
+    paths = []
+    for step, legacy in _step_paths(result, "agent", "trajectory.json"):
+        consolidated = legacy.with_name("trajectory.atif.jsonl")
+        paths.append((step, consolidated if consolidated.is_file() else legacy))
+    return paths
+
+
+def read_trajectory(path: Path, max_bytes: int) -> tuple[dict[str, Any] | None, str | None]:
+    """Read one bounded file and dispatch by its content."""
+    try:
+        if path.stat().st_size > max_bytes:
+            return None, "trajectory omitted: size limit"
+        with path.open("rb") as stream:
+            data = stream.read(max_bytes + 1)
+    except OSError as exc:
+        return None, f"trajectory unavailable or malformed: {exc}"
+    if len(data) > max_bytes:
+        return None, "trajectory omitted: size limit"
+    newline = data.find(b"\n")
+    first_line = data if newline < 0 else data[:newline]
+    header, parsed_ok = try_parse_json(first_line)
+    if isinstance(header, dict) and header.get("type") == "meta":
+        meta = header.get("meta")
+        if not isinstance(meta, dict) or meta.get("document_type") != "trajectories":
+            return None, "trajectory unsupported: expected a consolidated ATIF document"
+        return _read_consolidated_trajectory(data, max_bytes)
+    trajectory = header
+    if newline >= 0 and (not parsed_ok or data[newline + 1 :].strip()):
+        trajectory, parsed_ok = try_parse_json(data)
+    if not parsed_ok:
+        return None, "trajectory unavailable or malformed: not valid JSON"
+    if not isinstance(trajectory, dict) or not isinstance(trajectory.get("steps"), list):
+        return None, "trajectory malformed: steps must be an array"
+    return trajectory, None
+
+
+def _read_consolidated_trajectory(data: bytes, max_bytes: int) -> tuple[dict[str, Any] | None, str | None]:
+    # Recent Harbor versions install the official reader. Older versions can
+    # opt in without making it a dependency of the base SDK (Python 3.10+).
+    try:
+        from atif import ReadLimits, loads
+        from atif.errors import AtifError
+        from atif.v2 import AtifTrajectoriesDocument
+    except ImportError:
+        return None, "trajectory omitted: consolidated ATIF requires atif[pydantic]>=2.0,<2.1"
+    try:
+        document = loads(
+            data,
+            limits=ReadLimits(max_line_bytes=max_bytes, max_document_bytes=max_bytes, max_total_bytes=max_bytes),
+        )
+        if not isinstance(document, AtifTrajectoriesDocument):
+            return None, "trajectory unsupported: expected a consolidated ATIF document"
+        return adapt_consolidated(document.model_dump(mode="json", exclude_none=True)), None
+    except (AtifError, ValueError, RecursionError):
+        # Reader errors can contain task-controlled payload fragments.
+        return None, "trajectory unavailable or malformed: invalid consolidated ATIF"
 
 
 def reward_details_paths(result: Any) -> list[tuple[str | None, Path]]:

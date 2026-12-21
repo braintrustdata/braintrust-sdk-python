@@ -696,10 +696,17 @@ def test_deeply_nested_verifier_json_is_reported_not_raised(tmp_path):
     assert warnings == ["ctrf.json is not valid JSON"]
 
 
-def test_deeply_nested_trajectory_is_reported_not_raised(tmp_path):
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param(b"[" * 200_000 + b"]" * 200_000, id="deeply-nested"),
+        pytest.param(b'{"type":"meta","meta":{"invalid":' + b"1" * 200_000 + b"}}", id="oversized-integer"),
+    ],
+)
+def test_malformed_trajectory_is_reported_not_raised(tmp_path, payload):
     # trajectory.json is task-controlled too, and both readers parse it in-process.
     trajectory_path = tmp_path / "trajectory.json"
-    trajectory_path.write_bytes(b"[" * 200_000 + b"]" * 200_000)
+    trajectory_path.write_bytes(payload)
     config = PluginConfig.from_options()
 
     assert summarize_trajectory(trajectory_path, config).warnings == (
@@ -1257,3 +1264,186 @@ def test_atif_import_scopes_tool_calls_per_turn_and_reports_bounded_content(tmp_
     assert by_id[second_tool_id]["output"] == "none"
     assert by_id[truncated_id]["span_attributes"]["type"] == "task"
     assert len(by_id[truncated_id]["output"]["message"]) == 300
+
+
+def test_consolidated_atif_dispatches_by_header(tmp_path):
+    pytest.importorskip("atif")
+    # The filename normally used for v1 must still dispatch a v2 document.
+    path = tmp_path / "trajectory.json"
+    path.write_bytes((Path(__file__).parent / "fixtures" / "trajectory.atif.jsonl").read_bytes())
+    summary = summarize_trajectory(path, PluginConfig.from_options())
+    assert summary.warnings == ()
+    assert summary.schema_version == "ATIF-v2.0"
+    assert summary.final_message == "The fixture was read."
+    assert summary.root_extra["final_metrics"]["total_input_tokens"] == 35
+    redacted = summarize_trajectory(path, PluginConfig.from_options(redact_patterns=(r"fixture",)))
+    assert redacted.final_message == "The [REDACTED] was read."
+    assert summarize_trajectory(path, PluginConfig.from_options(max_trajectory_bytes=32)).warnings == (
+        "trajectory omitted: size limit",
+    )
+
+
+def test_trajectory_selection_is_independent_per_phase(tmp_path):
+    from braintrust.integrations.harbor.compat import trajectory_paths
+
+    result = _trial_result(tmp_path, "trial", "task", ("both", "legacy", "native"))
+    base = tmp_path / "trial" / "steps"
+    both = base / "both" / "agent" / "trajectory.atif.jsonl"
+    legacy = base / "legacy" / "agent" / "trajectory.json"
+    native = base / "native" / "agent" / "trajectory.atif.jsonl"
+    for path in (both, both.with_name(legacy.name), legacy, native):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    # File presence takes precedence even when the preferred file is malformed.
+    assert trajectory_paths(result) == [("both", both), ("legacy", legacy), ("native", native)]
+
+
+@pytest.mark.parametrize(
+    ("identity", "llm_count", "tool_count", "warning"),
+    [
+        ("model", 0, 2, "step 2 model: dropped model: size limit"),
+        ("action_id", 3, 0, "step 2 action id: truncated value: exceeded 256 bytes"),
+        ("action_name", 3, 1, "step 2 action name: truncated value: exceeded 256 bytes"),
+    ],
+)
+def test_consolidated_atif_requires_complete_identity(
+    tmp_path, with_memory_logger, with_simulate_login, identity, llm_count, tool_count, warning
+):
+    pytest.importorskip("atif")
+    fixture = Path(__file__).parent / "fixtures" / "trajectory.atif.jsonl"
+    path = tmp_path / fixture.name
+    data = fixture.read_bytes()
+    long_value = b"x" * 512
+    if identity == "model":
+        data = data.replace(b"fixture-model", long_value)
+    elif identity == "action_id":
+        # Two different action IDs would collapse to the same truncated prefix.
+        data = data.replace(b'"read"', b'"' + long_value + b'-read"')
+        data = data.replace(b'"inspect"', b'"' + long_value + b'-inspect"')
+    else:
+        data = data.replace(b"inspect_file", long_value)
+    path.write_bytes(data)
+    experiment = init_test_exp("harbor-atif-model-bound", "harbor")
+    with experiment.start_span() as parent:
+        imported = import_trajectory(
+            parent,
+            path,
+            trial_id="trial-1",
+            semantic_prefix="prefix",
+            phase_start=1767225600.0,
+            phase_end=1767225610.0,
+            config=PluginConfig.from_options(max_content_bytes=256),
+        )
+    assert imported.imported_llm_spans == llm_count
+    assert imported.imported_tool_spans == tool_count
+    assert warning in imported.warnings
+    experiment.flush()
+    spans = with_memory_logger.pop()
+    assert long_value[:256].decode() not in json.dumps(spans)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["atif", "summary"])
+async def test_consolidated_atif_live_and_backfill(
+    tmp_path, mode, monkeypatch, with_memory_logger, with_simulate_login
+):
+    pytest.importorskip("atif")
+    from braintrust.integrations.harbor.plugin import backfill_job
+    from harbor.job import Job
+    from harbor.trial.hooks import TrialEvent as HarborTrialEvent
+    from harbor.trial.trial import Trial
+
+    # This is a local file import. Use a real Harbor job/trial and Braintrust
+    # spans, supplying local experiment metadata in place of an API round trip.
+    experiment = init_test_exp("harbor-atif-v2", "harbor")
+    monkeypatch.setattr("braintrust.integrations.harbor.plugin.init", lambda **_: experiment)
+    task = next(path for path in Path(__file__).parents if (path / "examples" / "harbor" / "task").is_dir())
+    job = await Job.create(
+        JobConfig(
+            job_name="v2-job",
+            jobs_dir=tmp_path,
+            tasks=[TaskConfig(path=task / "examples" / "harbor" / "task")],
+            agents=[AgentConfig(name="nop")],
+        )
+    )
+    options = {"dataset_mode": "none", "attachments": "none", "trajectory_mode": mode, "strict": True}
+    epoch = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    job._job_result = JobResult(id=job.id, started_at=epoch, n_total_trials=1, stats=JobStats())
+    plugin = HarborPlugin(**options)
+    await plugin.on_job_start(job)
+    trial = await Trial.create(job._trial_configs[0])
+    job._trial_queue._setup_hooks(trial)
+    trial._init_result()
+    await trial._emit(HarborTrialEvent.START)
+
+    result = trial.result
+    result.started_at = epoch
+    result.finished_at = epoch.replace(second=10)
+    result.verifier_result = VerifierResult(rewards={"reward": 0.25})
+    fixture = Path(__file__).parent / "fixtures" / "trajectory.atif.jsonl"
+    agent_dir = result.config.trials_dir / result.trial_name / "agent"
+    agent_dir.mkdir(exist_ok=True)
+    (agent_dir / "trajectory.json").write_text('{"steps":[]}')
+    (agent_dir / fixture.name).write_bytes(fixture.read_bytes())
+    trial._drop_v1_at_end = True
+    trial._drop_v1_files()
+    assert not (agent_dir / "trajectory.json").exists()
+    await trial._emit(HarborTrialEvent.END)
+    assert plugin._trial_machines[result.trial_name].status == TrialStatus.FINAL_CANDIDATE
+
+    persisted = JobResult(id=job.id, started_at=epoch, n_total_trials=1, stats=JobStats(), trial_results=[result])
+    snapshot = plugin._snapshot
+    (job.job_dir / "config.json").write_text(job.config.model_dump_json())
+    (job.job_dir / "lock.json").write_text(snapshot.job_lock.model_dump_json())
+    (job.job_dir / "result.json").write_text(persisted.model_dump_json())
+    (agent_dir.parent / "result.json").write_text(result.model_dump_json())
+
+    await plugin.on_job_end(persisted)
+    live = with_memory_logger.pop()
+    await backfill_job(job.job_dir, **options)
+    backfilled = with_memory_logger.pop()
+    assert {span["id"] for span in live} == {span["id"] for span in backfilled}
+
+    for spans in (live, backfilled):
+        root = find_span_by_name(spans, "eval")
+        assert root["id"] == str(result.id)
+        assert find_spans_by_type(spans, "score")[0]["scores"] == {"reward": 0.25}
+        expected = "The fixture was read."
+        assert root["output"] == ({"role": "assistant", "content": expected} if mode == "atif" else expected)
+        trajectory = root["metadata"]["harbor"]["trajectory"]
+        assert trajectory["schema_version"] == "ATIF-v2.0"
+        lineage = {item["trajectory_id"]: item for item in trajectory["custom"]["lineage"]}
+        assert lineage["retry"]["status"] == "cancelled"
+        assert lineage["helper"]["parent_action_id"] == "inspect"
+        llms = find_spans_by_type(spans, "llm")
+        tools = find_spans_by_type(spans, "tool")
+        if mode == "summary":
+            assert llms == tools == []
+            assert not any(span["span_attributes"]["name"] == "trajectory.branch" for span in spans)
+            continue
+        assert len(llms) == 4
+        assert len(tools) == 2
+        execution = find_span_by_name(spans, "agent_execution")
+        main_calls = sorted(
+            (span for span in llms if span in _child_spans(spans, execution)),
+            key=lambda span: span["metrics"]["start"],
+        )
+        first, final = main_calls
+        assert first["input"] == [{"role": "user", "content": "Read the fixture."}]
+        assert first["metadata"] == {"provider": "openai", "model": "fixture-model"}
+        assert first["metrics"]["tokens"] == 26
+        assert first["metrics"]["prompt_cached_tokens"] == 8
+        assert first["metrics"]["prompt_cache_creation_tokens"] == 3
+        assert first["metrics"]["completion_reasoning_tokens"] == 2
+        assert first["metrics"]["start"] == epoch.timestamp() + 2
+        assert first["metrics"]["end"] == epoch.timestamp() + 5
+        assert final["metrics"]["tokens"] == 19
+        assert final["input"][-2:] == [
+            {"role": "tool", "tool_call_id": "read", "content": "fixture contents"},
+            {"role": "tool", "tool_call_id": "inspect", "content": "inspection complete"},
+        ]
+        read = find_span_by_name(spans, "read_file")
+        assert read["input"] == {"path": "fixture.txt"}
+        assert read["output"] == "fixture contents"
+        assert read["metrics"]["start"] == epoch.timestamp() + 3
+        assert read["metrics"]["end"] == epoch.timestamp() + 5

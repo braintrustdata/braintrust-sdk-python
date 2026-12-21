@@ -10,8 +10,10 @@ from typing import Any
 
 from braintrust.logger import Attachment
 
+from .atif_v2 import ConsolidatedTrajectory
+from .compat import read_trajectory
 from .config import PluginConfig
-from .identity import NormalizedValue, child_span_id, normalize_json, try_parse_json
+from .identity import NormalizedValue, child_span_id, normalize_json
 
 
 _INSTRUMENTATION = "braintrust.plugin.harbor"
@@ -268,19 +270,30 @@ def _end_time(times: list[float], index: int, phase_end: float) -> float:
     return max(times[index], phase_end)
 
 
+def _recorded_time(value: Any, fallback: float, start: float, end: float) -> float:
+    timestamp, _ = _timestamp(value)
+    return fallback if timestamp is None else min(max(timestamp, start), max(start, end))
+
+
+def _root_extra(trajectory: dict[str, Any], config: PluginConfig, notes: _Notes) -> dict[str, Any] | None:
+    extra = trajectory.get("extra")
+    root_extra = dict(extra) if isinstance(extra, dict) else {}
+    if isinstance(trajectory.get("final_metrics"), dict):
+        root_extra["final_metrics"] = _bounded(trajectory["final_metrics"], config, notes, "final_metrics").value
+    if isinstance(trajectory, ConsolidatedTrajectory):
+        lineage = [
+            record["lineage"] for record in [trajectory, *trajectory.get("branches", [])] if "lineage" in record
+        ]
+        if lineage:
+            root_extra["lineage"] = _bounded(lineage, config, notes, "trajectory lineage").value
+    return root_extra or None
+
+
 def summarize_trajectory(trajectory_path: Path, config: PluginConfig) -> ATIFImportResult:
     """Read bounded trajectory summary data without creating detailed leaves."""
-    try:
-        if trajectory_path.stat().st_size > config.max_trajectory_bytes:
-            return ATIFImportResult(warnings=("trajectory omitted: size limit",))
-        data = trajectory_path.read_bytes()
-    except OSError as exc:
-        return ATIFImportResult(warnings=(f"trajectory unavailable or malformed: {exc}",))
-    trajectory, parsed_ok = try_parse_json(data)
-    if not parsed_ok:
-        return ATIFImportResult(warnings=("trajectory unavailable or malformed: not valid JSON",))
-    if not isinstance(trajectory, dict) or not isinstance(trajectory.get("steps"), list):
-        return ATIFImportResult(warnings=("trajectory malformed: steps must be an array",))
+    trajectory, warning = read_trajectory(trajectory_path, config.max_trajectory_bytes)
+    if trajectory is None:
+        return ATIFImportResult(warnings=(warning,) if warning else ())
     notes = _Notes()
     final_message = None
     # Only the last agent step is kept, so normalize that one rather than every
@@ -289,20 +302,23 @@ def summarize_trajectory(trajectory_path: Path, config: PluginConfig) -> ATIFImp
     steps = trajectory["steps"]
     for index in range(len(steps) - 1, -1, -1):
         step = steps[index]
-        if isinstance(step, dict) and step.get("source") == "agent" and not step.get("is_copied_context"):
+        if (
+            isinstance(step, dict)
+            and step.get("source") == "agent"
+            and not step.get("is_copied_context")
+            and (
+                not isinstance(trajectory, ConsolidatedTrajectory)
+                or (config.content_mode != "metadata" and step["is_final_candidate"])
+            )
+        ):
             final_message = _bounded(step.get("message"), config, notes, f"step {index + 1} message").value
             break
-    extra = trajectory.get("extra") if isinstance(trajectory.get("extra"), dict) else None
-    final_metrics = trajectory.get("final_metrics")
-    root_extra = dict(extra or {})
-    if isinstance(final_metrics, dict):
-        root_extra["final_metrics"] = _bounded(final_metrics, config, notes, "final_metrics").value
     return ATIFImportResult(
         final_message=final_message,
         schema_version=(
             trajectory.get("schema_version") if isinstance(trajectory.get("schema_version"), str) else None
         ),
-        root_extra=root_extra or None,
+        root_extra=_root_extra(trajectory, config, notes),
         warnings=notes.finish(),
     )
 
@@ -322,21 +338,14 @@ def import_trajectory(
     if _trajectory_data is not None:
         trajectory = _trajectory_data
     else:
-        try:
-            # Unlike an attachment, this document is parsed into the host process
-            # rather than handed to object storage, so its size is bounded.
-            if trajectory_path.stat().st_size > config.max_trajectory_bytes:
-                return ATIFImportResult(warnings=("trajectory omitted: size limit",))
-            data = trajectory_path.read_bytes()
-        except OSError as exc:
-            return ATIFImportResult(warnings=(f"trajectory unavailable or malformed: {exc}",))
-        trajectory, parsed_ok = try_parse_json(data)
-        if not parsed_ok:
-            return ATIFImportResult(warnings=("trajectory unavailable or malformed: not valid JSON",))
+        trajectory, warning = read_trajectory(trajectory_path, config.max_trajectory_bytes)
+        if trajectory is None:
+            return ATIFImportResult(warnings=(warning,) if warning else ())
     if not isinstance(trajectory, dict) or not isinstance(trajectory.get("steps"), list):
         return ATIFImportResult(warnings=("trajectory malformed: steps must be an array",))
 
     steps = [step for step in trajectory["steps"] if isinstance(step, dict)]
+    v2 = isinstance(trajectory, ConsolidatedTrajectory)
     times, repairs = _step_times(steps, phase_start, phase_end)
     agent = trajectory.get("agent") if isinstance(trajectory.get("agent"), dict) else {}
     default_model = agent.get("model_name")
@@ -358,10 +367,19 @@ def import_trajectory(
     llm_count = 0
     tool_count = 0
     for index, step in enumerate(steps):
+        start = times[index]
+        end = _end_time(times, index, phase_end)
+        if v2:
+            end = _recorded_time(step.get("end_time"), end, start, phase_end)
         source = step.get("source")
-        content, content_complete = _content(
-            step.get("message"), trajectory_path.parent, config, notes, f"step {index + 1} message"
-        )
+        context = f"step {index + 1} message"
+        if v2:
+            bounded = _bounded(
+                step.get("message") if config.content_mode != "metadata" else None, config, notes, context
+            )
+            content, content_complete = bounded.value, bounded.complete
+        else:
+            content, content_complete = _content(step.get("message"), trajectory_path.parent, config, notes, context)
         if source in {"system", "user"}:
             if config.content_mode != "metadata":
                 messages.append({"role": source, "content": content})
@@ -373,11 +391,33 @@ def import_trajectory(
         tool_calls = step.get("tool_calls") if isinstance(step.get("tool_calls"), list) else []
         assistant_message: dict[str, Any] = {"role": "assistant", "content": content}
         normalized_calls: list[dict[str, Any]] = []
-        for call in tool_calls:
+        bounded_arguments: dict[int, NormalizedValue] = {}
+        calls_complete = True
+        for call_index, call in enumerate(tool_calls):
             if not isinstance(call, dict):
                 continue
             call_id, name, arguments = call.get("tool_call_id"), call.get("function_name"), call.get("arguments")
             if isinstance(call_id, str) and isinstance(name, str) and isinstance(arguments, dict):
+                if v2:
+                    bounded_id = _bounded(call_id, config, notes, f"step {index + 1} action id")
+                    bounded_name = _bounded(name, config, notes, f"step {index + 1} action name")
+                    # A truncated or redacted identity can collide with another
+                    # call in the exported transcript.
+                    if (
+                        not bounded_id.complete
+                        or not bounded_name.complete
+                        or bounded_id.value != call_id
+                        or bounded_name.value != name
+                    ):
+                        calls_complete = False
+                        notes.add(f"step {index + 1} tool {call_index + 1}: omitted because action identity changed")
+                        continue
+                    call_payload = _bounded(
+                        arguments, config, notes, f"step {index + 1} tool {call_index + 1} arguments"
+                    )
+                    calls_complete = calls_complete and call_payload.complete
+                    arguments = call_payload.value
+                    bounded_arguments[call_index] = call_payload
                 normalized_calls.append(
                     {
                         "id": call_id,
@@ -394,58 +434,76 @@ def import_trajectory(
             llm_call_count = 1
             repairs.append(f"step {index + 1}: inferred one model call from terminus-2 2.0.0 trajectory")
         provider, model = _provider(step.get("model_name") or default_model)
+        if v2:
+            provider = (
+                step.get("provider") or (agent.get("provider") if not step.get("model_name") else None) or provider
+            )
+        metadata: dict[str, Any] = {"provider": provider, "model": model}
+        copied = v2 and step.get("is_copied_context")
         can_be_llm = (
             config.content_mode != "metadata"
             and llm_call_count == 1
             and content_complete
+            and calls_complete
             and provider is not None
             and model is not None
             and "tokens" in metrics
         )
+        if v2 and can_be_llm and not copied:
+            bounded_model = _bounded(metadata, config, notes, f"step {index + 1} model")
+            metadata = bounded_model.value
+            can_be_llm = bounded_model.complete
         path = f"{semantic_prefix}/turn/{step.get('step_id', index + 1)}"
-        if can_be_llm:
-            metadata: dict[str, Any] = {"provider": provider, "model": model}
+        # Replayed context informs later turns without emitting duplicate
+        # model or tool executions.
+        if not copied and can_be_llm:
             if llm_tools is not None:
                 metadata["tools"] = llm_tools
             llm_span = parent.start_span(
                 name="chat.completions.create",
                 type="llm",
                 id=child_span_id(trial_id, f"{path}/llm"),
-                start_time=times[index],
+                start_time=start,
                 set_current=False,
                 input=list(messages),
                 metadata=metadata,
                 internal={"instrumentation": _INSTRUMENTATION},
             )
             llm_span.log(output=assistant_message, metrics=metrics)
-            llm_span.end(end_time=_end_time(times, index, phase_end))
+            llm_span.end(end_time=end)
             llm_count += 1
-        else:
+        elif not copied:
             reason = "not exactly one conforming model call"
             if llm_call_count == 1 and "tokens" not in metrics:
                 reason = "model call missing token usage"
-            elif llm_call_count == 1 and not content_complete:
+            elif llm_call_count == 1 and not (content_complete and calls_complete):
                 reason = "message content was truncated or redacted"
             notes.add(f"step {index + 1}: downgraded to task ({reason})")
             summary_span = parent.start_span(
                 name=f"trajectory.step.{step.get('step_id', index + 1)}",
                 type="task",
                 id=child_span_id(trial_id, f"{path}/summary"),
-                start_time=times[index],
+                start_time=start,
                 set_current=False,
                 input={"source": source},
                 internal={"instrumentation": _INSTRUMENTATION},
             )
-            summary_span.log(output={"message": content, "tool_call_count": len(normalized_calls)})
-            summary_span.end(end_time=_end_time(times, index, phase_end))
+            summary_span.log(
+                output={"message": content, "tool_call_count": len(tool_calls if v2 else normalized_calls)}
+            )
+            summary_span.end(end_time=end)
 
         if config.content_mode != "metadata":
             messages.append(assistant_message)
-        if not step.get("is_copied_context"):
+        if not step.get("is_copied_context") and (
+            not v2 or (step["is_final_candidate"] and config.content_mode != "metadata")
+        ):
             final_message = assistant_message
 
         observations = _step_observations(step)
         for call_index, call in enumerate(tool_calls):
+            if v2 and call_index not in bounded_arguments:
+                continue
             if not isinstance(call, dict):
                 continue
             call_id, name, arguments = call.get("tool_call_id"), call.get("function_name"), call.get("arguments")
@@ -458,37 +516,60 @@ def import_trajectory(
                 and isinstance(arguments, dict)
                 and isinstance(result, dict)
             ):
-                tool_context = f"step {index + 1} tool {call_id}"
-                tool_output, tool_complete = _content(
-                    result.get("content"), trajectory_path.parent, config, notes, f"{tool_context} result"
-                )
-                tool_input = _bounded(arguments, config, notes, f"{tool_context} arguments")
+                tool_context = f"step {index + 1} tool {call_index + 1 if v2 else call_id}"
+                if v2:
+                    bounded_result = _bounded(result.get("content"), config, notes, f"{tool_context} result")
+                    tool_output, tool_complete = bounded_result.value, bounded_result.complete
+                    tool_input = bounded_arguments[call_index]
+                else:
+                    tool_output, tool_complete = _content(
+                        result.get("content"), trajectory_path.parent, config, notes, f"{tool_context} result"
+                    )
+                    tool_input = _bounded(arguments, config, notes, f"{tool_context} arguments")
                 result_extra = result.get("extra") if isinstance(result.get("extra"), dict) else {}
                 tool_error = result_extra.get("error") if isinstance(result_extra.get("error"), str) else None
                 has_result = result.get("content") is not None or tool_error is not None
-                if config.content_mode != "metadata" and tool_complete and tool_input.complete and has_result:
+                if (
+                    not copied
+                    and config.content_mode != "metadata"
+                    and tool_complete
+                    and tool_input.complete
+                    and has_result
+                ):
+                    tool_start, tool_end = start, end
+                    if v2:
+                        tool_start = _recorded_time(result.get("start_time"), start, phase_start, phase_end)
+                        tool_end = _recorded_time(result.get("end_time"), max(tool_start, end), tool_start, phase_end)
+                    tool_metadata = {"tool_call_id": call_id}
+                    if v2 and result.get("metrics"):
+                        tool_metadata["atif_usage"] = _bounded(
+                            result["metrics"], config, notes, f"{tool_context} usage"
+                        ).value
                     tool_span = parent.start_span(
                         name=name,
                         type="tool",
                         id=child_span_id(trial_id, tool_path),
-                        start_time=times[index],
+                        start_time=tool_start,
                         set_current=False,
                         input=tool_input.value,
-                        metadata={"tool_call_id": call_id},
+                        metadata=tool_metadata,
                         internal={"instrumentation": _INSTRUMENTATION},
                     )
                     if tool_error is not None:
+                        if v2:
+                            tool_error = _bounded(tool_error, config, notes, f"{tool_context} error").value
                         tool_span.log(error=tool_error)
                     else:
                         tool_span.log(output=tool_output)
-                    tool_span.end(end_time=_end_time(times, index, phase_end))
+                    tool_span.end(end_time=tool_end)
                     tool_count += 1
-                else:
-                    notes.add(f"step {index + 1} tool {call_id}: downgraded because payload is incomplete")
+                elif not copied:
+                    notes.add(f"{tool_context}: downgraded because payload is incomplete")
                 if config.content_mode != "metadata":
                     messages.append({"role": "tool", "tool_call_id": call_id, "content": tool_output})
             else:
-                notes.add(f"step {index + 1} tool {call_id or call_index}: missing correlated arguments or result")
+                action_label = call_index + 1 if v2 else call_id or call_index
+                notes.add(f"step {index + 1} tool {action_label}: missing correlated arguments or result")
 
     # Preserve subagents as explicit nested task trees. Their detailed leaves use
     # the same conformance gate recursively.
@@ -522,14 +603,40 @@ def import_trajectory(
         llm_count += imported.imported_llm_spans
         tool_count += imported.imported_tool_spans
 
-    extra = trajectory.get("extra") if isinstance(trajectory.get("extra"), dict) else None
-    root_extra = dict(extra or {})
-    if isinstance(trajectory.get("final_metrics"), dict):
-        root_extra["final_metrics"] = _bounded(trajectory["final_metrics"], config, notes, "final_metrics").value
+    if v2:
+        for branch in trajectory.get("branches", []):
+            lineage = branch["lineage"]
+            branch_prefix = f"{semantic_prefix}/trajectory/{lineage['trajectory_id']}"
+            branch_start = _recorded_time(branch["start_time"], phase_start, phase_start, phase_end)
+            branch_end = _recorded_time(branch["end_time"], phase_end, branch_start, phase_end)
+            branch_span = parent.start_span(
+                name="trajectory.branch",
+                type="task",
+                id=child_span_id(trial_id, branch_prefix),
+                start_time=branch_start,
+                set_current=False,
+                metadata={"atif": _bounded(lineage, config, notes, "branch lineage").value},
+                internal={"instrumentation": _INSTRUMENTATION},
+            )
+            imported = import_trajectory(
+                branch_span,
+                trajectory_path,
+                trial_id=trial_id,
+                semantic_prefix=branch_prefix,
+                phase_start=branch_start,
+                phase_end=branch_end,
+                config=config,
+                _trajectory_data=branch,
+            )
+            branch_span.end(end_time=branch_end)
+            notes.extend(imported.warnings)
+            repairs.extend(imported.repairs)
+            llm_count += imported.imported_llm_spans
+            tool_count += imported.imported_tool_spans
     return ATIFImportResult(
         final_message=final_message,
         schema_version=trajectory.get("schema_version") if isinstance(trajectory.get("schema_version"), str) else None,
-        root_extra=root_extra or None,
+        root_extra=_root_extra(trajectory, config, notes),
         warnings=notes.finish(),
         repairs=tuple(repairs),
         imported_llm_spans=llm_count,
