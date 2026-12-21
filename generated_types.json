@@ -11571,6 +11571,10 @@
               "preprocessor": {
                 "$ref": "#/components/schemas/SavedPreprocessorId"
               },
+              "log_classifier_spans": {
+                "type": "boolean",
+                "description": "Log a child span for each background classifier run. Off by default. Answers are always saved on the automation span."
+              },
               "classification": {
                 "type": "object",
                 "properties": {

@@ -3784,6 +3784,10 @@ class WindowedAutomationConfigPatternsClassification(TypedDict):
 
 class WindowedAutomationConfigPatterns(TypedDict):
     preprocessor: NotRequired[SavedPreprocessorId | None]
+    log_classifier_spans: NotRequired[bool | None]
+    """
+    Log a child span for each background classifier run. Off by default. Answers are always saved on the automation span.
+    """
     classification: NotRequired[WindowedAutomationConfigPatternsClassification | None]
     """
     Answer pattern questions on new traces as they are logged. Off when unset.
