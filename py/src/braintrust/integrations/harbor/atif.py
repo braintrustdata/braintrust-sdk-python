@@ -391,7 +391,7 @@ def import_trajectory(
         tool_calls = step.get("tool_calls") if isinstance(step.get("tool_calls"), list) else []
         assistant_message: dict[str, Any] = {"role": "assistant", "content": content}
         normalized_calls: list[dict[str, Any]] = []
-        bounded_calls: dict[int, tuple[str, str, NormalizedValue]] = {}
+        bounded_arguments: dict[int, NormalizedValue] = {}
         calls_complete = True
         for call_index, call in enumerate(tool_calls):
             if not isinstance(call, dict):
@@ -399,14 +399,25 @@ def import_trajectory(
             call_id, name, arguments = call.get("tool_call_id"), call.get("function_name"), call.get("arguments")
             if isinstance(call_id, str) and isinstance(name, str) and isinstance(arguments, dict):
                 if v2:
+                    bounded_id = _bounded(call_id, config, notes, f"step {index + 1} action id")
+                    bounded_name = _bounded(name, config, notes, f"step {index + 1} action name")
+                    # A truncated or redacted identity can collide with another
+                    # call in the exported transcript.
+                    if (
+                        not bounded_id.complete
+                        or not bounded_name.complete
+                        or bounded_id.value != call_id
+                        or bounded_name.value != name
+                    ):
+                        calls_complete = False
+                        notes.add(f"step {index + 1} tool {call_index + 1}: omitted because action identity changed")
+                        continue
                     call_payload = _bounded(
                         arguments, config, notes, f"step {index + 1} tool {call_index + 1} arguments"
                     )
                     calls_complete = calls_complete and call_payload.complete
                     arguments = call_payload.value
-                    call_id = _bounded(call_id, config, notes, f"step {index + 1} action id").value
-                    name = _bounded(name, config, notes, f"step {index + 1} action name").value
-                    bounded_calls[call_index] = (call_id, name, call_payload)
+                    bounded_arguments[call_index] = call_payload
                 normalized_calls.append(
                     {
                         "id": call_id,
@@ -477,7 +488,9 @@ def import_trajectory(
                 input={"source": source},
                 internal={"instrumentation": _INSTRUMENTATION},
             )
-            summary_span.log(output={"message": content, "tool_call_count": len(normalized_calls)})
+            summary_span.log(
+                output={"message": content, "tool_call_count": len(tool_calls if v2 else normalized_calls)}
+            )
             summary_span.end(end_time=end)
 
         if config.content_mode != "metadata":
@@ -489,6 +502,8 @@ def import_trajectory(
 
         observations = _step_observations(step)
         for call_index, call in enumerate(tool_calls):
+            if v2 and call_index not in bounded_arguments:
+                continue
             if not isinstance(call, dict):
                 continue
             call_id, name, arguments = call.get("tool_call_id"), call.get("function_name"), call.get("arguments")
@@ -505,7 +520,7 @@ def import_trajectory(
                 if v2:
                     bounded_result = _bounded(result.get("content"), config, notes, f"{tool_context} result")
                     tool_output, tool_complete = bounded_result.value, bounded_result.complete
-                    call_id, name, tool_input = bounded_calls[call_index]
+                    tool_input = bounded_arguments[call_index]
                 else:
                     tool_output, tool_complete = _content(
                         result.get("content"), trajectory_path.parent, config, notes, f"{tool_context} result"

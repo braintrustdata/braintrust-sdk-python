@@ -1297,11 +1297,31 @@ def test_trajectory_selection_is_independent_per_phase(tmp_path):
     assert trajectory_paths(result) == [("legacy", legacy), ("native", native)]
 
 
-def test_consolidated_atif_requires_bounded_model_identity(tmp_path, with_memory_logger, with_simulate_login):
+@pytest.mark.parametrize(
+    ("identity", "llm_count", "tool_count", "warning"),
+    [
+        ("model", 0, 2, "step 2 model: dropped model: size limit"),
+        ("action_id", 3, 0, "step 2 action id: truncated value: exceeded 256 bytes"),
+        ("action_name", 3, 1, "step 2 action name: truncated value: exceeded 256 bytes"),
+    ],
+)
+def test_consolidated_atif_requires_complete_identity(
+    tmp_path, with_memory_logger, with_simulate_login, identity, llm_count, tool_count, warning
+):
     pytest.importorskip("atif")
     fixture = Path(__file__).parent / "fixtures" / "trajectory.atif.jsonl"
     path = tmp_path / fixture.name
-    path.write_bytes(fixture.read_bytes().replace(b"fixture-model", b"x" * 512))
+    data = fixture.read_bytes()
+    long_value = b"x" * 512
+    if identity == "model":
+        data = data.replace(b"fixture-model", long_value)
+    elif identity == "action_id":
+        # Two different action IDs would collapse to the same truncated prefix.
+        data = data.replace(b'"read"', b'"' + long_value + b'-read"')
+        data = data.replace(b'"inspect"', b'"' + long_value + b'-inspect"')
+    else:
+        data = data.replace(b"inspect_file", long_value)
+    path.write_bytes(data)
     experiment = init_test_exp("harbor-atif-model-bound", "harbor")
     with experiment.start_span() as parent:
         imported = import_trajectory(
@@ -1313,9 +1333,12 @@ def test_consolidated_atif_requires_bounded_model_identity(tmp_path, with_memory
             phase_end=1767225610.0,
             config=PluginConfig.from_options(max_content_bytes=256),
         )
-    assert imported.imported_llm_spans == 0
-    assert imported.imported_tool_spans == 2
-    assert "step 2 model: dropped model: size limit" in imported.warnings
+    assert imported.imported_llm_spans == llm_count
+    assert imported.imported_tool_spans == tool_count
+    assert warning in imported.warnings
+    experiment.flush()
+    spans = with_memory_logger.pop()
+    assert long_value[:256].decode() not in json.dumps(spans)
 
 
 @pytest.mark.asyncio
