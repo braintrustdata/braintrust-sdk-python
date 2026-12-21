@@ -135,13 +135,15 @@ def test_otel_exporter_with_explicit_params(otlp_collector, user_agent):
     assert headers["authorization"] == "Bearer explicit-api-key"
     assert headers["x-bt-parent"] == "project_name:explicit-test"
     assert headers["custom-header"] == "custom-value"
+    assert headers["x-bt-user-agent"] == f"braintrust-sdk-python/{VERSION}"
     if user_agent is None:
         upstream = OTLPSpanExporter(endpoint=endpoint)
         try:
             _, upstream_headers = _export_span_and_get_request(upstream)
         finally:
             upstream.shutdown()
-        user_agent = f"braintrust-sdk-python/{VERSION} {upstream_headers['user-agent']}"
+        assert "x-bt-user-agent" not in upstream_headers
+        user_agent = upstream_headers["user-agent"]
     assert headers["user-agent"] == user_agent
 
 

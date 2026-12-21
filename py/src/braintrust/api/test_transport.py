@@ -27,7 +27,7 @@ def test_user_agent_on_wire():
     received = []
 
     def record_headers(method, path, body, headers):
-        received.append(headers.get("User-Agent"))
+        received.append((headers.get("X-BT-User-Agent"), headers.get("User-Agent")))
         return 200, {}, b"{}"
 
     with scripted_server(record_headers) as (url, _):
@@ -47,14 +47,39 @@ def test_user_agent_on_wire():
                 injected.request("GET", f"{url}/v1/project")
             storage.get(f"{url}/signed-object?signature=test")
 
+    sdk_agent = f"braintrust-sdk-python/{VERSION}"
+    default_agent = requests.utils.default_user_agent()
     assert received == [
-        f"braintrust-sdk-python/{VERSION}",
-        f"braintrust-sdk-python/{VERSION}",
-        "legacy-caller/1",
-        "api-caller/1",
-        "injected-caller/1",
-        requests.utils.default_user_agent(),
+        (sdk_agent, default_agent),
+        (sdk_agent, default_agent),
+        (sdk_agent, "legacy-caller/1"),
+        (sdk_agent, "api-caller/1"),
+        (None, "injected-caller/1"),
+        (None, default_agent),
     ]
+
+
+def test_sdk_user_agent_stays_on_same_origin():
+    received = []
+
+    def record_headers(method, path, body, headers):
+        received.append(headers.get("X-BT-User-Agent"))
+        return 200, {}, b"{}"
+
+    with scripted_server(record_headers) as (external, _):
+
+        def redirect(method, path, body, headers):
+            if path == "/start":
+                return 302, {"Location": "/same-origin"}, b""
+            received.append(headers.get("X-BT-User-Agent"))
+            return 302, {"Location": f"{external}/signed-object?signature=test"}, b""
+
+        with scripted_server(redirect) as (url, _):
+            with closing(HTTPConnection(url)) as legacy, Transport() as transport:
+                legacy.get("/start").raise_for_status()
+                transport.request("GET", f"{url}/start").raise_for_status()
+
+    assert received == [f"braintrust-sdk-python/{VERSION}", None] * 2
 
 
 class FakeClock:

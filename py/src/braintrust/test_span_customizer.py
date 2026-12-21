@@ -1072,7 +1072,7 @@ def test_http_export_smoke_preserves_failure_barriers_and_attachments(
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             payload = self.rfile.read(int(self.headers["Content-Length"]))
-            requests.append((self.path, payload, self.headers.get("User-Agent")))
+            requests.append((self.path, payload, self.headers.get("X-BT-User-Agent")))
             # Retry the failed record's first request using the real HTTP client.
             self.send_response(503 if len(requests) == 2 else 200)
             self.end_headers()

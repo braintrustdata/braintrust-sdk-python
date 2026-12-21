@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import urljoin
 
 from braintrust.env import BraintrustEnv
+from braintrust.http_headers import BT_USER_AGENT
 from braintrust.span_customizer import _get_span_customizers
 from braintrust.span_origin import SpanOriginEnvironment, detect_environment, merge_span_origin_context
 from braintrust.version import _USER_AGENT
@@ -269,14 +270,10 @@ class OtelExporter(OTLPSpanExporter):
         self._braintrust_api_key_arg = api_key_arg
         self._braintrust_has_api_key = bool(api_key and api_key.strip())
 
-        exporter_headers = {}
+        exporter_headers = {BT_USER_AGENT: _USER_AGENT}
         if self._braintrust_has_api_key:
             exporter_headers["Authorization"] = f"Bearer {api_key}"
         exporter_headers.update(headers)
-        if OTEL_AVAILABLE and not any(name.lower() == "user-agent" for name in headers):
-            from opentelemetry.exporter.otlp.proto.http.version import __version__ as otlp_version
-
-            exporter_headers["User-Agent"] = f"{_USER_AGENT} OTel-OTLP-Exporter-Python/{otlp_version}"
 
         if parent:
             exporter_headers["x-bt-parent"] = parent

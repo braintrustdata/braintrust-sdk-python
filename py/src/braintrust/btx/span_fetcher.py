@@ -12,8 +12,8 @@ import time
 from typing import Any
 
 import requests
+from braintrust.api._transport import _BraintrustSession
 from braintrust.env import BraintrustEnv
-from braintrust.version import _USER_AGENT
 
 
 _BACKOFF_SECONDS = 30
@@ -25,12 +25,13 @@ def fetch_project_id(project_name: str) -> str:
     api_key = _require_api_key()
     api_url = _api_url()
 
-    resp = requests.get(
-        f"{api_url}/v1/project",
-        headers=_auth_headers(api_key),
-        params={"project_name": project_name},
-        timeout=30,
-    )
+    with _BraintrustSession() as session:
+        resp = session.get(
+            f"{api_url}/v1/project",
+            headers=_auth_headers(api_key),
+            params={"project_name": project_name},
+            timeout=30,
+        )
     resp.raise_for_status()
     projects = resp.json().get("objects", [])
     matching = [p for p in projects if p.get("name") == project_name]
@@ -125,12 +126,13 @@ def _fetch_once(root_span_id: str, project_id: str, num_expected: int) -> list[d
         "brainstore_realtime": True,
     }
 
-    resp = requests.post(
-        f"{api_url}/btql",
-        headers=_auth_headers(api_key),
-        json=btql_query,
-        timeout=30,
-    )
+    with _BraintrustSession() as session:
+        resp = session.post(
+            f"{api_url}/btql",
+            headers=_auth_headers(api_key),
+            json=btql_query,
+            timeout=30,
+        )
     resp.raise_for_status()
 
     all_spans: list[dict] = resp.json().get("data", [])
@@ -170,4 +172,4 @@ def _api_url() -> str:
 
 
 def _auth_headers(api_key: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json", "User-Agent": _USER_AGENT}
+    return {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}

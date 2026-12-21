@@ -16,6 +16,7 @@ from braintrust.api import (
 )
 from braintrust.api._transport import RetryRequestExceptionsAdapter
 from braintrust.logger import BraintrustState, login_to_state
+from braintrust.version import VERSION
 from requests.adapters import HTTPAdapter
 
 
@@ -26,6 +27,7 @@ def login_server(orgs, *, status=200, response_headers=None):
     class LoginHandler(http.server.BaseHTTPRequestHandler):
         request_count = 0
         authorization = None
+        sdk_user_agent = None
 
         def log_message(self, format, *args):
             pass
@@ -33,6 +35,7 @@ def login_server(orgs, *, status=200, response_headers=None):
         def do_POST(self):
             type(self).request_count += 1
             type(self).authorization = self.headers.get("Authorization")
+            type(self).sdk_user_agent = self.headers.get("X-BT-User-Agent")
             self.send_response(status)
             for name, value in (response_headers or {}).items():
                 self.send_header(name, value)
@@ -94,6 +97,7 @@ def test_braintrust_client_shares_transport_across_auth_and_openapi(monkeypatch)
 
     assert handler.request_count == 1
     assert handler.authorization == "Bearer secret"
+    assert handler.sdk_user_agent is None
     assert result.organization.id == "org-2"
     assert result.organization.name == "selected"
     assert client.router.api_url == "https://api-2.example.com"
@@ -129,6 +133,7 @@ def test_relogin_refreshes_routing_for_selected_organization(monkeypatch):
         result = client.auth.login(org_name="two")
 
     assert handler.request_count == 2
+    assert handler.sdk_user_agent == f"braintrust-sdk-python/{VERSION}"
     assert result.organization.name == "two"
     assert client.openapi.router.api_url == "https://api-two.example.com"
     assert client.openapi.router.proxy_url == "https://proxy-two.example.com"

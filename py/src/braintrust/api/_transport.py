@@ -18,6 +18,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from ..env import BraintrustEnv
+from ..http_headers import BT_USER_AGENT
 from ..util import _urljoin, response_raise_for_status
 from ..version import _USER_AGENT
 from .errors import (
@@ -116,6 +117,18 @@ class RetryRequestExceptionsAdapter(HTTPAdapter):
                     raise e
 
 
+class _BraintrustSession(requests.Session):
+    def __init__(self) -> None:
+        super().__init__()
+        self.headers[BT_USER_AGENT] = _USER_AGENT
+
+    def rebuild_auth(self, prepared_request, response):
+        # Apply the same destination check that Requests uses for Authorization.
+        if self.should_strip_auth(response.request.url, prepared_request.url):
+            prepared_request.headers.pop(BT_USER_AGENT, None)
+        super().rebuild_auth(prepared_request, response)
+
+
 class HTTPConnection:
     def __init__(self, base_url: str, adapter: HTTPAdapter | None = None):
         self.base_url = base_url
@@ -160,10 +173,8 @@ class HTTPConnection:
         self._injected_adapter = adapter
 
     def _reset(self, **retry_kwargs: Any) -> None:
-        self.session = requests.Session()
         # Connections with an empty base URL are used for signed storage URLs.
-        if self.base_url:
-            self.session.headers["User-Agent"] = _USER_AGENT
+        self.session = _BraintrustSession() if self.base_url else requests.Session()
 
         adapter = self.adapter
         if adapter is None:
@@ -240,9 +251,7 @@ class Transport:
         custom_transport = session is not None or adapter is not None
         self._owns_session = session is None
         self._injected_adapter = adapter
-        self.session = session if session is not None else requests.Session()
-        if self._owns_session:
-            self.session.headers["User-Agent"] = _USER_AGENT
+        self.session = session if session is not None else _BraintrustSession()
         if not persist_cookies and self._owns_session:
             self.session.cookies.set_policy(_RejectCookiesPolicy())
         self._sdk_retries_enabled = not custom_transport if enable_sdk_retries is None else enable_sdk_retries
