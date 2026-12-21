@@ -1,10 +1,27 @@
 """Shared fixtures for sync and async Bedrock clients."""
 
+import json
 import os
 
 import pytest
 from braintrust import logger
 from braintrust.test_helpers import init_test_logger
+
+
+@pytest.fixture
+def claude_invoke_kwargs():
+    return {
+        "modelId": "us.anthropic.claude-sonnet-5-5",
+        "body": json.dumps(
+            {
+                "anthropic_version": "bedrock-2023-05-31",
+                "max_tokens": 32,
+                "messages": [{"content": "Count from 1 to 3 and include the words one two three.", "role": "user"}],
+            }
+        ),
+        "contentType": "application/json",
+        "accept": "application/json",
+    }
 
 
 @pytest.fixture(scope="module")

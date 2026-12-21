@@ -5,14 +5,17 @@ import inspect
 import json
 import os
 import time
+from pathlib import Path
 
 import pytest
+import yaml
 from braintrust import Attachment
 from braintrust.integrations.bedrock_runtime import setup_bedrock, wrap_bedrock
 from braintrust.integrations.bedrock_runtime.patchers import (
     BedrockClientCreatorPatcher,
     BedrockRuntimeClientMethodsPatcher,
 )
+from braintrust.integrations.bedrock_runtime.tracing import _claude_chunk_has_output
 from braintrust.integrations.test_utils import (
     assert_metrics_are_valid,
     assert_service_tiers,
@@ -58,17 +61,23 @@ def _s3_client():
     return boto3.client("s3", region_name=AWS_REGION)
 
 
+def test_claude_tool_block_start_counts_as_output():
+    # The Anthropic wire recording has a tool call. Bedrock carries the same
+    # Claude event JSON inside its EventStream frames.
+    cassette = Path(__file__).parent.parent / "anthropic/cassettes/latest/test_anthropic_tool_runner[stream-sync].yaml"
+    body = yaml.safe_load(cassette.read_text())["interactions"][0]["response"]["body"]["string"]
+    events = (json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: "))
+    start = next(event for event in events if event.get("content_block", {}).get("type") == "tool_use")
+    assert start["content_block"]["input"] == {}
+    assert _claude_chunk_has_output(start)
+
+
 @pytest.mark.vcr
 @pytest.mark.parametrize("drain", [False, True])
-def test_wrap_bedrock_invoke_claude_stream(drain, memory_logger, vcr):
-    with vcr.use_cassette("test_wrap_bedrock_invoke_claude_stream.yaml") as recording:
+def test_wrap_bedrock_invoke_claude_stream(drain, memory_logger, vcr, claude_invoke_kwargs):
+    with vcr.use_cassette("test_wrap_bedrock_invoke_claude_stream.yaml"):
         client = wrap_bedrock(boto3.client("bedrock-runtime", region_name="us-east-2"))
-        response = client.invoke_model_with_response_stream(
-            modelId="us.anthropic.claude-sonnet-5-5",
-            body=recording.requests[0].body,
-            contentType="application/json",
-            accept="application/json",
-        )
+        response = client.invoke_model_with_response_stream(**claude_invoke_kwargs)
         body = response["body"]
         events = iter(body)
         assert json.loads(next(events)["chunk"]["bytes"])["type"] == "message_start"

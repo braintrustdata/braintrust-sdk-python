@@ -120,7 +120,7 @@ async def test_aiobotocore_converse(streaming, memory_logger, vcr):
     "streaming,backend,claude",
     [(False, "aiohttp", False), (True, "aiohttp", False), (False, "httpx", False), (True, "aiohttp", True)],
 )
-async def test_aiobotocore_invoke_model(streaming, backend, claude, memory_logger, vcr):
+async def test_aiobotocore_invoke_model(streaming, backend, claude, memory_logger, vcr, claude_invoke_kwargs):
     from aiobotocore.config import AioConfig
 
     config = None
@@ -133,14 +133,12 @@ async def test_aiobotocore_invoke_model(streaming, backend, claude, memory_logge
         if streaming
         else "test_wrap_bedrock_invoke_model_preserves_response_body_and_logs_json.yaml"
     )
-    kwargs = _invoke_kwargs()
+    kwargs = claude_invoke_kwargs if claude else _invoke_kwargs()
     region = REGION
     if claude:
         cassette = "test_wrap_bedrock_invoke_claude_stream.yaml"
         region = "us-east-2"
-    with vcr.use_cassette(cassette) as recording:
-        if claude:
-            kwargs.update(modelId="us.anthropic.claude-sonnet-5-5", body=recording.requests[0].body)
+    with vcr.use_cassette(cassette):
         async with get_session().create_client("bedrock-runtime", region_name=region, config=config) as client:
             wrap_bedrock(client)
             parent = current_span()

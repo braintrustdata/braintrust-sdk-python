@@ -766,6 +766,25 @@ class _TracedConverseStream(_TracedStream):
         _log_and_end_span(self._span, output=output, metrics=metrics, metadata=metadata or None)
 
 
+def _claude_chunk_has_output(payload: dict[str, Any]) -> bool:
+    match payload.get("type"):
+        case "content_block_start":
+            block = payload.get("content_block")
+            if not isinstance(block, dict):
+                return False
+            block_type = block.get("type")
+            if block_type in ("text", "thinking"):
+                return bool(block.get(block_type))
+            return isinstance(block_type, str) and bool(block_type)
+        case "content_block_delta":
+            delta = payload.get("delta")
+            return isinstance(delta, dict) and any(
+                delta.get(key) for key in ("text", "thinking", "partial_json", "citation", "input")
+            )
+        case _:
+            return bool(payload.get("completion"))
+
+
 class _TracedInvokeModelStream(_TracedStream):
     """Wrap an InvokeModelWithResponseStream EventStream and log observed chunks."""
 
@@ -787,19 +806,13 @@ class _TracedInvokeModelStream(_TracedStream):
         if isinstance(chunk, dict) and isinstance(chunk.get("bytes"), (bytes, bytearray)):
             payload = _parse_json_body(chunk["bytes"])
             self._chunks.append(payload)
-            if self._is_claude and self._first_token_time is None and isinstance(payload, dict):
-                match payload.get("type"):
-                    case "content_block_start":
-                        content = payload.get("content_block")
-                    case "content_block_delta":
-                        content = payload.get("delta")
-                    case _:
-                        content = None
-                if payload.get("completion") or (
-                    isinstance(content, dict)
-                    and any(content.get(key) for key in ("text", "thinking", "partial_json", "citation", "input"))
-                ):
-                    self._first_token_time = time.time()
+            if (
+                self._is_claude
+                and self._first_token_time is None
+                and isinstance(payload, dict)
+                and _claude_chunk_has_output(payload)
+            ):
+                self._first_token_time = time.time()
         elif event:
             self._chunks.append(event)
 
