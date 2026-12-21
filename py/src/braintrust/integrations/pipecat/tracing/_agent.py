@@ -353,17 +353,18 @@ class AgentTracker:
         if error is not None:
             synthesis.stopped = True
             synthesis.span.log(error=error)
-        if synthesis.stopped and not synthesis.executing and not synthesis.ended:
-            self._end_synthesis(synthesis)
-            self._close(synthesis.work)
+        self._finish_stopped_synthesis(synthesis)
 
     def stop_tts(self, frame, processor):
         synthesis = self._resolve_synthesis(frame, processor)
         if synthesis is not None:
             synthesis.stopped = True
-            if not synthesis.executing:
-                self._end_synthesis(synthesis)
-                self._close(synthesis.work)
+            self._finish_stopped_synthesis(synthesis)
+
+    def _finish_stopped_synthesis(self, synthesis: _Synthesis, *, end_ms: float | None = None) -> None:
+        if synthesis.stopped and not synthesis.executing and not synthesis.ended:
+            self._end_synthesis(synthesis, end_ms=end_ms)
+            self._close(synthesis.work)
 
     def _synthesis_for_context(self, context):
         matches = [s for (_, key), s in self._synthesis.items() if key == context]
@@ -474,9 +475,7 @@ class AgentTracker:
                     for model in synthesis.models:
                         model.error = error
                     synthesis.stopped = True
-                    if not synthesis.executing:
-                        self._end_synthesis(synthesis)
-                        self._close(synthesis.work)
+                    self._finish_stopped_synthesis(synthesis)
         elif kind == "output" and self._playback is not None and self._playback.span is not None:
             self._playback.span.log(error=error)
 
@@ -492,9 +491,7 @@ class AgentTracker:
                     continue
                 synthesis.span.log(metadata={"contrib.pipecat.interrupted": True})
                 synthesis.interrupted = synthesis.stopped = True
-                if not synthesis.executing:
-                    self._end_synthesis(synthesis, end_ms=end_ms)
-                    self._close(synthesis.work)
+                self._finish_stopped_synthesis(synthesis, end_ms=end_ms)
             return
         status = "contrib.pipecat.interrupted" if interrupted else "contrib.pipecat.incomplete"
         end_time = self._clock.wall(end_ms)

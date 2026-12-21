@@ -101,8 +101,7 @@ class _Item:
             ]
         return message
 
-    def choice(self, status=None, reason=None):
-        message = self.message()
+    def choice(self, message, status=None, reason=None):
         choice = {"index": self.index, "message": message}
         if message.get("tool_calls"):
             choice["finish_reason"] = "tool_calls"
@@ -130,7 +129,8 @@ class _Item:
         if self.file:
             file = {**self.file, "file_data": attachment} if attachment else self.file
             text = message["content"]
-            message["content"] = ([{"type": "text", "text": text}] if text else []) + [{"type": "file", "file": file}]
+            content = ([{"type": "text", "text": text}] if text else []) + [{"type": "file", "file": file}]
+            choice["message"] = {**message, "content": content}
         return choice
 
 
@@ -171,9 +171,6 @@ class _Response:
         if item_id:
             item.id = item_id
         return item
-
-    def choices(self, status=None, reason=None):
-        return [item.choice(status, reason) for _, item in sorted(self.items.items())]
 
     def stop_turn(self, clock, *, incomplete=False):
         self.stopped = True
@@ -479,10 +476,6 @@ class Connection:
             response.turn = tracker.spans.turn("agent_turn", start_ms=response.started)
             tracker.turns = [turn for turn in tracker.turns if turn.turn is not None]
             tracker.turns.append(response)
-        metadata = metadata_from_processor(tracker.service)
-        metadata.update(self.metadata)
-        if response.id:
-            metadata["contrib.pipecat.response_id"] = response.id
         instructions = response.settings.get("instructions")
         messages = ([{"role": "system", "content": instructions}] if instructions else []) + response.inputs
         response.span = tracker.spans.start(
@@ -505,7 +498,11 @@ class Connection:
         )
         model.started = response.start_clock
         if model.span:
-            model.span.log(metadata=metadata)
+            metadata = self.metadata.copy()
+            if response.id:
+                metadata["contrib.pipecat.response_id"] = response.id
+            if metadata:
+                model.span.log(metadata=metadata)
             tools = response.settings.get("tools") or []
             choice = response.settings.get("tool_choice")
             if isinstance(choice, dict) and choice.get("type") == "function" and choice.get("name"):
@@ -665,7 +662,7 @@ class Connection:
         if kind == "response.output_item.done" and part.audio:
             # Item finalization can be the last event for this response. Give
             # the logger its clip now, even if terminal usage never arrives.
-            response.model.span.log(output=response.choices())
+            response.model.span.log(output=[item.choice(item.message()) for _, item in sorted(response.items.items())])
         if kind == "response.output_audio_transcript.done":
             self.tracker.transcript(
                 "assistant", event.get("transcript"), item_id, response.turn, start_ms=part.transcript_start
@@ -705,9 +702,13 @@ class Connection:
             response.item(index, _identifier(item.get("id"))).update(item)
         if response.created and any(part.parts or part.arguments for part in response.items.values()):
             model.content()
-        messages = [item.message() for _, item in sorted(response.items.items())]
         details = data.get("status_details")
-        choices = response.choices(status, details.get("reason") if isinstance(details, dict) else None)
+        reason = details.get("reason") if isinstance(details, dict) else None
+        messages, choices = [], []
+        for _, item in sorted(response.items.items()):
+            message = item.message()
+            messages.append(message)
+            choices.append(item.choice(message, status, reason))
         if messages:
             response.span.log(output=messages)
         if status != "completed":

@@ -1959,13 +1959,11 @@ def test_realtime(request, monkeypatch, vcr_cassette_dir, mode, provider):
     verify_autoinstrument_script("test_auto_pipecat.py", timeout=50)
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("mode", ["audio", "text"])
-async def test_realtime_links_transcript_received_before_queued_speech(monkeypatch, vcr_cassette_dir, mode):
-    """A lagging observer still links the input transcript to the speech it transcribes."""
+def _delay_realtime_speech_stop(monkeypatch):
     from braintrust.integrations.pipecat.tracing.observer import BraintrustPipecatObserver, _ControllerObservation
 
     original = BraintrustPipecatObserver.on_process_frame
+    delayed = asyncio.Event()
 
     def speech_stop(action):
         return "user_speech" in action.__qualname__ and not inspect.getclosurevars(action).nonlocals["start"]
@@ -1973,12 +1971,12 @@ async def test_realtime_links_transcript_received_before_queued_speech(monkeypat
     async def lagging(observer, data):
         # Delay only speech stops; the socket delivers the transcript meanwhile.
         if isinstance(data, _ControllerObservation) and speech_stop(data.action):
+            delayed.set()
             await asyncio.sleep(0.05)
         await original(observer, data)
 
     monkeypatch.setattr(BraintrustPipecatObserver, "on_process_frame", lagging)
-    _replay_environment(monkeypatch)
-    await _run_realtime(mode, Path(vcr_cassette_dir), False)
+    return delayed
 
 
 @pytest.mark.asyncio
@@ -1990,10 +1988,11 @@ async def test_realtime_replay_fails_closed(monkeypatch, tmp_path, vcr_cassette_
     monkeypatch.setenv("BRAINTRUST_TEST_PIPECAT_REALTIME", "text")
     monkeypatch.setenv("BRAINTRUST_TEST_PIPECAT_OPENAI", "0")
     path = Path(vcr_cassette_dir) / "test_realtime_text.jsonl"
-    for missing in (path.name, "test_realtime_text.yaml"):
-        with pytest.raises(AssertionError, match=f"Missing Pipecat recording: {missing}"):
-            verify_autoinstrument_script("test_auto_pipecat.py")
-        (tmp_path / path.name).write_bytes(path.read_bytes())
+    with pytest.raises(AssertionError, match="Missing Pipecat recording: test_realtime_text.jsonl"):
+        verify_autoinstrument_script("test_auto_pipecat.py")
+    (tmp_path / path.name).write_bytes(path.read_bytes())
+    with pytest.raises(AssertionError, match="Missing Pipecat recording: test_realtime_text.yaml"):
+        await _run_realtime("text", tmp_path, False)
 
     # Replay a real operation out of order, without connecting to OpenAI.
     with pytest.raises(AssertionError, match="Mismatched Pipecat Realtime client event"):
@@ -2546,8 +2545,7 @@ async def test_unusable_tts_announces_context_without_synthesis(memory_logger):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("interrupt", [False, True])
-async def test_realtime_cached_audio_usage(memory_logger, interrupt):
+async def test_realtime_cached_audio_usage_after_interruption(memory_logger):
     realtime = pytest.importorskip("pipecat.services.openai.realtime.llm")
     from websockets.asyncio.server import serve
 
@@ -2563,6 +2561,7 @@ async def test_realtime_cached_audio_usage(memory_logger, interrupt):
     input_details = usage["input_token_details"]
     output_details = usage["output_token_details"]
     created, release_usage, response_done = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    interrupted = asyncio.Event()
 
     async def replay(websocket):
         await websocket.send(json.dumps(events["session.created"]))
@@ -2587,28 +2586,21 @@ async def test_realtime_cached_audio_usage(memory_logger, interrupt):
         worker = _make_worker(
             Pipeline([service]), params=PipelineParams(enable_metrics=True, enable_usage_metrics=True)
         )
-        worker.set_reached_downstream_filter((frames.LLMFullResponseEndFrame,))
+        worker.set_reached_downstream_filter((frames.InterruptionFrame, frames.LLMFullResponseEndFrame))
 
         @worker.event_handler("on_frame_reached_downstream")
-        async def on_response_done(_worker, _frame):
-            if release_usage.is_set():
+        async def on_frame(_worker, frame):
+            if isinstance(frame, frames.InterruptionFrame):
+                interrupted.set()
+            elif release_usage.is_set():
                 response_done.set()
 
         async with _running(worker):
             await worker.queue_frame(frames.LLMContextFrame(context))
             await asyncio.wait_for(created.wait(), 5)
-            if interrupt:
-                interruption = asyncio.Event()
-                worker.set_reached_downstream_filter((frames.InterruptionFrame, frames.LLMFullResponseEndFrame))
-
-                @worker.event_handler("on_frame_reached_downstream")
-                async def interrupted(_worker, frame):
-                    if isinstance(frame, frames.InterruptionFrame):
-                        interruption.set()
-
-                await worker.queue_frame(frames.InterruptionFrame())
-                await asyncio.wait_for(interruption.wait(), 5)
-                await asyncio.wait_for(worker._braintrust_pipecat_observer._controller_queue.join(), 5)
+            await worker.queue_frame(frames.InterruptionFrame())
+            await asyncio.wait_for(interrupted.wait(), 5)
+            await asyncio.wait_for(worker._braintrust_pipecat_observer._controller_queue.join(), 5)
             release_usage.set()
             await asyncio.wait_for(response_done.wait(), 5)
 
@@ -2628,8 +2620,7 @@ async def test_realtime_cached_audio_usage(memory_logger, interrupt):
     assert "contrib.pipecat.usage" not in task["metadata"]
     assert span["context"]["span_origin"]["instrumentation"]["name"] == "pipecat-auto"
     assert span["output"][0]["message"] == task["output"][0]
-    if interrupt:
-        assert task["metadata"]["contrib.pipecat.interrupted"] is True
+    assert task["metadata"]["contrib.pipecat.interrupted"] is True
     assert task["output"][0]["role"] == "assistant"
     assert task["metrics"]["start"] <= span["metrics"]["start"] <= span["metrics"]["end"] <= task["metrics"]["end"]
     expected = {

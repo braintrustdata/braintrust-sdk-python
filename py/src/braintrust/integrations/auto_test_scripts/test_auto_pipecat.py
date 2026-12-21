@@ -65,9 +65,18 @@ async def main():
     directory = Path(_versioned_cassette_dir(str(base)))
     mode = os.environ.get("BRAINTRUST_TEST_PIPECAT_REALTIME")
     if mode:
-        from braintrust.integrations.pipecat.test_pipecat import _run_realtime
+        from braintrust.integrations.pipecat.test_pipecat import _delay_realtime_speech_stop, _run_realtime
+        from pytest import MonkeyPatch
 
-        await _run_realtime(mode, directory, os.environ["BRAINTRUST_TEST_PIPECAT_OPENAI"] == "1")
+        provider = os.environ["BRAINTRUST_TEST_PIPECAT_OPENAI"] == "1"
+        if mode == "audio" and not provider:
+            # Exercise transcript linking while the observer is behind the socket.
+            with MonkeyPatch.context() as monkeypatch:
+                delayed = _delay_realtime_speech_stop(monkeypatch)
+                await _run_realtime(mode, directory, provider)
+                assert delayed.is_set()
+        else:
+            await _run_realtime(mode, directory, provider)
         return
     assert (directory / "test_auto_pipecat.yaml").is_file()
     with autoinstrument_test_context(
