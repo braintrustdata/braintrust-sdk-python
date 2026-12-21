@@ -7,7 +7,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -17,36 +17,37 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash-lite:generateContent
   response:
     body:
       string: "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\":
-        [\n          {\n            \"text\": \"The document is a test PDF containing
-        the following text: \\\"This is a test PDF. It contains only a few sentences.\\\"\"\n
-        \         }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\":
-        \"STOP\",\n      \"index\": 0\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\":
-        265,\n    \"candidatesTokenCount\": 25,\n    \"totalTokenCount\": 290,\n    \"promptTokensDetails\":
-        [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 7\n      },\n
-        \     {\n        \"modality\": \"DOCUMENT\",\n        \"tokenCount\": 258\n
-        \     }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\":
-        \"gemini-2.5-flash-lite\",\n  \"responseId\": \"vxYga9i2N7a7iLMP9PSJwQ8\"\n}\n"
+        [\n          {\n            \"text\": \"The document is a test PDF that contains
+        a few sentences. The text reads: \\\"This is a test PDF. It contains only
+        a few sentences.\\\"\"\n          }\n        ],\n        \"role\": \"model\"\n
+        \     },\n      \"finishReason\": \"STOP\",\n      \"index\": 0\n    }\n  ],\n
+        \ \"usageMetadata\": {\n    \"promptTokenCount\": 265,\n    \"candidatesTokenCount\":
+        30,\n    \"totalTokenCount\": 295,\n    \"promptTokensDetails\": [\n      {\n
+        \       \"modality\": \"TEXT\",\n        \"tokenCount\": 7\n      },\n      {\n
+        \       \"modality\": \"DOCUMENT\",\n        \"tokenCount\": 258\n      }\n
+        \   ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\": \"gemini-2.5-flash-lite\",\n
+        \ \"responseId\": \"jj4pa7ekDIfG0_gP8--E4AY\"\n}\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '739'
+      - '755'
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 14 Dec 2026 16:18:33 GMT
+      - Mon, 21 Dec 2026 14:58:23 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=25526
+      - gfet4t7; dur=1036
       transfer-encoding:
       - chunked
       vary:
@@ -61,6 +62,7 @@ interactions:
       - standard
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

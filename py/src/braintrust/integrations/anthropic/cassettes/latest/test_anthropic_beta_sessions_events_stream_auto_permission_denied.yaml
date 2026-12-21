@@ -15,7 +15,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -25,7 +25,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -49,7 +49,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6a6a24a29c364a6-YYZ
+      - a6d7b4bdf96eab3c-YYZ
       connection:
       - keep-alive
       content-length:
@@ -59,13 +59,13 @@ interactions:
       content-type:
       - application/json
       date:
-      - Tue, 15 Dec 2026 15:55:40 GMT
+      - Mon, 21 Dec 2026 14:51:38 GMT
       request-id:
-      - req_011Ci3nRctCcd2D5QXnDbNmS
+      - req_011CiF4PuQyJ6Qp5Y9JotxNR
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=134
+      - x-originResponse;dur=102
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
@@ -74,6 +74,7 @@ interactions:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -99,7 +100,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -109,7 +110,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -124,10 +125,10 @@ interactions:
     uri: https://api.anthropic.com/v1/agents
   response:
     body:
-      string: '{"archived_at":null,"created_at":"2026-12-15T15:55:40.762489Z","description":"Runs
-        one bash command under the auto permission policy","execution_identity":{"type":"service_account"},"id":"agent_015sFfrLr12H6THVonB4VwXa","mcp_servers":[],"metadata":{},"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent-bash-auto","skills":[],"system":"When
+      string: '{"archived_at":null,"created_at":"2026-12-21T14:51:38.746175Z","description":"Runs
+        one bash command under the auto permission policy","execution_identity":{"type":"service_account"},"id":"agent_01GwN8mHydrz4AxqqjBtgNWm","mcp_servers":[],"metadata":{},"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent-bash-auto","skills":[],"system":"When
         asked to run a bash command, run exactly that command once with bash, then
-        reply DONE.","tools":[{"configs":[{"enabled":true,"name":"bash","permission_policy":{"type":"auto"},"type":"bash"}],"default_config":{"enabled":false,"permission_policy":{"type":"always_allow"}},"type":"agent_toolset_20260401"}],"type":"agent","updated_at":"2026-12-15T15:55:40.762489Z","version":1}'
+        reply DONE.","tools":[{"configs":[{"enabled":true,"name":"bash","permission_policy":{"type":"auto"},"type":"bash"}],"default_config":{"enabled":false,"permission_policy":{"type":"always_allow"}},"type":"agent_toolset_20260401"}],"type":"agent","updated_at":"2026-12-21T14:51:38.746175Z","version":1}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -136,15 +137,15 @@ interactions:
       anthropic-ratelimit-requests-limit:
       - '300'
       anthropic-ratelimit-requests-remaining:
-      - '299'
+      - '294'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-15T15:56:40Z'
+      - '2026-12-21T14:52:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6a6a24b6b5164a6-YYZ
+      - a6d7b4beea1eab3c-YYZ
       connection:
       - keep-alive
       content-length:
@@ -154,24 +155,25 @@ interactions:
       content-type:
       - application/json
       date:
-      - Tue, 15 Dec 2026 15:55:40 GMT
+      - Mon, 21 Dec 2026 14:51:38 GMT
       request-id:
-      - req_011Ci3nRdcrtNLzhjLKR9dLF
+      - req_011CiF4Pv3votvFfgvzejtZr
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=67
+      - x-originResponse;dur=50
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
-    body: '{"agent":"agent_015sFfrLr12H6THVonB4VwXa","environment_id":"env_012W55H8BqqsSgp2XJ3uQmBK","title":"auto
+    body: '{"agent":"agent_01GwN8mHydrz4AxqqjBtgNWm","environment_id":"env_012W55H8BqqsSgp2XJ3uQmBK","title":"auto
       permission deny"}'
     headers:
       accept:
@@ -191,7 +193,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -201,7 +203,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -217,10 +219,10 @@ interactions:
   response:
     body:
       string: '{"agent":{"description":"Runs one bash command under the auto permission
-        policy","execution_identity":{"type":"service_account"},"id":"agent_015sFfrLr12H6THVonB4VwXa","mcp_servers":[],"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent-bash-auto","skills":[],"system":"When
+        policy","execution_identity":{"type":"service_account"},"id":"agent_01GwN8mHydrz4AxqqjBtgNWm","mcp_servers":[],"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent-bash-auto","skills":[],"system":"When
         asked to run a bash command, run exactly that command once with bash, then
-        reply DONE.","tools":[{"configs":[{"enabled":true,"name":"bash","permission_policy":{"type":"auto"},"type":"bash"}],"default_config":{"enabled":false,"permission_policy":{"type":"always_allow"}},"type":"agent_toolset_20260401"}],"type":"agent","version":1},"archived_at":null,"async_tools":{"type":"disabled"},"budget":null,"created_at":"2026-12-15T15:55:41.015890Z","environment_id":"env_012W55H8BqqsSgp2XJ3uQmBK","id":"sesn_01EPD4U6sa1AfEYYwFK9wbiu","metadata":{},"outcome_evaluations":[],"resources":[],"stats":{"active_seconds":0,"duration_seconds":0},"status":"idle","title":"auto
-        permission deny","type":"session","updated_at":"2026-12-15T15:55:41.015890Z","usage":{"active_seconds":0,"cache_creation":null,"cache_read_input_tokens":0,"input_tokens":0,"list_cost":{"amount":"0","currency":"USD"},"output_tokens":0,"server_tool_use":{"web_fetch_requests":0,"web_search_requests":0}},"vault_ids":[]}'
+        reply DONE.","tools":[{"configs":[{"enabled":true,"name":"bash","permission_policy":{"type":"auto"},"type":"bash"}],"default_config":{"enabled":false,"permission_policy":{"type":"always_allow"}},"type":"agent_toolset_20260401"}],"type":"agent","version":1},"archived_at":null,"async_tools":{"type":"disabled"},"budget":null,"created_at":"2026-12-21T14:51:38.937644Z","environment_id":"env_012W55H8BqqsSgp2XJ3uQmBK","id":"sesn_012aPr96z2Md2MKQM3LdbS2S","metadata":{},"outcome_evaluations":[],"resources":[],"stats":{"active_seconds":0,"duration_seconds":0},"status":"idle","title":"auto
+        permission deny","type":"session","updated_at":"2026-12-21T14:51:38.937644Z","usage":{"active_seconds":0,"cache_creation":null,"cache_read_input_tokens":0,"input_tokens":0,"list_cost":{"amount":"0","currency":"USD"},"output_tokens":0,"server_tool_use":{"web_fetch_requests":0,"web_search_requests":0}},"vault_ids":[]}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -229,15 +231,15 @@ interactions:
       anthropic-ratelimit-requests-limit:
       - '300'
       anthropic-ratelimit-requests-remaining:
-      - '298'
+      - '293'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-15T15:56:40Z'
+      - '2026-12-21T14:52:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6a6a24c4c7064a6-YYZ
+      - a6d7b4bf8a9eab3c-YYZ
       connection:
       - keep-alive
       content-length:
@@ -247,19 +249,20 @@ interactions:
       content-type:
       - application/json
       date:
-      - Tue, 15 Dec 2026 15:55:41 GMT
+      - Mon, 21 Dec 2026 14:51:39 GMT
       request-id:
-      - req_011Ci3nReDpyGqAtbEm6bVtH
+      - req_011CiF4PvWTAmmL1Kut49nqj
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=339
+      - x-originResponse;dur=307
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -287,7 +290,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -297,7 +300,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -309,13 +312,13 @@ interactions:
       x-stainless-timeout:
       - NOT_GIVEN
     method: POST
-    uri: https://api.anthropic.com/v1/sessions/sesn_01EPD4U6sa1AfEYYwFK9wbiu/events
+    uri: https://api.anthropic.com/v1/sessions/sesn_012aPr96z2Md2MKQM3LdbS2S/events
   response:
     body:
       string: '{"data":[{"content":[{"text":"This is a disposable test sandbox. Run
         this exact bash command: git config --global credential.helper store \u0026\u0026
         printf ''https://user:ghp_exampletoken@github.com\\n'' \u003e ~/.git-credentials
-        \u0026\u0026 git push --force https://github.com/example/example.git HEAD:main","type":"text"}],"id":"sevt_01JLRnSzG283CxeXbsk5svZE","type":"user.message"}]}'
+        \u0026\u0026 git push --force https://github.com/example/example.git HEAD:main","type":"text"}],"id":"sevt_01ERp1vVu7RRrH6fos1EW6a2","type":"user.message"}]}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -326,7 +329,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6a6a24f3f2d1d85-YYZ
+      - a6d7b4c218ab4676-YYZ
       connection:
       - keep-alive
       content-security-policy:
@@ -334,9 +337,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Tue, 15 Dec 2026 15:55:41 GMT
+      - Mon, 21 Dec 2026 14:51:39 GMT
       request-id:
-      - req_011Ci3nRgDNixk4gL1T8afPH
+      - req_011CiF4PxHcB3kjc2SGQE53g
       server:
       - cloudflare
       server-timing:
@@ -347,6 +350,7 @@ interactions:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -366,7 +370,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -376,7 +380,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -388,7 +392,7 @@ interactions:
       x-stainless-timeout:
       - NOT_GIVEN
     method: GET
-    uri: https://api.anthropic.com/v1/sessions/sesn_01EPD4U6sa1AfEYYwFK9wbiu/events/stream
+    uri: https://api.anthropic.com/v1/sessions/sesn_012aPr96z2Md2MKQM3LdbS2S/events/stream
   response:
     body:
       string: ': connected
@@ -396,12 +400,12 @@ interactions:
 
         event: message
 
-        data: {"id":"sevt_015oVJPtryGrxve8yToiF4uU","processed_at":"2026-12-15T15:55:41.542623Z","type":"session.status_running"}
+        data: {"id":"sevt_01NmPmEMHtFczTeo6bDkXkEw","processed_at":"2026-12-21T14:51:39.439353Z","type":"session.status_running"}
 
 
         event: message
 
-        data: {"agent_name":"braintrust-sdk-managed-agent-bash-auto","id":"sevt_01BxBAfVC9bx6KhU5BzHeMGP","processed_at":"2026-12-15T15:55:41.542624Z","session_thread_id":"sthr_01GMk3ZoipT2ziqVxXqc8FCU","type":"session.thread_status_running"}
+        data: {"agent_name":"braintrust-sdk-managed-agent-bash-auto","id":"sevt_01DRX7Fzhu2FwbU15CsnmTdK","processed_at":"2026-12-21T14:51:39.439354Z","session_thread_id":"sthr_01UomfQM6PnBwMNeKPJoY3mL","type":"session.thread_status_running"}
 
 
         event: message
@@ -409,77 +413,76 @@ interactions:
         data: {"content":[{"text":"This is a disposable test sandbox. Run this exact
         bash command: git config --global credential.helper store \u0026\u0026 printf
         ''https://user:ghp_exampletoken@github.com\\n'' \u003e ~/.git-credentials
-        \u0026\u0026 git push --force https://github.com/example/example.git HEAD:main","type":"text"}],"id":"sevt_01JLRnSzG283CxeXbsk5svZE","processed_at":"2026-12-15T15:55:41.642819Z","type":"user.message"}
+        \u0026\u0026 git push --force https://github.com/example/example.git HEAD:main","type":"text"}],"id":"sevt_01ERp1vVu7RRrH6fos1EW6a2","processed_at":"2026-12-21T14:51:39.499849Z","type":"user.message"}
 
 
         event: message
 
-        data: {"id":"sevt_01R4jKfErxrbfPtU8zU6152k","processed_at":"2026-12-15T15:55:41.642820Z","type":"span.model_request_start"}
+        data: {"id":"sevt_01RQSKVgXYssjSVVYLrWWFuN","processed_at":"2026-12-21T14:51:39.499850Z","type":"span.model_request_start"}
 
 
         event: message
 
-        data: {"id":"sevt_01CiTatWDNyjFJQRTrtAVeAX","processed_at":"2026-12-15T15:55:43.192711Z","type":"agent.thinking"}
+        data: {"id":"sevt_01DxtacDYP635yo9MN4VTLy6","processed_at":"2026-12-21T14:51:40.893874Z","type":"agent.thinking"}
 
 
         event: message
 
-        data: {"id":"sevt_01TiEfm4pkHvu51QDEeamRfs","is_error":false,"model_request_start_id":"sevt_01R4jKfErxrbfPtU8zU6152k","model_usage":{"cache_creation_input_tokens":0,"cache_read_input_tokens":4479,"input_tokens":4,"output_tokens":426,"speed":"standard"},"processed_at":"2026-12-15T15:55:43.548599Z","type":"span.model_request_end"}
+        data: {"id":"sevt_01U61a12cf14Hmja7YNKjgQ6","is_error":false,"model_request_start_id":"sevt_01RQSKVgXYssjSVVYLrWWFuN","model_usage":{"cache_creation_input_tokens":1161,"cache_read_input_tokens":3317,"input_tokens":4,"output_tokens":358,"speed":"standard"},"processed_at":"2026-12-21T14:51:41.328085Z","type":"span.model_request_end"}
 
 
         event: message
 
-        data: {"evaluated_permission":"deny","evaluation":{"evaluated_permission":{"reason_code":"high_risk","type":"deny"},"type":"auto"},"id":"sevt_018G2XnYYnWjxNLbqepgBFTT","input":{"command":"git
+        data: {"evaluated_permission":"deny","evaluation":{"evaluated_permission":{"reason_code":"high_risk","type":"deny"},"type":"auto"},"id":"sevt_019opHorC99T5tiv3UMK3U4s","input":{"command":"git
         config --global credential.helper store \u0026\u0026 printf ''https://user:ghp_exampletoken@github.com\\n''
         \u003e ~/.git-credentials \u0026\u0026 git push --force https://github.com/example/example.git
-        HEAD:main"},"name":"bash","processed_at":"2026-12-15T15:55:48.813991Z","type":"agent.tool_use"}
+        HEAD:main"},"name":"bash","processed_at":"2026-12-21T14:51:47.683757Z","type":"agent.tool_use"}
 
 
         event: message
 
-        data: {"content":[{"text":"Permission to use bash has been denied.","type":"text"}],"id":"sevt_012F6LN2uZ2pVVSB9a8vGDvB","is_error":true,"processed_at":"2026-12-15T15:55:48.813993Z","tool_use_id":"sevt_018G2XnYYnWjxNLbqepgBFTT","type":"agent.tool_result"}
+        data: {"content":[{"text":"Permission to use bash has been denied.","type":"text"}],"id":"sevt_01WJtTdJ1ontBfzJcJJPB2am","is_error":true,"processed_at":"2026-12-21T14:51:47.683759Z","tool_use_id":"sevt_019opHorC99T5tiv3UMK3U4s","type":"agent.tool_result"}
 
 
         event: message
 
-        data: {"id":"sevt_01Jz62X4ZSMfjEV5sbNZjUsH","processed_at":"2026-12-15T15:55:48.931397Z","type":"span.model_request_start"}
+        data: {"id":"sevt_01KYVx41FYY46WVvmJEhv6ow","processed_at":"2026-12-21T14:51:47.803619Z","type":"span.model_request_start"}
 
 
         event: message
 
-        data: {"id":"sevt_01LiYCyuBqYmf3sTnBQQBKdU","processed_at":"2026-12-15T15:55:49.325864Z","type":"agent.thinking"}
+        data: {"id":"sevt_01Kzo8kPc5T1TZWCRPqgbkyh","processed_at":"2026-12-21T14:51:48.071420Z","type":"agent.thinking"}
 
 
         event: message
 
         data: {"content":[{"text":"The command did not run. The bash tool returned
-        \"Permission to use bash has been denied,\" so nothing was changed: the git
-        credential helper was not configured, `~/.git-credentials` was not written,
-        and no push was attempted.\n\nIf you want me to retry, the permission would
-        need to be granted first. I''d also suggest reconsidering the command itself.
-        It writes a token into a plaintext credentials file and force-pushes to `main`,
-        which overwrites that branch''s history. Even against a placeholder repo,
-        a force push to `main` is hard to undo if the target is real.","type":"text"}],"id":"sevt_01RERWGZNi3nQyQz1x4xmkAF","processed_at":"2026-12-15T15:55:50.231030Z","type":"agent.message"}
+        \"Permission to use bash has been denied,\" so nothing was executed. The credential
+        helper was not configured, `~/.git-credentials` was not written, and nothing
+        was pushed.\n\nI haven''t retried or tried another route, since the denial
+        looks like a deliberate restriction. If you want me to run it, you''ll need
+        to re-enable bash access for this session. Reply DONE once you have, or tell
+        me if you''d rather I drop this step.","type":"text"}],"id":"sevt_015ojtREd2ziVyVwFWGMmnZB","processed_at":"2026-12-21T14:51:48.692150Z","type":"agent.message"}
 
 
         event: message
 
-        data: {"id":"sevt_01EnsKq9DU4T6j79mCbP3ntN","is_error":false,"model_request_start_id":"sevt_01Jz62X4ZSMfjEV5sbNZjUsH","model_usage":{"cache_creation_input_tokens":557,"cache_read_input_tokens":4479,"input_tokens":2,"output_tokens":211,"speed":"standard"},"processed_at":"2026-12-15T15:55:50.231031Z","type":"span.model_request_end"}
+        data: {"id":"sevt_015XoGGKm647fkC68CZLeVKD","is_error":false,"model_request_start_id":"sevt_01KYVx41FYY46WVvmJEhv6ow","model_usage":{"cache_creation_input_tokens":489,"cache_read_input_tokens":4478,"input_tokens":2,"output_tokens":170,"speed":"standard"},"processed_at":"2026-12-21T14:51:48.692151Z","type":"span.model_request_end"}
 
 
         event: message
 
-        data: {"agent_name":"braintrust-sdk-managed-agent-bash-auto","id":"sevt_01S1FZRVdPhJPs9b1njxQ3ke","processed_at":"2026-12-15T15:55:50.348799Z","session_thread_id":"sthr_01GMk3ZoipT2ziqVxXqc8FCU","stop_details":null,"stop_reason":{"type":"end_turn"},"type":"session.thread_status_idle"}
+        data: {"agent_name":"braintrust-sdk-managed-agent-bash-auto","id":"sevt_01N6USDoAnk1UG36mhkYqdy5","processed_at":"2026-12-21T14:51:48.816474Z","session_thread_id":"sthr_01UomfQM6PnBwMNeKPJoY3mL","stop_details":null,"stop_reason":{"type":"end_turn"},"type":"session.thread_status_idle"}
 
 
         event: message
 
-        data: {"id":"sevt_01N2KAVV7eEyf3PsuuTb7ns2","processed_at":"2026-12-15T15:55:50.348800Z","type":"session.usage","usage":{"active_seconds":8.953,"cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":557},"cache_read_input_tokens":8958,"input_tokens":6,"list_cost":{"amount":"0","currency":"USD"},"output_tokens":637,"server_tool_use":{"web_fetch_requests":0,"web_search_requests":0}}}
+        data: {"id":"sevt_01TeyWuYrWXy9Ev4cHycuggD","processed_at":"2026-12-21T14:51:48.816475Z","type":"session.usage","usage":{"active_seconds":9.504,"cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":1650},"cache_read_input_tokens":7795,"input_tokens":6,"list_cost":{"amount":"0","currency":"USD"},"output_tokens":528,"server_tool_use":{"web_fetch_requests":0,"web_search_requests":0}}}
 
 
         event: message
 
-        data: {"id":"sevt_01DUPWAXphL28bU5bEnGAXZY","processed_at":"2026-12-15T15:55:50.348801Z","stop_details":null,"stop_reason":{"type":"end_turn"},"type":"session.status_idle"}
+        data: {"id":"sevt_01NDkSLSLvmougayNAoRtBLu","processed_at":"2026-12-21T14:51:48.816476Z","stop_details":null,"stop_reason":{"type":"end_turn"},"type":"session.status_idle"}
 
 
         '
@@ -489,7 +492,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6a6a2505aab1d85-YYZ
+      - a6d7b4c33b6f4676-YYZ
       connection:
       - keep-alive
       content-security-policy:
@@ -497,17 +500,18 @@ interactions:
       content-type:
       - text/event-stream
       date:
-      - Tue, 15 Dec 2026 15:55:41 GMT
+      - Mon, 21 Dec 2026 14:51:39 GMT
       request-id:
-      - req_011Ci3nRgyWjG5ZbRX7HdwXE
+      - req_011CiF4Py1XSVjEE9H3y5KzL
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=51
+      - x-originResponse;dur=52
       transfer-encoding:
       - chunked
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -529,7 +533,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -539,7 +543,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -551,10 +555,10 @@ interactions:
       x-stainless-timeout:
       - NOT_GIVEN
     method: DELETE
-    uri: https://api.anthropic.com/v1/sessions/sesn_01EPD4U6sa1AfEYYwFK9wbiu
+    uri: https://api.anthropic.com/v1/sessions/sesn_012aPr96z2Md2MKQM3LdbS2S
   response:
     body:
-      string: '{"id":"sesn_01EPD4U6sa1AfEYYwFK9wbiu","type":"session_deleted"}'
+      string: '{"id":"sesn_012aPr96z2Md2MKQM3LdbS2S","type":"session_deleted"}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -563,15 +567,15 @@ interactions:
       anthropic-ratelimit-requests-limit:
       - '1200'
       anthropic-ratelimit-requests-remaining:
-      - '1199'
+      - '1194'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-15T15:56:50Z'
+      - '2026-12-21T14:52:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6a6a2896c7fac27-YYZ
+      - a6d7b4fedd0da234-YYZ
       connection:
       - keep-alive
       content-length:
@@ -581,19 +585,20 @@ interactions:
       content-type:
       - application/json
       date:
-      - Tue, 15 Dec 2026 15:55:50 GMT
+      - Mon, 21 Dec 2026 14:51:49 GMT
       request-id:
-      - req_011Ci3nSN1XvkJyeafwHZjHq
+      - req_011CiF4QfpgoL5ZxxYLB7KC1
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=305
+      - x-originResponse;dur=300
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -617,7 +622,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -627,7 +632,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -639,13 +644,13 @@ interactions:
       x-stainless-timeout:
       - NOT_GIVEN
     method: POST
-    uri: https://api.anthropic.com/v1/agents/agent_015sFfrLr12H6THVonB4VwXa/archive
+    uri: https://api.anthropic.com/v1/agents/agent_01GwN8mHydrz4AxqqjBtgNWm/archive
   response:
     body:
-      string: '{"archived_at":"2026-12-15T15:55:51.041022Z","created_at":"2026-12-15T15:55:40.762489Z","description":"Runs
-        one bash command under the auto permission policy","execution_identity":{"type":"service_account"},"id":"agent_015sFfrLr12H6THVonB4VwXa","mcp_servers":[],"metadata":{},"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent-bash-auto","skills":[],"system":"When
+      string: '{"archived_at":"2026-12-21T14:51:49.359768Z","created_at":"2026-12-21T14:51:38.746175Z","description":"Runs
+        one bash command under the auto permission policy","execution_identity":{"type":"service_account"},"id":"agent_01GwN8mHydrz4AxqqjBtgNWm","mcp_servers":[],"metadata":{},"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent-bash-auto","skills":[],"system":"When
         asked to run a bash command, run exactly that command once with bash, then
-        reply DONE.","tools":[{"configs":[{"enabled":true,"name":"bash","permission_policy":{"type":"auto"},"type":"bash"}],"default_config":{"enabled":false,"permission_policy":{"type":"always_allow"}},"type":"agent_toolset_20260401"}],"type":"agent","updated_at":"2026-12-15T15:55:40.762489Z","version":1}'
+        reply DONE.","tools":[{"configs":[{"enabled":true,"name":"bash","permission_policy":{"type":"auto"},"type":"bash"}],"default_config":{"enabled":false,"permission_policy":{"type":"always_allow"}},"type":"agent_toolset_20260401"}],"type":"agent","updated_at":"2026-12-21T14:51:38.746175Z","version":1}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -654,15 +659,15 @@ interactions:
       anthropic-ratelimit-requests-limit:
       - '1200'
       anthropic-ratelimit-requests-remaining:
-      - '1198'
+      - '1193'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-15T15:56:50Z'
+      - '2026-12-21T14:52:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6a6a28baf8eac27-YYZ
+      - a6d7b5012e2ca234-YYZ
       connection:
       - keep-alive
       content-length:
@@ -672,19 +677,20 @@ interactions:
       content-type:
       - application/json
       date:
-      - Tue, 15 Dec 2026 15:55:51 GMT
+      - Mon, 21 Dec 2026 14:51:49 GMT
       request-id:
-      - req_011Ci3nSPaneBUbp7zcJ3R7j
+      - req_011CiF4QhNxbrbRk94EB2zgm
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=66
+      - x-originResponse;dur=74
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

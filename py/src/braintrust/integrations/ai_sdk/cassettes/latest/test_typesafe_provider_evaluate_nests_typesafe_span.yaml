@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -18,21 +18,21 @@ interactions:
       user-agent:
       - typesafe-sdk/0.7.6
       x-typesafe-runtime:
-      - python/3.13.13 (darwin; arm64)
+      - python/3.14.7 (darwin; arm64)
       x-typesafe-sdk:
       - typesafe-sdk/0.7.6
     method: POST
     uri: https://api.typesafe.ai/v1/systemone
   response:
     body:
-      string: '{"model":"jev-1.14.0","answers":{"positive":{"type":"noul","noul":0.98}},"usage":{"input_tokens":279,"output_tokens":20}}'
+      string: '{"model":"jev-1.14.0","answers":{"positive":{"type":"noul","noul":0.97}},"usage":{"input_tokens":279,"output_tokens":20}}'
     headers:
       alt-svc:
       - h3=":443"; ma=86400
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e8164cfd44e59-YYZ
+      - a6d7b3828ef217d4-YYZ
       connection:
       - keep-alive
       content-length:
@@ -40,13 +40,14 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:07 GMT
+      - Mon, 21 Dec 2026 14:50:48 GMT
       server:
       - cloudflare
       transfer-encoding:
       - chunked
       x-typesafe-request-id:
-      - req_01a275561b0e7ad4bdfeabe03f7e2ee3
+      - req_01a299156da57099a1c1fe6db08afdab
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

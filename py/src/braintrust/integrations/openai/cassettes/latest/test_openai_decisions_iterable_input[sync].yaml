@@ -8,7 +8,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -18,7 +18,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.68.0
+      - OpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -28,7 +28,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -36,7 +36,7 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/decisions
   response:
@@ -53,7 +53,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e81617c1738e3-YYZ
+      - a6d7b323aaecab8d-YYZ
       connection:
       - keep-alive
       content-length:
@@ -61,13 +61,13 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:06 GMT
+      - Mon, 21 Dec 2026 14:50:33 GMT
       openai-processing-ms:
-      - '70'
+      - '74'
       server:
       - cloudflare
       server-timing-total:
-      - '69.864'
+      - '74.465'
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
@@ -78,20 +78,9 @@ interactions:
       - nosniff
       x-openai-proxy-wasm:
       - v0.1
-      x-ratelimit-limit-requests:
-      - '30000'
-      x-ratelimit-limit-tokens:
-      - '180000000'
-      x-ratelimit-remaining-requests:
-      - '29999'
-      x-ratelimit-remaining-tokens:
-      - '179999805'
-      x-ratelimit-reset-requests:
-      - 2ms
-      x-ratelimit-reset-tokens:
-      - 0s
       x-request-id:
-      - req_10cdc6e062b349e5b82d0ea91671f489
+      - req_d4ca6ee3803f4b69ae6a8157e2cbf75b
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

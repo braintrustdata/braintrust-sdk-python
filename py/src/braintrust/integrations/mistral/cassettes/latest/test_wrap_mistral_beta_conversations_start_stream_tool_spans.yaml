@@ -16,62 +16,86 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.11.0
+      - mistral-client-python/3.12.0
     method: POST
     uri: https://api.mistral.ai/v1/conversations#stream
   response:
     body:
       string: 'event: conversation.response.started
 
-        data: {"type":"conversation.response.started","created_at":"2026-12-07T18:23:26.118856Z","conversation_id":"conv_01a251bf0f5275d19ab4454d8c2c46a6"}
+        data: {"type":"conversation.response.started","created_at":"2026-12-21T14:50:39.237593Z","conversation_id":"conv_01a2991546f0768789db3423d9ae36b1"}
 
 
         event: tool.execution.started
 
-        data: {"type":"tool.execution.started","created_at":"2026-12-07T18:23:26.123413Z","output_index":0,"id":"tool_exec_01a251bf11ab742aac8274b3c7a8ae24","model":"mistral-small-latest","name":"code_interpreter","arguments":"","function":"code_interpreter"}
+        data: {"type":"tool.execution.started","created_at":"2026-12-21T14:50:39.242244Z","output_index":0,"id":"tool_exec_01a299154b0a74b9b6a03358e1817018","model":"mistral-small-latest","name":"code_interpreter","arguments":"","function":"code_interpreter"}
 
 
         event: tool.execution.delta
 
-        data: {"type":"tool.execution.delta","created_at":"2026-12-07T18:23:26.132111Z","output_index":0,"id":"tool_exec_01a251bf11ab742aac8274b3c7a8ae24","name":"code_interpreter","arguments":"{\"code\":
-        \"","function":"code_interpreter"}
+        data: {"type":"tool.execution.delta","created_at":"2026-12-21T14:50:39.266529Z","output_index":0,"id":"tool_exec_01a299154b0a74b9b6a03358e1817018","name":"code_interpreter","arguments":"{\"code","function":"code_interpreter"}
 
 
         event: tool.execution.delta
 
-        data: {"type":"tool.execution.delta","created_at":"2026-12-07T18:23:26.146920Z","output_index":0,"id":"tool_exec_01a251bf11ab742aac8274b3c7a8ae24","name":"code_interpreter","arguments":"2","function":"code_interpreter"}
+        data: {"type":"tool.execution.delta","created_at":"2026-12-21T14:50:39.280496Z","output_index":0,"id":"tool_exec_01a299154b0a74b9b6a03358e1817018","name":"code_interpreter","arguments":"\":
+        \"# Calculate","function":"code_interpreter"}
 
 
         event: tool.execution.delta
 
-        data: {"type":"tool.execution.delta","created_at":"2026-12-07T18:23:26.163099Z","output_index":0,"id":"tool_exec_01a251bf11ab742aac8274b3c7a8ae24","name":"code_interpreter","arguments":"1
-        * 2","function":"code_interpreter"}
+        data: {"type":"tool.execution.delta","created_at":"2026-12-21T14:50:39.306906Z","output_index":0,"id":"tool_exec_01a299154b0a74b9b6a03358e1817018","name":"code_interpreter","arguments":"
+        the","function":"code_interpreter"}
 
 
         event: tool.execution.delta
 
-        data: {"type":"tool.execution.delta","created_at":"2026-12-07T18:23:26.193306Z","output_index":0,"id":"tool_exec_01a251bf11ab742aac8274b3c7a8ae24","name":"code_interpreter","arguments":"\"}","function":"code_interpreter"}
+        data: {"type":"tool.execution.delta","created_at":"2026-12-21T14:50:39.331984Z","output_index":0,"id":"tool_exec_01a299154b0a74b9b6a03358e1817018","name":"code_interpreter","arguments":"
+        product of 2","function":"code_interpreter"}
+
+
+        event: tool.execution.delta
+
+        data: {"type":"tool.execution.delta","created_at":"2026-12-21T14:50:39.353474Z","output_index":0,"id":"tool_exec_01a299154b0a74b9b6a03358e1817018","name":"code_interpreter","arguments":"1
+        and 2","function":"code_interpreter"}
+
+
+        event: tool.execution.delta
+
+        data: {"type":"tool.execution.delta","created_at":"2026-12-21T14:50:39.381038Z","output_index":0,"id":"tool_exec_01a299154b0a74b9b6a03358e1817018","name":"code_interpreter","arguments":"\\nresult
+        = ","function":"code_interpreter"}
+
+
+        event: tool.execution.delta
+
+        data: {"type":"tool.execution.delta","created_at":"2026-12-21T14:50:39.402685Z","output_index":0,"id":"tool_exec_01a299154b0a74b9b6a03358e1817018","name":"code_interpreter","arguments":"21
+        * ","function":"code_interpreter"}
+
+
+        event: tool.execution.delta
+
+        data: {"type":"tool.execution.delta","created_at":"2026-12-21T14:50:39.428860Z","output_index":0,"id":"tool_exec_01a299154b0a74b9b6a03358e1817018","name":"code_interpreter","arguments":"2\\nresult\"}","function":"code_interpreter"}
 
 
         event: tool.execution.done
 
-        data: {"type":"tool.execution.done","created_at":"2026-12-07T18:23:28.576045Z","output_index":0,"id":"tool_exec_01a251bf11ab742aac8274b3c7a8ae24","name":"code_interpreter","function":"code_interpreter","info":{"result":[{"type":"text","text":"42\n"}],"code":"21
-        * 2","code_output":"42\n"}}
+        data: {"type":"tool.execution.done","created_at":"2026-12-21T14:50:43.969850Z","output_index":0,"id":"tool_exec_01a299154b0a74b9b6a03358e1817018","name":"code_interpreter","function":"code_interpreter","info":{"result":[{"type":"text","text":"42\n"}],"code":"#
+        Calculate the product of 21 and 2\nresult = 21 * 2\nresult","code_output":"42\n"}}
 
 
         event: message.output.delta
 
-        data: {"type":"message.output.delta","created_at":"2026-12-07T18:23:28.910891Z","output_index":1,"id":"msg_01a251bf1c8e7313954e963241abb06f","content_index":0,"model":"mistral-small-latest","role":"assistant","content":"4"}
+        data: {"type":"message.output.delta","created_at":"2026-12-21T14:50:44.235583Z","output_index":1,"id":"msg_01a299155e8b73c99a12da89b9cd76c2","content_index":0,"model":"mistral-small-latest","role":"assistant","content":"4"}
 
 
         event: message.output.delta
 
-        data: {"type":"message.output.delta","created_at":"2026-12-07T18:23:28.927698Z","output_index":1,"id":"msg_01a251bf1c8e7313954e963241abb06f","content_index":0,"model":"mistral-small-latest","role":"assistant","content":"2"}
+        data: {"type":"message.output.delta","created_at":"2026-12-21T14:50:44.257881Z","output_index":1,"id":"msg_01a299155e8b73c99a12da89b9cd76c2","content_index":0,"model":"mistral-small-latest","role":"assistant","content":"2"}
 
 
         event: conversation.response.done
 
-        data: {"type":"conversation.response.done","created_at":"2026-12-07T18:23:28.946817Z","usage":{"prompt_tokens":252,"completion_tokens":19,"total_tokens":276,"connector_tokens":5,"connectors":{"code_interpreter":1}}}
+        data: {"type":"conversation.response.done","created_at":"2026-12-21T14:50:44.309326Z","usage":{"prompt_tokens":252,"completion_tokens":35,"total_tokens":292,"connector_tokens":5,"connectors":{"code_interpreter":1}}}
 
 
         '
@@ -83,15 +107,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658fb7ee3738e2-YYZ
+      - a6d7b34409e0aac2-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 07 Dec 2026 18:23:26 GMT
+      - Mon, 21 Dec 2026 14:50:39 GMT
       mistral-correlation-id:
-      - 01a251bf-0f29-73d3-b12b-094584efac83
+      - 01a29915-46bb-7e09-98b8-55a2d68922f1
       server:
       - cloudflare
       strict-transport-security:
@@ -101,13 +125,14 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '619'
+      - '1066'
       x-kong-proxy-latency:
-      - '16'
+      - '18'
       x-kong-request-id:
-      - 01a251bf-0f29-73d3-b12b-094584efac83
+      - 01a29915-46bb-7e09-98b8-55a2d68922f1
       x-kong-upstream-latency:
-      - '624'
+      - '1082'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

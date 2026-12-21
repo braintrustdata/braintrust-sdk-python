@@ -15,24 +15,24 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.11.0
+      - mistral-client-python/3.12.0
     method: POST
     uri: https://api.mistral.ai/v1/conversations#stream
   response:
     body:
       string: 'event: conversation.response.started
 
-        data: {"type":"conversation.response.started","created_at":"2026-12-07T18:23:30.359177Z","conversation_id":"conv_01a251bf218f72b09647b2313b29ddd3"}
+        data: {"type":"conversation.response.started","created_at":"2026-12-21T14:50:45.719456Z","conversation_id":"conv_01a2991563ce7088beff9e559d712436"}
 
 
         event: message.output.delta
 
-        data: {"type":"message.output.delta","created_at":"2026-12-07T18:23:30.362722Z","output_index":0,"id":"msg_01a251bf223a761cb3d43d33f9777b27","content_index":0,"model":"ministral-3b-2512","role":"assistant","content":"7"}
+        data: {"type":"message.output.delta","created_at":"2026-12-21T14:50:45.727140Z","output_index":0,"id":"msg_01a29915645f71a5924644df37b8baaf","content_index":0,"model":"ministral-3b-2512","role":"assistant","content":"7"}
 
 
         event: conversation.response.done
 
-        data: {"type":"conversation.response.done","created_at":"2026-12-07T18:23:30.378268Z","usage":{"prompt_tokens":16,"completion_tokens":2,"total_tokens":18}}
+        data: {"type":"conversation.response.done","created_at":"2026-12-21T14:50:45.758627Z","usage":{"prompt_tokens":16,"completion_tokens":2,"total_tokens":18}}
 
 
         '
@@ -44,15 +44,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658fd50f53f2bc-YYZ
+      - a6d7b3723ed79257-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 07 Dec 2026 18:23:30 GMT
+      - Mon, 21 Dec 2026 14:50:45 GMT
       mistral-correlation-id:
-      - 01a251bf-215f-7446-84e8-1ee67320cbc1
+      - 01a29915-639d-7615-a431-18e6b7f87b3e
       server:
       - cloudflare
       strict-transport-security:
@@ -62,13 +62,14 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '195'
+      - '171'
       x-kong-proxy-latency:
-      - '20'
+      - '13'
       x-kong-request-id:
-      - 01a251bf-215f-7446-84e8-1ee67320cbc1
+      - 01a29915-639d-7615-a431-18e6b7f87b3e
       x-kong-upstream-latency:
-      - '199'
+      - '176'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

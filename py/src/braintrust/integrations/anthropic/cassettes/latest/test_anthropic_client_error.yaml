@@ -5,7 +5,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-version:
       - '2026-10-21'
       connection:
@@ -17,7 +17,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -27,7 +27,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -35,7 +35,7 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - '600'
     method: POST
@@ -43,7 +43,7 @@ interactions:
   response:
     body:
       string: '{"type":"error","error":{"type":"not_found_error","message":"model:
-        there-is-no-such-model"},"request_id":"req_011Ci1v9zEZqmfg2urCwu7Ug"}'
+        there-is-no-such-model"},"request_id":"req_011CiF4NyjPsUbhD4dC63kzH"}'
     headers:
       accept-encoding:
       - gzip, identity
@@ -54,7 +54,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e827c599136b3-YYZ
+      - a6d7b46f5ff7ab18-YYZ
       connection:
       - keep-alive
       content-length:
@@ -64,17 +64,17 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:51 GMT
+      - Mon, 21 Dec 2026 14:51:26 GMT
       request-id:
-      - req_011Ci1v9zEZqmfg2urCwu7Ug
+      - req_011CiF4NyjPsUbhD4dC63kzH
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=34
+      - x-originResponse;dur=33
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-83b3a8fb2a7d4b6776a67c86000f5030-55c16dd5f00c109f-01
+      - 00-4fd6a42d98cea3fab32ef8ee5719c28c-c174c6723ed4ff22-01
       transfer-encoding:
       - chunked
       vary:
@@ -83,6 +83,7 @@ interactions:
       - none
       x-should-retry:
       - 'false'
+    http_version: HTTP/1.1
     status:
       code: 404
       message: Not Found

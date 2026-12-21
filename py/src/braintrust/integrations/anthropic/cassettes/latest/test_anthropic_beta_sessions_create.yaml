@@ -5,7 +5,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - managed-agents-2026-04-01
       anthropic-version:
@@ -15,7 +15,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -25,7 +25,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -33,7 +33,7 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: GET
@@ -49,7 +49,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82aa3b605163-YYZ
+      - a6d7b49b7ac2ab00-YYZ
       connection:
       - keep-alive
       content-length:
@@ -59,13 +59,13 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:59 GMT
+      - Mon, 21 Dec 2026 14:51:33 GMT
       request-id:
-      - req_011Ci1vAXdh2ujyHyLAfhxqW
+      - req_011CiF4PVouCEj5D8T5WYNXb
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=115
+      - x-originResponse;dur=87
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
@@ -74,6 +74,7 @@ interactions:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -84,7 +85,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - managed-agents-2026-04-01
       anthropic-version:
@@ -98,7 +99,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -108,7 +109,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -116,15 +117,15 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: POST
     uri: https://api.anthropic.com/v1/agents
   response:
     body:
-      string: '{"archived_at":null,"created_at":"2026-12-14T16:15:59.375762Z","description":"Does
-        math","execution_identity":{"type":"service_account"},"id":"agent_014BzrXT9AKWRndPHxMU19oX","mcp_servers":[],"metadata":{},"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent","skills":[],"system":null,"tools":[],"type":"agent","updated_at":"2026-12-14T16:15:59.375762Z","version":1}'
+      string: '{"archived_at":null,"created_at":"2026-12-21T14:51:33.226029Z","description":"Does
+        math","execution_identity":{"type":"service_account"},"id":"agent_01Ms6gdj7LbibdSDrWucDZnA","mcp_servers":[],"metadata":{},"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent","skills":[],"system":null,"tools":[],"type":"agent","updated_at":"2026-12-21T14:51:33.226029Z","version":1}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -135,13 +136,13 @@ interactions:
       anthropic-ratelimit-requests-remaining:
       - '298'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:16:58Z'
+      - '2026-12-21T14:52:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82abbe305163-YYZ
+      - a6d7b49c6b6cab00-YYZ
       connection:
       - keep-alive
       content-length:
@@ -151,30 +152,31 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:59 GMT
+      - Mon, 21 Dec 2026 14:51:33 GMT
       request-id:
-      - req_011Ci1vAYbVCLhhKgyL2i8M1
+      - req_011CiF4PWT6yJVAbZjf6owmR
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=70
+      - x-originResponse;dur=50
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
-    body: '{"agent":"agent_014BzrXT9AKWRndPHxMU19oX","environment_id":"env_012W55H8BqqsSgp2XJ3uQmBK","metadata":{"purpose":"test"},"title":"Issue
+    body: '{"agent":"agent_01Ms6gdj7LbibdSDrWucDZnA","environment_id":"env_012W55H8BqqsSgp2XJ3uQmBK","metadata":{"purpose":"test"},"title":"Issue
       259 test"}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - managed-agents-2026-04-01
       anthropic-version:
@@ -188,7 +190,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -198,7 +200,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -206,15 +208,15 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: POST
     uri: https://api.anthropic.com/v1/sessions
   response:
     body:
-      string: '{"agent":{"description":"Does math","execution_identity":{"type":"service_account"},"id":"agent_014BzrXT9AKWRndPHxMU19oX","mcp_servers":[],"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent","skills":[],"system":null,"tools":[],"type":"agent","version":1},"archived_at":null,"async_tools":{"type":"disabled"},"budget":null,"created_at":"2026-12-14T16:15:59.667655Z","environment_id":"env_012W55H8BqqsSgp2XJ3uQmBK","id":"sesn_01RDnwhuDBytQiZddxTHBqsS","metadata":{"purpose":"test"},"outcome_evaluations":[],"resources":[],"stats":{"active_seconds":0,"duration_seconds":0},"status":"idle","title":"Issue
-        259 test","type":"session","updated_at":"2026-12-14T16:15:59.667655Z","usage":{"active_seconds":0,"cache_creation":null,"cache_read_input_tokens":0,"input_tokens":0,"list_cost":{"amount":"0","currency":"USD"},"output_tokens":0,"server_tool_use":{"web_fetch_requests":0,"web_search_requests":0}},"vault_ids":[]}'
+      string: '{"agent":{"description":"Does math","execution_identity":{"type":"service_account"},"id":"agent_01Ms6gdj7LbibdSDrWucDZnA","mcp_servers":[],"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent","skills":[],"system":null,"tools":[],"type":"agent","version":1},"archived_at":null,"async_tools":{"type":"disabled"},"budget":null,"created_at":"2026-12-21T14:51:33.514013Z","environment_id":"env_012W55H8BqqsSgp2XJ3uQmBK","id":"sesn_01MPpPm1trrYNecmuoPGVDTK","metadata":{"purpose":"test"},"outcome_evaluations":[],"resources":[],"stats":{"active_seconds":0,"duration_seconds":0},"status":"idle","title":"Issue
+        259 test","type":"session","updated_at":"2026-12-21T14:51:33.514013Z","usage":{"active_seconds":0,"cache_creation":null,"cache_read_input_tokens":0,"input_tokens":0,"list_cost":{"amount":"0","currency":"USD"},"output_tokens":0,"server_tool_use":{"web_fetch_requests":0,"web_search_requests":0}},"vault_ids":[]}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -225,13 +227,13 @@ interactions:
       anthropic-ratelimit-requests-remaining:
       - '297'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:16:58Z'
+      - '2026-12-21T14:52:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82acd9e9aa55-YYZ
+      - a6d7b49d7db2b7da-YYZ
       connection:
       - keep-alive
       content-length:
@@ -241,19 +243,20 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:59 GMT
+      - Mon, 21 Dec 2026 14:51:33 GMT
       request-id:
-      - req_011Ci1vAZLeCNt71iMZ3CY8r
+      - req_011CiF4PXBkZMDiFQVd4kmgb
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=359
+      - x-originResponse;dur=356
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -263,7 +266,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - managed-agents-2026-04-01
       anthropic-version:
@@ -275,7 +278,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -285,7 +288,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -293,14 +296,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: DELETE
-    uri: https://api.anthropic.com/v1/sessions/sesn_01RDnwhuDBytQiZddxTHBqsS
+    uri: https://api.anthropic.com/v1/sessions/sesn_01MPpPm1trrYNecmuoPGVDTK
   response:
     body:
-      string: '{"id":"sesn_01RDnwhuDBytQiZddxTHBqsS","type":"session_deleted"}'
+      string: '{"id":"sesn_01MPpPm1trrYNecmuoPGVDTK","type":"session_deleted"}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -311,13 +314,13 @@ interactions:
       anthropic-ratelimit-requests-remaining:
       - '1198'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:16:58Z'
+      - '2026-12-21T14:52:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82afec6f5163-YYZ
+      - a6d7b4a00db8ab00-YYZ
       connection:
       - keep-alive
       content-length:
@@ -327,19 +330,20 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:16:00 GMT
+      - Mon, 21 Dec 2026 14:51:34 GMT
       request-id:
-      - req_011Ci1vAbS9hv7uFvFwpHPmN
+      - req_011CiF4PYxATUt52cssYvEKS
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=311
+      - x-originResponse;dur=263
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -349,7 +353,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - managed-agents-2026-04-01
       anthropic-version:
@@ -363,7 +367,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -373,7 +377,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -381,15 +385,15 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: POST
-    uri: https://api.anthropic.com/v1/agents/agent_014BzrXT9AKWRndPHxMU19oX/archive
+    uri: https://api.anthropic.com/v1/agents/agent_01Ms6gdj7LbibdSDrWucDZnA/archive
   response:
     body:
-      string: '{"archived_at":"2026-12-14T16:16:00.396231Z","created_at":"2026-12-14T16:15:59.375762Z","description":"Does
-        math","execution_identity":{"type":"service_account"},"id":"agent_014BzrXT9AKWRndPHxMU19oX","mcp_servers":[],"metadata":{},"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent","skills":[],"system":null,"tools":[],"type":"agent","updated_at":"2026-12-14T16:15:59.375762Z","version":1}'
+      string: '{"archived_at":"2026-12-21T14:51:34.135571Z","created_at":"2026-12-21T14:51:33.226029Z","description":"Does
+        math","execution_identity":{"type":"service_account"},"id":"agent_01Ms6gdj7LbibdSDrWucDZnA","mcp_servers":[],"metadata":{},"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent","skills":[],"system":null,"tools":[],"type":"agent","updated_at":"2026-12-21T14:51:33.226029Z","version":1}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -400,13 +404,13 @@ interactions:
       anthropic-ratelimit-requests-remaining:
       - '1197'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:16:58Z'
+      - '2026-12-21T14:52:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82b2381e5163-YYZ
+      - a6d7b4a21f05ab00-YYZ
       connection:
       - keep-alive
       content-length:
@@ -416,19 +420,20 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:16:00 GMT
+      - Mon, 21 Dec 2026 14:51:34 GMT
       request-id:
-      - req_011Ci1vAd3NvUAZCnBeYEvry
+      - req_011CiF4PaMzryVMQ1mbjEvnc
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=59
+      - x-originResponse;dur=58
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

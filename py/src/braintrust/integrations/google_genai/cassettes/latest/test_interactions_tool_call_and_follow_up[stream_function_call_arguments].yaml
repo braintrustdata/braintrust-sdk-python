@@ -7,7 +7,7 @@ interactions:
       accept:
       - text/event-stream
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -17,21 +17,21 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/interactions
   response:
     body:
       string: 'event: interaction.created
 
-        data: {"interaction":{"id":"v1_ChdxUmNnYTkyMExiMmp1TVlQaG9mYW9BYxIXcVJjZ2E5MjBMYjJqdU1ZUGhvZmFvQWM","object":"interaction","model":"gemini-3.5-flash-lite"},"event_type":"interaction.created"}
+        data: {"interaction":{"id":"v1_ChYwRDRwYThlVEhzakd4ZElQb19td0dREhYwRDRwYThlVEhzakd4ZElQb19td0dR","object":"interaction","model":"gemini-3.5-flash-lite"},"event_type":"interaction.created"}
 
 
         event: interaction.status_update
 
-        data: {"interaction_id":"v1_ChdxUmNnYTkyMExiMmp1TVlQaG9mYW9BYxIXcVJjZ2E5MjBMYjJqdU1ZUGhvZmFvQWM","status":"in_progress","event_type":"interaction.status_update"}
+        data: {"interaction_id":"v1_ChYwRDRwYThlVEhzakd4ZElQb19td0dREhYwRDRwYThlVEhzakd4ZElQb19td0dR","status":"in_progress","event_type":"interaction.status_update"}
 
 
         event: step.start
@@ -41,7 +41,7 @@ interactions:
 
         event: step.delta
 
-        data: {"index":0,"delta":{"signature":"EqMBCqABAVjVB3tghpM5bPIdgx3vJDtKQX14i09BqKuO/w3C5YKRYCWlwLCalRpqcEdBeG0iV/f/X0Ebhx6+xA5SFJsrgKdMcN8m1HT4i1gsHttM801+FQNc04PqSirx4CfT1EAFSpnfMWXFsIAMiQGE+jMdaW6yfVuTrP/HgsNvDN29SULVJ3aqrmW4l4zKkZ9vNFYfQH4ru9fOZd5jdXmtMzCC5w==","type":"thought_signature"},"event_type":"step.delta"}
+        data: {"index":0,"delta":{"signature":"EqMBCqABAVjVB3t2EpN0ZWrZGd97/hiHT/yJL4CrWMsSj6/cokeQLlsj/wTweqQ0nbrfRDKrXc8xaYHbZMVtj+Bn84l4kjqH3uMmZI1DsT4/PjeK5EneXb37a/UJJduOEFtFqFpZvId+OaKar3QXvTuXLFrpQfJo8KvAYMqH+AbJvA0yHJjmuhRYua1JKVbkvkKwcZmleO7CuxuvBoVZP0jAwd60iw==","type":"thought_signature"},"event_type":"step.delta"}
 
 
         event: step.stop
@@ -51,7 +51,7 @@ interactions:
 
         event: step.start
 
-        data: {"index":1,"step":{"id":"XaeoQV84","type":"function_call","name":"get_weather","arguments":{}},"event_type":"step.start"}
+        data: {"index":1,"step":{"id":"NHIq59It","type":"function_call","name":"get_weather","arguments":{}},"event_type":"step.start"}
 
 
         event: step.delta
@@ -82,7 +82,7 @@ interactions:
 
         event: interaction.completed
 
-        data: {"interaction":{"id":"v1_ChdxUmNnYTkyMExiMmp1TVlQaG9mYW9BYxIXcVJjZ2E5MjBMYjJqdU1ZUGhvZmFvQWM","status":"requires_action","usage":{"total_tokens":86,"total_input_tokens":62,"input_tokens_by_modality":[{"modality":"text","tokens":62}],"total_cached_tokens":0,"total_output_tokens":24,"total_tool_use_tokens":0,"total_thought_tokens":0,"initial_input_tokens":62},"created":"2026-12-14T16:22:02Z","updated":"2026-12-14T16:22:02Z","service_tier":"standard","object":"interaction","model":"gemini-3.5-flash-lite"},"event_type":"interaction.completed"}
+        data: {"interaction":{"id":"v1_ChYwRDRwYThlVEhzakd4ZElQb19td0dREhYwRDRwYThlVEhzakd4ZElQb19td0dR","status":"requires_action","usage":{"total_tokens":86,"total_input_tokens":62,"input_tokens_by_modality":[{"modality":"text","tokens":62}],"total_cached_tokens":0,"total_output_tokens":24,"total_tool_use_tokens":0,"total_thought_tokens":0,"initial_input_tokens":62},"created":"2026-12-21T14:59:29Z","updated":"2026-12-21T14:59:29Z","service_tier":"standard","object":"interaction","model":"gemini-3.5-flash-lite"},"event_type":"interaction.completed"}
 
 
         event: done
@@ -95,15 +95,15 @@ interactions:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '2232'
+      - '2223'
       content-type:
       - text/event-stream
       date:
-      - Mon, 14 Dec 2026 16:22:02 GMT
+      - Mon, 21 Dec 2026 14:59:29 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=1005
+      - gfet4t7; dur=1186
       transfer-encoding:
       - chunked
       vary:
@@ -116,48 +116,49 @@ interactions:
       - SAMEORIGIN
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
-    body: '{"model":"gemini-3.5-flash-lite","input":[{"call_id":"XaeoQV84","result":{"forecast":"sunny"},"name":"get_weather","type":"function_result"}],"previous_interaction_id":"v1_ChdxUmNnYTkyMExiMmp1TVlQaG9mYW9BYxIXcVJjZ2E5MjBMYjJqdU1ZUGhvZmFvQWM","tools":[{"description":"Get
+    body: '{"model":"gemini-3.5-flash-lite","input":[{"call_id":"NHIq59It","result":{"forecast":"sunny"},"name":"get_weather","type":"function_result"}],"previous_interaction_id":"v1_ChYwRDRwYThlVEhzakd4ZElQb19td0dREhYwRDRwYThlVEhzakd4ZElQb19td0dR","tools":[{"description":"Get
       the current weather for a location.","name":"get_weather","parameters":{"type":"object","properties":{"location":{"type":"string"}},"required":["location"]},"type":"function"}]}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
-      - '447'
+      - '444'
       content-type:
       - application/json
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/interactions
   response:
     body:
-      string: '{"id":"v1_ChdxUmNnYTkyMExiMmp1TVlQaG9mYW9BYxIXcXhjZ2E3T2JILTNoeXRNUDRKM1NvUTQ","status":"completed","usage":{"total_tokens":112,"total_input_tokens":98,"input_tokens_by_modality":[{"modality":"text","tokens":98}],"total_cached_tokens":0,"total_output_tokens":14,"total_tool_use_tokens":0,"total_thought_tokens":0,"initial_input_tokens":98},"created":"2026-12-14T16:22:03Z","updated":"2026-12-14T16:22:03Z","service_tier":"standard","steps":[{"signature":"EqMBCqABAVjVB3tPdV+vq8j4zHhyYTU8JauDHl1U5PMjNiuDpmZD8SP0WLG2dBtLuc/YPbHuTDpRx311C0o3LEEMYVE4WQOnbOBU13ap47qS+oJobAeoqEOT8WbA/85gz6xY7WDgysecKuu96T4lAUuZHcapSkdxW6hfs+vfoy1jNUBBTIk3hk0Tg0gbJqvLZuuTAgKVJt5bEdNv5wL54pV9rJky5A==","type":"thought"},{"content":[{"text":"The
+      string: '{"id":"v1_ChYwRDRwYThlVEhzakd4ZElQb19td0dREhcwajRwYTViR0ZhQ2V1TVlQOElhRGdBTQ","status":"completed","usage":{"total_tokens":112,"total_input_tokens":98,"input_tokens_by_modality":[{"modality":"text","tokens":98}],"total_cached_tokens":0,"total_output_tokens":14,"total_tool_use_tokens":0,"total_thought_tokens":0,"initial_input_tokens":98},"created":"2026-12-21T14:59:31Z","updated":"2026-12-21T14:59:31Z","service_tier":"standard","steps":[{"signature":"EqMBCqABAVjVB3tu9wr9UICw9PXejt4nHdRVoXRnEJotEPKYczlqtRwVmEVxSOdxbv5yDHHDhUYWhBWhxr7AE/sUjw0qpHHhKI12gJu+OUX03fKvGEwgoskDl6uWZBC+OL/tXOYwWQk3hfAlAGzvLnoYp6bcazKwpJGsijydszroqbze8I+tJvIpfPABqlPX2kbLkXwYbKQjOJ5EggzRNar29VUt/g==","type":"thought"},{"content":[{"text":"The
         current weather for San Francisco, California, United States is sunny.","type":"text"}],"type":"model_output"}],"object":"interaction","model":"gemini-3.5-flash-lite"}'
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '891'
+      - '890'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:22:04 GMT
+      - Mon, 21 Dec 2026 14:59:31 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=1251
+      - gfet4t7; dur=1548
       transfer-encoding:
       - chunked
       vary:
@@ -170,6 +171,7 @@ interactions:
       - SAMEORIGIN
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

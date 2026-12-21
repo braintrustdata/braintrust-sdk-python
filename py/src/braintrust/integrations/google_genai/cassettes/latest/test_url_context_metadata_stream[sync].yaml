@@ -7,7 +7,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -17,124 +17,123 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse
   response:
     body:
       string: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"The
-        Google\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\":
-        24,\"candidatesTokenCount\": 2,\"totalTokenCount\": 26,\"promptTokensDetails\":
+        Google Gemini\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\":
+        24,\"candidatesTokenCount\": 3,\"totalTokenCount\": 27,\"promptTokensDetails\":
         [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\": \"standard\"},\"modelVersion\":
-        \"gemini-3.5-flash-lite\",\"responseId\": \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata:
-        {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" Gemini API **URL
-        Context** tool allows developers to pass URLs directly into model requests
-        so\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\":
-        24,\"candidatesTokenCount\": 19,\"totalTokenCount\": 43,\"promptTokensDetails\":
-        [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\": \"standard\"},\"modelVersion\":
-        \"gemini-3.5-flash-lite\",\"responseId\": \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata:
-        {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" the Gemini model
-        can read, extract, and analyze web page contents to enhance its responses.\\n\\nKey\"}],\"role\":
+        \"gemini-3.5-flash-lite\",\"responseId\": \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\ndata:
+        {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" API **URL Context**
+        tool enables developers to pass URLs directly to Gemini models, allowing the\"}],\"role\":
         \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 24,\"candidatesTokenCount\":
-        19,\"totalTokenCount\": 43,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        21,\"totalTokenCount\": 45,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         24}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \" aspects of the URL Context tool include:\\n\\n###
-        1. Use Cases\\n* **Extract Data:** Pull specific information (like prices,
-        names\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\":
-        24,\"candidatesTokenCount\": 48,\"totalTokenCount\": 72,\"promptTokensDetails\":
-        [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\": \"standard\"},\"modelVersion\":
-        \"gemini-3.5-flash-lite\",\"responseId\": \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata:
-        {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \", or key points)
-        from URLs.\\n* **Compare Documents:** Analyze multiple reports, articles,\"}],\"role\":
-        \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 24,\"candidatesTokenCount\":
-        48,\"totalTokenCount\": 72,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
-        24}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \" or PDFs simultaneously.\\n* **Synthesize & Create
-        Content:** Combine source URLs to generate summaries, blog\"}],\"role\": \"model\"},\"index\":
+        \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \" model to read, analyze, and use content from those
+        web pages to inform its responses.\\n\\n### Key Use\"}],\"role\": \"model\"},\"index\":
         0}],\"usageMetadata\": {\"promptTokenCount\": 24,\"candidatesTokenCount\":
-        48,\"totalTokenCount\": 72,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        21,\"totalTokenCount\": 45,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         24}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \" posts, or reports.\\n* **Analyze Code & Docs:**
-        Point to repositories or documentation to explain code or answer\"}],\"role\":
-        \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 24,\"candidatesTokenCount\":
-        48,\"totalTokenCount\": 72,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
-        24}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \" setup questions.\\n\\n### 2. How It Works\\n* **Two-Step
-        Retrieval:** The\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\":
-        {\"promptTokenCount\": 24,\"candidatesTokenCount\": 48,\"totalTokenCount\":
-        72,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\":
-        \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \" tool first checks an internal index cache for fast
-        retrieval. If a page isn't indexed (e.g., a\"}],\"role\": \"model\"},\"index\":
+        \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \" Cases\\n* **Extract Data:** Pull prices, names,
+        or key points from multiple web sources.\\n*\"}],\"role\": \"model\"},\"index\":
         0}],\"usageMetadata\": {\"promptTokenCount\": 24,\"candidatesTokenCount\":
-        72,\"totalTokenCount\": 96,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        21,\"totalTokenCount\": 45,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         24}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \" very new page), it falls back to a live fetch.\\n*
-        **Tool Combinations:** It can be\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\":
-        {\"promptTokenCount\": 24,\"candidatesTokenCount\": 72,\"totalTokenCount\":
-        96,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\":
-        \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \" combined with other tools, such as **Grounding
-        with Google Search**, allowing the model to perform broad web searches and
-        then\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\":
-        24,\"candidatesTokenCount\": 96,\"totalTokenCount\": 120,\"promptTokensDetails\":
+        \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \" **Compare Documents:** Analyze articles, reports,
+        or PDFs side-by-side to highlight differences or trends.\\n*\"}],\"role\":
+        \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 24,\"candidatesTokenCount\":
+        21,\"totalTokenCount\": 45,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        24}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
+        \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \" **Synthesize & Create Content:** Combine data from
+        multiple URLs to write blog posts, summaries, or reports.\\n* **\"}],\"role\":
+        \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 24,\"candidatesTokenCount\":
+        21,\"totalTokenCount\": 45,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        24}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
+        \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \"Analyze Code & Documentation:** Reference public
+        technical docs or GitHub links to answer questions or generate setup steps.\\n\\n###
+        How\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\":
+        24,\"candidatesTokenCount\": 21,\"totalTokenCount\": 45,\"promptTokensDetails\":
         [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\": \"standard\"},\"modelVersion\":
-        \"gemini-3.5-flash-lite\",\"responseId\": \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata:
-        {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" deeply analyze
-        specific resulting pages.\\n* **Citations & Responses:** Model outputs include
-        inline `url_\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\":
-        24,\"candidatesTokenCount\": 96,\"totalTokenCount\": 120,\"promptTokensDetails\":
+        \"gemini-3.5-flash-lite\",\"responseId\": \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\ndata:
+        {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" It Works\\n1. **Two-Step
+        Retrieval:** The tool first attempts to fetch content from an optimized internal
+        index cache. If the URL\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\":
+        {\"promptTokenCount\": 24,\"candidatesTokenCount\": 49,\"totalTokenCount\":
+        73,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\":
+        \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
+        \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \" is missing (e.g., a brand-new page), it automatically
+        falls back to a live web fetch.\\n2\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\":
+        {\"promptTokenCount\": 24,\"candidatesTokenCount\": 49,\"totalTokenCount\":
+        73,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\":
+        \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
+        \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \". **Tool Combinations:** It can be paired with other
+        built-in features, such as **Grounding with Google Search**, allowing the
+        model\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\":
+        24,\"candidatesTokenCount\": 78,\"totalTokenCount\": 102,\"promptTokensDetails\":
         [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\": \"standard\"},\"modelVersion\":
-        \"gemini-3.5-flash-lite\",\"responseId\": \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata:
-        {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"citation` annotations
-        mapping response segments back to their source URLs, alongside debugging metadata
-        (`url_context_result`)\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\":
-        {\"promptTokenCount\": 24,\"candidatesTokenCount\": 121,\"totalTokenCount\":
-        145,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\":
+        \"gemini-3.5-flash-lite\",\"responseId\": \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\ndata:
+        {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" to search the web
+        broadly and then deeply analyze specific landing pages.\\n3. **Citations &
+        Debug\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\":
+        24,\"candidatesTokenCount\": 78,\"totalTokenCount\": 102,\"promptTokensDetails\":
+        [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\": \"standard\"},\"modelVersion\":
+        \"gemini-3.5-flash-lite\",\"responseId\": \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\ndata:
+        {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"ging:** Model outputs
+        include inline `url_citation` annotations mapping response segments back to
+        source URLs. Additionally,\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\":
+        {\"promptTokenCount\": 24,\"candidatesTokenCount\": 78,\"totalTokenCount\":
+        102,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\":
         \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \" [1.\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\":
-        {\"promptTokenCount\": 24,\"candidatesTokenCount\": 121,\"totalTokenCount\":
-        145,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\":
-        \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3ubIMuYc1vvVEVL6kyiwI5YYPzYLdTHjSM3SrkeehyTvflhetdQ0nS2X+5YqSlueuRWrYmOjvg9sbVwVsXV84HaKqskkZ7rX+4v/UqNE3MyJZaPbV2jKlpkF3/Ns+pYNjDpN2m0O53X+UJdWuTmOyDaHo8Vi1gDKIawVFYrLYHkrUVJ6iW/OuoAOL3EPaAQxEsUwJv3Z5CJfZrfnA0=\"}],\"role\":
+        \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \" response metadata\"}],\"role\": \"model\"},\"index\":
+        0}],\"usageMetadata\": {\"promptTokenCount\": 24,\"candidatesTokenCount\":
+        80,\"totalTokenCount\": 104,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        24}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
+        \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3v7qu0EtqDpuiIKrNvvoe4aThCO1K11rrtZAtHyGfC+jZxbtlNbI6UbE+upRuG/MeTUrtn5wWm//zs13PA56bGdqiVX3JAkADRjV4+Tm0E3mG6jJYu/G9AwQvGQO6zEj1KG0Akr5y73mP0jfVWUW0DhjODPZSMJOp4O5XujDAl998ETwNDM1QWO+VSCsH258HtH83MZKVtkvtKuHHA=\"}],\"role\":
         \"model\"},\"finishReason\": \"MAX_TOKENS\",\"index\": 0,\"groundingMetadata\":
         {\"groundingChunks\": [{\"web\": {\"uri\": \"https://aistudio.google.com/docs/url-context\",\"title\":
         \"URL context - Gemini API | Google AI Studio\"}}],\"groundingSupports\":
-        [{\"segment\": {\"endIndex\": 196,\"text\": \"The Google Gemini API **URL
-        Context** tool allows developers to pass URLs directly into model requests
-        so the Gemini model can read, extract, and analyze web page contents to enhance
-        its responses\"},\"groundingChunkIndices\": [0]},{\"segment\": {\"startIndex\":
-        264,\"endIndex\": 353,\"text\": \"**Extract Data:** Pull specific information
-        (like prices, names, or key points) from URLs\"},\"groundingChunkIndices\":
-        [0]},{\"segment\": {\"startIndex\": 357,\"endIndex\": 438,\"text\": \"**Compare
-        Documents:** Analyze multiple reports, articles, or PDFs simultaneously\"},\"groundingChunkIndices\":
-        [0]},{\"segment\": {\"startIndex\": 442,\"endIndex\": 540,\"text\": \"**Synthesize
-        & Create Content:** Combine source URLs to generate summaries, blog posts,
-        or reports\"},\"groundingChunkIndices\": [0]},{\"segment\": {\"startIndex\":
-        544,\"endIndex\": 649,\"text\": \"**Analyze Code & Docs:** Point to repositories
-        or documentation to explain code or answer setup questions\"},\"groundingChunkIndices\":
-        [0]},{\"segment\": {\"startIndex\": 764,\"endIndex\": 842,\"text\": \"If a
-        page isn't indexed (e.g., a very new page), it falls back to a live fetch\"},\"groundingChunkIndices\":
-        [0]},{\"segment\": {\"startIndex\": 846,\"endIndex\": 1045,\"text\": \"**Tool
-        Combinations:** It can be combined with other tools, such as **Grounding with
-        Google Search**, allowing the model to perform broad web searches and then
-        deeply analyze specific resulting pages\"},\"groundingChunkIndices\": [0]}]},\"urlContextMetadata\":
+        [{\"segment\": {\"endIndex\": 199,\"text\": \"The Google Gemini API **URL
+        Context** tool enables developers to pass URLs directly to Gemini models,
+        allowing the model to read, analyze, and use content from those web pages
+        to inform its responses\"},\"groundingChunkIndices\": [0]},{\"segment\": {\"startIndex\":
+        222,\"endIndex\": 299,\"text\": \"**Extract Data:** Pull prices, names, or
+        key points from multiple web sources\"},\"groundingChunkIndices\": [0]},{\"segment\":
+        {\"startIndex\": 303,\"endIndex\": 408,\"text\": \"**Compare Documents:**
+        Analyze articles, reports, or PDFs side-by-side to highlight differences or
+        trends\"},\"groundingChunkIndices\": [0]},{\"segment\": {\"startIndex\": 412,\"endIndex\":
+        519,\"text\": \"**Synthesize & Create Content:** Combine data from multiple
+        URLs to write blog posts, summaries, or reports\"},\"groundingChunkIndices\":
+        [0]},{\"segment\": {\"startIndex\": 523,\"endIndex\": 648,\"text\": \"**Analyze
+        Code & Documentation:** Reference public technical docs or GitHub links to
+        answer questions or generate setup steps\"},\"groundingChunkIndices\": [0]},{\"segment\":
+        {\"startIndex\": 776,\"endIndex\": 871,\"text\": \"If the URL is missing (e.g.,
+        a brand-new page), it automatically falls back to a live web fetch\"},\"groundingChunkIndices\":
+        [0]},{\"segment\": {\"startIndex\": 876,\"endIndex\": 1079,\"text\": \"**Tool
+        Combinations:** It can be paired with other built-in features, such as **Grounding
+        with Google Search**, allowing the model to search the web broadly and then
+        deeply analyze specific landing pages\"},\"groundingChunkIndices\": [0]},{\"segment\":
+        {\"startIndex\": 1084,\"endIndex\": 1212,\"text\": \"**Citations & Debugging:**
+        Model outputs include inline `url_citation` annotations mapping response segments
+        back to source URLs\"},\"groundingChunkIndices\": [0]}]},\"urlContextMetadata\":
         {\"urlMetadata\": [{\"retrievedUrl\": \"https://aistudio.google.com/docs/url-context\",\"urlRetrievalStatus\":
         \"URL_RETRIEVAL_STATUS_SUCCESS\"}]}}],\"usageMetadata\": {\"promptTokenCount\":
         24,\"candidatesTokenCount\": 296,\"totalTokenCount\": 320,\"promptTokensDetails\":
         [{\"modality\": \"TEXT\",\"tokenCount\": 24}],\"serviceTier\": \"standard\"},\"modelVersion\":
-        \"gemini-3.5-flash-lite\",\"responseId\": \"kRcga9W-MfuEuMYPttO8uAI\"}\r\n\r\n"
+        \"gemini-3.5-flash-lite\",\"responseId\": \"tz4pa8GlLMjGxdIP2r-R-Q0\"}\r\n\r\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
@@ -143,11 +142,11 @@ interactions:
       content-type:
       - text/event-stream
       date:
-      - Mon, 14 Dec 2026 16:21:38 GMT
+      - Mon, 21 Dec 2026 14:59:04 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=1108
+      - gfet4t7; dur=1202
       transfer-encoding:
       - chunked
       vary:
@@ -160,6 +159,7 @@ interactions:
       - SAMEORIGIN
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

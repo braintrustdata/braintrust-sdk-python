@@ -6,7 +6,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -16,9 +16,9 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1/models/there-is-no-such-model:generateContent
   response:
@@ -35,11 +35,11 @@ interactions:
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 14 Dec 2026 16:20:05 GMT
+      - Mon, 21 Dec 2026 14:58:29 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=71
+      - gfet4t7; dur=68
       transfer-encoding:
       - chunked
       vary:
@@ -52,6 +52,7 @@ interactions:
       - SAMEORIGIN
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 404
       message: Not Found

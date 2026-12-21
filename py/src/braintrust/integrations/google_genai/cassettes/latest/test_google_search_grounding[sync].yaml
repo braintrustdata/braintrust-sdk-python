@@ -7,7 +7,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -17,23 +17,23 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
   response:
     body:
       string: "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\":
         [\n          {\n            \"text\": \"The population of Tokyo depends on
-        how the boundaries are measured:\\n\\n* **Tokyo Metropolis (City Proper /
-        Prefecture):** Home to approximately **14.2 million to 14.3 million people**.
-        This encompasses the entire administrative area governed by the Tokyo Metropolitan
-        Government, including its 23 special wards, surrounding cities, towns, and
-        outlying islands. \\n* **Greater Tokyo / Metropolitan Area:** If you include
-        the wider urban sprawl spanning into neighboring prefectures, the population
-        is estimated to be roughly **33 million people**, making it one of the largest
-        metropolitan regions in the world.\",\n            \"thoughtSignature\": \"EqQBCqEBAVjVB3tWHe6vVYrGrtoJE4HqLZsefJVRjXKxZsS4sRr8JKwZc6agTcGgZX0zJKcFU+NVxJf/ckSs/AoZdONDNd3UzHJpKagqMECErvjYoo1mM75LT2q5GzaSTqFQBC3NEywPa9ZUnaqbXkunFOR86t89s7NMXdpOPX+oZ5fDRwXw6r4YY0/4LPpVNrJ7bnLj2yISCMtFmiHC88/aL2kT5WA=\"\n
+        how the boundaries are defined:\\n\\n* **Tokyo Metropolis (Prefecture proper):**
+        Home to approximately **14.2 million** people. \\n* **The 23 Special Wards
+        (The historic core/city center):** Accounts for roughly **10 million** residents.\\n*
+        **The Greater Tokyo Area (Metropolitan / Urban Agglomeration area):** Depending
+        on the statistical source, the wider metropolitan area ranges from roughly
+        **33.4 million** (under updated United Nations urban agglomeration metrics)
+        up to nearly **37 million** people when including commuter towns and surrounding
+        prefectures.\",\n            \"thoughtSignature\": \"EqMBCqABAVjVB3tie/IeRorrmZ4uPKBeKBwSOChuyL5bx8b3n9BgasrUHI8eiu406XQOAtG7q98w9vYvvHJ4VY5xHYWyHibPM8xmBl9XhfFRP0GQUHUyT50oXR8oG7sRm47HWKZ1M54GGMx8yn/qEvcIsZhuoX+AZrK3eLZcnd/UMf5gwHx+eVsC5KX5dsEY6+sB6Ey20d3IptowSiNxd24y7DMlYA==\"\n
         \         }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\":
         \"STOP\",\n      \"index\": 0,\n      \"groundingMetadata\": {\n        \"searchEntryPoint\":
         {\n          \"renderedContent\": \"\\u003cstyle\\u003e\\n.container {\\n
@@ -98,53 +98,59 @@ interactions:
         0-11.01 3.4-13.45 8.36l5.03 3.85A8.86 8.86 0 0 1 24 14.14z\\\" fill=\\\"#EA4335\\\"/\\u003e\\n
         \   \\u003c/svg\\u003e\\n    \\u003cdiv class=\\\"gradient-container\\\"\\u003e\\u003cdiv
         class=\\\"gradient\\\"\\u003e\\u003c/div\\u003e\\u003c/div\\u003e\\n  \\u003c/div\\u003e\\n
-        \ \\u003cdiv class=\\\"carousel\\\"\\u003e\\n\\u003ca class=\\\"chip\\\" href=\\\"https://www.google.com/search?q=Tokyo+current+population+2025+2026&client=app-vertex-grounding&safesearch=active\\\"\\u003eTokyo
-        current population 2025 2026\\u003c/a\\u003e\\n  \\u003c/div\\u003e\\n\\u003c/div\\u003e\"\n
+        \ \\u003cdiv class=\\\"carousel\\\"\\u003e\\n\\u003ca class=\\\"chip\\\" href=\\\"https://www.google.com/search?q=Tokyo+population+current&client=app-vertex-grounding&safesearch=active\\\"\\u003eTokyo
+        population current\\u003c/a\\u003e\\n\\u003ca class=\\\"chip\\\" href=\\\"https://www.google.com/search?q=Tokyo+population+latest+data&client=app-vertex-grounding&safesearch=active\\\"\\u003eTokyo
+        population latest data\\u003c/a\\u003e\\n  \\u003c/div\\u003e\\n\\u003c/div\\u003e\"\n
         \       },\n        \"groundingChunks\": [\n          {\n            \"web\":
-        {\n              \"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGKnZX8vN0weCX9zJGUJFEYRzwCCjqL9-NmYumaoOkQm-oesPVZV6n0ZtSRi7-spUHFyMbiOZZxHLTNgZHH1XCSPNCw1XLnOz4ULHoIKky0gcJP4Hk1IgMd8T0kdkdXU5yuWQM0r5WpaPg=\",\n
+        {\n              \"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQG_qtRkBSL-ULiJSUK2c-TrsJlXwwYE1NFWtWN_K_cDV8wkDGx1w5sYXlo8cVMO4jVVEziBIHvHquhOGJ7DOMctmrfuIto_faBeaFPlApTX213J2blEDcqgzNK6jFtEMuFd6ludg-9caPQ=\",\n
         \             \"title\": \"wikipedia.org\"\n            }\n          },\n
-        \         {\n            \"web\": {\n              \"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF7U9DXm47-nD9H2rkG8_aPPthzmwYMQbxwWM9gKObnvwLyXWfsV3v2goqIPZ2Rtz5hxCZjxV_rhx162MCNWnO9sTkfro1rVT-vGQuR6idQ17I_GGjlbwKe2A==\",\n
-        \             \"title\": \"wikipedia.org\"\n            }\n          },\n
-        \         {\n            \"web\": {\n              \"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEUjTxlnzq3thoNDvwjUIaHIrO1vkh1H12EemwLhuE3NYjrPMW8uWqSbGTXd_dX4UGyhfhdFAOrz0wFK2Gqimkb86xoKW27ENaI1bQ8NNJSIrvxoaTm_XR0RK3XtzBJGGjxBCD4ZQ7fmTc=\",\n
-        \             \"title\": \"kashikapedia.com\"\n            }\n          },\n
-        \         {\n            \"web\": {\n              \"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGLTIskku4tQpsKpExXRbtP8yCySqegKWE-RgdGJW4ZIJSiUPyHZPbqBlAGzJ-mYYcvKewqeE7BkHxIYIAgiTiquO0b310Y9_leKJJHHIU_zW2Th3XXM_sF-BturQaXcPtq9-i-LZ3r3DwUMGoZemKE1YbZpH5Lkq893mdVV3MANFIKoFR_q2pnj341q5E_ua937WkKFUWomECiFF4xb7_Ce6Kikxq5e7sGvA==\",\n
-        \             \"title\": \"forbes.com\"\n            }\n          }\n        ],\n
-        \       \"groundingSupports\": [\n          {\n            \"segment\": {\n
-        \             \"startIndex\": 71,\n              \"endIndex\": 181,\n              \"text\":
-        \"**Tokyo Metropolis (City Proper / Prefecture):** Home to approximately **14.2
-        million to 14.3 million people**\"\n            },\n            \"groundingChunkIndices\":
-        [\n              0,\n              1\n            ]\n          },\n          {\n
-        \           \"segment\": {\n              \"startIndex\": 183,\n              \"endIndex\":
-        357,\n              \"text\": \"This encompasses the entire administrative
-        area governed by the Tokyo Metropolitan Government, including its 23 special
-        wards, surrounding cities, towns, and outlying islands\"\n            },\n
-        \           \"groundingChunkIndices\": [\n              2\n            ]\n
-        \         },\n          {\n            \"segment\": {\n              \"startIndex\":
-        362,\n              \"endIndex\": 605,\n              \"text\": \"**Greater
-        Tokyo / Metropolitan Area:** If you include the wider urban sprawl spanning
-        into neighboring prefectures, the population is estimated to be roughly **33
-        million people**, making it one of the largest metropolitan regions in the
-        world\"\n            },\n            \"groundingChunkIndices\": [\n              1,\n
-        \             3\n            ]\n          }\n        ],\n        \"webSearchQueries\":
-        [\n          \"Tokyo current population 2025 2026\"\n        ]\n      }\n
-        \   }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\": 11,\n    \"candidatesTokenCount\":
-        153,\n    \"totalTokenCount\": 164,\n    \"promptTokensDetails\": [\n      {\n
-        \       \"modality\": \"TEXT\",\n        \"tokenCount\": 11\n      }\n    ],\n
-        \   \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\": \"gemini-3.5-flash-lite\",\n
-        \ \"responseId\": \"lRcga9z2LZfDxdIP2suO-AY\"\n}\n"
+        \         {\n            \"web\": {\n              \"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHoVaQTB_TYRatnWj1b-ONNnACDK37q3EXFkhy74iBWG6oEl4Q43z1QTtwiqNnkVUiO_pEU4j6dWuZOGYYt0dxInZY967pr3BKR1FngXpOtCJq8ALkAQPCy60BT8hqRf9Veg3um3MRwIquDa7si93OrwNa_1EixqfKanwc7\",\n
+        \             \"title\": \"citypopulation.de\"\n            }\n          },\n
+        \         {\n            \"web\": {\n              \"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFVC96y5uA7Gl55BgZL_4LPFw1m-SDRK0H_32Q-0pHetZHTUFhYLbdHM36sZ6ckEped0F7obS6RZ--MPcFuijmvXeM4lrbQ_tHBqMSzP7J-iPibwV72MSa66AynzLqxtPE=\",\n
+        \             \"title\": \"nippon.com\"\n            }\n          },\n          {\n
+        \           \"web\": {\n              \"uri\": \"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEwCylBXvXehEMPt1pb15D_OqIsE2CkoIuzWt9Re9-Jer_Ax_DqsowoVRckTOimTj5TSrI7ExTO6M4pKTC8sHxTSWSb8krFIHDYoV-c5Jh0d3zo6vTN-cNidAJcZ13O8qjCQmyIymYzFXYoIeTyeqItiOR0vhZnOHE-ajZClT4=\",\n
+        \             \"title\": \"macrotrends.net\"\n            }\n          }\n
+        \       ],\n        \"groundingSupports\": [\n          {\n            \"segment\":
+        {\n              \"startIndex\": 70,\n              \"endIndex\": 157,\n              \"text\":
+        \"**Tokyo Metropolis (Prefecture proper):** Home to approximately **14.2 million**
+        people\"\n            },\n            \"groundingChunkIndices\": [\n              0\n
+        \           ]\n          },\n          {\n            \"segment\": {\n              \"startIndex\":
+        162,\n              \"endIndex\": 265,\n              \"text\": \"**The 23
+        Special Wards (The historic core/city center):** Accounts for roughly **10
+        million** residents\"\n            },\n            \"groundingChunkIndices\":
+        [\n              1\n            ]\n          },\n          {\n            \"segment\":
+        {\n              \"startIndex\": 269,\n              \"endIndex\": 499,\n
+        \             \"text\": \"**The Greater Tokyo Area (Metropolitan / Urban Agglomeration
+        area):** Depending on the statistical source, the wider metropolitan area
+        ranges from roughly **33.4 million** (under updated United Nations urban agglomeration
+        metrics)\"\n            },\n            \"groundingChunkIndices\": [\n              2\n
+        \           ]\n          },\n          {\n            \"segment\": {\n              \"startIndex\":
+        269,\n              \"endIndex\": 592,\n              \"text\": \"**The Greater
+        Tokyo Area (Metropolitan / Urban Agglomeration area):** Depending on the statistical
+        source, the wider metropolitan area ranges from roughly **33.4 million** (under
+        updated United Nations urban agglomeration metrics) up to nearly **37 million**
+        people when including commuter towns and surrounding prefectures\"\n            },\n
+        \           \"groundingChunkIndices\": [\n              3\n            ]\n
+        \         }\n        ],\n        \"webSearchQueries\": [\n          \"Tokyo
+        population current\",\n          \"Tokyo population latest data\"\n        ]\n
+        \     }\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\": 11,\n
+        \   \"candidatesTokenCount\": 156,\n    \"totalTokenCount\": 167,\n    \"promptTokensDetails\":
+        [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 11\n
+        \     }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\":
+        \"gemini-3.5-flash-lite\",\n  \"responseId\": \"vD4pa-68Dciv5NoP4_W9oQI\"\n}\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '9307'
+      - '9875'
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 14 Dec 2026 16:21:43 GMT
+      - Mon, 21 Dec 2026 14:59:10 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=1758
+      - gfet4t7; dur=1948
       transfer-encoding:
       - chunked
       vary:
@@ -159,6 +165,7 @@ interactions:
       - standard
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

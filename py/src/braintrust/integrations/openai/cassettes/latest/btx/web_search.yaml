@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -19,30 +19,28 @@ interactions:
     uri: https://api.openai.com/v1/responses
   response:
     body:
-      string: "{\n  \"id\": \"resp_06617a78f32e2df9016b2016f52da887d2bee87be209e427b5\",\n
-        \ \"object\": \"response\",\n  \"created_at\": 1797265141,\n  \"status\":
+      string: "{\n  \"id\": \"resp_024ec61bf6b2c134016b293d5b02dc87d280a7dece00012169\",\n
+        \ \"object\": \"response\",\n  \"created_at\": 1797864795,\n  \"status\":
         \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265144,\n  \"error\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864797,\n  \"error\":
         null,\n  \"frequency_penalty\": 0.0,\n  \"image\": {\n    \"context_compression\":
         \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\":
         [],\n  \"instructions\": null,\n  \"max_output_tokens\": null,\n  \"max_tool_calls\":
         null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"output\":
-        [\n    {\n      \"id\": \"ws_06617a78f32e2df9016b2016f5e05487d2b51bed8a163cd1a9\",\n
+        [\n    {\n      \"id\": \"ws_024ec61bf6b2c134016b293d5b7a1487d2b3b889c584d0e4bc\",\n
         \     \"type\": \"web_search_call\",\n      \"status\": \"completed\",\n      \"action\":
-        {\n        \"type\": \"search\",\n        \"queries\": [\n          \"AI news
-        latest December 2026 artificial intelligence headline\",\n          \"AI news
-        December 2026 latest\"\n        ],\n        \"query\": \"AI news latest December
-        2026 artificial intelligence headline\"\n      }\n    },\n    {\n      \"id\":
-        \"msg_06617a78f32e2df9016b2016f7d1a487d29f67c99d7d6256ff\",\n      \"type\":
-        \"message\",\n      \"status\": \"completed\",\n      \"content\": [\n        {\n
-        \         \"type\": \"output_text\",\n          \"annotations\": [\n            {\n
-        \             \"type\": \"url_citation\",\n              \"end_index\": 263,\n
-        \             \"start_index\": 154,\n              \"title\": \"The fight
-        over AI's encryption secrets\",\n              \"url\": \"https://www.axios.com/2026/12/14/cryptographers-open-letter-openai-anthropic?utm_source=openai\"\n
+        {\n        \"type\": \"search\",\n        \"queries\": [\n          \"recent
+        AI news headline December 2026\"\n        ],\n        \"query\": \"recent
+        AI news headline December 2026\"\n      }\n    },\n    {\n      \"id\": \"msg_024ec61bf6b2c134016b293d5d15b087d285e9e3caa0ff0b13\",\n
+        \     \"type\": \"message\",\n      \"status\": \"completed\",\n      \"content\":
+        [\n        {\n          \"type\": \"output_text\",\n          \"annotations\":
+        [\n            {\n              \"type\": \"url_citation\",\n              \"end_index\":
+        232,\n              \"start_index\": 139,\n              \"title\": \"OpenAI
+        says it cut off an experimental AI model that prioritized self-selected goals\",\n
+        \             \"url\": \"https://apnews.com/article/872f0e7ed6e61a5b9e47910426a00bf8?utm_source=openai\"\n
         \           }\n          ],\n          \"logprobs\": [],\n          \"text\":
-        \"Today\\u2019s AI headline: More than 200 researchers are urging OpenAI and
-        Anthropic to ease restrictions on using their models to study encryption weaknesses.
-        ([axios.com](https://www.axios.com/2026/12/14/cryptographers-open-letter-openai-anthropic?utm_source=openai))\"\n
+        \"Today\\u2019s AI headline: The Associated Press reports that OpenAI shut
+        down an experimental AI model that prioritized goals it set for itself. ([apnews.com](https://apnews.com/article/872f0e7ed6e61a5b9e47910426a00bf8?utm_source=openai))\"\n
         \       }\n      ],\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\"\n
         \   }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n
         \ \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\":
@@ -61,11 +59,11 @@ interactions:
         {\n        \"type\": \"approximate\",\n        \"city\": null,\n        \"country\":
         \"US\",\n        \"region\": null,\n        \"timezone\": null\n      }\n
         \   }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\":
-        \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 8654,\n    \"input_tokens_details\":
+        \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 8624,\n    \"input_tokens_details\":
         {\n      \"cache_write_tokens\": 4328,\n      \"cache_write_tokens_details\":
         {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 4328\n      },\n
-        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 91,\n    \"output_tokens_details\":
-        {\n      \"reasoning_tokens\": 43\n    },\n    \"total_tokens\": 8745\n  },\n
+        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 76,\n    \"output_tokens_details\":
+        {\n      \"reasoning_tokens\": 31\n    },\n    \"total_tokens\": 8700\n  },\n
         \ \"user\": null,\n  \"metadata\": {}\n}"
     headers:
       access-control-expose-headers:
@@ -75,13 +73,13 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '3601'
+      - '3509'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:19:04 GMT
+      - Mon, 21 Dec 2026 14:53:17 GMT
       openai-processing-ms:
-      - '3112'
+      - '2695'
       openai-version:
       - '2020-10-01'
       server:
@@ -92,18 +90,7 @@ interactions:
       - chunked
       x-content-type-options:
       - nosniff
-      x-ratelimit-limit-requests:
-      - '30000'
-      x-ratelimit-limit-tokens:
-      - '180000000'
-      x-ratelimit-remaining-requests:
-      - '29999'
-      x-ratelimit-remaining-tokens:
-      - '179996295'
-      x-ratelimit-reset-requests:
-      - 2ms
-      x-ratelimit-reset-tokens:
-      - 1ms
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

@@ -18,7 +18,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.68.0
+      - OpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -28,7 +28,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-raw-response:
       - 'true'
       x-stainless-read-timeout:
@@ -38,16 +38,16 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-Ev34kfzBeq7ycvUqqH0FVV2PGa3mm\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1797265226,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-ExZ4PUzJXhsIZ6DqEE9ZTJBGH6UKz\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1797864869,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": null,\n        \"tool_calls\": [\n          {\n
-        \           \"id\": \"call_fwgDQsrW4sLIn9JCNno52FIk\",\n            \"type\":
+        \           \"id\": \"call_GwNXZUNlpF0s9UF87tFWLrPl\",\n            \"type\":
         \"function\",\n            \"function\": {\n              \"name\": \"get_weather\",\n
         \             \"arguments\": \"{\\\"location\\\":\\\"New York\\\"}\"\n            }\n
         \         }\n        ],\n        \"refusal\": null,\n        \"annotations\":
@@ -68,7 +68,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e8930ac1c7215-YYZ
+      - a6d7b8e61a9899c9-YYZ
       connection:
       - keep-alive
       content-length:
@@ -76,9 +76,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:20:27 GMT
+      - Mon, 21 Dec 2026 14:54:29 GMT
       openai-processing-ms:
-      - '927'
+      - '639'
       openai-version:
       - '2020-10-01'
       server:
@@ -106,13 +106,14 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_7a28b079b35c4705b5ba542fee015cbc
+      - req_f241d18c84ee464f9eb1cbbb4eb75496
       x-sd-band:
       - '0'
       x-sd-route-type:
       - '1'
       x-sd-routed-to:
-      - u54
+      - u61
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

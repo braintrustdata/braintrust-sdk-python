@@ -5,7 +5,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - managed-agents-2026-04-01
       anthropic-version:
@@ -15,7 +15,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -25,7 +25,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -33,7 +33,7 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: GET
@@ -49,7 +49,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82b37e5da450-YYZ
+      - a6d7b4a34cbbaaf1-YYZ
       connection:
       - keep-alive
       content-length:
@@ -59,13 +59,13 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:16:00 GMT
+      - Mon, 21 Dec 2026 14:51:34 GMT
       request-id:
-      - req_011Ci1vAdsVEZ4rLX6T3tgPZ
+      - req_011CiF4PbC6ogDQAxvG7zUVn
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=88
+      - x-originResponse;dur=86
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
@@ -74,6 +74,7 @@ interactions:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -85,7 +86,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - managed-agents-2026-04-01
       anthropic-version:
@@ -99,7 +100,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -109,7 +110,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -117,17 +118,17 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: POST
     uri: https://api.anthropic.com/v1/agents
   response:
     body:
-      string: '{"archived_at":null,"created_at":"2026-12-14T16:16:00.758838Z","description":"Uses
-        bash for a single arithmetic command","execution_identity":{"type":"service_account"},"id":"agent_01G9b5CNioBswU65CNasyjMo","mcp_servers":[],"metadata":{},"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent-bash","skills":[],"system":"For
+      string: '{"archived_at":null,"created_at":"2026-12-21T14:51:34.478965Z","description":"Uses
+        bash for a single arithmetic command","execution_identity":{"type":"service_account"},"id":"agent_014xr48deH2vBHod6GUfYvMn","mcp_servers":[],"metadata":{},"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent-bash","skills":[],"system":"For
         arithmetic requests, use exactly one bash command and then answer with only
-        the numeric result.","tools":[{"configs":[{"enabled":true,"name":"bash","permission_policy":{"type":"always_allow"},"type":"bash"}],"default_config":{"enabled":false,"permission_policy":{"type":"always_allow"}},"type":"agent_toolset_20260401"}],"type":"agent","updated_at":"2026-12-14T16:16:00.758838Z","version":1}'
+        the numeric result.","tools":[{"configs":[{"enabled":true,"name":"bash","permission_policy":{"type":"always_allow"},"type":"bash"}],"default_config":{"enabled":false,"permission_policy":{"type":"always_allow"}},"type":"agent_toolset_20260401"}],"type":"agent","updated_at":"2026-12-21T14:51:34.478965Z","version":1}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -138,13 +139,13 @@ interactions:
       anthropic-ratelimit-requests-remaining:
       - '296'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:16:58Z'
+      - '2026-12-21T14:52:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82b45f88a450-YYZ
+      - a6d7b4a43d3daaf1-YYZ
       connection:
       - keep-alive
       content-length:
@@ -154,30 +155,31 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:16:00 GMT
+      - Mon, 21 Dec 2026 14:51:34 GMT
       request-id:
-      - req_011Ci1vAeVwN1U2h3cwCkxSH
+      - req_011CiF4Pbp4DMKcrQhq3tt64
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=73
+      - x-originResponse;dur=56
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
-    body: '{"agent":"agent_01G9b5CNioBswU65CNasyjMo","environment_id":"env_012W55H8BqqsSgp2XJ3uQmBK","metadata":{"purpose":"test"},"title":"Issue
+    body: '{"agent":"agent_014xr48deH2vBHod6GUfYvMn","environment_id":"env_012W55H8BqqsSgp2XJ3uQmBK","metadata":{"purpose":"test"},"title":"Issue
       259 event stream"}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - managed-agents-2026-04-01
       anthropic-version:
@@ -191,7 +193,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -201,7 +203,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -209,17 +211,17 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: POST
     uri: https://api.anthropic.com/v1/sessions
   response:
     body:
-      string: '{"agent":{"description":"Uses bash for a single arithmetic command","execution_identity":{"type":"service_account"},"id":"agent_01G9b5CNioBswU65CNasyjMo","mcp_servers":[],"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent-bash","skills":[],"system":"For
+      string: '{"agent":{"description":"Uses bash for a single arithmetic command","execution_identity":{"type":"service_account"},"id":"agent_014xr48deH2vBHod6GUfYvMn","mcp_servers":[],"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent-bash","skills":[],"system":"For
         arithmetic requests, use exactly one bash command and then answer with only
-        the numeric result.","tools":[{"configs":[{"enabled":true,"name":"bash","permission_policy":{"type":"always_allow"},"type":"bash"}],"default_config":{"enabled":false,"permission_policy":{"type":"always_allow"}},"type":"agent_toolset_20260401"}],"type":"agent","version":1},"archived_at":null,"async_tools":{"type":"disabled"},"budget":null,"created_at":"2026-12-14T16:16:01.039894Z","environment_id":"env_012W55H8BqqsSgp2XJ3uQmBK","id":"sesn_01Hg1DUqq3YvndcrMwrvJ4A8","metadata":{"purpose":"test"},"outcome_evaluations":[],"resources":[],"stats":{"active_seconds":0,"duration_seconds":0},"status":"idle","title":"Issue
-        259 event stream","type":"session","updated_at":"2026-12-14T16:16:01.039894Z","usage":{"active_seconds":0,"cache_creation":null,"cache_read_input_tokens":0,"input_tokens":0,"list_cost":{"amount":"0","currency":"USD"},"output_tokens":0,"server_tool_use":{"web_fetch_requests":0,"web_search_requests":0}},"vault_ids":[]}'
+        the numeric result.","tools":[{"configs":[{"enabled":true,"name":"bash","permission_policy":{"type":"always_allow"},"type":"bash"}],"default_config":{"enabled":false,"permission_policy":{"type":"always_allow"}},"type":"agent_toolset_20260401"}],"type":"agent","version":1},"archived_at":null,"async_tools":{"type":"disabled"},"budget":null,"created_at":"2026-12-21T14:51:34.763747Z","environment_id":"env_012W55H8BqqsSgp2XJ3uQmBK","id":"sesn_01UybQb7t5uGB5xJTybmfc9J","metadata":{"purpose":"test"},"outcome_evaluations":[],"resources":[],"stats":{"active_seconds":0,"duration_seconds":0},"status":"idle","title":"Issue
+        259 event stream","type":"session","updated_at":"2026-12-21T14:51:34.763747Z","usage":{"active_seconds":0,"cache_creation":null,"cache_read_input_tokens":0,"input_tokens":0,"list_cost":{"amount":"0","currency":"USD"},"output_tokens":0,"server_tool_use":{"web_fetch_requests":0,"web_search_requests":0}},"vault_ids":[]}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -230,13 +232,13 @@ interactions:
       anthropic-ratelimit-requests-remaining:
       - '295'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:16:58Z'
+      - '2026-12-21T14:52:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82b5890da450-YYZ
+      - a6d7b4a55dc6aaf1-YYZ
       connection:
       - keep-alive
       content-length:
@@ -246,19 +248,20 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:16:01 GMT
+      - Mon, 21 Dec 2026 14:51:34 GMT
       request-id:
-      - req_011Ci1vAfHZrbeVjnN7BWiH3
+      - req_011CiF4PcahWnMrKB4mtv2Uv
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=344
+      - x-originResponse;dur=321
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -283,7 +286,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -293,7 +296,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -301,15 +304,15 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: POST
-    uri: https://api.anthropic.com/v1/sessions/sesn_01Hg1DUqq3YvndcrMwrvJ4A8/events
+    uri: https://api.anthropic.com/v1/sessions/sesn_01UybQb7t5uGB5xJTybmfc9J/events
   response:
     body:
       string: '{"data":[{"content":[{"text":"Use bash once to print 2+2, then reply
-        with only the number.","type":"text"}],"id":"sevt_01CFfHdFkwpyL5BC6gV8NLCj","type":"user.message"}]}'
+        with only the number.","type":"text"}],"id":"sevt_01Q5QJHZwgA4fWbEgHUSkF9N","type":"user.message"}]}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -320,7 +323,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82b8eba7ac99-YYZ
+      - a6d7b4a7fd48aac8-YYZ
       connection:
       - keep-alive
       content-security-policy:
@@ -328,19 +331,20 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:16:01 GMT
+      - Mon, 21 Dec 2026 14:51:35 GMT
       request-id:
-      - req_011Ci1vAhbE7Psu5V9HsuNPp
+      - req_011CiF4PeNqf7bNMYETQWuBK
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=134
+      - x-originResponse;dur=127
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -360,7 +364,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -370,7 +374,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -378,11 +382,11 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: GET
-    uri: https://api.anthropic.com/v1/sessions/sesn_01Hg1DUqq3YvndcrMwrvJ4A8/events/stream
+    uri: https://api.anthropic.com/v1/sessions/sesn_01UybQb7t5uGB5xJTybmfc9J/events/stream
   response:
     body:
       string: ': connected
@@ -390,69 +394,69 @@ interactions:
 
         event: message
 
-        data: {"id":"sevt_01RzAXLudnxT28BqMz7zHzzg","processed_at":"2026-12-14T16:16:01.792566Z","type":"session.status_running"}
+        data: {"id":"sevt_015yFhcbir3nbX6vujYsT3NW","processed_at":"2026-12-21T14:51:35.285536Z","type":"session.status_running"}
 
 
         event: message
 
-        data: {"agent_name":"braintrust-sdk-managed-agent-bash","id":"sevt_01GSd6K4xKmL5Qyd2WF1GHrF","processed_at":"2026-12-14T16:16:01.792567Z","session_thread_id":"sthr_019iZxAJnwUptLHfJNuFm6aJ","type":"session.thread_status_running"}
+        data: {"agent_name":"braintrust-sdk-managed-agent-bash","id":"sevt_01USjwBMA68MgPXuX3iVHe58","processed_at":"2026-12-21T14:51:35.285537Z","session_thread_id":"sthr_01MLD9xTHkSGUtTkVi79sZHL","type":"session.thread_status_running"}
 
 
         event: message
 
         data: {"content":[{"text":"Use bash once to print 2+2, then reply with only
-        the number.","type":"text"}],"id":"sevt_01CFfHdFkwpyL5BC6gV8NLCj","processed_at":"2026-12-14T16:16:01.960629Z","type":"user.message"}
+        the number.","type":"text"}],"id":"sevt_01Q5QJHZwgA4fWbEgHUSkF9N","processed_at":"2026-12-21T14:51:35.351185Z","type":"user.message"}
 
 
         event: message
 
-        data: {"id":"sevt_016bSwDPqWKZNSBHnBcDwZux","processed_at":"2026-12-14T16:16:01.960630Z","type":"span.model_request_start"}
+        data: {"id":"sevt_016Wyok6KUAirvAp8RaiPykc","processed_at":"2026-12-21T14:51:35.351186Z","type":"span.model_request_start"}
 
 
         event: message
 
-        data: {"id":"sevt_015Nx3ok3TuKy17gSqyBLijf","is_error":false,"model_request_start_id":"sevt_016bSwDPqWKZNSBHnBcDwZux","model_usage":{"cache_creation_input_tokens":4412,"cache_read_input_tokens":0,"input_tokens":4,"output_tokens":71,"speed":"standard"},"processed_at":"2026-12-14T16:16:02.287788Z","type":"span.model_request_end"}
+        data: {"id":"sevt_01DfZFSR9FVLsroyWh8bRu8U","is_error":false,"model_request_start_id":"sevt_016Wyok6KUAirvAp8RaiPykc","model_usage":{"cache_creation_input_tokens":4411,"cache_read_input_tokens":0,"input_tokens":4,"output_tokens":71,"speed":"standard"},"processed_at":"2026-12-21T14:51:35.771870Z","type":"span.model_request_end"}
 
 
         event: message
 
-        data: {"evaluated_permission":"allow","evaluation":{"type":"always_allow"},"id":"sevt_01Dnqgjfj1qa6cVJA7qcMZEK","input":{"command":"echo
-        $((2+2))"},"name":"bash","processed_at":"2026-12-14T16:16:02.499538Z","type":"agent.tool_use"}
+        data: {"evaluated_permission":"allow","evaluation":{"type":"always_allow"},"id":"sevt_012poRw3SZfqiDoMN1Yx82uh","input":{"command":"echo
+        $((2+2))"},"name":"bash","processed_at":"2026-12-21T14:51:35.857281Z","type":"agent.tool_use"}
 
 
         event: message
 
-        data: {"content":[{"text":"4\n","type":"text"}],"id":"sevt_017Ea5oHzBLDcYkb5t1cGnHt","is_error":false,"processed_at":"2026-12-14T16:16:03.277745Z","tool_use_id":"sevt_01Dnqgjfj1qa6cVJA7qcMZEK","type":"agent.tool_result"}
+        data: {"content":[{"text":"4\n","type":"text"}],"id":"sevt_01LAtWA9TcCQZfYQwvVvgozq","is_error":false,"processed_at":"2026-12-21T14:51:37.464331Z","tool_use_id":"sevt_012poRw3SZfqiDoMN1Yx82uh","type":"agent.tool_result"}
 
 
         event: message
 
-        data: {"id":"sevt_01KXd8H7ZBBSMa5RR93fAqQv","processed_at":"2026-12-14T16:16:03.589690Z","type":"span.model_request_start"}
+        data: {"id":"sevt_01XRRJBK7WC93KwnpX71UU48","processed_at":"2026-12-21T14:51:37.597168Z","type":"span.model_request_start"}
 
 
         event: message
 
-        data: {"content":[{"text":"4","type":"text"}],"id":"sevt_011yhxL4oxsiBY16o8LA3673","processed_at":"2026-12-14T16:16:04.091887Z","type":"agent.message"}
+        data: {"content":[{"text":"4","type":"text"}],"id":"sevt_01E4UZZkUWV5ovD8UZYgsoh6","processed_at":"2026-12-21T14:51:37.798132Z","type":"agent.message"}
 
 
         event: message
 
-        data: {"id":"sevt_01HfaRPtVKwi5ktyKVUAn5et","is_error":false,"model_request_start_id":"sevt_01KXd8H7ZBBSMa5RR93fAqQv","model_usage":{"cache_creation_input_tokens":118,"cache_read_input_tokens":4412,"input_tokens":2,"output_tokens":3,"speed":"standard"},"processed_at":"2026-12-14T16:16:04.091888Z","type":"span.model_request_end"}
+        data: {"id":"sevt_01LiYtsfS4dfjQLwUzphTKUb","is_error":false,"model_request_start_id":"sevt_01XRRJBK7WC93KwnpX71UU48","model_usage":{"cache_creation_input_tokens":118,"cache_read_input_tokens":4411,"input_tokens":2,"output_tokens":3,"speed":"standard"},"processed_at":"2026-12-21T14:51:37.798133Z","type":"span.model_request_end"}
 
 
         event: message
 
-        data: {"agent_name":"braintrust-sdk-managed-agent-bash","id":"sevt_01FDU64WBnw7Skp2hZiNxBSn","processed_at":"2026-12-14T16:16:04.263228Z","session_thread_id":"sthr_019iZxAJnwUptLHfJNuFm6aJ","stop_details":null,"stop_reason":{"type":"end_turn"},"type":"session.thread_status_idle"}
+        data: {"agent_name":"braintrust-sdk-managed-agent-bash","id":"sevt_015crbtxfK5xfjD6Nhtsbj7d","processed_at":"2026-12-21T14:51:37.883510Z","session_thread_id":"sthr_01MLD9xTHkSGUtTkVi79sZHL","stop_details":null,"stop_reason":{"type":"end_turn"},"type":"session.thread_status_idle"}
 
 
         event: message
 
-        data: {"id":"sevt_018gv9y1zNxR9MbBTTeTRcG6","processed_at":"2026-12-14T16:16:04.263229Z","type":"session.usage","usage":{"active_seconds":2.727,"cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":4530},"cache_read_input_tokens":4412,"input_tokens":6,"list_cost":{"amount":"0","currency":"USD"},"output_tokens":74,"server_tool_use":{"web_fetch_requests":0,"web_search_requests":0}}}
+        data: {"id":"sevt_01FHTJFCKLjux5w9noefj217","processed_at":"2026-12-21T14:51:37.883511Z","type":"session.usage","usage":{"active_seconds":2.769,"cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":4529},"cache_read_input_tokens":4411,"input_tokens":6,"list_cost":{"amount":"0","currency":"USD"},"output_tokens":74,"server_tool_use":{"web_fetch_requests":0,"web_search_requests":0}}}
 
 
         event: message
 
-        data: {"id":"sevt_01TicFG6Z6No9tXKoraZR6uD","processed_at":"2026-12-14T16:16:04.263230Z","stop_details":null,"stop_reason":{"type":"end_turn"},"type":"session.status_idle"}
+        data: {"id":"sevt_016NcSxzLUyctvWkghDDFG2u","processed_at":"2026-12-21T14:51:37.883512Z","stop_details":null,"stop_reason":{"type":"end_turn"},"type":"session.status_idle"}
 
 
         '
@@ -462,7 +466,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82ba1c85ac99-YYZ
+      - a6d7b4a92e09aac8-YYZ
       connection:
       - keep-alive
       content-security-policy:
@@ -470,17 +474,18 @@ interactions:
       content-type:
       - text/event-stream
       date:
-      - Mon, 14 Dec 2026 16:16:01 GMT
+      - Mon, 21 Dec 2026 14:51:35 GMT
       request-id:
-      - req_011Ci1vAiRLXaJwuNkt7V4E9
+      - req_011CiF4PfBiVid8edzudkLfU
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=50
+      - x-originResponse;dur=49
       transfer-encoding:
       - chunked
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -490,7 +495,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - managed-agents-2026-04-01
       anthropic-version:
@@ -502,7 +507,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -512,7 +517,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -520,14 +525,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: DELETE
-    uri: https://api.anthropic.com/v1/sessions/sesn_01Hg1DUqq3YvndcrMwrvJ4A8
+    uri: https://api.anthropic.com/v1/sessions/sesn_01UybQb7t5uGB5xJTybmfc9J
   response:
     body:
-      string: '{"id":"sesn_01Hg1DUqq3YvndcrMwrvJ4A8","type":"session_deleted"}'
+      string: '{"id":"sesn_01UybQb7t5uGB5xJTybmfc9J","type":"session_deleted"}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -538,13 +543,13 @@ interactions:
       anthropic-ratelimit-requests-remaining:
       - '1196'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:16:58Z'
+      - '2026-12-21T14:52:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82cb6e52a450-YYZ
+      - a6d7b4ba5da7aaf1-YYZ
       connection:
       - keep-alive
       content-length:
@@ -554,19 +559,20 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:16:05 GMT
+      - Mon, 21 Dec 2026 14:51:38 GMT
       request-id:
-      - req_011Ci1vAvFychw3xQZBdDeAm
+      - req_011CiF4Prwe2RvfRttyyb3Gh
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=1385
+      - x-originResponse;dur=330
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -576,7 +582,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - managed-agents-2026-04-01
       anthropic-version:
@@ -590,7 +596,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -600,7 +606,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -608,17 +614,17 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: POST
-    uri: https://api.anthropic.com/v1/agents/agent_01G9b5CNioBswU65CNasyjMo/archive
+    uri: https://api.anthropic.com/v1/agents/agent_014xr48deH2vBHod6GUfYvMn/archive
   response:
     body:
-      string: '{"archived_at":"2026-12-14T16:16:05.894208Z","created_at":"2026-12-14T16:16:00.758838Z","description":"Uses
-        bash for a single arithmetic command","execution_identity":{"type":"service_account"},"id":"agent_01G9b5CNioBswU65CNasyjMo","mcp_servers":[],"metadata":{},"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent-bash","skills":[],"system":"For
+      string: '{"archived_at":"2026-12-21T14:51:38.403108Z","created_at":"2026-12-21T14:51:34.478965Z","description":"Uses
+        bash for a single arithmetic command","execution_identity":{"type":"service_account"},"id":"agent_014xr48deH2vBHod6GUfYvMn","mcp_servers":[],"metadata":{},"model":{"effort":{"type":"medium"},"id":"claude-haiku-5-5","speed":"standard"},"multiagent":null,"name":"braintrust-sdk-managed-agent-bash","skills":[],"system":"For
         arithmetic requests, use exactly one bash command and then answer with only
-        the numeric result.","tools":[{"configs":[{"enabled":true,"name":"bash","permission_policy":{"type":"always_allow"},"type":"bash"}],"default_config":{"enabled":false,"permission_policy":{"type":"always_allow"}},"type":"agent_toolset_20260401"}],"type":"agent","updated_at":"2026-12-14T16:16:00.758838Z","version":1}'
+        the numeric result.","tools":[{"configs":[{"enabled":true,"name":"bash","permission_policy":{"type":"always_allow"},"type":"bash"}],"default_config":{"enabled":false,"permission_policy":{"type":"always_allow"}},"type":"agent_toolset_20260401"}],"type":"agent","updated_at":"2026-12-21T14:51:34.478965Z","version":1}'
     headers:
       accept-encoding:
       - zstd,gzip
@@ -629,13 +635,13 @@ interactions:
       anthropic-ratelimit-requests-remaining:
       - '1195'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:16:58Z'
+      - '2026-12-21T14:52:32Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82d47d41a450-YYZ
+      - a6d7b4bccf32aaf1-YYZ
       connection:
       - keep-alive
       content-length:
@@ -645,19 +651,20 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:16:05 GMT
+      - Mon, 21 Dec 2026 14:51:38 GMT
       request-id:
-      - req_011Ci1vB2VGogYXqrNgQLFg7
+      - req_011CiF4PtccCxxwiCCMVLMXH
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=72
+      - x-originResponse;dur=73
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

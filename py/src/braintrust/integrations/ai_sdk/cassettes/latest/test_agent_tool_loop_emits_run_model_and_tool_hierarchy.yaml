@@ -8,7 +8,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -18,7 +18,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - AsyncOpenAI/Python 3.68.0
+      - AsyncOpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -28,7 +28,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -36,66 +36,66 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: 'event: response.created
 
-        data: {"type":"response.created","sequence_number":0,"response":{"input_transformations":[],"id":"resp_01d5a2f251a75636016b2016068de487d28c10788c610919c3","object":"response","created_at":1797264902,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"get_temperature","description":"Get
+        data: {"type":"response.created","sequence_number":0,"response":{"input_transformations":[],"id":"resp_098de5c669b7f66a016b293cc602bc87d2a438dc636b4fb10e","object":"response","created_at":1797864646,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"get_temperature","description":"Get
         the current temperature for a city.","parameters":{"properties":{"city":{"title":"City","type":"string"}},"required":["city"],"title":"get_temperature_Args","type":"object","additionalProperties":false},"output_schema":null,"strict":true}],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
 
 
         event: response.in_progress
 
-        data: {"type":"response.in_progress","sequence_number":1,"response":{"input_transformations":[],"id":"resp_01d5a2f251a75636016b2016068de487d28c10788c610919c3","object":"response","created_at":1797264902,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"get_temperature","description":"Get
+        data: {"type":"response.in_progress","sequence_number":1,"response":{"input_transformations":[],"id":"resp_098de5c669b7f66a016b293cc602bc87d2a438dc636b4fb10e","object":"response","created_at":1797864646,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"get_temperature","description":"Get
         the current temperature for a city.","parameters":{"properties":{"city":{"title":"City","type":"string"}},"required":["city"],"title":"get_temperature_Args","type":"object","additionalProperties":false},"output_schema":null,"strict":true}],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
 
 
         event: response.output_item.added
 
-        data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"function_call","id":"fc_01d5a2f251a75636016b201607512c87d29d3ad768bc250955","call_id":"call_1a12a2ae4f8b4af3838a0d09e9a43ae2","name":"get_temperature","arguments":"","status":"in_progress"}}
+        data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"function_call","id":"fc_098de5c669b7f66a016b293cc64ccc87d29b5c9f66ed45ed53","call_id":"call_a37eb5584c424f9c8f8fe8081c880490","name":"get_temperature","arguments":"","status":"in_progress"}}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":3,"item_id":"fc_01d5a2f251a75636016b201607512c87d29d3ad768bc250955","output_index":0,"delta":"{\"","obfuscation":"J8nGzFKmdkutIA"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":3,"item_id":"fc_098de5c669b7f66a016b293cc64ccc87d29b5c9f66ed45ed53","output_index":0,"delta":"{\"","obfuscation":"ggypOjbYDYKu50"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":4,"item_id":"fc_01d5a2f251a75636016b201607512c87d29d3ad768bc250955","output_index":0,"delta":"city","obfuscation":"JZJMTGBPfyb1"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":4,"item_id":"fc_098de5c669b7f66a016b293cc64ccc87d29b5c9f66ed45ed53","output_index":0,"delta":"city","obfuscation":"hCnLBOkQjPDQ"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":5,"item_id":"fc_01d5a2f251a75636016b201607512c87d29d3ad768bc250955","output_index":0,"delta":"\":\"","obfuscation":"AcMPDtstPxy8t"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":5,"item_id":"fc_098de5c669b7f66a016b293cc64ccc87d29b5c9f66ed45ed53","output_index":0,"delta":"\":\"","obfuscation":"wdBY6l0SFnn2I"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":6,"item_id":"fc_01d5a2f251a75636016b201607512c87d29d3ad768bc250955","output_index":0,"delta":"Paris","obfuscation":"by49fq72f33"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":6,"item_id":"fc_098de5c669b7f66a016b293cc64ccc87d29b5c9f66ed45ed53","output_index":0,"delta":"Paris","obfuscation":"P3JBla7cpR0"}
 
 
         event: response.function_call_arguments.delta
 
-        data: {"type":"response.function_call_arguments.delta","sequence_number":7,"item_id":"fc_01d5a2f251a75636016b201607512c87d29d3ad768bc250955","output_index":0,"delta":"\"}","obfuscation":"WF1Ylqk9ji0rb7"}
+        data: {"type":"response.function_call_arguments.delta","sequence_number":7,"item_id":"fc_098de5c669b7f66a016b293cc64ccc87d29b5c9f66ed45ed53","output_index":0,"delta":"\"}","obfuscation":"BHbTsFWAGB3oIW"}
 
 
         event: response.function_call_arguments.done
 
-        data: {"type":"response.function_call_arguments.done","sequence_number":8,"item_id":"fc_01d5a2f251a75636016b201607512c87d29d3ad768bc250955","output_index":0,"arguments":"{\"city\":\"Paris\"}"}
+        data: {"type":"response.function_call_arguments.done","sequence_number":8,"item_id":"fc_098de5c669b7f66a016b293cc64ccc87d29b5c9f66ed45ed53","output_index":0,"arguments":"{\"city\":\"Paris\"}"}
 
 
         event: response.output_item.done
 
-        data: {"type":"response.output_item.done","sequence_number":9,"output_index":0,"item":{"type":"function_call","id":"fc_01d5a2f251a75636016b201607512c87d29d3ad768bc250955","call_id":"call_1a12a2ae4f8b4af3838a0d09e9a43ae2","name":"get_temperature","arguments":"{\"city\":\"Paris\"}","status":"completed"}}
+        data: {"type":"response.output_item.done","sequence_number":9,"output_index":0,"item":{"type":"function_call","id":"fc_098de5c669b7f66a016b293cc64ccc87d29b5c9f66ed45ed53","call_id":"call_a37eb5584c424f9c8f8fe8081c880490","name":"get_temperature","arguments":"{\"city\":\"Paris\"}","status":"completed"}}
 
 
         event: response.completed
 
-        data: {"type":"response.completed","sequence_number":10,"response":{"input_transformations":[],"id":"resp_01d5a2f251a75636016b2016068de487d28c10788c610919c3","object":"response","created_at":1797264902,"completed_at":1797264903,"status":"completed","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[{"type":"function_call","id":"fc_01d5a2f251a75636016b201607512c87d29d3ad768bc250955","call_id":"call_1a12a2ae4f8b4af3838a0d09e9a43ae2","name":"get_temperature","arguments":"{\"city\":\"Paris\"}","status":"completed"}],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"get_temperature","description":"Get
+        data: {"type":"response.completed","sequence_number":10,"response":{"input_transformations":[],"id":"resp_098de5c669b7f66a016b293cc602bc87d2a438dc636b4fb10e","object":"response","created_at":1797864646,"completed_at":1797864646,"status":"completed","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[{"type":"function_call","id":"fc_098de5c669b7f66a016b293cc64ccc87d29b5c9f66ed45ed53","call_id":"call_a37eb5584c424f9c8f8fe8081c880490","name":"get_temperature","arguments":"{\"city\":\"Paris\"}","status":"completed"}],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"get_temperature","description":"Get
         the current temperature for a city.","parameters":{"properties":{"city":{"title":"City","type":"string"}},"required":["city"],"title":"get_temperature_Args","type":"object","additionalProperties":false},"output_schema":null,"strict":true}],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":{"input_tokens":75,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"cache_write_tokens_details":{"ttl_30m_tokens":0,"ttl_12h_tokens":0}},"output_tokens":18,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":93},"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"default","truncation":"disabled","image":{"context_compression":"disabled"}}}
 
 
@@ -112,15 +112,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e81486a1036b3-YYZ
+      - a6d7b3752f8ef288-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream
       date:
-      - Mon, 14 Dec 2026 16:15:02 GMT
+      - Mon, 21 Dec 2026 14:50:46 GMT
       openai-processing-ms:
-      - '324'
+      - '297'
       openai-version:
       - '2020-10-01'
       server:
@@ -138,26 +138,27 @@ interactions:
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179999403'
+      - '179999400'
       x-ratelimit-reset-requests:
       - 2ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_a189650000ed4420bcccc8e2b06f1847
+      - req_268046c94b0947f1ad5ed657cd68f9fe
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
     body: '{"model":"gpt-6-luna","stream":true,"input":[{"role":"system","content":"Always
       use get_temperature once before answering. Be concise."},{"role":"user","content":[{"type":"input_text","text":"What
-      is the temperature in Paris?"}]},{"arguments":"{\"city\":\"Paris\"}","call_id":"call_1a12a2ae4f8b4af3838a0d09e9a43ae2","name":"get_temperature","type":"function_call","id":"fc_01d5a2f251a75636016b201607512c87d29d3ad768bc250955","status":"completed"},{"type":"function_call_output","call_id":"call_1a12a2ae4f8b4af3838a0d09e9a43ae2","output":"{\"city\":\"Paris\",\"temperature\":21,\"unit\":\"celsius\"}"}],"reasoning":{"effort":"none"},"store":false,"tools":[{"type":"function","name":"get_temperature","description":"Get
+      is the temperature in Paris?"}]},{"arguments":"{\"city\":\"Paris\"}","call_id":"call_a37eb5584c424f9c8f8fe8081c880490","name":"get_temperature","type":"function_call","id":"fc_098de5c669b7f66a016b293cc64ccc87d29b5c9f66ed45ed53","status":"completed"},{"type":"function_call_output","call_id":"call_a37eb5584c424f9c8f8fe8081c880490","output":"{\"city\":\"Paris\",\"temperature\":21,\"unit\":\"celsius\"}"}],"reasoning":{"effort":"none"},"store":false,"tools":[{"type":"function","name":"get_temperature","description":"Get
       the current temperature for a city.","parameters":{"properties":{"city":{"title":"City","type":"string"}},"required":["city"],"title":"get_temperature_Args","type":"object"}}]}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -167,7 +168,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - AsyncOpenAI/Python 3.68.0
+      - AsyncOpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -177,7 +178,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -185,35 +186,35 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
-      string: "event: response.created\ndata: {\"type\":\"response.created\",\"sequence_number\":0,\"response\":{\"input_transformations\":[],\"id\":\"resp_01d5a2f251a75636016b20160796f487d2823abc4b76299c68\",\"object\":\"response\",\"created_at\":1797264903,\"completed_at\":null,\"status\":\"in_progress\",\"background\":false,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"moderation\":null,\"model\":\"gpt-6-luna\",\"access_programs\":null,\"previous_response_id\":null,\"instructions\":null,\"output\":[],\"error\":null,\"incomplete_details\":null,\"tools\":[{\"type\":\"function\",\"name\":\"get_temperature\",\"description\":\"Get
+      string: "event: response.created\ndata: {\"type\":\"response.created\",\"sequence_number\":0,\"response\":{\"input_transformations\":[],\"id\":\"resp_098de5c669b7f66a016b293cc6765087d2805c4874ccfc4229\",\"object\":\"response\",\"created_at\":1797864646,\"completed_at\":null,\"status\":\"in_progress\",\"background\":false,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"moderation\":null,\"model\":\"gpt-6-luna\",\"access_programs\":null,\"previous_response_id\":null,\"instructions\":null,\"output\":[],\"error\":null,\"incomplete_details\":null,\"tools\":[{\"type\":\"function\",\"name\":\"get_temperature\",\"description\":\"Get
         the current temperature for a city.\",\"parameters\":{\"properties\":{\"city\":{\"title\":\"City\",\"type\":\"string\"}},\"required\":[\"city\"],\"title\":\"get_temperature_Args\",\"type\":\"object\",\"additionalProperties\":false},\"output_schema\":null,\"strict\":true}],\"tool_choice\":\"auto\",\"parallel_tool_calls\":true,\"prompt_cache_key\":null,\"prompt_cache_retention\":\"24h\",\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":\"medium\"},\"top_p\":0.98,\"top_logprobs\":0,\"temperature\":1.0,\"reasoning\":{\"effort\":\"none\",\"context\":\"all_turns\",\"summary\":null,\"mode\":\"standard\"},\"user\":null,\"usage\":null,\"tool_usage\":{\"image_gen\":{\"input_tokens\":0,\"output_tokens\":0,\"total_tokens\":0,\"input_tokens_details\":{\"text_tokens\":0,\"image_tokens\":0},\"output_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0}},\"web_search\":{\"num_requests\":0}},\"safety_identifier\":null,\"store\":false,\"metadata\":{},\"max_output_tokens\":null,\"max_tool_calls\":null,\"service_tier\":\"auto\",\"truncation\":\"disabled\",\"image\":{\"context_compression\":\"disabled\"}}}\n\nevent:
-        response.in_progress\ndata: {\"type\":\"response.in_progress\",\"sequence_number\":1,\"response\":{\"input_transformations\":[],\"id\":\"resp_01d5a2f251a75636016b20160796f487d2823abc4b76299c68\",\"object\":\"response\",\"created_at\":1797264903,\"completed_at\":null,\"status\":\"in_progress\",\"background\":false,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"moderation\":null,\"model\":\"gpt-6-luna\",\"access_programs\":null,\"previous_response_id\":null,\"instructions\":null,\"output\":[],\"error\":null,\"incomplete_details\":null,\"tools\":[{\"type\":\"function\",\"name\":\"get_temperature\",\"description\":\"Get
+        response.in_progress\ndata: {\"type\":\"response.in_progress\",\"sequence_number\":1,\"response\":{\"input_transformations\":[],\"id\":\"resp_098de5c669b7f66a016b293cc6765087d2805c4874ccfc4229\",\"object\":\"response\",\"created_at\":1797864646,\"completed_at\":null,\"status\":\"in_progress\",\"background\":false,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"moderation\":null,\"model\":\"gpt-6-luna\",\"access_programs\":null,\"previous_response_id\":null,\"instructions\":null,\"output\":[],\"error\":null,\"incomplete_details\":null,\"tools\":[{\"type\":\"function\",\"name\":\"get_temperature\",\"description\":\"Get
         the current temperature for a city.\",\"parameters\":{\"properties\":{\"city\":{\"title\":\"City\",\"type\":\"string\"}},\"required\":[\"city\"],\"title\":\"get_temperature_Args\",\"type\":\"object\",\"additionalProperties\":false},\"output_schema\":null,\"strict\":true}],\"tool_choice\":\"auto\",\"parallel_tool_calls\":true,\"prompt_cache_key\":null,\"prompt_cache_retention\":\"24h\",\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":\"medium\"},\"top_p\":0.98,\"top_logprobs\":0,\"temperature\":1.0,\"reasoning\":{\"effort\":\"none\",\"context\":\"all_turns\",\"summary\":null,\"mode\":\"standard\"},\"user\":null,\"usage\":null,\"tool_usage\":{\"image_gen\":{\"input_tokens\":0,\"output_tokens\":0,\"total_tokens\":0,\"input_tokens_details\":{\"text_tokens\":0,\"image_tokens\":0},\"output_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0}},\"web_search\":{\"num_requests\":0}},\"safety_identifier\":null,\"store\":false,\"metadata\":{},\"max_output_tokens\":null,\"max_tool_calls\":null,\"service_tier\":\"auto\",\"truncation\":\"disabled\",\"image\":{\"context_compression\":\"disabled\"}}}\n\nevent:
-        response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"sequence_number\":2,\"output_index\":0,\"item\":{\"type\":\"message\",\"id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"role\":\"assistant\",\"status\":\"in_progress\",\"content\":[],\"phase\":\"final_answer\"}}\n\nevent:
-        response.content_part.added\ndata: {\"type\":\"response.content_part.added\",\"sequence_number\":3,\"item_id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"output_index\":0,\"content_index\":0,\"part\":{\"type\":\"output_text\",\"text\":\"\",\"annotations\":[],\"logprobs\":[]}}\n\nevent:
-        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":4,\"item_id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"output_index\":0,\"content_index\":0,\"delta\":\"It\",\"logprobs\":[],\"obfuscation\":\"pmWI5Izf1bQ0Ep\"}\n\nevent:
-        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":5,\"item_id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"output_index\":0,\"content_index\":0,\"delta\":\"\u2019s\",\"logprobs\":[],\"obfuscation\":\"Kp4DB5XhKEJ2EQ\"}\n\nevent:
-        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":6,\"item_id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"output_index\":0,\"content_index\":0,\"delta\":\"
-        \",\"logprobs\":[],\"obfuscation\":\"91XJG74XyApXvlD\"}\n\nevent: response.output_text.delta\ndata:
-        {\"type\":\"response.output_text.delta\",\"sequence_number\":7,\"item_id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"output_index\":0,\"content_index\":0,\"delta\":\"21\",\"logprobs\":[],\"obfuscation\":\"u6OcL2I2G3AnSE\"}\n\nevent:
-        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":8,\"item_id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"output_index\":0,\"content_index\":0,\"delta\":\"\xB0C\",\"logprobs\":[],\"obfuscation\":\"ysxCaXEAgJGAy4\"}\n\nevent:
-        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":9,\"item_id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"output_index\":0,\"content_index\":0,\"delta\":\"
-        in\",\"logprobs\":[],\"obfuscation\":\"jyI4kD57rTj6H\"}\n\nevent: response.output_text.delta\ndata:
-        {\"type\":\"response.output_text.delta\",\"sequence_number\":10,\"item_id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"output_index\":0,\"content_index\":0,\"delta\":\"
-        Paris\",\"logprobs\":[],\"obfuscation\":\"M7CnLC0DpJ\"}\n\nevent: response.output_text.delta\ndata:
-        {\"type\":\"response.output_text.delta\",\"sequence_number\":11,\"item_id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"output_index\":0,\"content_index\":0,\"delta\":\".\",\"logprobs\":[],\"obfuscation\":\"wQz8G2zl4hqNI3y\"}\n\nevent:
-        response.output_text.done\ndata: {\"type\":\"response.output_text.done\",\"sequence_number\":12,\"item_id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"output_index\":0,\"content_index\":0,\"text\":\"It\u2019s
+        response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"sequence_number\":2,\"output_index\":0,\"item\":{\"type\":\"message\",\"id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"role\":\"assistant\",\"status\":\"in_progress\",\"content\":[],\"phase\":\"final_answer\"}}\n\nevent:
+        response.content_part.added\ndata: {\"type\":\"response.content_part.added\",\"sequence_number\":3,\"item_id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"output_index\":0,\"content_index\":0,\"part\":{\"type\":\"output_text\",\"text\":\"\",\"annotations\":[],\"logprobs\":[]}}\n\nevent:
+        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":4,\"item_id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"output_index\":0,\"content_index\":0,\"delta\":\"It\",\"logprobs\":[],\"obfuscation\":\"oYcx5UoMFt6uH6\"}\n\nevent:
+        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":5,\"item_id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"output_index\":0,\"content_index\":0,\"delta\":\"\u2019s\",\"logprobs\":[],\"obfuscation\":\"GS0D0IgNnRlTmI\"}\n\nevent:
+        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":6,\"item_id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"output_index\":0,\"content_index\":0,\"delta\":\"
+        \",\"logprobs\":[],\"obfuscation\":\"I62LWgQAQuGCJ1Q\"}\n\nevent: response.output_text.delta\ndata:
+        {\"type\":\"response.output_text.delta\",\"sequence_number\":7,\"item_id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"output_index\":0,\"content_index\":0,\"delta\":\"21\",\"logprobs\":[],\"obfuscation\":\"o1yAEgxuAqNkOM\"}\n\nevent:
+        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":8,\"item_id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"output_index\":0,\"content_index\":0,\"delta\":\"\xB0C\",\"logprobs\":[],\"obfuscation\":\"AWJsxofN9lmfFE\"}\n\nevent:
+        response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":9,\"item_id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"output_index\":0,\"content_index\":0,\"delta\":\"
+        in\",\"logprobs\":[],\"obfuscation\":\"bGC194Omnv3TZ\"}\n\nevent: response.output_text.delta\ndata:
+        {\"type\":\"response.output_text.delta\",\"sequence_number\":10,\"item_id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"output_index\":0,\"content_index\":0,\"delta\":\"
+        Paris\",\"logprobs\":[],\"obfuscation\":\"1NsAr52y0a\"}\n\nevent: response.output_text.delta\ndata:
+        {\"type\":\"response.output_text.delta\",\"sequence_number\":11,\"item_id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"output_index\":0,\"content_index\":0,\"delta\":\".\",\"logprobs\":[],\"obfuscation\":\"bOi0IDWy2H3hRpP\"}\n\nevent:
+        response.output_text.done\ndata: {\"type\":\"response.output_text.done\",\"sequence_number\":12,\"item_id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"output_index\":0,\"content_index\":0,\"text\":\"It\u2019s
         21\xB0C in Paris.\",\"logprobs\":[]}\n\nevent: response.content_part.done\ndata:
-        {\"type\":\"response.content_part.done\",\"sequence_number\":13,\"item_id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"output_index\":0,\"content_index\":0,\"part\":{\"type\":\"output_text\",\"text\":\"It\u2019s
+        {\"type\":\"response.content_part.done\",\"sequence_number\":13,\"item_id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"output_index\":0,\"content_index\":0,\"part\":{\"type\":\"output_text\",\"text\":\"It\u2019s
         21\xB0C in Paris.\",\"annotations\":[],\"logprobs\":[]}}\n\nevent: response.output_item.done\ndata:
-        {\"type\":\"response.output_item.done\",\"sequence_number\":14,\"output_index\":0,\"item\":{\"type\":\"message\",\"id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"role\":\"assistant\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"text\":\"It\u2019s
+        {\"type\":\"response.output_item.done\",\"sequence_number\":14,\"output_index\":0,\"item\":{\"type\":\"message\",\"id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"role\":\"assistant\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"text\":\"It\u2019s
         21\xB0C in Paris.\",\"annotations\":[],\"logprobs\":[]}],\"phase\":\"final_answer\"}}\n\nevent:
-        response.completed\ndata: {\"type\":\"response.completed\",\"sequence_number\":15,\"response\":{\"input_transformations\":[],\"id\":\"resp_01d5a2f251a75636016b20160796f487d2823abc4b76299c68\",\"object\":\"response\",\"created_at\":1797264903,\"completed_at\":1797264905,\"status\":\"completed\",\"background\":false,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"moderation\":null,\"model\":\"gpt-6-luna\",\"access_programs\":null,\"previous_response_id\":null,\"instructions\":null,\"output\":[{\"type\":\"message\",\"id\":\"msg_01d5a2f251a75636016b201609110887d2b94144860551b44b\",\"role\":\"assistant\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"text\":\"It\u2019s
+        response.completed\ndata: {\"type\":\"response.completed\",\"sequence_number\":15,\"response\":{\"input_transformations\":[],\"id\":\"resp_098de5c669b7f66a016b293cc6765087d2805c4874ccfc4229\",\"object\":\"response\",\"created_at\":1797864646,\"completed_at\":1797864646,\"status\":\"completed\",\"background\":false,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"moderation\":null,\"model\":\"gpt-6-luna\",\"access_programs\":null,\"previous_response_id\":null,\"instructions\":null,\"output\":[{\"type\":\"message\",\"id\":\"msg_098de5c669b7f66a016b293cc6b49487d297a6b90be877a5f8\",\"role\":\"assistant\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"text\":\"It\u2019s
         21\xB0C in Paris.\",\"annotations\":[],\"logprobs\":[]}],\"phase\":\"final_answer\"}],\"error\":null,\"incomplete_details\":null,\"tools\":[{\"type\":\"function\",\"name\":\"get_temperature\",\"description\":\"Get
         the current temperature for a city.\",\"parameters\":{\"properties\":{\"city\":{\"title\":\"City\",\"type\":\"string\"}},\"required\":[\"city\"],\"title\":\"get_temperature_Args\",\"type\":\"object\",\"additionalProperties\":false},\"output_schema\":null,\"strict\":true}],\"tool_choice\":\"auto\",\"parallel_tool_calls\":true,\"prompt_cache_key\":null,\"prompt_cache_retention\":\"24h\",\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":\"medium\"},\"top_p\":0.98,\"top_logprobs\":0,\"temperature\":1.0,\"reasoning\":{\"effort\":\"none\",\"context\":\"all_turns\",\"summary\":null,\"mode\":\"standard\"},\"user\":null,\"usage\":{\"input_tokens\":118,\"input_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"cache_write_tokens_details\":{\"ttl_30m_tokens\":0,\"ttl_12h_tokens\":0}},\"output_tokens\":12,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":130},\"tool_usage\":{\"image_gen\":{\"input_tokens\":0,\"output_tokens\":0,\"total_tokens\":0,\"input_tokens_details\":{\"text_tokens\":0,\"image_tokens\":0},\"output_tokens_details\":{\"image_tokens\":0,\"text_tokens\":0}},\"web_search\":{\"num_requests\":0}},\"safety_identifier\":null,\"store\":false,\"metadata\":{},\"max_output_tokens\":null,\"max_tool_calls\":null,\"service_tier\":\"default\",\"truncation\":\"disabled\",\"image\":{\"context_compression\":\"disabled\"}}}\n\n"
     headers:
@@ -228,15 +229,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e814ecec936b3-YYZ
+      - a6d7b3780c01f288-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream
       date:
-      - Mon, 14 Dec 2026 16:15:03 GMT
+      - Mon, 21 Dec 2026 14:50:46 GMT
       openai-processing-ms:
-      - '190'
+      - '159'
       openai-version:
       - '2020-10-01'
       server:
@@ -260,7 +261,8 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_4ad7e0c3665b4498985759795fd2a14c
+      - req_1fb1f3322c234d538aae767439749db1
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

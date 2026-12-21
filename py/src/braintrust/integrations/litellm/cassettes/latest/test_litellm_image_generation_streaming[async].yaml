@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - AsyncOpenAI/Python 3.68.0
+      - AsyncOpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-raw-response:
       - 'true'
       x-stainless-read-timeout:
@@ -41,9 +41,14 @@ interactions:
     uri: https://api.openai.com/v1/images/generations
   response:
     body:
-      string: 'event: image_generation.completed
+      string: 'event: image_generation.partial_image
 
-        data: {"created_at":1797268692,"type":"image_generation.completed","b64_json":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==","background":"opaque","model":"gpt-image-2.6-flare","output_format":"png","quality":"low","safety_identifier":null,"sequence_number":0,"size":"1024x1024","usage":{"input_tokens":14,"input_tokens_details":{"image_tokens":0,"text_tokens":14},"output_tokens":824,"output_tokens_details":{"image_tokens":824,"text_tokens":0},"total_tokens":838}}
+        data: {"created_at":1797864860,"type":"image_generation.partial_image","b64_json":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==","background":"opaque","output_format":"png","partial_image_index":0,"quality":"low","sequence_number":0,"size":"1024x1024"}
+
+
+        event: image_generation.completed
+
+        data: {"created_at":1797864861,"type":"image_generation.completed","b64_json":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==","background":"opaque","model":"gpt-image-2.6-flare","output_format":"png","quality":"low","safety_identifier":null,"sequence_number":1,"size":"1024x1024","usage":{"input_tokens":14,"input_tokens_details":{"image_tokens":0,"text_tokens":14},"output_tokens":901,"output_tokens_details":{"image_tokens":901,"text_tokens":0},"total_tokens":915}}
 
 
         '
@@ -54,13 +59,13 @@ interactions:
       Alt-Svc:
       - h3=":443"; ma=86400
       CF-RAY:
-      - a69eddc07ee35574-YYZ
+      - a6d7b89a2e5f7be6-YYZ
       Connection:
       - keep-alive
       Content-Type:
       - text/event-stream; charset=utf-8
       Date:
-      - Mon, 14 Dec 2026 17:18:12 GMT
+      - Mon, 21 Dec 2026 14:54:20 GMT
       Server:
       - cloudflare
       Strict-Transport-Security:
@@ -70,11 +75,11 @@ interactions:
       X-Content-Type-Options:
       - nosniff
       X-Request-ID:
-      - req_aead6a77622647c78fe1d45cfbf2f1b8
+      - req_703e6c1bbf1d44cebd792a9d9a13e354
       cf-cache-status:
       - DYNAMIC
       openai-processing-ms:
-      - '2596'
+      - '3756'
       openai-version:
       - '2020-10-01'
     status:

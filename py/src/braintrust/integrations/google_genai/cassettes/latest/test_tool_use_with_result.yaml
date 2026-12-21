@@ -12,7 +12,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -22,39 +22,39 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
   response:
     body:
       string: "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\":
         [\n          {\n            \"functionCall\": {\n              \"name\": \"calculate\",\n
-        \             \"args\": {\n                \"operation\": \"multiply\",\n
-        \               \"a\": 127,\n                \"b\": 49\n              },\n
-        \             \"id\": \"call_17397404458339602658\"\n            },\n            \"thoughtSignature\":
-        \"EqMBCqABAVjVB3uK2b1EfrNwv6xVY9EJ2Fe2oKdrGC2zU1p1ttnRAnnVDKgovwOIaRLGT9NXir81JVAjBX+XUZFBBT98At0MDKScLolWWrAQga0OchngnxFnfRpitrCH8zBc7Bn1yD2tOEgmX3Fh4t8fiH/0WWKMaXKZ/1AUn6BTQO2biAEFdAGI3y5qcxZEB4kWvYdPdRY3ufq6EhdmZmne4VXXaQ==\"\n
+        \             \"args\": {\n                \"b\": 49,\n                \"operation\":
+        \"multiply\",\n                \"a\": 127\n              },\n              \"id\":
+        \"call_2310582863433066675\"\n            },\n            \"thoughtSignature\":
+        \"EqQBCqEBAVjVB3t7/kZt0eUVldUpQJej8V7C0njnSYQFUQC5AWbvBTV1fk7bvu8fu5teYmyAiYTaDvUttnrZvD/QuNvwakkQeGYeadjjxO7u+jVP5TKFFD3ycGruq7kDd0XrIezhBqvHZ+OWp2VzRH6gHYrBIc0kdR/YWQ4EsXdHwAMt1SkmRC2X2POI4zQDqdIgWt0N0wRm3yB+hcQHs0oeF8snIos=\"\n
         \         }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\":
         \"STOP\",\n      \"index\": 0,\n      \"finishMessage\": \"Model generated
         function call(s).\"\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\":
         122,\n    \"candidatesTokenCount\": 25,\n    \"totalTokenCount\": 147,\n    \"promptTokensDetails\":
         [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 122\n
         \     }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\":
-        \"gemini-3.5-flash-lite\",\n  \"responseId\": \"fhcga6O2PJmhuMYPkJKMwQI\"\n}\n"
+        \"gemini-3.5-flash-lite\",\n  \"responseId\": \"pj4pa9q2Me-oiLMPy_SDwQY\"\n}\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '1107'
+      - '1106'
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 14 Dec 2026 16:21:19 GMT
+      - Mon, 21 Dec 2026 14:58:47 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=493
+      - gfet4t7; dur=456
       transfer-encoding:
       - chunked
       vary:
@@ -69,14 +69,15 @@ interactions:
       - standard
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
     body: '{"contents": [{"parts": [{"text": "What is 127 multiplied by 49?"}], "role":
-      "user"}, {"parts": [{"functionCall": {"id": "call_17397404458339602658", "args":
-      {"operation": "multiply", "a": 127, "b": 49}, "name": "calculate"}, "thoughtSignature":
-      "EqMBCqABAVjVB3uK2b1EfrNwv6xVY9EJ2Fe2oKdrGC2zU1p1ttnRAnnVDKgovwOIaRLGT9NXir81JVAjBX-XUZFBBT98At0MDKScLolWWrAQga0OchngnxFnfRpitrCH8zBc7Bn1yD2tOEgmX3Fh4t8fiH_0WWKMaXKZ_1AUn6BTQO2biAEFdAGI3y5qcxZEB4kWvYdPdRY3ufq6EhdmZmne4VXXaQ=="}],
+      "user"}, {"parts": [{"functionCall": {"id": "call_2310582863433066675", "args":
+      {"b": 49, "operation": "multiply", "a": 127}, "name": "calculate"}, "thoughtSignature":
+      "EqQBCqEBAVjVB3t7_kZt0eUVldUpQJej8V7C0njnSYQFUQC5AWbvBTV1fk7bvu8fu5teYmyAiYTaDvUttnrZvD_QuNvwakkQeGYeadjjxO7u-jVP5TKFFD3ycGruq7kDd0XrIezhBqvHZ-OWp2VzRH6gHYrBIc0kdR_YWQ4EsXdHwAMt1SkmRC2X2POI4zQDqdIgWt0N0wRm3yB-hcQHs0oeF8snIos="}],
       "role": "model"}, {"parts": [{"functionResponse": {"name": "calculate", "response":
       {"result": 6223}}}], "role": "user"}], "tools": [{"functionDeclarations": [{"description":
       "Perform a mathematical calculation", "name": "calculate", "parameters_json_schema":
@@ -89,32 +90,32 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
-      - '1100'
+      - '1099'
       content-type:
       - application/json
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
   response:
     body:
       string: "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\":
         [\n          {\n            \"text\": \"127 multiplied by 49 is 6,223.\",\n
-        \           \"thoughtSignature\": \"EqMBCqABAVjVB3vWO2I8bllOpfLicqssBblTVkKUYudES6KgsTdlWmdnsgOg86cALqOjriuO5AmHh/Xac/fwxD0C3YF+E6FUybYDnR39sQoyTxgT3kvBevrFZV/Z+znl1KQ+zWXkj904tSpvb0cNxLvVw+zhZPTpvJr+FuMSkDfuPbp2gzz1QBIwba+xmTorRc5LeQbuNJioxT+16FlrMf21i0xKEw==\"\n
+        \           \"thoughtSignature\": \"EqQBCqEBAVjVB3vZcwptEKie8HNjwqqpSHExkf3ilmvbzz1r3I9Q2fgSIsTuCIkcqtPTXI8BKzLP2m9Uq1ro1xM5VLZqpCk39OHLjt310XYEu1wG0a8Y0n95XzdxJRqiMWGRrQu3BMcXjxlAlv9aDmMfyrkMaZIhtYpVxHHeHUrshvrchNx5IQmN28voTKAdyIVXu8bAeYjrmt3iVyRvzA2QhQHbmv8=\"\n
         \         }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\":
         \"STOP\",\n      \"index\": 0\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\":
         160,\n    \"candidatesTokenCount\": 16,\n    \"totalTokenCount\": 176,\n    \"promptTokensDetails\":
         [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 160\n
         \     }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\":
-        \"gemini-3.5-flash-lite\",\n  \"responseId\": \"fxcga7y7H4jaytMPoNj2yQ4\"\n}\n"
+        \"gemini-3.5-flash-lite\",\n  \"responseId\": \"pz4pa_nNEp-RytMPyYWOwAQ\"\n}\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
@@ -123,11 +124,11 @@ interactions:
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 14 Dec 2026 16:21:19 GMT
+      - Mon, 21 Dec 2026 14:58:47 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=482
+      - gfet4t7; dur=458
       transfer-encoding:
       - chunked
       vary:
@@ -142,6 +143,7 @@ interactions:
       - standard
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

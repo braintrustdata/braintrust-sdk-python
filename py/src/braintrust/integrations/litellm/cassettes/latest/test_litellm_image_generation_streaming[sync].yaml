@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.68.0
+      - OpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-raw-response:
       - 'true'
       x-stainless-read-timeout:
@@ -41,9 +41,14 @@ interactions:
     uri: https://api.openai.com/v1/images/generations
   response:
     body:
-      string: 'event: image_generation.completed
+      string: 'event: image_generation.partial_image
 
-        data: {"created_at":1797268689,"type":"image_generation.completed","b64_json":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==","background":"opaque","model":"gpt-image-2.6-flare","output_format":"png","quality":"low","safety_identifier":null,"sequence_number":0,"size":"1024x1024","usage":{"input_tokens":14,"input_tokens_details":{"image_tokens":0,"text_tokens":14},"output_tokens":824,"output_tokens_details":{"image_tokens":824,"text_tokens":0},"total_tokens":838}}
+        data: {"created_at":1797864854,"type":"image_generation.partial_image","b64_json":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==","background":"opaque","output_format":"png","partial_image_index":0,"quality":"low","sequence_number":0,"size":"1024x1024"}
+
+
+        event: image_generation.completed
+
+        data: {"created_at":1797864856,"type":"image_generation.completed","b64_json":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==","background":"opaque","model":"gpt-image-2.6-flare","output_format":"png","quality":"low","safety_identifier":null,"sequence_number":1,"size":"1024x1024","usage":{"input_tokens":14,"input_tokens_details":{"image_tokens":0,"text_tokens":14},"output_tokens":901,"output_tokens_details":{"image_tokens":901,"text_tokens":0},"total_tokens":915}}
 
 
         '
@@ -56,15 +61,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69eddacaaa496b9-YYZ
+      - a6d7b87dab16ab6f-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 14 Dec 2026 17:18:09 GMT
+      - Mon, 21 Dec 2026 14:54:14 GMT
       openai-processing-ms:
-      - '2618'
+      - '2609'
       openai-version:
       - '2020-10-01'
       server:
@@ -76,7 +81,8 @@ interactions:
       x-content-type-options:
       - nosniff
       x-request-id:
-      - req_3f0a8ce8bfc54d90b41e26c73c055653
+      - req_6ba4404b430c4ade8b7d1b638122303e
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

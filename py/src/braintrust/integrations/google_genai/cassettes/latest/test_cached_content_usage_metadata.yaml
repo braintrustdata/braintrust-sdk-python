@@ -107,7 +107,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -117,16 +117,16 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/cachedContents
   response:
     body:
-      string: "{\n  \"name\": \"cachedContents/rvz8g5176goam1m1bd6uezyh4o6uqn3n8f77j601\",\n
-        \ \"model\": \"models/gemini-3.5-flash-lite\",\n  \"createTime\": \"2026-12-14T16:21:50.348870Z\",\n
-        \ \"updateTime\": \"2026-12-14T16:21:50.348870Z\",\n  \"expireTime\": \"2026-12-14T16:26:49.705654458Z\",\n
+      string: "{\n  \"name\": \"cachedContents/2kg79b3blijckmq3s6hc7rnsn66hh92nd1hs5670\",\n
+        \ \"model\": \"models/gemini-3.5-flash-lite\",\n  \"createTime\": \"2026-12-21T14:59:17.130551Z\",\n
+        \ \"updateTime\": \"2026-12-21T14:59:17.130551Z\",\n  \"expireTime\": \"2026-12-21T15:04:16.686604301Z\",\n
         \ \"displayName\": \"braintrust-google-genai-vcr-test\",\n  \"usageMetadata\":
         {\n    \"totalTokenCount\": 1502\n  }\n}\n"
     headers:
@@ -137,11 +137,11 @@ interactions:
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 14 Dec 2026 16:21:50 GMT
+      - Mon, 21 Dec 2026 14:59:17 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=794
+      - gfet4t7; dur=584
       transfer-encoding:
       - chunked
       vary:
@@ -154,18 +154,19 @@ interactions:
       - SAMEORIGIN
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
     body: '{"contents": [{"parts": [{"text": "In one sentence, why is the sky blue?"}],
-      "role": "user"}], "cachedContent": "cachedContents/rvz8g5176goam1m1bd6uezyh4o6uqn3n8f77j601",
+      "role": "user"}], "cachedContent": "cachedContents/2kg79b3blijckmq3s6hc7rnsn66hh92nd1hs5670",
       "generationConfig": {"maxOutputTokens": 100}}'
     headers:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -175,9 +176,9 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
   response:
@@ -185,8 +186,8 @@ interactions:
       string: "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\":
         [\n          {\n            \"text\": \"The sky is blue because molecules
         in Earth's atmosphere scatter shorter wavelengths of light (like blue) from
-        the sun more efficiently than longer wavelengths, a phenomenon known as Rayleigh
-        scattering.\",\n            \"thoughtSignature\": \"EqQBCqEBAVjVB3u6sTGbNVedyWpICsUowFPHOz1fe3hoyZvF5UYI1t9nKvS37Vf3rnOpyiu8WO93uG7iEGW0dmBokbqlmmcIB1K0FoZUaPRAmDFUezWCeNfU35Ar3mOs4qkLKsiSKukMOGjH3A+xlfX0ul/PWaOdOc6QcqZFt3jrRN3WkvhqIejGtksFAOUjsEUM8ef9N7a/5tABR2SfBpQmWutgVbs=\"\n
+        the sun more efficiently than other colors, a phenomenon known as Rayleigh
+        scattering.\",\n            \"thoughtSignature\": \"EqQBCqEBAVjVB3tF6de1BMbdFKiUgE8Q7aTyeBDDLNZjY02GYDn9ZbepocWt1uK8U4OKVAdEthIeEb18CTJ6CfPHCCpFAj7wA22kbVtS1zqnuAUMd91NuXaLLtYo/vKLY/zCjanrOs+o9HcMP6GfBmY70Y81Omr50NBHiOWp4bptXcR2sO7ZmTTr9b5P9TsyUELoZL3IXhroGXGRPWCqVI7QHNajNrk=\"\n
         \         }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\":
         \"STOP\",\n      \"index\": 0\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\":
         1513,\n    \"candidatesTokenCount\": 36,\n    \"totalTokenCount\": 1549,\n
@@ -194,20 +195,20 @@ interactions:
         \       \"modality\": \"TEXT\",\n        \"tokenCount\": 1513\n      }\n    ],\n
         \   \"cacheTokensDetails\": [\n      {\n        \"modality\": \"TEXT\",\n
         \       \"tokenCount\": 1502\n      }\n    ],\n    \"serviceTier\": \"standard\"\n
-        \ },\n  \"modelVersion\": \"gemini-3.5-flash-lite\",\n  \"responseId\": \"nhcga5PQHtyj5NoP-cLHqA4\"\n}\n"
+        \ },\n  \"modelVersion\": \"gemini-3.5-flash-lite\",\n  \"responseId\": \"xT4pa6qgEd-_xdIP-MKd2As\"\n}\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '1159'
+      - '1153'
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 14 Dec 2026 16:21:51 GMT
+      - Mon, 21 Dec 2026 14:59:17 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=699
+      - gfet4t7; dur=570
       transfer-encoding:
       - chunked
       vary:
@@ -222,6 +223,7 @@ interactions:
       - standard
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -231,7 +233,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-type:
@@ -239,11 +241,11 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: DELETE
-    uri: https://generativelanguage.googleapis.com/v1beta/cachedContents/rvz8g5176goam1m1bd6uezyh4o6uqn3n8f77j601
+    uri: https://generativelanguage.googleapis.com/v1beta/cachedContents/2kg79b3blijckmq3s6hc7rnsn66hh92nd1hs5670
   response:
     body:
       string: '{}
@@ -257,11 +259,11 @@ interactions:
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 14 Dec 2026 16:21:51 GMT
+      - Mon, 21 Dec 2026 14:59:18 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=377
+      - gfet4t7; dur=291
       transfer-encoding:
       - chunked
       vary:
@@ -274,6 +276,7 @@ interactions:
       - SAMEORIGIN
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

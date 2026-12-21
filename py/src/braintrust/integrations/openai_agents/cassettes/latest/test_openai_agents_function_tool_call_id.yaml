@@ -1,7 +1,7 @@
 interactions:
 - request:
     body: '{"model":"gpt-6-luna","include":[],"input":[{"content":"What is 21 doubled?","role":"user"}],"instructions":"Use
-      the double tool to answer.","prompt_cache_key":"agents-sdk:run:dee03183e4214012827c78a3a2b65425","tool_choice":"required","tools":[{"name":"double","parameters":{"properties":{"value":{"title":"Value","type":"integer"}},"required":["value"],"title":"double_args","type":"object","additionalProperties":false},"strict":true,"type":"function","description":"Double
+      the double tool to answer.","prompt_cache_key":"agents-sdk:run:f5124af3255248e6b50942e6f9daab21","tool_choice":"required","tools":[{"name":"double","parameters":{"properties":{"value":{"title":"Value","type":"integer"}},"required":["value"],"title":"double_args","type":"object","additionalProperties":false},"strict":true,"type":"function","description":"Double
       an integer."}]}'
     headers:
       accept:
@@ -17,7 +17,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - Agents/Python 0.27.0
+      - Agents/Python 0.28.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -27,7 +27,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -41,19 +41,19 @@ interactions:
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797268351,\n  \"created_at\":
-        1797268350,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_01ada1f913e2e193016b20237e98d887d2b12812d2ae84e18d\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864669,\n  \"created_at\":
+        1797864668,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0e74bfe44f4a450f016b293cdcbaf087d2b755629ad20f27f8\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": \"Use the double
         tool to answer.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\":
         null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\":
         \"response\",\n  \"output\": [\n    {\n      \"arguments\": \"{\\\"value\\\":21}\",\n
-        \     \"call_id\": \"call_a053435cfe724edaba319d39637597ad\",\n      \"id\":
-        \"fc_01ada1f913e2e193016b20237f843087d29aa4426345f25d7e\",\n      \"name\":
+        \     \"call_id\": \"call_d65efa806eaf47569d89c574c5c8db4f\",\n      \"id\":
+        \"fc_0e74bfe44f4a450f016b293cdd0dd087d29261dce0d272a18e\",\n      \"name\":
         \"double\",\n      \"status\": \"completed\",\n      \"type\": \"function_call\"\n
         \   }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n
-        \ \"previous_response_id\": null,\n  \"prompt_cache_key\": \"agents-sdk:run:dee03183e4214012827c78a3a2b65425\",\n
+        \ \"previous_response_id\": null,\n  \"prompt_cache_key\": \"agents-sdk:run:f5124af3255248e6b50942e6f9daab21\",\n
         \ \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\":
         \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n
         \   \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\":
@@ -88,7 +88,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69ed576cd71fc7d-YYZ
+      - a6d7b4034e557232-YYZ
       connection:
       - keep-alive
       content-length:
@@ -96,9 +96,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 17:12:31 GMT
+      - Mon, 21 Dec 2026 14:51:09 GMT
       openai-processing-ms:
-      - '1167'
+      - '574'
       openai-version:
       - '2020-10-01'
       server:
@@ -114,15 +114,16 @@ interactions:
       x-ratelimit-limit-tokens:
       - '180000000'
       x-ratelimit-remaining-requests:
-      - '29999'
+      - '29985'
       x-ratelimit-remaining-tokens:
       - '180000000'
       x-ratelimit-reset-requests:
-      - 2ms
+      - 29ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_b762c754455344ddaee74b9f2db765cb
+      - req_04252fadba09445894b34bddc98004bf
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

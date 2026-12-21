@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - message-threads-2026-08-12
       anthropic-version:
@@ -20,7 +20,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -32,7 +32,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -40,14 +40,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - '600'
     method: POST
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-sonnet-5-5","id":"msg_011Ci1vUcV9XusidHgQ8wCVP","type":"message","role":"assistant","content":[{"type":"tool_use","id":"toolu_01RNGoguWHFMCcv1cHnKYgqK","name":"wait","input":{"duration":1},"toolset_name":"computer","caller":{"type":"direct"}}],"container":null,"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":1813,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":63,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+      string: '{"model":"claude-sonnet-5-5","id":"msg_011CiF4gsCVaPWmozF9uqxuP","type":"message","role":"assistant","content":[{"type":"tool_use","id":"toolu_012kyyakSzf2atc19xSKwAsq","name":"wait","input":{"duration":1},"toolset_name":"computer","caller":{"type":"direct"}}],"container":null,"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":1813,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":63,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
       accept-encoding:
       - gzip, identity
@@ -58,31 +58,31 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '9999000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-12-14T16:20:05Z'
+      - '2026-12-21T14:55:29Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-12-14T16:20:06Z'
+      - '2026-12-21T14:55:30Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:20:04Z'
+      - '2026-12-21T14:55:28Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '11999000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-12-14T16:20:05Z'
+      - '2026-12-21T14:55:29Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e88a748035327-YYZ
+      - a6d7ba5bdebfc0f6-YYZ
       connection:
       - keep-alive
       content-length:
@@ -92,23 +92,24 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:20:06 GMT
+      - Mon, 21 Dec 2026 14:55:30 GMT
       request-id:
-      - req_011Ci1vUcMDENPmWB28piPno
+      - req_011CiF4gs5oLmrBUyFSrZ9C2
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=1644
+      - x-originResponse;dur=1506
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-fa0d290e34645b521b24e29bdf8ee2b0-2d5fc525ffc65aac-01
+      - 00-12d2f5637d3823ab2ad3f6db68fb01a1-66922e3e1200d321-01
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

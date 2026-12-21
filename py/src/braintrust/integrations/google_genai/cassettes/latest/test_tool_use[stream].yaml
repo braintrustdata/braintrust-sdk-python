@@ -12,7 +12,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -22,25 +22,25 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse
   response:
     body:
       string: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\":
         {\"name\": \"get_weather\",\"args\": {\"location\": \"Paris, France\"},\"id\":
-        \"call_13117751347556857199\"},\"thoughtSignature\": \"EqMBCqABAVjVB3vn7WAj+6SZJUBNtb5wqJ2bjIIJeJ2ao1VylpUr5RKE+1ZW8DyByElnvrLxUqN75p2/ZsIvPse5cwvGErpp1FuTBIlrCNEgjbEbXoN1j9mTaNnjLrvU+L27qq/VKRfuVrlB4xAfwscVNGiLiEMDrUjGEdL1DegJYLhWCxeoG+uyoT+nZAktPtoLHXJPuiEVsD7b/aumteS/yIa/IQ==\"}],\"role\":
+        \"call_10213395315235118209\"},\"thoughtSignature\": \"EqMBCqABAVjVB3tjNS1PdNcmMWdaL/5bAZS6a4xhfaaFUAiD9lUDIo8Yq7++fJGDmf9++dyqMcHz2zCRnpciKu8dbHC69NhmvM9y4GPqV5PXCFuvZzEXC9Bqnf63HbY0RJWBKQxXcFw0ZjUMGb52DIFbDB1+9tXoc7SXbKTopSC0AtfouH9qMPZbVdRRebxA/V8kM/+MCeK2gnfQLkvhYtV13NRWog==\"}],\"role\":
         \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 114,\"candidatesTokenCount\":
         18,\"totalTokenCount\": 132,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         114}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"GBcga42NCYGo5NoP77vY2Q8\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        \"kj4pa9zLBdTSytMP0Oq30A0\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
         {\"parts\": [{\"text\": \"\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\":
         0}],\"usageMetadata\": {\"promptTokenCount\": 114,\"candidatesTokenCount\":
         18,\"totalTokenCount\": 132,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         114}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"GBcga42NCYGo5NoP77vY2Q8\"}\r\n\r\n"
+        \"kj4pa9zLBdTSytMP0Oq30A0\"}\r\n\r\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
@@ -49,11 +49,11 @@ interactions:
       content-type:
       - text/event-stream
       date:
-      - Mon, 14 Dec 2026 16:19:36 GMT
+      - Mon, 21 Dec 2026 14:58:26 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=488
+      - gfet4t7; dur=514
       transfer-encoding:
       - chunked
       vary:
@@ -66,6 +66,7 @@ interactions:
       - SAMEORIGIN
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
