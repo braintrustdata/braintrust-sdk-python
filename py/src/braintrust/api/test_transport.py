@@ -30,22 +30,22 @@ def test_user_agent_on_wire():
         received.append(headers.get("User-Agent"))
         return 200, {}, b"{}"
 
-    with (
-        scripted_server(record_headers) as (url, _),
-        closing(HTTPConnection(url)) as legacy,
-        closing(HTTPConnection("")) as storage,
-        Transport() as transport,
-        requests.Session() as session,
-    ):
-        legacy.make_long_lived()
-        legacy.get("/v1/project")
-        transport.request("GET", f"{url}/v1/project")
-        legacy.get("/v1/project", headers={"user-agent": "legacy-caller/1"})
-        transport.request("GET", f"{url}/v1/project", headers={"user-agent": "api-caller/1"})
-        session.headers["User-Agent"] = "injected-caller/1"
-        with Transport(session=session) as injected:
-            injected.request("GET", f"{url}/v1/project")
-        storage.get(f"{url}/signed-object?signature=test")
+    with scripted_server(record_headers) as (url, _):
+        with (
+            closing(HTTPConnection(url)) as legacy,
+            closing(HTTPConnection("")) as storage,
+            Transport() as transport,
+            requests.Session() as session,
+        ):
+            legacy.make_long_lived()
+            legacy.get("/v1/project")
+            transport.request("GET", f"{url}/v1/project")
+            legacy.get("/v1/project", headers={"user-agent": "legacy-caller/1"})
+            transport.request("GET", f"{url}/v1/project", headers={"user-agent": "api-caller/1"})
+            session.headers["User-Agent"] = "injected-caller/1"
+            with Transport(session=session) as injected:
+                injected.request("GET", f"{url}/v1/project")
+            storage.get(f"{url}/signed-object?signature=test")
 
     assert received == [
         f"braintrust-sdk-python/{VERSION}",
