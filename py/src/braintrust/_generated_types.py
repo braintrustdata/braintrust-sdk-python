@@ -2548,7 +2548,19 @@ class PromptBlockDataPromptBlockData1(TypedDict):
     content: str
 
 
-class PromptBlockDataPromptBlockData2InputItem(TypedDict):
+class PromptBlockDataPromptBlockData2(TypedDict):
+    type: Literal['model_request']
+    model: str
+    """
+    Model ID from the model catalog in `{provider}/{model}` format, for example `braintrust/jev-latest`
+    """
+    request: Mapping[str, Any]
+    """
+    Provider-native request body for the specified model
+    """
+
+
+class PromptBlockDataPromptBlockData3InputItem(TypedDict):
     role: Literal['system', 'developer', 'user', 'assistant']
     content: str | Sequence[ChatCompletionContentPartText]
 
@@ -2597,9 +2609,9 @@ class QuestionQuestion6(QuestionQuestion2, QuestionQuestion3):
 Question: TypeAlias = QuestionQuestion4 | QuestionQuestion5 | QuestionQuestion6
 
 
-class PromptBlockDataPromptBlockData2(TypedDict):
+class PromptBlockDataPromptBlockData3(TypedDict):
     type: Literal['decisions']
-    input: str | Sequence[PromptBlockDataPromptBlockData2InputItem]
+    input: str | Sequence[PromptBlockDataPromptBlockData3InputItem]
     questions: Sequence[Question]
 
 
@@ -2608,7 +2620,19 @@ class PromptBlockDataNullishPromptBlockDataNullish1(TypedDict):
     content: str
 
 
-class PromptBlockDataNullishPromptBlockDataNullish2InputItem(TypedDict):
+class PromptBlockDataNullishPromptBlockDataNullish2(TypedDict):
+    type: Literal['model_request']
+    model: str
+    """
+    Model ID from the model catalog in `{provider}/{model}` format, for example `braintrust/jev-latest`
+    """
+    request: Mapping[str, Any]
+    """
+    Provider-native request body for the specified model
+    """
+
+
+class PromptBlockDataNullishPromptBlockDataNullish3InputItem(TypedDict):
     role: Literal['system', 'developer', 'user', 'assistant']
     content: str | Sequence[ChatCompletionContentPartText]
 
@@ -2657,9 +2681,9 @@ class Question1Question16(Question1Question12, Question1Question13):
 Question1: TypeAlias = Question1Question14 | Question1Question15 | Question1Question16
 
 
-class PromptBlockDataNullishPromptBlockDataNullish2(TypedDict):
+class PromptBlockDataNullishPromptBlockDataNullish3(TypedDict):
     type: Literal['decisions']
-    input: str | Sequence[PromptBlockDataNullishPromptBlockDataNullish2InputItem]
+    input: str | Sequence[PromptBlockDataNullishPromptBlockDataNullish3InputItem]
     questions: Sequence[Question1]
 
 
@@ -2678,6 +2702,10 @@ class PromptDataNullishOrigin(TypedDict):
 class PromptParserNullish(TypedDict):
     type: Literal['llm_classifier']
     use_cot: bool
+    threshold: NotRequired[float | None]
+    """
+    Minimum probability for a yes/no answer to count as yes. Only valid when the prompt type is `model_request`.
+    """
     choice_scores: NotRequired[Mapping[str, float] | None]
     """
     Map of choices to scores (0-1). Used by scorers.
@@ -4598,6 +4626,7 @@ PromptBlockData: TypeAlias = (
     PromptBlockDataPromptBlockData
     | PromptBlockDataPromptBlockData1
     | PromptBlockDataPromptBlockData2
+    | PromptBlockDataPromptBlockData3
 )
 
 
@@ -4611,6 +4640,7 @@ PromptBlockDataNullish: TypeAlias = (
     PromptBlockDataNullishPromptBlockDataNullish
     | PromptBlockDataNullishPromptBlockDataNullish1
     | PromptBlockDataNullishPromptBlockDataNullish2
+    | PromptBlockDataNullishPromptBlockDataNullish3
     | None
 )
 
