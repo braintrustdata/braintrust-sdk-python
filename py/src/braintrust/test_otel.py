@@ -115,27 +115,34 @@ def test_otel_exporter_with_explicit_params(otlp_collector, user_agent):
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 
     endpoint = f"{otlp_collector}/custom/v1/traces"
-    upstream = OTLPSpanExporter(endpoint=endpoint)
-    try:
-        _, upstream_headers = _export_span_and_get_request(upstream)
-    finally:
-        upstream.shutdown()
-
+    exporter_headers = {"custom-header": "custom-value"}
+    if user_agent is not None:
+        exporter_headers["uSeR-aGeNt"] = user_agent
     exporter = OtelExporter(
         url=endpoint,
         api_key="explicit-api-key",
         parent="project_name:explicit-test",
-        headers={"custom-header": "custom-value", **({"uSeR-aGeNt": user_agent} if user_agent else {})},
+        headers=exporter_headers,
     )
 
-    assert exporter.parent == "project_name:explicit-test"
+    try:
+        assert exporter.parent == "project_name:explicit-test"
+        path, headers = _export_span_and_get_request(exporter)
+    finally:
+        exporter.shutdown()
 
-    path, headers = _export_span_and_get_request(exporter)
     assert path == "/custom/v1/traces"
     assert headers["authorization"] == "Bearer explicit-api-key"
     assert headers["x-bt-parent"] == "project_name:explicit-test"
     assert headers["custom-header"] == "custom-value"
-    assert headers["user-agent"] == (user_agent or f"braintrust-sdk-python/{VERSION} {upstream_headers['user-agent']}")
+    if user_agent is None:
+        upstream = OTLPSpanExporter(endpoint=endpoint)
+        try:
+            _, upstream_headers = _export_span_and_get_request(upstream)
+        finally:
+            upstream.shutdown()
+        user_agent = f"braintrust-sdk-python/{VERSION} {upstream_headers['user-agent']}"
+    assert headers["user-agent"] == user_agent
 
 
 def test_otel_exporter_uses_env_braintrust_api_key(tmp_path, otlp_collector):
