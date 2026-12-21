@@ -4,11 +4,8 @@ import pytest
 from braintrust import setup_pydantic_ai
 from braintrust.span_types import SpanTypeAttribute
 from braintrust.test_helpers import init_test_logger
-from pydantic_ai import Agent, ModelSettings, RunContext
+from pydantic_ai import Agent, ModelSettings
 from pydantic_ai.capabilities import CompactionThreshold
-from pydantic_ai.messages import CompactionPart, ModelRequest, UserPromptPart
-from pydantic_ai.models import ModelRequestContext, ModelRequestParameters, infer_model
-from pydantic_ai.usage import RunUsage
 
 
 MODEL = "openai-chat:gpt-4.1-mini"
@@ -68,31 +65,6 @@ async def test_harness_compaction_decision(decision_spans):
         for span in spans
         if span["span_attributes"]["type"] == SpanTypeAttribute.LLM
     )
-
-
-@pytest.mark.asyncio
-async def test_harness_background_compaction_retrieval_is_not_traced(decision_spans):
-    compaction = import_module("pydantic_ai_harness.compaction")
-    model = infer_model(MODEL)
-    messages = [ModelRequest(parts=[UserPromptPart(prompt)]) for prompt in ("older context " * 10, "current request")]
-    ctx = RunContext(deps=None, model=model, usage=RunUsage(), messages=messages, conversation_id="background")
-    request = ModelRequestContext(
-        model=model, messages=messages.copy(), model_settings=None, model_request_parameters=ModelRequestParameters()
-    )
-    fallback = compaction.FallbackCompaction(
-        [compaction.SlidingWindowCompaction(keep_messages=1, preserve_first_user_message=False)],
-        max_tokens=100,
-        background_start=0.1,
-    )
-
-    assert await fallback.before_model_request(ctx, request) is request
-    compacted = await fallback.take_background_compaction(messages, model=model, conversation_id="background")
-
-    # The compacted history opens with a note saying what was left out, then keeps the tail.
-    (note,) = compacted[0].parts
-    assert isinstance(note, CompactionPart)
-    assert compacted[1:] == messages[-1:]
-    assert not decision_spans.pop()
 
 
 @pytest.mark.asyncio

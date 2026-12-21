@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -34,22 +34,22 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797264911,\n  \"created_at\":
-        1797264910,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_051c217e10d5eab8016b20160e5e8487d28bf3d40bdb1dc841\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864636,\n  \"created_at\":
+        1797864636,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_00fc022fcc06b17c016b293cbc5cd487d294c82065ee1d08fe\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         4096,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
         \         \"text\": \"Blue\",\n          \"type\": \"output_text\"\n        }\n
-        \     ],\n      \"id\": \"msg_051c217e10d5eab8016b20160f01b087d2ada5576e586c4b72\",\n
+        \     ],\n      \"id\": \"msg_00fc022fcc06b17c016b293cbc894087d2a544eef7cb1bc6a5\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
@@ -80,7 +80,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e81797a085577-YYZ
+      - a6d7b338df8c4e59-YYZ
       connection:
       - keep-alive
       content-length:
@@ -88,9 +88,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:11 GMT
+      - Mon, 21 Dec 2026 14:50:36 GMT
       openai-processing-ms:
-      - '1091'
+      - '417'
       openai-version:
       - '2020-10-01'
       server:
@@ -106,27 +106,28 @@ interactions:
       x-ratelimit-limit-tokens:
       - '180000000'
       x-ratelimit-remaining-requests:
-      - '29999'
+      - '29996'
       x-ratelimit-remaining-tokens:
       - '180000000'
       x-ratelimit-reset-requests:
-      - 2ms
+      - 7ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_84983cb3f93e4981a647ecc567e14411
+      - req_f006f770968f4f089d6699cf51134158
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
     body: '{"model":"gpt-6-luna","input":[{"role":"user","content":"Remember that
-      my favorite color is blue. Reply with just the color."},{"role":"assistant","id":"msg_051c217e10d5eab8016b20160f01b087d2ada5576e586c4b72","content":[{"text":"Blue","type":"output_text","annotations":[]}],"type":"message","status":"completed","phase":"final_answer"}],"instructions":"Keep
+      my favorite color is blue. Reply with just the color."},{"role":"assistant","id":"msg_00fc022fcc06b17c016b293cbc894087d2a544eef7cb1bc6a5","content":[{"text":"Blue","type":"output_text","annotations":[]}],"type":"message","status":"completed","phase":"final_answer"}],"instructions":"Keep
       the user''s favorite color."}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -136,7 +137,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - AsyncOpenAI/Python 3.68.0
+      - AsyncOpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -146,7 +147,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -154,25 +155,25 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses/compact
   response:
     body:
-      string: "{\n  \"created_at\": 1797264912,\n  \"id\": \"resp_051c217e10d5eab8016b20160fad4487d2b8104357cff1ec5d\",\n
+      string: "{\n  \"created_at\": 1797864638,\n  \"id\": \"resp_00fc022fcc06b17c016b293cbcef7c87d2987edb4ae1985eb7\",\n
         \ \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"object\":
         \"response.compaction\",\n  \"output\": [\n    {\n      \"content\": [\n        {\n
         \         \"text\": \"Remember that my favorite color is blue. Reply with
         just the color.\",\n          \"type\": \"input_text\"\n        }\n      ],\n
-        \     \"id\": \"msg_051c217e10d5eab8016b20160fadf087d2b8318280e8d7d769\",\n
+        \     \"id\": \"msg_00fc022fcc06b17c016b293cbcf06c87d2a01a68840370e25e\",\n
         \     \"role\": \"user\",\n      \"status\": \"completed\",\n      \"type\":
-        \"message\"\n    },\n    {\n      \"encrypted_content\": \"gAAAAABrIBYQx5D1YLOqyEHf5auEZbFxqOr5GbFAr4cKFmujVLHgsVjfoVWLZB_REv5w_RIDXh9Tr75uOF_Rk5HzaGBHYrS6-QZGuJqo7jMo3C87E0tT5GYZPmrp7gt8OtuftUKaXm-wI7sOW7E4t0NUsLNqBCSX37G3quhBoGTsUsK6rZRjfsZiE-nMaEfTNWhfl_IahbgkbtAyolIss4SNSC-qeJ0CMv2ExKEbvGN1rqvn7Z6S-ZKUXBhxSb1FRHmXt_jkeahK9F2xk7yI9rp0HcAzJo48OTP-0QLJSCjTkmypJ9RidEyIokoUxD7Nn8tHgRQdvPs_i1E_eguw_VsmDExbtTWTFwe8hiPsUmc5LM0TliliktnnbH5KyjJ2_ZLcnDQZV28FtEsaaQd80vLF9bwyJtiFVvc65JWbcMXzcHLKJGiTIVr0onSnMpmwFuvyRxhPgVEe6jN8wCcdekYyoIKXJVo3rs3xXNCo3A2pPVWvtlvqGMZJCMu3czle_kD06ZEohmsGa_UtARmbgiGT9lm1OVjt3mjuk9mMsAAa5BQk6NpG1T0ySSBDiGc9C_S4nKtk3JZNE5wqVurkjIm7GzGt5wMe55N2n9tgGaY5A8xBcl38w4DlSvwqD1oB2zhkKppG0pyku-mflGW5nnusvly_s0uHu8kJznhAze3PMaCTPcrsOojU7F1IKkv-k1dORP59OwpqOel3Q6T1rXggWLhoC67CELE6KSS6oKnOTM1Fyt33Lr0Li5m64Xa7_2rieqFAwCpVxUkw7wNXJ_axxdOjlmzAwjwx9EmtDQKTy_DLR1dLuTy_Wx-KGhVou11WHL8UihqkHxEj8fGu0CAlS7fvlUjNJXGzTRURjJP7c2DFF4JPKuxuEifyvkisFK0rQLHCPZKenotFVaIsVKyXRDuxBA33ka0MVzJL2IyFMmfdKhwTrb3xrLCU6ginGBMwJqj5KUihNnn807HfkaKTCSjmz7zK2q-HmxXd5w9tQLzzEntD_1DriROZwgAGuCL9D6AO9npgWG_sKmVXWLng_yhIqR1_OvHHxImy-aeMDh-dEscpoheEq5zDk_czIuHZVLJv3N832BhQGi__t3rNE2jpWtncLpAueOJiZAyzfpCqGU2hsVGVSPIEOT7B4P9TTlobqni-NpAGuQbhJvDZG6au2w_mEEQwGXcYmEmEeb8rk8Rj87Q7gzQ8yBp0NOkX-Rhpc4Vov-oREBmD4kpBNabrKiHf0oBXNQHMnE1I0ospV4l-OjFHdSCALAM0FDODcJYNjdRYawpJsskfcpZf1MXzO5DNi-WMkleXgZl8yovvzfUZ8LXVxQ-KskJaBv985DfGUhIMSlj_j0jbLQS9ccH4SK2FOrQlgTmv9v2V41gXiU0O-eUmuMdlL0bF2ekUGuqo59CcirJPhnqsJU8Y15iyU59SsNv5S71LvnO6K6jChK1HVPn4v9x1BBrM9pV-uXAdNAjpfg3GNJuQKoSKD5D2_pENYmLd8v4rz7Kt_-vaFBLc0wpuHpaOuGEMyid2Y2DDmpMaUsnxhM3skQD9sGEk5WT4TmDoVxmytrpVY_wMj0EIH7E2M-KJxhWqNrrM4ePaZ1yBWX6Adyk3Oy1kB8sOA7NT38DSFiIU9pauylLpwxX_unL2vOpHq7jBODaqMkUljyN7J70ntrhJJtktqn2_j-AJUOhB6WbwSBnB1W9sKNeFz1xBHFhXVKomjMJbGiGvhgRtPcVdnqaNtLRSURbbbxCo79AvwYKWH8RN9gE1g8kKTD1Eghblw_C6f3LiEVQ8jOAp0qNQiCLoB6YmHNO4n0sHSbu2FcXeFvLcugBTn-7bPBvj_jk2e55Hm6hutJEqOyQiQjHNetRIoYU62Hq6Qa1te0OzVz263SfTdiJfsu5bgWlOksbDnCKKlpkJ2Kmhds5Q9dcqMtiO6e9lnauvMgo9st603yGZi-AM0eaBHrs3JSqlrbRMhb0BW6bp2OAyxQFDqM64k1NpYEBfqEbjmd2YKUOTRwa6TXwfRRPiIsoNtfPIIZNj6O3QnJfoYC61CUJAkxy_mKs3WnKK4nc2n7_CRLWp9njxhJMpEESiUrWG2pq4FVLHFijKykJxcr14m8z0GdvkRxoZyu8aPv6bv5vM-t_iEa07dpAITQT6yU2Cs2w9eCiVu43pYAL_OpyNm1kg_p6-r22tsbyWiOrwEc0-Kiw2XkbtsfprsqUFxkycQ8kpfUkUXqTC0crshJFctRqLv8mHTpHdYqQmUoKkM9CLYeawusY3aayYVMvIR7PMJFr7EwtdcCyMkO2yba7dNOKZqi3qMTZBZ-_zWb_dYdayrb25-yLZ8PrPbJi1td6vyNvxPcdkd8qLzn2ILfh0oiVgUVsqUEYas-R_12yz_MsgCsCMIMjgSAFk4834FrrDix40OrgTsq86u3-FTIPJ1WTbS4kQvKrkLKwMxZFwvTgCJ4cgn5J-bunWiDeG5n6GCB_ReKDVZbXkpHiU4UFM8U5ar1YbuMsmMQjb2bFtF4w_UQh63-frSOjbRT8OLXnoEA4db3tcnkV7BKnl_YeOydmOwbSTt5kiIT9KpWZxfGGphz--y5vntDoiWIX4J9Yw0y4Hs4qGKq3EzRHmQ38wQ7cPA9a2m0f9o555xxREu27184JG04OjjYLm4kCXGa2rnAY6bZ2LODAk6RuZ6BZ-QuIPVTvTcw9pjJPopkAEDPGZMkA_KjMS5S3rs-4ROsDAT-Q=\",\n
-        \     \"id\": \"cmp_051c217e10d5eab8016b201610c13087d285ded52854d1d3c1\",\n
+        \"message\"\n    },\n    {\n      \"encrypted_content\": \"gAAAAABrKTy-WIKY-MTQKJBogTWRy2kVrBn9uAE78dnkq4YM46uhkLPO06CAKmo7Os-HbfgVLPRJRuvtAOaCiJAEDd_ImlpDoQTaplP8QSRD14v2PEZBRQ-O__9f39pEZXNSyt1UPX7mkmdqndjKu1kKs_E8nE9cioklh379fRa44yURlXdvsM1dC6HOMBOc1Ibpxxp3pWMbbB16gD3KeavuYOvHQQd6g14yMxW9qp6hM5ZEL7tfOAn0uY2xOVnACJMkNfQ0QgTkLyHbeUZ8dbJCUw674p7A7HJ5XwHGOjthNoJk2bPoev9CmzBqvkbWQQLu0jDGQ2rr833hggfl50PlcMEQ9QFtr3_edRzM7ZxKu3OGAleFRmfsJTJauYeWLAhEFQri92dK_LmyMHMDPHS8UoYF0zP7jBDeHEkEaGGRLOIk8pD07SGQwtXLrWE_JQ8ZIwdrQxeDoXAOT6OmgwXAjW5eZN5QXQERnFXBMhcCc9GSDnInVM1Ps8eCGbdv1I02kq19CxGXkCj825129eaP91LSgn7PBpv5PDV5Tjg2rva98jPRQ4nxMK0HECFkF3JQyfkov4GLmKCvWMFjYKlIpvq8yqJrtM0OodNptwEGVVwJkiyWfIRpBYuE7EanSY1mQlimWJmjMYGkwjNVSOJhpRzeRoBSJWED52pcHuWZppE5YSlfH0dVdirWSW6mYaGlewJ_RIXtE2mGgvUfkFAtPlzIYfvMmfZWkRDxa0teOQ8rGHME0NmLGlcR9pymlw8JscYLaw8yHcrK9tr1RgaxDf-pS_sMbdHC4Hsm-w3mjr8tJQuKYMtM3J20JtRICE4Iad--O0DBbLwZyqbIY7uh_oXXs4Ee6rj6rTY1rvnSqRJ218abvgfMyeCQ0loFYnbOnxd6t4HrwaBfIzM-3GMRLaenr77OAoPEY-RJB8m7YJmSpl3OLxgRY17o-Qp3z2WlIPvME6rPHz8grv31MrDnSXeAkVO6TzhoHUCLLQpwMdEgGHoiQw4FpKoEi38ZpD8-32i-R4Skcq7iiljaGFUYoFZPn8refU1vgeWErkbHtc2JzkZ03ZxoAg90hNNRhLI9QTpWBfqSET53pCERU5R69SDLaI1UGUdaY2zrQkqMD3PVvxM5wqC_xTRJBr9RBFbtOukXP_Y_aSpYMLO_EkxH6_J7F2JILcWlprGtouqPtUGLLuc6Zpukqc2RJz6G1CkJ91ycQ4aPm4BcqWOeoBnWNsrKQqHo_eSbRP0j34WsHz8Q0YuCXuuJtHPCXtuKO3wBWX6Wz7XpP3HE7zScedSGh2U6K4KFJbgFo7dWvIzGqN8HUUgnZVJe-euAE7taqPdaVKTZRjr_VZ4GkhEYaRfcJi237SsNRTnLaOnhdAosnZ3MZ_k4N8GQBBsIqrRbTWm3-X9xNoDU3KKPrC1iYt1Heg8QjwdHJZPPJ0UqYMExbEgy2UHzqDS5dK49kiHJVKlsNrAQ6jDo-1ytodCZM5AT7_2Z0B2gLo1AfsTwGyXXgXnnFlxFBwjbF_-BkoQwi4eOnqRuUX1_TzMJzx0wjZ-7iCCdIhMmnSjX17N0IEACW47yNaGdTeINDgqE9ZdYcS1QOiiZ5OGZucFSEuHbbbA0Lu8nGMNCx9WRcAONBIEibL_gNTIGO5KN5AylLuViRLLK5nLu5naY3qODB14hkK2d4MGixUNMHhQNgOPgofc0uJpKxflGieQa2PjKBldugobivyyefLOaRlZcNIjxk0GLMF1qP0hDk-paHFji8RV3SvjJqfCaAnXGtb-EZaK9TOT-vNzaexIbRDJnAkWXIPSTsK-_uLhR1dASG6sAlNiazCbkOiJFQ6NOVcFtEaGzWWkHrScN2l6St-7GQa1B1w1bAsC_vSkrAS_9QcPYSeXRQeGiZcdIJnlEmm6pDi2l8zc5QTeYitnuv46_ZQihNDPJbzkIG0dPmf36tuQDStyuhOVgIDQy3iWLc7nh3FzspsXyAO3kQPSzXEOJJu3L8GKh6aq1t44zFxz-3C5iUcEYYB2B2w3GbVZh85k4ZuUO0-bo-T36Ofq4UBJDMmM6Nf2xwNxUk18y_TVvW6xFWNceVeJ0IhHNSbgIBg2BEh8JAJc33LK41Ne8sIN2QRu6aJpAFQB-9pY0E3NB-P0dfiQ67Wp8Gko_h_IyRkdw4LgBnwkZanf1KJFg4aJgBK_Zne_jxK0pQ0vhkvjtyX7Xin1f54qHiX3ysUtiH0a0y2XZXShBSjuwuV9g2hlNlnMKA5zyJ9gvW3q1GyKcb6X-yvwNxK_3BLHwnuxT70eCQSUQtSBrFHhs-TNEw9f3Qrz-TkxmdGZegyQS1-yWhlQVljwuPE8SPM_8QTz2pgwe4iB80U1OlRJ8_OKvvlXSTwWx-cA6WfbTS5c6gxMlxvoG669R3IARz3RZwsVoleFRD2zmR5uePtywdWPynHUwzXbZXIZugQ6Eb7rIHfV12ETC0X_EtZZ6SATz_PEtAtQ_z22Qec7L_G4xmqAymeCRQm47uzm6rfNrsSlR9CgSw3c09sLtKaEIipIiL_BK8cpv295aP65E_o3qYWJNAbHgfM8S_Xj7wJi-50DiG1ffAwOeu71jlPMo05GDZvTD-6-EvD7KPdFvnSYtfKoFKJs-eFd6WghkqzYL0jzBpDFuBqdDIT01MmLbJLMqY56zwMXJfmpZJ3-HQj8UNieyAeC2iKVgiNJ0Iu_wyPkQ26PKC2ObrQfZ05PH_fdFaBI=\",\n
+        \     \"id\": \"cmp_00fc022fcc06b17c016b293cbe58c487d2bba6b46f7b878531\",\n
         \     \"type\": \"compaction\"\n    }\n  ],\n  \"safety_identifier\": null,\n
         \ \"service_tier\": \"default\",\n  \"usage\": {\n    \"input_tokens\": 55,\n
         \   \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cached_tokens\":
-        0\n    },\n    \"output_tokens\": 38,\n    \"output_tokens_details\": {\n
-        \     \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 93\n  }\n}"
+        0\n    },\n    \"output_tokens\": 37,\n    \"output_tokens_details\": {\n
+        \     \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 92\n  }\n}"
     headers:
       access-control-expose-headers:
       - X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason
@@ -183,7 +184,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e81817e645577-YYZ
+      - a6d7b33c3fd64e59-YYZ
       connection:
       - keep-alive
       content-length:
@@ -191,9 +192,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:12 GMT
+      - Mon, 21 Dec 2026 14:50:38 GMT
       openai-processing-ms:
-      - '1141'
+      - '1489'
       openai-version:
       - '2020-10-01'
       server:
@@ -217,18 +218,19 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_d5e1951310f047eea4f42274f9734930
+      - req_897eb29143c247cf93b6c0c350a1e1a3
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
-    body: '{"model":"gpt-6-luna","stream":true,"include":["reasoning.encrypted_content"],"input":[{"id":"cmp_051c217e10d5eab8016b201610c13087d285ded52854d1d3c1","encrypted_content":"gAAAAABrIBYQx5D1YLOqyEHf5auEZbFxqOr5GbFAr4cKFmujVLHgsVjfoVWLZB_REv5w_RIDXh9Tr75uOF_Rk5HzaGBHYrS6-QZGuJqo7jMo3C87E0tT5GYZPmrp7gt8OtuftUKaXm-wI7sOW7E4t0NUsLNqBCSX37G3quhBoGTsUsK6rZRjfsZiE-nMaEfTNWhfl_IahbgkbtAyolIss4SNSC-qeJ0CMv2ExKEbvGN1rqvn7Z6S-ZKUXBhxSb1FRHmXt_jkeahK9F2xk7yI9rp0HcAzJo48OTP-0QLJSCjTkmypJ9RidEyIokoUxD7Nn8tHgRQdvPs_i1E_eguw_VsmDExbtTWTFwe8hiPsUmc5LM0TliliktnnbH5KyjJ2_ZLcnDQZV28FtEsaaQd80vLF9bwyJtiFVvc65JWbcMXzcHLKJGiTIVr0onSnMpmwFuvyRxhPgVEe6jN8wCcdekYyoIKXJVo3rs3xXNCo3A2pPVWvtlvqGMZJCMu3czle_kD06ZEohmsGa_UtARmbgiGT9lm1OVjt3mjuk9mMsAAa5BQk6NpG1T0ySSBDiGc9C_S4nKtk3JZNE5wqVurkjIm7GzGt5wMe55N2n9tgGaY5A8xBcl38w4DlSvwqD1oB2zhkKppG0pyku-mflGW5nnusvly_s0uHu8kJznhAze3PMaCTPcrsOojU7F1IKkv-k1dORP59OwpqOel3Q6T1rXggWLhoC67CELE6KSS6oKnOTM1Fyt33Lr0Li5m64Xa7_2rieqFAwCpVxUkw7wNXJ_axxdOjlmzAwjwx9EmtDQKTy_DLR1dLuTy_Wx-KGhVou11WHL8UihqkHxEj8fGu0CAlS7fvlUjNJXGzTRURjJP7c2DFF4JPKuxuEifyvkisFK0rQLHCPZKenotFVaIsVKyXRDuxBA33ka0MVzJL2IyFMmfdKhwTrb3xrLCU6ginGBMwJqj5KUihNnn807HfkaKTCSjmz7zK2q-HmxXd5w9tQLzzEntD_1DriROZwgAGuCL9D6AO9npgWG_sKmVXWLng_yhIqR1_OvHHxImy-aeMDh-dEscpoheEq5zDk_czIuHZVLJv3N832BhQGi__t3rNE2jpWtncLpAueOJiZAyzfpCqGU2hsVGVSPIEOT7B4P9TTlobqni-NpAGuQbhJvDZG6au2w_mEEQwGXcYmEmEeb8rk8Rj87Q7gzQ8yBp0NOkX-Rhpc4Vov-oREBmD4kpBNabrKiHf0oBXNQHMnE1I0ospV4l-OjFHdSCALAM0FDODcJYNjdRYawpJsskfcpZf1MXzO5DNi-WMkleXgZl8yovvzfUZ8LXVxQ-KskJaBv985DfGUhIMSlj_j0jbLQS9ccH4SK2FOrQlgTmv9v2V41gXiU0O-eUmuMdlL0bF2ekUGuqo59CcirJPhnqsJU8Y15iyU59SsNv5S71LvnO6K6jChK1HVPn4v9x1BBrM9pV-uXAdNAjpfg3GNJuQKoSKD5D2_pENYmLd8v4rz7Kt_-vaFBLc0wpuHpaOuGEMyid2Y2DDmpMaUsnxhM3skQD9sGEk5WT4TmDoVxmytrpVY_wMj0EIH7E2M-KJxhWqNrrM4ePaZ1yBWX6Adyk3Oy1kB8sOA7NT38DSFiIU9pauylLpwxX_unL2vOpHq7jBODaqMkUljyN7J70ntrhJJtktqn2_j-AJUOhB6WbwSBnB1W9sKNeFz1xBHFhXVKomjMJbGiGvhgRtPcVdnqaNtLRSURbbbxCo79AvwYKWH8RN9gE1g8kKTD1Eghblw_C6f3LiEVQ8jOAp0qNQiCLoB6YmHNO4n0sHSbu2FcXeFvLcugBTn-7bPBvj_jk2e55Hm6hutJEqOyQiQjHNetRIoYU62Hq6Qa1te0OzVz263SfTdiJfsu5bgWlOksbDnCKKlpkJ2Kmhds5Q9dcqMtiO6e9lnauvMgo9st603yGZi-AM0eaBHrs3JSqlrbRMhb0BW6bp2OAyxQFDqM64k1NpYEBfqEbjmd2YKUOTRwa6TXwfRRPiIsoNtfPIIZNj6O3QnJfoYC61CUJAkxy_mKs3WnKK4nc2n7_CRLWp9njxhJMpEESiUrWG2pq4FVLHFijKykJxcr14m8z0GdvkRxoZyu8aPv6bv5vM-t_iEa07dpAITQT6yU2Cs2w9eCiVu43pYAL_OpyNm1kg_p6-r22tsbyWiOrwEc0-Kiw2XkbtsfprsqUFxkycQ8kpfUkUXqTC0crshJFctRqLv8mHTpHdYqQmUoKkM9CLYeawusY3aayYVMvIR7PMJFr7EwtdcCyMkO2yba7dNOKZqi3qMTZBZ-_zWb_dYdayrb25-yLZ8PrPbJi1td6vyNvxPcdkd8qLzn2ILfh0oiVgUVsqUEYas-R_12yz_MsgCsCMIMjgSAFk4834FrrDix40OrgTsq86u3-FTIPJ1WTbS4kQvKrkLKwMxZFwvTgCJ4cgn5J-bunWiDeG5n6GCB_ReKDVZbXkpHiU4UFM8U5ar1YbuMsmMQjb2bFtF4w_UQh63-frSOjbRT8OLXnoEA4db3tcnkV7BKnl_YeOydmOwbSTt5kiIT9KpWZxfGGphz--y5vntDoiWIX4J9Yw0y4Hs4qGKq3EzRHmQ38wQ7cPA9a2m0f9o555xxREu27184JG04OjjYLm4kCXGa2rnAY6bZ2LODAk6RuZ6BZ-QuIPVTvTcw9pjJPopkAEDPGZMkA_KjMS5S3rs-4ROsDAT-Q=","type":"compaction"},{"role":"user","content":"What
+    body: '{"model":"gpt-6-luna","stream":true,"include":["reasoning.encrypted_content"],"input":[{"id":"cmp_00fc022fcc06b17c016b293cbe58c487d2bba6b46f7b878531","encrypted_content":"gAAAAABrKTy-WIKY-MTQKJBogTWRy2kVrBn9uAE78dnkq4YM46uhkLPO06CAKmo7Os-HbfgVLPRJRuvtAOaCiJAEDd_ImlpDoQTaplP8QSRD14v2PEZBRQ-O__9f39pEZXNSyt1UPX7mkmdqndjKu1kKs_E8nE9cioklh379fRa44yURlXdvsM1dC6HOMBOc1Ibpxxp3pWMbbB16gD3KeavuYOvHQQd6g14yMxW9qp6hM5ZEL7tfOAn0uY2xOVnACJMkNfQ0QgTkLyHbeUZ8dbJCUw674p7A7HJ5XwHGOjthNoJk2bPoev9CmzBqvkbWQQLu0jDGQ2rr833hggfl50PlcMEQ9QFtr3_edRzM7ZxKu3OGAleFRmfsJTJauYeWLAhEFQri92dK_LmyMHMDPHS8UoYF0zP7jBDeHEkEaGGRLOIk8pD07SGQwtXLrWE_JQ8ZIwdrQxeDoXAOT6OmgwXAjW5eZN5QXQERnFXBMhcCc9GSDnInVM1Ps8eCGbdv1I02kq19CxGXkCj825129eaP91LSgn7PBpv5PDV5Tjg2rva98jPRQ4nxMK0HECFkF3JQyfkov4GLmKCvWMFjYKlIpvq8yqJrtM0OodNptwEGVVwJkiyWfIRpBYuE7EanSY1mQlimWJmjMYGkwjNVSOJhpRzeRoBSJWED52pcHuWZppE5YSlfH0dVdirWSW6mYaGlewJ_RIXtE2mGgvUfkFAtPlzIYfvMmfZWkRDxa0teOQ8rGHME0NmLGlcR9pymlw8JscYLaw8yHcrK9tr1RgaxDf-pS_sMbdHC4Hsm-w3mjr8tJQuKYMtM3J20JtRICE4Iad--O0DBbLwZyqbIY7uh_oXXs4Ee6rj6rTY1rvnSqRJ218abvgfMyeCQ0loFYnbOnxd6t4HrwaBfIzM-3GMRLaenr77OAoPEY-RJB8m7YJmSpl3OLxgRY17o-Qp3z2WlIPvME6rPHz8grv31MrDnSXeAkVO6TzhoHUCLLQpwMdEgGHoiQw4FpKoEi38ZpD8-32i-R4Skcq7iiljaGFUYoFZPn8refU1vgeWErkbHtc2JzkZ03ZxoAg90hNNRhLI9QTpWBfqSET53pCERU5R69SDLaI1UGUdaY2zrQkqMD3PVvxM5wqC_xTRJBr9RBFbtOukXP_Y_aSpYMLO_EkxH6_J7F2JILcWlprGtouqPtUGLLuc6Zpukqc2RJz6G1CkJ91ycQ4aPm4BcqWOeoBnWNsrKQqHo_eSbRP0j34WsHz8Q0YuCXuuJtHPCXtuKO3wBWX6Wz7XpP3HE7zScedSGh2U6K4KFJbgFo7dWvIzGqN8HUUgnZVJe-euAE7taqPdaVKTZRjr_VZ4GkhEYaRfcJi237SsNRTnLaOnhdAosnZ3MZ_k4N8GQBBsIqrRbTWm3-X9xNoDU3KKPrC1iYt1Heg8QjwdHJZPPJ0UqYMExbEgy2UHzqDS5dK49kiHJVKlsNrAQ6jDo-1ytodCZM5AT7_2Z0B2gLo1AfsTwGyXXgXnnFlxFBwjbF_-BkoQwi4eOnqRuUX1_TzMJzx0wjZ-7iCCdIhMmnSjX17N0IEACW47yNaGdTeINDgqE9ZdYcS1QOiiZ5OGZucFSEuHbbbA0Lu8nGMNCx9WRcAONBIEibL_gNTIGO5KN5AylLuViRLLK5nLu5naY3qODB14hkK2d4MGixUNMHhQNgOPgofc0uJpKxflGieQa2PjKBldugobivyyefLOaRlZcNIjxk0GLMF1qP0hDk-paHFji8RV3SvjJqfCaAnXGtb-EZaK9TOT-vNzaexIbRDJnAkWXIPSTsK-_uLhR1dASG6sAlNiazCbkOiJFQ6NOVcFtEaGzWWkHrScN2l6St-7GQa1B1w1bAsC_vSkrAS_9QcPYSeXRQeGiZcdIJnlEmm6pDi2l8zc5QTeYitnuv46_ZQihNDPJbzkIG0dPmf36tuQDStyuhOVgIDQy3iWLc7nh3FzspsXyAO3kQPSzXEOJJu3L8GKh6aq1t44zFxz-3C5iUcEYYB2B2w3GbVZh85k4ZuUO0-bo-T36Ofq4UBJDMmM6Nf2xwNxUk18y_TVvW6xFWNceVeJ0IhHNSbgIBg2BEh8JAJc33LK41Ne8sIN2QRu6aJpAFQB-9pY0E3NB-P0dfiQ67Wp8Gko_h_IyRkdw4LgBnwkZanf1KJFg4aJgBK_Zne_jxK0pQ0vhkvjtyX7Xin1f54qHiX3ysUtiH0a0y2XZXShBSjuwuV9g2hlNlnMKA5zyJ9gvW3q1GyKcb6X-yvwNxK_3BLHwnuxT70eCQSUQtSBrFHhs-TNEw9f3Qrz-TkxmdGZegyQS1-yWhlQVljwuPE8SPM_8QTz2pgwe4iB80U1OlRJ8_OKvvlXSTwWx-cA6WfbTS5c6gxMlxvoG669R3IARz3RZwsVoleFRD2zmR5uePtywdWPynHUwzXbZXIZugQ6Eb7rIHfV12ETC0X_EtZZ6SATz_PEtAtQ_z22Qec7L_G4xmqAymeCRQm47uzm6rfNrsSlR9CgSw3c09sLtKaEIipIiL_BK8cpv295aP65E_o3qYWJNAbHgfM8S_Xj7wJi-50DiG1ffAwOeu71jlPMo05GDZvTD-6-EvD7KPdFvnSYtfKoFKJs-eFd6WghkqzYL0jzBpDFuBqdDIT01MmLbJLMqY56zwMXJfmpZJ3-HQj8UNieyAeC2iKVgiNJ0Iu_wyPkQ26PKC2ObrQfZ05PH_fdFaBI=","type":"compaction"},{"role":"user","content":"What
       is my favorite color? Reply with just the color."}],"max_output_tokens":4096,"reasoning":{"effort":"none","context":"all_turns"}}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -238,7 +240,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -248,7 +250,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -256,54 +258,54 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: 'event: response.created
 
-        data: {"type":"response.created","sequence_number":0,"response":{"input_transformations":[],"id":"resp_051c217e10d5eab8016b201610f28c87d2bd17d463d30e536f","object":"response","created_at":1797264913,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":4096,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
+        data: {"type":"response.created","sequence_number":0,"response":{"input_transformations":[],"id":"resp_00fc022fcc06b17c016b293cbe93d887d2b652761151ce61f7","object":"response","created_at":1797864638,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":4096,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
 
 
         event: response.in_progress
 
-        data: {"type":"response.in_progress","sequence_number":1,"response":{"input_transformations":[],"id":"resp_051c217e10d5eab8016b201610f28c87d2bd17d463d30e536f","object":"response","created_at":1797264913,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":4096,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
+        data: {"type":"response.in_progress","sequence_number":1,"response":{"input_transformations":[],"id":"resp_00fc022fcc06b17c016b293cbe93d887d2b652761151ce61f7","object":"response","created_at":1797864638,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":4096,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
 
 
         event: response.output_item.added
 
-        data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"message","id":"msg_051c217e10d5eab8016b2016114f6087d2a36f989300f32e55","role":"assistant","status":"in_progress","content":[],"phase":"final_answer"}}
+        data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"message","id":"msg_00fc022fcc06b17c016b293cbed69087d2a224c6badee75e47","role":"assistant","status":"in_progress","content":[],"phase":"final_answer"}}
 
 
         event: response.content_part.added
 
-        data: {"type":"response.content_part.added","sequence_number":3,"item_id":"msg_051c217e10d5eab8016b2016114f6087d2a36f989300f32e55","output_index":0,"content_index":0,"part":{"type":"output_text","text":"","annotations":[],"logprobs":[]}}
+        data: {"type":"response.content_part.added","sequence_number":3,"item_id":"msg_00fc022fcc06b17c016b293cbed69087d2a224c6badee75e47","output_index":0,"content_index":0,"part":{"type":"output_text","text":"","annotations":[],"logprobs":[]}}
 
 
         event: response.output_text.delta
 
-        data: {"type":"response.output_text.delta","sequence_number":4,"item_id":"msg_051c217e10d5eab8016b2016114f6087d2a36f989300f32e55","output_index":0,"content_index":0,"delta":"Blue","logprobs":[],"obfuscation":"sG2Si8Ku9U64"}
+        data: {"type":"response.output_text.delta","sequence_number":4,"item_id":"msg_00fc022fcc06b17c016b293cbed69087d2a224c6badee75e47","output_index":0,"content_index":0,"delta":"Blue","logprobs":[],"obfuscation":"PAsT57rYdiDI"}
 
 
         event: response.output_text.done
 
-        data: {"type":"response.output_text.done","sequence_number":5,"item_id":"msg_051c217e10d5eab8016b2016114f6087d2a36f989300f32e55","output_index":0,"content_index":0,"text":"Blue","logprobs":[]}
+        data: {"type":"response.output_text.done","sequence_number":5,"item_id":"msg_00fc022fcc06b17c016b293cbed69087d2a224c6badee75e47","output_index":0,"content_index":0,"text":"Blue","logprobs":[]}
 
 
         event: response.content_part.done
 
-        data: {"type":"response.content_part.done","sequence_number":6,"item_id":"msg_051c217e10d5eab8016b2016114f6087d2a36f989300f32e55","output_index":0,"content_index":0,"part":{"type":"output_text","text":"Blue","annotations":[],"logprobs":[]}}
+        data: {"type":"response.content_part.done","sequence_number":6,"item_id":"msg_00fc022fcc06b17c016b293cbed69087d2a224c6badee75e47","output_index":0,"content_index":0,"part":{"type":"output_text","text":"Blue","annotations":[],"logprobs":[]}}
 
 
         event: response.output_item.done
 
-        data: {"type":"response.output_item.done","sequence_number":7,"output_index":0,"item":{"type":"message","id":"msg_051c217e10d5eab8016b2016114f6087d2a36f989300f32e55","role":"assistant","status":"completed","content":[{"type":"output_text","text":"Blue","annotations":[],"logprobs":[]}],"phase":"final_answer"}}
+        data: {"type":"response.output_item.done","sequence_number":7,"output_index":0,"item":{"type":"message","id":"msg_00fc022fcc06b17c016b293cbed69087d2a224c6badee75e47","role":"assistant","status":"completed","content":[{"type":"output_text","text":"Blue","annotations":[],"logprobs":[]}],"phase":"final_answer"}}
 
 
         event: response.completed
 
-        data: {"type":"response.completed","sequence_number":8,"response":{"input_transformations":[],"id":"resp_051c217e10d5eab8016b201610f28c87d2bd17d463d30e536f","object":"response","created_at":1797264913,"completed_at":1797264913,"status":"completed","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[{"type":"message","id":"msg_051c217e10d5eab8016b2016114f6087d2a36f989300f32e55","role":"assistant","status":"completed","content":[{"type":"output_text","text":"Blue","annotations":[],"logprobs":[]}],"phase":"final_answer"}],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":{"input_tokens":58,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"cache_write_tokens_details":{"ttl_30m_tokens":0,"ttl_12h_tokens":0}},"output_tokens":5,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":63},"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":4096,"max_tool_calls":null,"service_tier":"default","truncation":"disabled","image":{"context_compression":"disabled"}}}
+        data: {"type":"response.completed","sequence_number":8,"response":{"input_transformations":[],"id":"resp_00fc022fcc06b17c016b293cbe93d887d2b652761151ce61f7","object":"response","created_at":1797864638,"completed_at":1797864638,"status":"completed","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[{"type":"message","id":"msg_00fc022fcc06b17c016b293cbed69087d2a224c6badee75e47","role":"assistant","status":"completed","content":[{"type":"output_text","text":"Blue","annotations":[],"logprobs":[]}],"phase":"final_answer"}],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":{"input_tokens":57,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"cache_write_tokens_details":{"ttl_30m_tokens":0,"ttl_12h_tokens":0}},"output_tokens":5,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":62},"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":4096,"max_tool_calls":null,"service_tier":"default","truncation":"disabled","image":{"context_compression":"disabled"}}}
 
 
         '
@@ -319,15 +321,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e81897b1d5577-YYZ
+      - a6d7b346b8774e59-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream
       date:
-      - Mon, 14 Dec 2026 16:15:13 GMT
+      - Mon, 21 Dec 2026 14:50:38 GMT
       openai-processing-ms:
-      - '183'
+      - '152'
       openai-version:
       - '2020-10-01'
       server:
@@ -343,15 +345,16 @@ interactions:
       x-ratelimit-limit-tokens:
       - '180000000'
       x-ratelimit-remaining-requests:
-      - '29999'
+      - '29998'
       x-ratelimit-remaining-tokens:
-      - '179999709'
+      - '179998668'
       x-ratelimit-reset-requests:
-      - 2ms
+      - 3ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_971043caf7cc48538b3ad225ecddbda4
+      - req_f51161a7b677466ea38fc1b583bcb5cb
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

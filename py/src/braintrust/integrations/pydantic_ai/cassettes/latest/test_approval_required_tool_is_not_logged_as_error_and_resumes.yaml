@@ -7,7 +7,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -17,7 +17,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -27,7 +27,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -35,21 +35,21 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265026,\n  \"created_at\":
-        1797265024,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0dab20f6fea63d42016b201680730487d29229cbe3055a86bb\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864671,\n  \"created_at\":
+        1797864670,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_017b9de116fb4ed0016b293cdea84087d29c4e92508356fa89\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"arguments\":
-        \"{\\\"path\\\":\\\"/tmp/report.txt\\\"}\",\n      \"call_id\": \"call_c8ef4fb3073a4492a70caa8bee6a9902\",\n
-        \     \"id\": \"fc_0dab20f6fea63d42016b201681c45c87d28318f10f8a0d118b\",\n
+        \"{\\\"path\\\":\\\"/tmp/report.txt\\\"}\",\n      \"call_id\": \"call_82f2ca4266b2481fb05beae96f028e06\",\n
+        \     \"id\": \"fc_017b9de116fb4ed0016b293cdefeb087d2a4cc32e276cad249\",\n
         \     \"name\": \"delete_file\",\n      \"status\": \"completed\",\n      \"type\":
         \"function_call\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\":
         0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\":
@@ -86,7 +86,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e84427c3d9b6e-YYZ
+      - a6d7b40f4e58ab09-YYZ
       connection:
       - keep-alive
       content-length:
@@ -94,9 +94,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:17:06 GMT
+      - Mon, 21 Dec 2026 14:51:11 GMT
       openai-processing-ms:
-      - '1585'
+      - '513'
       openai-version:
       - '2020-10-01'
       server:
@@ -120,20 +120,21 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_2eda9331d9314e94a4efb434b1d38fc8
+      - req_bd5d11c646a947abb41713f80d47180d
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
     body: '{"model":"gpt-6-luna","stream":false,"include":["reasoning.encrypted_content"],"input":[{"role":"user","content":"Delete
-      the file at /tmp/report.txt."},{"name":"delete_file","arguments":"{\"path\":\"/tmp/report.txt\"}","call_id":"call_c8ef4fb3073a4492a70caa8bee6a9902","type":"function_call","id":"fc_0dab20f6fea63d42016b201681c45c87d28318f10f8a0d118b"},{"type":"function_call_output","call_id":"call_c8ef4fb3073a4492a70caa8bee6a9902","output":"Deleted
-      /tmp/report.txt"}],"max_output_tokens":200,"prompt_cache_options":{"comparison_response_id":"resp_0dab20f6fea63d42016b201680730487d29229cbe3055a86bb"},"reasoning":{"effort":"none","context":"all_turns"},"tool_choice":"auto","tools":[{"name":"delete_file","parameters":{"additionalProperties":false,"properties":{"path":{"type":"string"}},"required":["path"],"type":"object"},"type":"function","description":"Delete
+      the file at /tmp/report.txt."},{"name":"delete_file","arguments":"{\"path\":\"/tmp/report.txt\"}","call_id":"call_82f2ca4266b2481fb05beae96f028e06","type":"function_call","id":"fc_017b9de116fb4ed0016b293cdefeb087d2a4cc32e276cad249"},{"type":"function_call_output","call_id":"call_82f2ca4266b2481fb05beae96f028e06","output":"Deleted
+      /tmp/report.txt"}],"max_output_tokens":200,"prompt_cache_options":{"comparison_response_id":"resp_017b9de116fb4ed0016b293cdea84087d29c4e92508356fa89"},"reasoning":{"effort":"none","context":"all_turns"},"tool_choice":"auto","tools":[{"name":"delete_file","parameters":{"additionalProperties":false,"properties":{"path":{"type":"string"}},"required":["path"],"type":"object"},"type":"function","description":"Delete
       the file at the given path.","strict":true}]}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -143,7 +144,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -153,7 +154,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -161,27 +162,27 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265027,\n  \"created_at\":
-        1797265026,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0dab20f6fea63d42016b2016821f9087d2b2a8279290c3a5a4\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864671,\n  \"created_at\":
+        1797864671,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_017b9de116fb4ed0016b293cdf505087d291bdfec95787d061\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
         \         \"text\": \"Deleted `/tmp/report.txt`.\",\n          \"type\": \"output_text\"\n
-        \       }\n      ],\n      \"id\": \"msg_0dab20f6fea63d42016b201683cba087d2a4ce009180fefdb0\",\n
+        \       }\n      ],\n      \"id\": \"msg_017b9de116fb4ed0016b293cdf925c87d2a24ad9fdd495885d\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_diagnostics\":
         {\n    \"type\": \"cache_hit\"\n  },\n  \"prompt_cache_key\": null,\n  \"prompt_cache_options\":
-        {\n    \"comparison_response_id\": \"resp_0dab20f6fea63d42016b201680730487d29229cbe3055a86bb\",\n
+        {\n    \"comparison_response_id\": \"resp_017b9de116fb4ed0016b293cdea84087d29c4e92508356fa89\",\n
         \   \"mode\": \"implicit\",\n    \"ttl\": \"30m\"\n  },\n  \"prompt_cache_retention\":
         \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\":
         \"none\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
@@ -216,7 +217,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e844cfebe9b6e-YYZ
+      - a6d7b4134a32ab09-YYZ
       connection:
       - keep-alive
       content-length:
@@ -224,9 +225,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:17:08 GMT
+      - Mon, 21 Dec 2026 14:51:11 GMT
       openai-processing-ms:
-      - '1897'
+      - '510'
       openai-version:
       - '2020-10-01'
       server:
@@ -242,15 +243,16 @@ interactions:
       x-ratelimit-limit-tokens:
       - '180000000'
       x-ratelimit-remaining-requests:
-      - '29999'
+      - '29995'
       x-ratelimit-remaining-tokens:
       - '180000000'
       x-ratelimit-reset-requests:
-      - 2ms
+      - 8ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_d1ad6219a45f4fce95e42a1112ae2bbb
+      - req_d97603a67dc0477da4a136aecbfed321
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

@@ -1390,7 +1390,13 @@ def _agent_session_params(params: dict[str, Any]) -> dict[str, Any]:
         if tools:
             metadata["tools"] = _normalize_agent_tools(tools)
 
-    metadata["environment_type"] = params["environment"]["type"]
+    # OpenAI 3.73 made `environment` optional: an omitted one falls back to the
+    # agent's default environment.
+    environment = params.get("environment")
+    if environment is None and isinstance(agent, dict):
+        environment = agent.get("default_environment")
+    if isinstance(environment, dict) and environment.get("type") is not None:
+        metadata["environment_type"] = environment["type"]
 
     return {
         "input": _process_attachments_in_input(params.get("input")),

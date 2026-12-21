@@ -7,7 +7,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -17,7 +17,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -27,7 +27,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -35,23 +35,23 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265051,\n  \"created_at\":
-        1797265051,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0fd0efac84c49fc8016b20169ae73087d2915c6ce85905358c\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864688,\n  \"created_at\":
+        1797864686,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_08b046640bd284fe016b293cede5e487d2ae7f8077479ee5f0\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
-        \         \"text\": \"Logic takes its shape  \\nCode blooms beneath quiet
-        hands  \\nNew worlds wake in light\",\n          \"type\": \"output_text\"\n
-        \       }\n      ],\n      \"id\": \"msg_0fd0efac84c49fc8016b20169b5ba487d2b291f8e07d372cd3\",\n
+        \         \"text\": \"Quiet keys awaken  \\nLines of logic bloom at dawn  \\nBugs
+        fade into light\",\n          \"type\": \"output_text\"\n        }\n      ],\n
+        \     \"id\": \"msg_08b046640bd284fe016b293cee1bf887d29b5040f331ed21d1\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
@@ -82,17 +82,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e84e7bb9da24a-YYZ
+      - a6d7b46e8f387215-YYZ
       connection:
       - keep-alive
       content-length:
-      - '2319'
+      - '2308'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:17:31 GMT
+      - Mon, 21 Dec 2026 14:51:28 GMT
       openai-processing-ms:
-      - '787'
+      - '2460'
       openai-version:
       - '2020-10-01'
       server:
@@ -116,7 +116,8 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_6ec3745a93fb4bf98e03d84b4f6bfafe
+      - req_b0b4c7a511f04733ae89cec2737fbeda
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

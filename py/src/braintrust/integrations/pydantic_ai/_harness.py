@@ -4,7 +4,6 @@ import sys
 from contextvars import ContextVar
 
 from braintrust.integrations.base import CompositeFunctionWrapperPatcher, FunctionWrapperPatcher
-from braintrust.logger import Span
 from braintrust.span_types import SpanTypeAttribute
 
 from .tracing import start_span
@@ -92,40 +91,68 @@ def _trace_guardrail_block(wrapped, _instance, args, kwargs):
     return result
 
 
-_router_span = ContextVar[Span | None]("pydantic_ai_harness_router_span", default=None)
-_ROUTER_METADATA_FIELDS = {
-    "model_router.mode": "mode",
-    "model_router.run_step": "run_step",
-    "model_router.probability": "probability",
-    "model_router.error.type": "error.type",
-}
+# Decision fields of the routing in progress. Harness >= 0.83 records them on its own span
+# inline, so they are read from `_route` and `_accept`, which every ModelRouter release calls.
+_router_decision = ContextVar[dict | None]("pydantic_ai_harness_router_decision", default=None)
+
+
+def _cached_router_choice(instance, run_ctx):
+    if hasattr(instance, "_cached_choice"):  # harness < 0.83
+        return instance._cached_choice
+    routing = getattr(instance, "_routing", None)
+    return routing(run_ctx).choice if routing is not None else None
 
 
 async def _select_model(wrapped, instance, args, kwargs):
     # Bootstrap and cached lookups do not make a routing decision.
-    if instance._run_ctx is None or (instance.mode == "once" and instance._cached_choice is not None):
+    run_ctx = instance._run_ctx
+    if run_ctx is None or (instance.mode == "once" and _cached_router_choice(instance, run_ctx) is not None):
         return await wrapped(*args, **kwargs)
+    ctx = args[0] if args else kwargs.get("ctx")
+    decision = {"mode": instance.mode, "run_step": getattr(ctx, "run_step", None)}
     with start_span(
         name="harness_model_selection",
         type=SpanTypeAttribute.TASK,
         input={"choices": list(instance.choices), "default": instance.default},
     ) as span:
-        token = _router_span.set(span)
+        token = _router_decision.set(decision)
         try:
             return await wrapped(*args, **kwargs)
         finally:
-            _router_span.reset(token)
+            _router_decision.reset(token)
+            if "fallback_reason" in decision:
+                span.log(
+                    output={"choice": decision.get("choice"), "fallback_reason": decision["fallback_reason"]},
+                    metadata={
+                        key: decision[key]
+                        for key in ("mode", "run_step", "probability", "error.type")
+                        if decision.get(key) is not None
+                    },
+                )
 
 
-def _record_model_selection(wrapped, _instance, args, kwargs):
+async def _route_model(wrapped, _instance, args, kwargs):
+    decision = _router_decision.get()
+    try:
+        result = await wrapped(*args, **kwargs)
+    except Exception as error:
+        if decision is not None:
+            decision.update({"choice": None, "fallback_reason": "error", "error.type": type(error).__name__})
+        raise
+    if decision is not None:
+        _candidate, probability, error_type, user_error = result
+        decision.update({"probability": probability, "error.type": error_type})
+        if user_error is not None:
+            # The router surfaces this error instead of falling back to the default choice.
+            decision.update({"choice": None, "fallback_reason": "error"})
+    return result
+
+
+def _accept_model(wrapped, _instance, args, kwargs):
     result = wrapped(*args, **kwargs)
-    span = _router_span.get()
-    if span is not None:
-        _, attributes, choice, fallback_reason = args
-        span.log(
-            output={"choice": choice, "fallback_reason": fallback_reason},
-            metadata={field: attributes[key] for key, field in _ROUTER_METADATA_FIELDS.items() if key in attributes},
-        )
+    decision = _router_decision.get()
+    if decision is not None:
+        decision["choice"], decision["fallback_reason"] = result
     return result
 
 
@@ -184,16 +211,27 @@ class _HarnessModelRouterSelectPatcher(_HarnessPatcher):
     wrapper = _select_model
 
 
-class _HarnessModelRouterRecordPatcher(_HarnessPatcher):
-    name = "pydantic_ai.harness.model_router.record"
+class _HarnessModelRouterRoutePatcher(_HarnessPatcher):
+    name = "pydantic_ai.harness.model_router.route"
     target_module = "pydantic_ai_harness.model_router._capability"
-    target_path = "_record"
-    wrapper = _record_model_selection
+    target_path = "ModelRouter._route"
+    wrapper = _route_model
+
+
+class _HarnessModelRouterAcceptPatcher(_HarnessPatcher):
+    name = "pydantic_ai.harness.model_router.accept"
+    target_module = "pydantic_ai_harness.model_router._capability"
+    target_path = "ModelRouter._accept"
+    wrapper = _accept_model
 
 
 class HarnessModelRouterPatcher(CompositeFunctionWrapperPatcher):
     name = "pydantic_ai.harness.model_router"
-    sub_patchers = (_HarnessModelRouterSelectPatcher, _HarnessModelRouterRecordPatcher)
+    sub_patchers = (
+        _HarnessModelRouterSelectPatcher,
+        _HarnessModelRouterRoutePatcher,
+        _HarnessModelRouterAcceptPatcher,
+    )
 
     @classmethod
     def applies(cls, module, version, *, target=None):
