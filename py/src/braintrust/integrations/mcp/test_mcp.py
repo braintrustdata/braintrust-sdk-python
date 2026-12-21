@@ -413,9 +413,18 @@ async def test_raised_handler_exception_is_recorded(memory_logger):
 
 @pytest.mark.asyncio
 async def test_streamable_http(memory_logger):
-    server = wrap_mcp_server(harness.build_server())
+    from starlette.datastructures import Headers
 
-    async with harness.serve_http(harness.http_app(server)) as url:
+    server = wrap_mcp_server(harness.build_server())
+    app = harness.http_app(server)
+    user_agents = set()
+
+    async def observe_user_agent(scope, receive, send):
+        if scope["type"] == "http" and scope["method"] == "POST":
+            user_agents.add(Headers(scope=scope).get("User-Agent"))
+        await app(scope, receive, send)
+
+    async with harness.serve_http(observe_user_agent) as url:
         async with harness.connect_http(url) as client:
             await client.call_tool("add", {"a": 2, "b": 3})
 
@@ -433,6 +442,8 @@ async def test_streamable_http(memory_logger):
     assert metadata["network.transport"] == "tcp"
     assert metadata["client.address"] == "127.0.0.1"
     assert isinstance(metadata["client.port"], int)
+    assert user_agents == {metadata["user_agent.original"]}
+    assert metadata["user_agent.original"]
     if "mcp.session.id" in metadata:
         assert isinstance(metadata["mcp.session.id"], str)
     _assert_origin(tool)
@@ -461,6 +472,7 @@ async def test_stdio_subprocess(tmp_path, wrap):
     ]
     for span in _mcp_spans(spans):
         assert "network.protocol.name" not in span["metadata"]
+        assert "user_agent.original" not in span["metadata"]
         _assert_origin(span)
     initialized = [s for s in spans if s["span_attributes"]["name"] == "notifications/initialized"]
     if initialized:

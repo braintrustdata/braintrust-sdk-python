@@ -434,7 +434,7 @@ def protocol_meta_metadata(meta: Any, direction: str) -> dict[str, str]:
 
 
 def http_transport_metadata(request: Any) -> dict[str, Any]:
-    """Read network attributes from an ASGI request attached to a message."""
+    """Read allowlisted transport attributes from the message's ASGI request."""
     scope = getattr(request, "scope", None)
     if not isinstance(scope, Mapping) or scope.get("type") != "http":
         return {}
@@ -448,16 +448,23 @@ def http_transport_metadata(request: Any) -> dict[str, Any]:
         metadata["client.address"] = client[0]
         if isinstance(client[1], int):
             metadata["client.port"] = client[1]
+    user_agent = _http_header(request, "user-agent")
+    if user_agent is not None:
+        metadata["user_agent.original"] = user_agent
     return metadata
 
 
-def http_session_id(request: Any) -> str | None:
-    headers = getattr(request, "headers", None)
+def _http_header(request: Any, name: str) -> str | None:
     try:
-        value = headers.get("mcp-session-id") if headers is not None else None
+        headers = getattr(request, "headers", None)
+        value = headers.get(name) if headers is not None else None
     except Exception:
         return None
-    return value if isinstance(value, str) and value else None
+    return value if isinstance(value, str) else None
+
+
+def http_session_id(request: Any) -> str | None:
+    return _http_header(request, "mcp-session-id") or None
 
 
 def tool_error_message(result: Mapping[str, Any], capture_content: bool) -> str:
