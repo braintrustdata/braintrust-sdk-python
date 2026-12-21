@@ -76,8 +76,16 @@ def _scrub_recording_upload(request, sanitize=lambda request: request):
 
 
 @pytest.fixture(scope="module")
-def vcr_config(vcr_config):
+def vcr_config(vcr_config, request):
     config = dict(vcr_config)
+    if not _recording(request.config):
+        config["record_mode"] = "none"
+        if (
+            request.config.getoption("--vcr-record") not in (None, "none")
+            or request.config.getoption("--vcr-record-mode") not in (None, "none")
+            or request.config.getoption("--disable-vcr")
+        ):
+            pytest.fail("Pipecat recording requires explicit local opt-in")
     scrub_response = config["before_record_response"]
 
     def scrub_audio_response(response):
@@ -131,9 +139,13 @@ def _instrument(**options):
 
 
 def _import(path):
-    # Pipecat's sentence aggregation loads NLTK data on import.
+    # Pipecat 1.3 downloads NLTK punkt_tab on import and splits TTS text with
+    # it. Empty English parameters split on sentence punctuation, offline.
     data_dir = Path(tempfile.gettempdir()) / "braintrust-pipecat-nltk-data"
-    (data_dir / "tokenizers" / "punkt_tab").mkdir(parents=True, exist_ok=True)
+    english = data_dir / "tokenizers" / "punkt_tab" / "english"
+    english.mkdir(parents=True, exist_ok=True)
+    for name in ("collocations.tab", "sent_starters.txt", "abbrev_types.txt", "ortho_context.tab"):
+        (english / name).touch()
     os.environ.setdefault("NLTK_DATA", str(data_dir))
     module_name, attr = path.rsplit(".", 1)
     return getattr(importlib.import_module(module_name), attr)
@@ -633,6 +645,7 @@ def test_setup_and_wrap_pipeline_worker_are_idempotent(memory_logger):
 @pytest.mark.parametrize("entrypoint", ["auto", "wrap"])
 def test_auto_instrument_pipecat_subprocess(monkeypatch, entrypoint):
     pytest.importorskip("pipecat")
+    _replay_environment(monkeypatch)
     monkeypatch.setenv("BRAINTRUST_TEST_PIPECAT_ENTRYPOINT", entrypoint)
     verify_autoinstrument_script("test_auto_pipecat.py")
 
@@ -1183,7 +1196,7 @@ async def _record_live_capture(path):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("boundary", ["late_transcript", "cancel", "cancel_callback"])
-async def test_live_observations(memory_logger, vcr_cassette_dir, boundary):
+async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, request):
     live = pytest.importorskip("pipecat.services.openai.live.llm")
     from websockets.asyncio.server import serve
     from websockets.exceptions import ConnectionClosed
@@ -1199,14 +1212,14 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary):
     WorkerRunner = _import("pipecat.workers.runner.WorkerRunner")
 
     # Native WebSocket capture, including the real built-in missing-tool result.
-    # Audio payloads are omitted. A missing capture is recorded live, like VCR's
-    # default "once" mode; CI only replays.
+    # Audio payloads are omitted. Only explicit local capture can use the provider.
     capture = Path(vcr_cassette_dir) / "test_live_observations.jsonl"
-    if not capture.exists() and not os.environ.get("CI") and not os.environ.get("GITHUB_ACTIONS"):
+    if not capture.exists() and _recording(request.config):
         capture.parent.mkdir(parents=True, exist_ok=True)
         await _record_live_capture(capture)
         # Earlier tests leave Pipecat instrumented; drop the recording session's own spans.
         memory_logger.pop()
+    _require_fixture(capture)
     recording = [json.loads(line) for line in capture.read_text().splitlines()]
     config = recording[0]["event"]["session"]
     backend = config["delegation"]["responses"]
@@ -1484,9 +1497,1064 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary):
             assert row["metrics"]["end"] <= parent["metrics"]["end"], row["span_attributes"]["name"]
 
 
+_RECORD_FLAG = "BRAINTRUST_TEST_PIPECAT_RECORD"
+
+
+def _recording(config):
+    return (
+        os.environ.get(_RECORD_FLAG) == "1"
+        and config.getoption("--vcr-record") in {"once", "all"}
+        and "CI" not in os.environ
+        and "GITHUB_ACTIONS" not in os.environ
+    )
+
+
+def _require_fixture(path):
+    if not path.is_file():
+        raise AssertionError(f"Missing Pipecat recording: {path.name}")
+
+
+def _replay_environment(monkeypatch):
+    monkeypatch.delenv(_RECORD_FLAG, raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+    monkeypatch.setenv("BRAINTRUST_API_KEY", "test")
+    monkeypatch.setenv("BRAINTRUST_CAPTURE_AGENT_AUDIO_ATTACHMENTS", "false")
+    monkeypatch.setenv("BRAINTRUST_CAPTURE_USER_AUDIO_ATTACHMENTS", "false")
+
+
+def _client_event(event):
+    # Match what the worker sent, excluding randomly generated event IDs.
+    import hashlib
+
+    event.pop("event_id", None)
+    if "audio" in event:
+        event["sha256"] = hashlib.sha256(base64.b64decode(event.pop("audio"))).hexdigest()
+    if "item" in event:
+        event["item"].pop("id", None)
+    return event
+
+
+@asynccontextmanager
+async def _realtime_socket(path, record, interrupted, barge):
+    from websockets.asyncio.client import connect
+    from websockets.asyncio.server import serve
+
+    events = [] if record else [json.loads(line) for line in path.read_text().splitlines()]
+    ready = asyncio.Event()
+    consumed = asyncio.Event()
+    failures = []
+
+    async def emit(ws, event):
+        await ws.send(json.dumps(event))
+        if event["type"] == "session.updated":
+            ready.set()
+
+    async def proxy(ws):
+        async with connect(
+            "wss://api.openai.com/v1/realtime?model=gpt-realtime",
+            additional_headers={"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"]},
+        ) as remote:
+
+            async def send():
+                async for message in ws:
+                    events.append({"client": _client_event(json.loads(message))})
+                    await remote.send(message)
+                await remote.close()
+
+            async def receive():
+                async for message in remote:
+                    event = json.loads(message)
+                    assert event["type"] != "error", event.get("error", {}).get("code")
+                    if "session" in event:
+                        event["session"].pop("client_secret", None)
+                    events.append({"server": event})
+                    await emit(ws, event)
+
+            await asyncio.gather(send(), receive())
+
+    async def handle(ws):
+        try:
+            if record:
+                await proxy(ws)
+            else:
+                for step in events:
+                    if "server" in step:
+                        await emit(ws, step["server"])
+                        if interrupted is not None and step["server"]["type"] == "input_audio_buffer.speech_started":
+                            # A burst of loopback messages can overtake the local controller.
+                            await asyncio.wait_for(interrupted.wait(), 5)
+                            if barge:
+                                # Mutate only the local playback boundary. The service
+                                # now truncates the already generated first message.
+                                truncate = json.loads(await asyncio.wait_for(ws.recv(), 5))
+                                first = next(
+                                    step["server"]
+                                    for step in events
+                                    if step.get("server", {}).get("type") == "response.output_audio.delta"
+                                )
+                                assert truncate["type"] == "conversation.item.truncate"
+                                assert truncate["item_id"] == first["item_id"]
+                                assert truncate["content_index"] == first["content_index"]
+                    else:
+                        if _client_event(json.loads(await ws.recv())) != step["client"]:
+                            raise AssertionError("Mismatched Pipecat Realtime client event")
+                async for message in ws:
+                    raise AssertionError(f"Unexpected client event: {json.loads(message)['type']}")
+            consumed.set()
+        except Exception as exc:
+            failures.append(exc)
+
+    async with serve(handle, "127.0.0.1", 0) as server:
+        url = f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        try:
+            yield url, ready, events
+        finally:
+            if failures:
+                raise failures[0]
+    assert consumed.is_set() and events and not failures
+    if record:
+        path.write_text("".join(json.dumps(step) + "\n" for step in events))
+
+
+async def _realtime_conversation(mode, url, configured, interrupted, barge, *, delay=False):
+    from websockets.asyncio.client import connect
+
+    frames = _frames()
+    Pipeline = _import("pipecat.pipeline.pipeline.Pipeline")
+    Params = _import("pipecat.pipeline.worker.PipelineParams")
+    Context = _import("pipecat.processors.aggregators.llm_context.LLMContext")
+    universal = "pipecat.processors.aggregators.llm_response_universal"
+    Pair = _import(f"{universal}.LLMContextAggregatorPair")
+    UserParams = _import(f"{universal}.LLMUserAggregatorParams")
+    External = _import("pipecat.turns.user_turn_strategies.ExternalUserTurnStrategies")
+    Service = _import("pipecat.services.openai.realtime.llm.OpenAIRealtimeLLMService")
+    events = importlib.import_module("pipecat.services.openai.realtime.events")
+    Transport = _import("pipecat.transports.websocket.server.WebsocketServerTransport")
+    TransportParams = _import("pipecat.transports.websocket.server.WebsocketServerParams")
+    serializer = _import("pipecat.serializers.protobuf.ProtobufFrameSerializer")()
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+    transport = Transport(
+        host="127.0.0.1",
+        port=port,
+        params=TransportParams(
+            audio_in_enabled=True,
+            audio_out_enabled=True,
+            audio_in_sample_rate=24000,
+            audio_out_sample_rate=24000,
+            serializer=serializer,
+        ),
+    )
+    tools = []
+    instruction = "Reply in English with exactly these two sentences: Hello there. Have a nice day."
+    if mode == "audio":
+        instruction = "For order questions call lookup_order once. After its result say only: Friday. For greetings or tests say only: Hello."
+        tools = [
+            {
+                "type": "function",
+                "name": "lookup_order",
+                "description": "Look up my order.",
+                "parameters": {"type": "object", "properties": {}},
+            }
+        ]
+    properties = events.SessionProperties(
+        output_modalities=[mode],
+        tools=tools,
+        instructions=instruction,
+        audio=events.AudioConfiguration(
+            input=events.AudioInput(
+                transcription=events.InputAudioTranscription(model="whisper-1"),
+                turn_detection=events.TurnDetection(),
+            )
+        ),
+    )
+    service = Service(
+        api_key="test", base_url=url, settings=Service.Settings(model="gpt-realtime", session_properties=properties)
+    )
+    assert urlsplit(service.base_url).hostname == "127.0.0.1"
+    context = Context(messages=[{"role": "user", "content": "Please call lookup_order now to check my order."}])
+    pair = Pair(context, user_params=UserParams(user_turn_strategies=External()))
+    processors = [transport.input(), *([pair.user()] if tools else []), service]
+    if mode == "text":
+        processors.append(_openai_tts())
+    worker = _make_worker(
+        Pipeline([*processors, transport.output(), *([pair.assistant()] if tools else [])]),
+        params=Params(
+            audio_in_sample_rate=24000, audio_out_sample_rate=24000, enable_metrics=True, enable_usage_metrics=True
+        ),
+    )
+    if delay:
+        observer = worker._braintrust_pipecat_observer
+        original = observer.on_push_frame
+        release, observed = asyncio.Event(), asyncio.Event()
+
+        async def delayed_push(data):
+            if isinstance(data.frame, frames.InterruptionFrame):
+                await asyncio.wait_for(release.wait(), 5)
+            await original(data)
+            if isinstance(data.frame, frames.InterruptionFrame):
+                observed.set()
+
+        observer.on_push_frame = delayed_push
+
+        @service.event_handler("on_before_push_frame")
+        async def release_after_creation(_service, frame):
+            if interrupted.is_set() and isinstance(frame, frames.LLMFullResponseStartFrame):
+                release.set()
+                await asyncio.wait_for(observed.wait(), 5)
+
+    ready, audible = asyncio.Event(), asyncio.Event()
+    stopped = asyncio.Queue()
+    accepted = bytearray()
+    playback_contexts = set()
+
+    @transport.event_handler("on_websocket_ready")
+    async def on_ready(*_args):
+        ready.set()
+
+    @transport.output().event_handler("on_after_push_frame")
+    async def on_accepted(_transport, frame):
+        if isinstance(frame, frames.OutputAudioRawFrame):
+            accepted.extend(frame.audio)
+            audible.set()
+        if isinstance(frame, (frames.OutputAudioRawFrame, frames.TTSTextFrame)) and audible.is_set():
+            if context_id := getattr(frame, "context_id", None):
+                playback_contexts.add(context_id)
+
+    worker.set_reached_downstream_filter((frames.BotStoppedSpeakingFrame, frames.InterruptionFrame))
+
+    @worker.event_handler("on_frame_reached_downstream")
+    async def on_stopped(_worker, frame):
+        if isinstance(frame, frames.BotStoppedSpeakingFrame):
+            stopped.put_nowait(len(accepted))
+        elif interrupted is not None:
+            interrupted.set()
+
+    import numpy as np
+
+    with wave.open(str(SPEECH)) as source:
+        samples = np.frombuffer(source.readframes(source.getnframes()), dtype="<i2")
+        pcm = (
+            np.interp(np.arange(len(samples) * 3 // 2) * 2 / 3, np.arange(len(samples)), samples)
+            .astype("<i2")
+            .tobytes()
+        )
+    played = bytearray()
+    cut = None
+    async with _running(worker):
+        await asyncio.wait_for(asyncio.gather(ready.wait(), configured.wait()), 15)
+        async with connect(f"ws://127.0.0.1:{port}") as client:
+
+            async def receive():
+                async for message in client:
+                    frame = await serializer.deserialize(message)
+                    if isinstance(frame, frames.InputAudioRawFrame):
+                        played.extend(frame.audio)
+
+            reader = asyncio.create_task(receive())
+            try:
+                if tools:
+                    await worker.queue_frame(frames.LLMContextFrame(context))
+                    if barge:
+                        await asyncio.wait_for(audible.wait(), 20)
+                    else:
+                        await asyncio.wait_for(stopped.get(), 20)
+                await client.send(await serializer.serialize(frames.OutputAudioRawFrame(pcm + bytes(48000), 24000, 1)))
+                if barge:
+                    cut = await asyncio.wait_for(stopped.get(), 20)
+                await asyncio.wait_for(stopped.get(), 20)
+            finally:
+                await client.close()
+                await reader
+    if delay:
+        assert observed.is_set() and release.is_set()
+    packet = transport.output().audio_chunk_size
+    if cut is not None and len(played) > len(accepted):
+        # 1.3 can cancel write_audio_frame after the socket send and before
+        # the downstream push. Only that in-flight packet may differ.
+        assert played[:cut] + played[cut + packet :] == accepted
+    else:
+        assert played == accepted
+    return accepted, packet, playback_contexts
+
+
+async def _run_realtime(mode, directory, provider, *, record=False):
+    import vcr
+    from braintrust.conftest import get_vcr_config
+
+    fallback = mode == "fallback"
+    if fallback:
+        from braintrust.integrations.pipecat.patchers import OpenAIRealtimePatcher
+
+        mode = "audio"
+        # This test runs in a fresh subprocess. Simulate an incompatible private receive hook.
+        OpenAIRealtimePatcher.applies = classmethod(lambda cls, *args, **kwargs: False)
+    path = directory / f"test_realtime_{mode}.jsonl"
+    speech = directory / "test_realtime_text.yaml"
+    if record:
+        assert os.environ.get(_RECORD_FLAG) == "1" and "CI" not in os.environ and "GITHUB_ACTIONS" not in os.environ
+    else:
+        _require_fixture(path)
+        if mode == "text":
+            _require_fixture(speech)
+    config = get_vcr_config()
+    config.update(record_mode="once" if record and mode == "text" else "none", match_on=["method", "uri", "body"])
+
+    def scrub(request):
+        assert request.uri == "https://api.openai.com/v1/audio/speech"
+        request.headers = {"content-type": "application/json"}
+        return request
+
+    def scrub_speech_response(response):
+        response["headers"] = {k: v for k, v in response["headers"].items() if k.lower() == "content-type"}
+        return response
+
+    config["before_record_request"] = scrub
+    config["before_record_response"] = scrub_speech_response
+    capture = provider and mode == "audio"
+    if capture:
+        # Reuse only the login and session upload interactions from the voice test.
+        speech = directory / "test_voice_session_traces_turns_speech_recognition_generation_and_playback.yaml"
+        _require_fixture(speech)
+        config = get_vcr_config()
+        config.update(
+            record_mode="none",
+            before_record_request=functools.partial(_scrub_recording_upload, sanitize=config["before_record_request"]),
+        )
+    if provider:
+        from braintrust.integrations.openai import setup_openai
+
+        assert setup_openai(project_name=PROJECT)
+    from braintrust.audio import AudioEncoding, AudioRecordingOptions
+
+    _instrument(
+        capture_user_audio_attachments=False,
+        capture_agent_audio_attachments=capture,
+        audio_recording_options=AudioRecordingOptions(encoding=AudioEncoding(codec="pcm", container="wav")),
+    )
+    interrupted = asyncio.Event() if mode == "audio" else None
+    barge = mode == "audio" and not provider and not record
+    with logger._internal_with_memory_background_logger() as memory:
+        with vcr.VCR(**config).use_cassette(
+            str(speech if mode == "text" or capture else path.with_suffix(".yaml"))
+        ) as cassette:
+            if capture:
+                logger.login(api_key="test")
+            async with _realtime_socket(path, record, interrupted, barge) as (url, configured, events):
+                played, packet, playback_contexts = await _realtime_conversation(
+                    mode, url, configured, interrupted, barge, delay=capture
+                )
+            if not record:
+                if capture:
+                    assert cassette.play_count == 4
+                else:
+                    assert cassette.all_played
+            requests = [json.loads(request.body) for request in cassette.requests] if mode == "text" else []
+        logs = memory.pop()
+    assert played
+    _assert_all_ended(logs)
+    _assert_no_errors(logs)
+    assert _single_span(logs, "session")["metadata"]["audio.schema.version"] == "3.2.0"
+    speech_span = _single_span(logs, "user_speech")
+    receipts = _spans_named(logs, "transcript_received")
+    (user,) = [row for row in receipts if row["output"][0]["role"] == "user"]
+    if not fallback:
+        assert _link_targets(user, "transcribes") == [speech_span["span_id"]]
+    assert user["span_parents"] == [_single_span(logs, "session")["span_id"]]
+    assert "audio.selections" not in speech_span["metadata"]
+    if mode == "audio":
+        assert speech_span["metadata"]["turn.id"] == _single_span(logs, "user_turn")["span_id"]
+    else:
+        assert not _spans_named(logs, "user_turn") and not _spans_named(logs, "agent_turn")
+    assert len(_spans_named(logs, "agent_speech")) == (2 if mode == "audio" else 1)
+    assert not _spans_named(logs, "stt")
+    done = [step["server"]["response"] for step in events if step.get("server", {}).get("type") == "response.done"]
+    models = _spans_named(logs, "pipecat.llm_response")
+    tasks = _spans_named(logs, "llm_response")
+    if mode == "audio":
+        assistant = [r for r in receipts if r["output"][0]["role"] == "assistant"]
+        assert [r["output"][0]["content"] for r in assistant] == [
+            r["output"][0]["content"][0]["transcript"] for r in done if r["output"][0]["type"] == "message"
+        ]
+        # Replayed events can share one tick of a coarse clock, such as Windows'.
+        assert all(r["metrics"]["start"] <= r["metrics"]["end"] for r in assistant)
+        if fallback:
+            assert not models and not tasks and not _spans_named(logs, "tts")
+            return
+        if capture:
+            assert "contrib.pipecat.interrupted" not in tasks[-1]["metadata"]
+            assert not _spans_named(logs, "agent_turn")[-1]["metadata"]["turn.incomplete"]
+    assert len(models) == len(tasks) == len(done)
+    for model, task, response in zip(models, tasks, done):
+        assert model["span_parents"] == [task["span_id"]]
+        assert model["metadata"]["contrib.pipecat.response_id"] == response["id"]
+        assert model["metadata"]["contrib.pipecat.usage"] == response["usage"]
+        assert model["metrics"]["tokens"] == response["usage"]["total_tokens"]
+        assert model["metrics"]["time_to_first_token"] >= 0
+        message = model["output"][0]["message"]
+        assert model["output"][0]["finish_reason"] == ("tool_calls" if message.get("tool_calls") else "stop")
+        assert model["metadata"]["tool_choice"] == "auto"
+        assert model["metadata"]["provider"] == "openai" and model["metadata"]["model"].startswith("gpt-realtime")
+        assert model["context"]["span_origin"]["instrumentation"]["name"] == "pipecat-auto"
+        assert model["input"] == task["input"]
+        if capture and response["output"][0]["type"] == "message":
+            text, file = message["content"]
+            assert text["text"] == task["output"][0]["content"]
+            assert file["file"]["byte_size"] - 44 == sum(
+                len(base64.b64decode(evt["delta"]))
+                for step in events
+                if (evt := step.get("server", {})).get("type") == "response.output_audio.delta"
+                and evt["response_id"] == response["id"]
+            )
+        else:
+            assert message == task["output"][0]
+    if mode == "text":
+        tts = _single_span(logs, "tts")
+        assert len(requests) == 2
+        assert tts["input"]["text"] == "".join(req["input"] for req in requests)
+        assert all(req["model"] == "tts-1" and req["voice"] == "alloy" for req in requests)
+        assert abs(sum(len(response["body"]["string"]) for response in cassette.responses) - len(played)) < packet
+        assert _link_targets(tts, "generated_by") == [tasks[-1]["span_id"]]
+        speech = _single_span(logs, "agent_speech")
+        expected = [tts["span_id"]] if tts["metadata"]["contrib.pipecat.context_id"] in playback_contexts else []
+        assert _link_targets(speech, "generated_by") == expected
+        assert "output" not in speech
+        calls = _spans_named(logs, "Speech")
+        assert len(calls) == (len(requests) if provider else 0)
+        assert all(call["span_parents"] == [tts["span_id"]] for call in calls)
+    else:
+        tool = _single_span(logs, "lookup_order")
+        assert _link_targets(tool, "requested_by") == [tasks[0]["span_id"]]
+        assert _link_targets(tasks[1], "consumes_tool_result") == [tool["span_id"]]
+        assert tasks[0]["output"][0]["tool_calls"][0]["id"] == tool["metadata"]["gen_ai.tool.call.id"]
+        generated = b"".join(
+            base64.b64decode(evt["delta"])
+            for step in events
+            if (evt := step.get("server", {})).get("type") == "response.output_audio.delta"
+        )
+        playback = _spans_named(logs, "agent_speech")
+        if barge:
+            assert playback[0]["metadata"]["contrib.pipecat.interrupted"]
+            assert len(played) < len(generated)
+        else:
+            # The transport rechunks PCM and may pad or drop a final partial packet.
+            assert abs(len(played) - len(generated)) < len(playback) * packet
+        assert len(receipts) == 3
+        assert len(_spans_named(logs, "agent_turn")) == 2
+        assert "turn.id" not in tasks[0]["metadata"]
+        assert all(task["span_parents"] == [task["metadata"]["turn.id"]] for task in tasks[1:])
+        assert not any("output" in span for span in _spans_named(logs, "agent_speech"))
+        assert not _spans_named(logs, "tts")
+    assert not _spans_named(logs, "pipecat.tts")
+
+
+@pytest.mark.parametrize(
+    "provider,mode", [(False, "audio"), (False, "text"), (True, "audio"), (True, "text"), (False, "fallback")]
+)
+def test_realtime(request, monkeypatch, vcr_cassette_dir, mode, provider):
+    directory = Path(vcr_cassette_dir)
+    if (
+        mode != "fallback"
+        and _recording(request.config)
+        and not provider
+        and not (directory / f"test_realtime_{mode}.jsonl").exists()
+    ):
+        asyncio.run(_run_realtime(mode, directory, provider, record=True))
+        return
+    _replay_environment(monkeypatch)
+    monkeypatch.setenv("BRAINTRUST_TEST_PIPECAT_REALTIME", mode)
+    monkeypatch.setenv("BRAINTRUST_TEST_PIPECAT_OPENAI", str(int(provider)))
+    verify_autoinstrument_script("test_auto_pipecat.py", timeout=50)
+
+
+def _delay_realtime_speech_stop(monkeypatch):
+    from braintrust.integrations.pipecat.tracing.observer import BraintrustPipecatObserver, _ControllerObservation
+
+    original = BraintrustPipecatObserver.on_process_frame
+    delayed = asyncio.Event()
+
+    def speech_stop(action):
+        return "user_speech" in action.__qualname__ and not inspect.getclosurevars(action).nonlocals["start"]
+
+    async def lagging(observer, data):
+        # Delay only speech stops; the socket delivers the transcript meanwhile.
+        if isinstance(data, _ControllerObservation) and speech_stop(data.action):
+            delayed.set()
+            await asyncio.sleep(0.05)
+        await original(observer, data)
+
+    monkeypatch.setattr(BraintrustPipecatObserver, "on_process_frame", lagging)
+    return delayed
+
+
 @pytest.mark.asyncio
-@pytest.mark.parametrize("interrupt", [False, True])
-async def test_realtime_cached_audio_usage(memory_logger, interrupt):
+async def test_realtime_replay_fails_closed(monkeypatch, tmp_path, vcr_cassette_dir):
+    from websockets.asyncio.client import connect
+
+    _replay_environment(monkeypatch)
+    monkeypatch.setenv("BRAINTRUST_TEST_PACKAGE_VERSION", str(tmp_path))
+    monkeypatch.setenv("BRAINTRUST_TEST_PIPECAT_REALTIME", "text")
+    monkeypatch.setenv("BRAINTRUST_TEST_PIPECAT_OPENAI", "0")
+    path = Path(vcr_cassette_dir) / "test_realtime_text.jsonl"
+    with pytest.raises(AssertionError, match="Missing Pipecat recording: test_realtime_text.jsonl"):
+        verify_autoinstrument_script("test_auto_pipecat.py")
+    (tmp_path / path.name).write_bytes(path.read_bytes())
+    with pytest.raises(AssertionError, match="Missing Pipecat recording: test_realtime_text.yaml"):
+        await _run_realtime("text", tmp_path, False)
+
+    # Replay a real operation out of order, without connecting to OpenAI.
+    with pytest.raises(AssertionError, match="Mismatched Pipecat Realtime client event"):
+        async with _realtime_socket(path, False, None, False) as (url, _, events):
+            async with connect(url) as ws:
+                await ws.send(json.dumps([step["client"] for step in events if "client" in step][1]))
+                await asyncio.wait_for(ws.wait_closed(), 5)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reused", [False, True])
+async def test_realtime_ambiguous_response_and_reused_tool_id(memory_logger, vcr_cassette_dir, caplog, reused):
+    """Omit a recorded terminal ID and reuse a tool ID across a real reconnect."""
+    from websockets.asyncio.server import serve
+
+    path = Path(vcr_cassette_dir) / "test_realtime_audio.jsonl"
+    events = [step["server"] for line in path.read_text().splitlines() if "server" in (step := json.loads(line))]
+    created = [event for event in events if event["type"] == "response.created"]
+    terminal = [event for event in events if event["type"] == "response.done"][-1]
+    terminal["response"]["id"] = ""  # Pipecat 1.3 requires a string.
+    call = next(event for event in events if event["type"] == "response.function_call_arguments.done")
+    updated = next(event for event in events if event["type"] == "session.updated")
+    received, reconnected, forwarded = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    submissions = []
+
+    async def replay(ws):
+        await ws.send(json.dumps(events[0]))
+        assert json.loads(await ws.recv())["type"] == "session.update"
+        await ws.send(json.dumps(updated))
+        if received.is_set():
+            reconnected.set()
+            async for message in ws:
+                event = json.loads(message)
+                if event["type"] == "conversation.item.create":
+                    submissions.append(event["item"])
+        else:
+            while json.loads(await ws.recv())["type"] != "response.create":
+                pass
+            for event in [*created[:2], terminal]:
+                await ws.send(json.dumps(event))
+        await ws.wait_closed()
+
+    _instrument(capture_audio_attachments=False)
+    # Manual wrapping after setup must not observe each service push twice.
+    wrap_pipeline_worker(_import("pipecat.pipeline.worker.PipelineWorker"))
+    Service = _import("pipecat.services.openai.realtime.llm.OpenAIRealtimeLLMService")
+    Pipeline = _import("pipecat.pipeline.pipeline.Pipeline")
+    frames = _frames()
+    async with serve(replay, "127.0.0.1", 0) as server:
+        service = Service(api_key="test", base_url=f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}")
+        worker = _make_worker(Pipeline([service]))
+        worker.set_reached_downstream_filter(
+            (frames.LLMFullResponseEndFrame, frames.FunctionCallResultFrame, frames.FunctionCallCancelFrame)
+        )
+        secret = "secret-exception-message"
+        independent = None
+        queued = None
+
+        async def forward(frame):
+            nonlocal queued
+            queued = frame
+            forwarded.clear()
+            await worker.queue_frame(frame)
+            await asyncio.wait_for(forwarded.wait(), 5)
+
+        @worker.event_handler("on_frame_reached_downstream")
+        async def on_response_end(_worker, frame):
+            if frame is queued:
+                forwarded.set()
+            elif isinstance(frame, frames.LLMFullResponseEndFrame):
+                received.set()
+
+        async def broadcast(frame, arguments, **kwargs):
+            await service.broadcast_frame(
+                frame, function_name=call["name"], tool_call_id=call["call_id"], arguments=arguments, **kwargs
+            )
+
+        first, second = json.loads(call["arguments"]), json.loads(call["arguments"])
+        async with _running(worker):
+            await worker.queue_frame(frames.LLMContextFrame(_private_words_context()))
+            await asyncio.wait_for(received.wait(), 5)
+            await broadcast(frames.FunctionCallInProgressFrame, first)
+            await service.reset_conversation()
+            await asyncio.wait_for(reconnected.wait(), 5)
+            if reused:
+                await broadcast(frames.FunctionCallInProgressFrame, second)
+                # Equal arguments do not identify an execution. There are still just two calls.
+                await forward(frames.FunctionCallResultFrame(call["name"], call["call_id"], dict(first), "unassigned"))
+                await broadcast(frames.FunctionCallResultFrame, first, result="first")
+                await broadcast(frames.FunctionCallResultFrame, dict(second), result="second")
+            else:
+                await forward(frames.FunctionCallResultFrame(call["name"], call["call_id"], first, "first"))
+                await broadcast(frames.FunctionCallInProgressFrame, second)
+                await forward(frames.FunctionCallCancelFrame(call["name"], call["call_id"]))
+            await broadcast(frames.FunctionCallInProgressFrame, second)
+            if "error" in inspect.signature(frames.FunctionCallResultFrame).parameters:
+                independent = frames.FunctionCallResultFrame(
+                    "independent_tool", "safe-id", {}, "placeholder", error=secret
+                )
+                await forward(independent)
+                assert independent.error == secret
+
+    logs = memory_logger.pop()
+    if independent is not None:
+        assert secret not in repr(logs)
+        assert not any(
+            secret in r.getMessage() or r.exc_info for r in caplog.records if r.name.startswith("braintrust")
+        )
+        assert _single_span(logs, "independent_tool")["error"]
+    evidence = _single_span(logs, "session")["metadata"].get("contrib.pipecat.unassigned_tool_submissions", {})
+    submitted = [item for item in submissions if "unassigned" in str(item)]
+    assert len(submitted) == (1 if reused and independent is not None else 0)
+    assert evidence == {
+        item["id"]: {
+            "call_id": call["call_id"],
+            "message": {"role": item["role"], "content": item["content"][0]["text"]},
+        }
+        for item in submitted
+    }
+    tools = _spans_named(logs, call["name"])
+    assert len(tools) == 3, [(tool["metadata"], tool.get("output")) for tool in tools]
+    older, newer, pending = tools
+    assert older["output"] == "first"
+    if reused:
+        assert newer["output"] == "second"
+    else:
+        assert newer["metadata"]["contrib.pipecat.cancelled"]
+    assert pending["metadata"]["contrib.pipecat.incomplete"]
+    children = _spans_named(logs, "pipecat.llm_response")
+    assert len(children) == 3
+    (standalone,) = [row for row in children if "contrib.pipecat.response_id" not in row["metadata"]]
+    assert standalone["metadata"]["contrib.pipecat.usage"] == terminal["response"]["usage"]
+    assert "time_to_first_token" not in standalone["metrics"]
+    assert all("tokens" not in row["metrics"] for row in children if row is not standalone)
+    _assert_all_ended(logs)
+
+
+@pytest.mark.asyncio
+async def test_realtime_delayed_tool_acknowledgements(memory_logger, vcr_cassette_dir, caplog):
+    """Acknowledge every tool submission only after both real executions finish."""
+    from websockets.asyncio.server import serve
+
+    frames = _frames()
+    if "error" not in inspect.signature(frames.FunctionCallResultFrame).parameters:
+        pytest.skip("This Pipecat version submits results via the aggregator, without a frame error field")
+    api = importlib.import_module("pipecat.services.openai.realtime.events")
+    path = Path(vcr_cassette_dir) / "test_realtime_audio.jsonl"
+    events = [step["server"] for line in path.read_text().splitlines() if "server" in (step := json.loads(line))]
+    updated = next(event for event in events if event["type"] == "session.updated")
+    starts = [i for i, event in enumerate(events) if event["type"] == "response.created"]
+    ends = [i for i, event in enumerate(events) if event["type"] == "response.done"]
+    call = next(event for event in events if event["type"] == "response.function_call_arguments.done")
+    first = json.loads(call["arguments"])
+    identity = {"function_name": call["name"], "tool_call_id": call["call_id"]}
+    secret = "private-failure-echo"
+    ready, finished = asyncio.Event(), asyncio.Event()
+    submissions = []
+
+    async def replay(ws):
+        await ws.send(json.dumps(events[0]))
+        assert json.loads(await ws.recv())["type"] == "session.update"
+        await ws.send(json.dumps(updated))
+        if not ready.is_set():
+            while json.loads(await ws.recv())["type"] != "response.create":
+                pass
+            ready.set()
+        else:
+            for event in events[starts[0] : ends[0] + 1]:
+                await ws.send(json.dumps(event))
+            while len(submissions) < 4:
+                event = json.loads(await ws.recv())
+                if event["type"] == "conversation.item.create":
+                    submissions.append(event["item"])
+            for item in submissions:
+                ack = api.ConversationItemAdded(event_id=item["id"], type="conversation.item.added", item=item)
+                await ws.send(ack.model_dump_json(exclude_none=True))
+            for event in [events[starts[1]], events[ends[1]]]:
+                await ws.send(json.dumps(event))
+        await ws.wait_closed()
+
+    _instrument(capture_audio_attachments=False)
+    Service = _import("pipecat.services.openai.realtime.llm.OpenAIRealtimeLLMService")
+    Pipeline = _import("pipecat.pipeline.pipeline.Pipeline")
+    async with serve(replay, "127.0.0.1", 0) as server:
+        service = Service(api_key="test", base_url=f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}")
+        worker = _make_worker(Pipeline([service]))
+        failure = frames.FunctionCallResultFrame(**identity, arguments=dict(first), result=secret, error=secret)
+        injected = False
+
+        @service.event_handler("on_before_push_frame")
+        async def submit(_service, frame):
+            nonlocal injected
+            if isinstance(frame, frames.FunctionCallInProgressFrame) and frame.arguments is not first and not injected:
+                injected = True
+                await service.broadcast_frame(
+                    frames.FunctionCallResultFrame, **identity, arguments=dict(first), result="unassigned"
+                )
+                await service.broadcast_frame_instance(failure)
+                await service.broadcast_frame(
+                    frames.FunctionCallResultFrame, **identity, arguments=first, result="first"
+                )
+                # Pipecat's missing-tool handler completes the other execution.
+
+        @service.event_handler("on_conversation_item_updated")
+        async def on_item(_service, item_id, _item):
+            if item_id == events[ends[1]]["response"]["output"][0]["id"]:
+                finished.set()
+
+        async with _running(worker):
+            await worker.queue_frame(frames.LLMContextFrame(_private_words_context()))
+            await asyncio.wait_for(ready.wait(), 5)
+            await service.broadcast_frame(frames.FunctionCallInProgressFrame, **identity, arguments=first)
+            await service.reset_conversation()
+            await asyncio.wait_for(finished.wait(), 5)
+
+    logs = memory_logger.pop()
+    assert submissions[0]["type"] == "function_call_output" and "unassigned" in submissions[0]["output"]
+    assert secret in submissions[1]["content"][0]["text"] and failure.error == failure.result == secret
+    tools = _spans_named(logs, call["name"])
+    assert len(tools) == 2 and any(tool["output"] == "first" for tool in tools)
+    task = _spans_named(logs, "llm_response")[-1]
+    assert task["input"] == _spans_named(logs, "pipecat.llm_response")[-1]["input"]
+    assert any(message["content"] == submissions[0]["output"] for message in task["input"])
+    assert {"role": "system", "content": "Realtime tool failed"} in task["input"]
+    assert secret not in repr(logs)
+    # Each acknowledged item links the execution it answered when sent. The
+    # unassigned output and the failure stay unlinked evidence.
+    assert sorted(_link_targets(task, "consumes_tool_result")) == sorted(tool["span_id"] for tool in tools)
+    assert not any(secret in r.getMessage() or r.exc_info for r in caplog.records if r.name.startswith("braintrust"))
+    _assert_all_ended(logs)
+
+
+@pytest.mark.asyncio
+async def test_realtime_missing_terminals_release_audio_and_freeze_inputs(memory_logger, vcr_cassette_dir):
+    from websockets.asyncio.server import serve
+
+    path = Path(vcr_cassette_dir) / "test_realtime_audio.jsonl"
+    events = [step["server"] for line in path.read_text().splitlines() if "server" in (step := json.loads(line))]
+    updated = next(e for e in events if e["type"] == "session.updated")
+    result = next(
+        e for e in events if e["type"] == "conversation.item.added" and e["item"]["type"] == "function_call_output"
+    )
+    starts = [i for i, e in enumerate(events) if e["type"] == "response.created"]
+    terminal = [i for i, e in enumerate(events) if e["type"] == "response.done"]
+    ready, received = asyncio.Event(), asyncio.Event()
+
+    async def replay(ws):
+        await ws.send(json.dumps(events[0]))
+        assert json.loads(await ws.recv())["type"] == "session.update"
+        await ws.send(json.dumps(updated))
+        # Wait for Pipecat to observe a subsequent event before issuing the next update.
+        await ws.send(json.dumps(next(e for e in events if e["type"] == "conversation.item.done")))
+        assert json.loads(await ws.recv())["type"] == "session.update"  # Intentionally unacknowledged.
+        for start, end in zip(starts[1:], terminal[1:]):
+            await ws.send(json.dumps(events[start]))
+            if start == starts[1]:
+                # The assistant still names this previous item, which arrived too late.
+                await ws.send(json.dumps(result))
+                deleted = api.ConversationItemDeleted(
+                    event_id="delete-result", type="conversation.item.deleted", item_id=result["item"]["id"]
+                )
+                await ws.send(deleted.model_dump_json())
+            for event in events[start + 1 : end]:
+                await ws.send(json.dumps(event))
+        await ws.send(json.dumps(events[-1]))
+        await ws.wait_closed()
+
+    _instrument(capture_user_audio_attachments=False, capture_agent_audio_attachments=True)
+    Service = _import("pipecat.services.openai.realtime.llm.OpenAIRealtimeLLMService")
+    api = importlib.import_module("pipecat.services.openai.realtime.events")
+    Pipeline = _import("pipecat.pipeline.pipeline.Pipeline")
+    async with serve(replay, "127.0.0.1", 0) as server:
+        service = Service(api_key="test", base_url=f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}")
+        worker = _make_worker(Pipeline([service]))
+
+        @service.event_handler("on_conversation_item_updated")
+        async def on_item(_service, _item_id, _item):
+            ready.set()
+
+        @service.event_handler("on_after_push_frame")
+        async def transcript(_service, frame):
+            if isinstance(frame, _frames().TranscriptionFrame):
+                received.set()
+
+        async with _running(worker):
+            await asyncio.wait_for(ready.wait(), 5)
+            await service.send_client_event(
+                api.SessionUpdateEvent(session=api.SessionProperties(instructions="unacknowledged"))
+            )
+            await asyncio.wait_for(received.wait(), 5)
+            connection = worker._braintrust_pipecat_observer._trackers[service].connection
+            retained = sum(
+                len(part.audio) for response in connection.responses.values() for part in response.items.values()
+            )
+            memory_logger.flush()
+            uploaded = len(memory_logger.upload_attempts)
+
+    logs = memory_logger.pop()
+    models = _spans_named(logs, "pipecat.llm_response")
+    assert len(models) == 2
+    for model, task in zip(models, _spans_named(logs, "llm_response"), strict=True):
+        assert model["input"] == task["input"] == [{"role": "system", "content": updated["session"]["instructions"]}]
+        assert not _link_targets(task, "consumes_tool_result")
+    assert retained == 0 and uploaded == 2
+    assert all("finish_reason" not in model["output"][0] for model in models)
+    assert all(model["output"][0]["message"]["content"][1]["file"]["byte_size"] > 44 for model in models)
+    _assert_all_ended(logs)
+
+
+@pytest.mark.asyncio
+async def test_realtime_half_cascade_barge_in_ends_queued_synthesis(memory_logger, vcr_cassette_dir, vcr):
+    """Barge in after HTTP synthesis finished while its audio and stop frame are still queued."""
+    from websockets.asyncio.server import serve
+
+    frames = _frames()
+    path = Path(vcr_cassette_dir) / "test_realtime_text.jsonl"
+    events = [step["server"] for line in path.read_text().splitlines() if "server" in (step := json.loads(line))]
+    updated = next(event for event in events if event["type"] == "session.updated")
+    start = next(i for i, event in enumerate(events) if event["type"] == "response.created")
+    end = next(i for i, event in enumerate(events) if event["type"] == "response.done")
+
+    async def replay(ws):
+        await ws.send(json.dumps(events[0]))
+        assert json.loads(await ws.recv())["type"] == "session.update"
+        await ws.send(json.dumps(updated))
+        for event in events[start : end + 1]:
+            await ws.send(json.dumps(event))
+        await ws.wait_closed()
+
+    _instrument(capture_audio_attachments=False)
+    Service = _import("pipecat.services.openai.realtime.llm.OpenAIRealtimeLLMService")
+    Pipeline = _import("pipecat.pipeline.pipeline.Pipeline")
+    dropped, observed = asyncio.Event(), asyncio.Event()
+    async with serve(replay, "127.0.0.1", 0) as server:
+        service = Service(api_key="test", base_url=f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}")
+        tts = _openai_tts()
+        worker = _make_worker(Pipeline([service, tts]))
+        observer = worker._braintrust_pipecat_observer
+        original = observer.on_push_frame
+
+        async def watched(data):
+            await original(data)
+            if isinstance(data.frame, frames.InterruptionFrame):
+                observed.set()
+
+        observer.on_push_frame = watched
+
+        @tts.event_handler("on_before_push_frame")
+        async def barge_in(_tts, frame):
+            # Every run_tts call has returned. Pipecat queued this stop behind
+            # the reply's audio, then drops it with the interruptible context.
+            if isinstance(frame, frames.TTSStoppedFrame) and not dropped.is_set():
+                await worker.queue_frame(frames.InterruptionFrame())
+                try:
+                    await asyncio.wait_for(asyncio.Event().wait(), 5)
+                except asyncio.CancelledError:
+                    dropped.set()
+                    raise
+
+        with vcr.use_cassette("test_realtime_text.yaml", match_on=["method", "uri", "body"]):
+            async with _running(worker):
+                await asyncio.wait_for(asyncio.gather(dropped.wait(), observed.wait()), 10)
+                # The session is still running. Interruption, not teardown, ends synthesis.
+                during = memory_logger.pop()
+                ended = [row for row in _spans_named(during, "tts") if row["metrics"].get("end") is not None]
+                assert len(ended) == 1, _spans_named(during, "tts")
+                assert ended[0]["metadata"].get("contrib.pipecat.interrupted") is True
+                assert "Have a nice day." in ended[0]["input"]["text"]
+    after = memory_logger.pop()
+    # Teardown neither ends it again nor marks it incomplete. Rows logged after
+    # a mid-session pop carry only the span ID.
+    assert not [row for row in after if row.get("span_id") == ended[0]["span_id"]]
+    assert "contrib.pipecat.incomplete" not in ended[0]["metadata"]
+    _assert_no_errors(during + after)
+
+
+@pytest.mark.asyncio
+async def test_realtime_half_cascade_barge_in_keeps_uninterruptible_synthesis(memory_logger, vcr_cassette_dir, vcr):
+    """Pipecat keeps playing an uninterruptible context through a barge-in, then stops it."""
+    from websockets.asyncio.server import serve
+
+    frames = _frames()
+    speak = frames.TTSSpeakFrame("Private words.")
+    if not hasattr(speak, "interruptible"):
+        pytest.skip("This Pipecat version drops every synthesis context on interruption")
+    speak.interruptible = False
+    path = Path(vcr_cassette_dir) / "test_realtime_text.jsonl"
+    events = [step["server"] for line in path.read_text().splitlines() if "server" in (step := json.loads(line))]
+    updated = next(event for event in events if event["type"] == "session.updated")
+    ready, observed, stopped = asyncio.Event(), asyncio.Event(), asyncio.Event()
+
+    async def replay(ws):
+        await ws.send(json.dumps(events[0]))
+        assert json.loads(await ws.recv())["type"] == "session.update"
+        await ws.send(json.dumps(updated))
+        ready.set()
+        await ws.wait_closed()
+
+    _instrument(capture_audio_attachments=False)
+    Service = _import("pipecat.services.openai.realtime.llm.OpenAIRealtimeLLMService")
+    Pipeline = _import("pipecat.pipeline.pipeline.Pipeline")
+    async with serve(replay, "127.0.0.1", 0) as server:
+        service = Service(api_key="test", base_url=f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}")
+        tts = _openai_tts()
+        worker = _make_worker(Pipeline([service, tts]))
+        observer = worker._braintrust_pipecat_observer
+        original = observer.on_push_frame
+
+        async def watched(data):
+            await original(data)
+            if isinstance(data.frame, frames.InterruptionFrame):
+                observed.set()
+            elif isinstance(data.frame, frames.TTSStoppedFrame):
+                stopped.set()
+
+        observer.on_push_frame = watched
+        during = []
+
+        @tts.event_handler("on_before_push_frame")
+        async def barge_in(_tts, frame):
+            if isinstance(frame, frames.TTSStoppedFrame) and not observed.is_set():
+                await worker.queue_frame(frames.InterruptionFrame())
+                await asyncio.wait_for(observed.wait(), 5)
+                during.extend(memory_logger.pop())
+
+        cassette = "test_synthesis_without_output_transport_is_not_playback_and_respects_customizers.yaml"
+        with vcr.use_cassette(cassette, match_on=["method", "uri", "body"]):
+            async with _running(worker):
+                await asyncio.wait_for(ready.wait(), 5)
+                await worker.queue_frame(speak)
+                await asyncio.wait_for(stopped.wait(), 10)
+                after = memory_logger.pop()
+    after += memory_logger.pop()
+    # The interruption left the synthesis open. Its own stop ended it once, uninterrupted.
+    started = _single_span(during, "tts")
+    assert started["metrics"].get("end") is None
+    # Rows logged after a mid-session pop carry only the span ID.
+    (ended,) = [row for row in after if row.get("span_id") == started["span_id"]]
+    assert ended["metrics"].get("end") is not None
+    assert ended["input"]["text"] == "Private words."
+    assert not {"contrib.pipecat.interrupted", "contrib.pipecat.incomplete"} & set(ended.get("metadata") or {})
+    _assert_no_errors(during + after)
+
+
+@pytest.mark.asyncio
+async def test_realtime_reconnect_keeps_partial_output_and_safe_errors(
+    memory_logger, vcr_cassette_dir, caplog, monkeypatch
+):
+    """Reset a real client mid-response, then replay the same IDs on the new socket."""
+    from websockets.asyncio.server import serve
+
+    Service = _import("pipecat.services.openai.realtime.llm.OpenAIRealtimeLLMService")
+    Pipeline = _import("pipecat.pipeline.pipeline.Pipeline")
+    frames = _frames()
+    path = Path(vcr_cassette_dir) / "test_realtime_text.jsonl"
+    events = [step["server"] for line in path.read_text().splitlines() if "server" in (step := json.loads(line))]
+    delta = next(event for event in events if event["type"] == "response.output_text.delta")
+    start = next(i for i, event in enumerate(events) if event["type"] == "response.created")
+    speaking = next(event for event in events if event["type"] == "input_audio_buffer.speech_started")
+    update = next(event for event in events if event["type"] == "session.updated")
+    connections = 0
+    reconnect_ready = asyncio.Event()
+
+    async def replay(ws):
+        nonlocal connections
+        connections += 1
+        await ws.send(json.dumps(events[0]))
+        assert json.loads(await ws.recv())["type"] == "session.update"
+        if connections == 2:
+            reconnect_ready.set()
+        await ws.send(json.dumps(update))
+        async for message in ws:
+            if connections == 1 and json.loads(message)["type"] != "response.create":
+                continue
+            # Drop the speech stop and transcript at the disconnect too.
+            await ws.send(json.dumps(speaking))
+            for event in events[start:]:
+                await ws.send(json.dumps(event))
+                if event is delta or event["type"] == "response.done":
+                    break
+            await ws.wait_closed()
+            return
+
+    _instrument(capture_audio_attachments=False)
+    _observe_response_end(monkeypatch, delay_start=False, stall_start=True)
+    received = asyncio.Queue()
+    error_frame = asyncio.Event()
+    secret = "sensitive-audio-and-request"
+    failure = ValueError(secret)
+    async with serve(replay, "127.0.0.1", 0) as server:
+        service = Service(api_key="test", base_url=f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}")
+        worker = _make_worker(Pipeline([service]))
+        worker.set_reached_downstream_filter((frames.LLMTextFrame,))
+
+        @worker.event_handler("on_frame_reached_downstream")
+        async def on_delta(_worker, frame):
+            received.put_nowait(frame.text)
+
+        @worker.event_handler("on_pipeline_error")
+        async def on_error(_worker, frame):
+            if frame.exception is failure and secret in frame.error:
+                error_frame.set()
+
+        async with _running(worker):
+            await worker.queue_frame(frames.LLMContextFrame(_private_words_context()))
+            assert await asyncio.wait_for(received.get(), 5) == delta["delta"]
+            await service.reset_conversation()
+            await asyncio.wait_for(reconnect_ready.wait(), 5)
+            await service.send_client_event(
+                importlib.import_module("pipecat.services.openai.realtime.events").ResponseCreateEvent()
+            )
+            assert await asyncio.wait_for(received.get(), 5) == delta["delta"]
+            try:
+                raise failure
+            except ValueError as exc:
+                await service.push_error(error_msg=secret, exception=exc)
+            await asyncio.wait_for(error_frame.wait(), 5)
+    logs = memory_logger.pop()
+    assert connections == 2
+    speech = _spans_named(logs, "user_speech")
+    assert len(speech) == 2 and all(row["metadata"]["contrib.pipecat.incomplete"] for row in speech)
+    assert secret not in repr(logs)
+    assert not any(
+        secret in record.getMessage() or record.exc_info
+        for record in caplog.records
+        if record.name.startswith("braintrust")
+    )
+    assert _single_span(logs, "session")["error"]
+    tasks = _spans_named(logs, "llm_response")
+    assert len(tasks) == len(_spans_named(logs, "pipecat.llm_response")) == 2
+    for task in tasks:
+        assert task["output"] == [{"role": "assistant", "content": delta["delta"]}]
+        assert task["metadata"]["contrib.pipecat.incomplete"]
+    _assert_all_ended(logs)
+
+
+@pytest.mark.asyncio
+@pytest.mark.vcr
+async def test_unusable_tts_announces_context_without_synthesis(memory_logger):
+    service = _openai_tts()
+    if not hasattr(service, "set_usable"):
+        pytest.skip("Pipecat before service usability checks")
+    await service.set_usable(False)
+    _instrument()
+    await _run_text_pipeline([service], [lambda: [_frames().TTSSpeakFrame("Skip this.")]], until="TTSStoppedFrame")
+    logs = memory_logger.pop()
+    _single_span(logs, "session")
+    assert not _spans_named(logs, "tts")
+    _assert_all_ended(logs)
+
+
+@pytest.mark.asyncio
+async def test_realtime_cached_audio_usage_after_interruption(memory_logger):
     realtime = pytest.importorskip("pipecat.services.openai.realtime.llm")
     from websockets.asyncio.server import serve
 
@@ -1502,6 +2570,7 @@ async def test_realtime_cached_audio_usage(memory_logger, interrupt):
     input_details = usage["input_token_details"]
     output_details = usage["output_token_details"]
     created, release_usage, response_done = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    interrupted = asyncio.Event()
 
     async def replay(websocket):
         await websocket.send(json.dumps(events["session.created"]))
@@ -1526,29 +2595,21 @@ async def test_realtime_cached_audio_usage(memory_logger, interrupt):
         worker = _make_worker(
             Pipeline([service]), params=PipelineParams(enable_metrics=True, enable_usage_metrics=True)
         )
-        worker.set_reached_downstream_filter((frames.LLMFullResponseEndFrame,))
+        worker.set_reached_downstream_filter((frames.InterruptionFrame, frames.LLMFullResponseEndFrame))
 
         @worker.event_handler("on_frame_reached_downstream")
-        async def on_response_done(_worker, _frame):
-            if release_usage.is_set():
+        async def on_frame(_worker, frame):
+            if isinstance(frame, frames.InterruptionFrame):
+                interrupted.set()
+            elif release_usage.is_set():
                 response_done.set()
 
         async with _running(worker):
             await worker.queue_frame(frames.LLMContextFrame(context))
             await asyncio.wait_for(created.wait(), 5)
-            if interrupt:
-                observer = worker._braintrust_pipecat_observer
-                agent = observer._session.agent
-                assert agent._response is not None
-                await worker.queue_frame(frames.InterruptionFrame())
-
-                # Wait until the real observer has ended the operation before
-                # allowing the provider to report terminal usage.
-                async def wait_for_interruption():
-                    while agent._response is not None:
-                        await asyncio.sleep(0)
-
-                await asyncio.wait_for(wait_for_interruption(), 5)
+            await worker.queue_frame(frames.InterruptionFrame())
+            await asyncio.wait_for(interrupted.wait(), 5)
+            await asyncio.wait_for(worker._braintrust_pipecat_observer._controller_queue.join(), 5)
             release_usage.set()
             await asyncio.wait_for(response_done.wait(), 5)
 
@@ -1567,10 +2628,9 @@ async def test_realtime_cached_audio_usage(memory_logger, interrupt):
     assert span["metadata"]["contrib.pipecat.usage"] == usage
     assert "contrib.pipecat.usage" not in task["metadata"]
     assert span["context"]["span_origin"]["instrumentation"]["name"] == "pipecat-auto"
-    assert span["output"] == task["output"]
-    if interrupt:
-        assert task["metadata"]["contrib.pipecat.interrupted"] is True
-    assert span["output"][0]["role"] == "assistant"
+    assert span["output"][0]["message"] == task["output"][0]
+    assert task["metadata"]["contrib.pipecat.interrupted"] is True
+    assert task["output"][0]["role"] == "assistant"
     assert task["metrics"]["start"] <= span["metrics"]["start"] <= span["metrics"]["end"] <= task["metrics"]["end"]
     expected = {
         "tokens": usage["total_tokens"],
@@ -2049,10 +3109,10 @@ class _WebsocketCassette:
         "pipecat.services.elevenlabs.tts",
     )
 
-    def __init__(self, path, monkeypatch, *, upstream="wss://api.elevenlabs.io", headers=("xi-api-key",)):
+    def __init__(self, path, monkeypatch, config, *, upstream="wss://api.elevenlabs.io", headers=("xi-api-key",)):
         self.path, self.monkeypatch, self.upstream, self.headers = path, monkeypatch, upstream, headers
         self.record = not path.exists()
-        if self.record and os.environ.get("CI"):
+        if self.record and not _recording(config):
             raise AssertionError(f"Missing websocket cassette {path.name}; record it locally.")
         self.sessions = [] if self.record else json.loads(path.read_text())
         self._replayed = 0
@@ -2078,7 +3138,9 @@ class _WebsocketCassette:
             self.path.write_text(json.dumps(self.sessions, indent=1) + "\n")
 
     def _connect(self, original, local, uri, *args, **kwargs):
-        return original(uri.replace(self.upstream, local, 1), *args, **kwargs)
+        routed = uri.replace(self.upstream, local, 1)
+        assert urlsplit(routed).hostname == "127.0.0.1"
+        return original(routed, *args, **kwargs)
 
     async def _handle(self, websocket):
         if self.record:
@@ -2333,8 +3395,7 @@ async def test_native_tts_transform_is_captured_at_the_model_boundary(memory_log
     logs = memory_logger.pop()
     models, wrappers = _spans_named(logs, "pipecat.tts"), _spans_named(logs, "tts")
     assert len(models) == len(wrappers) == 2
-    # The model receives the transformed text. The task's text follows the
-    # service's TTSTextFrames, which for ElevenLabs are its spoken words.
+    assert [wrapper["input"]["text"] for wrapper in wrappers] == ["Private words."] * 2
     assert all(model["input"]["prompt"] == "Private words." for model in models)
     assert _link_targets(wrappers[0], "generated_by") == [_single_span(logs, "llm_response")["span_id"]]
     # Independent application speech does not consume the previous response.
@@ -2493,12 +3554,12 @@ async def test_fallback_llm_input_observes_native_adapter_transform(memory_logge
 @pytest.mark.vcr
 @pytest.mark.asyncio
 async def test_streaming_stt_silence_after_a_transcript_opens_no_recognition(
-    memory_logger, vcr_cassette_dir, monkeypatch
+    memory_logger, vcr_cassette_dir, monkeypatch, request
 ):
     """Streaming STT receives every input frame, including silence after each turn."""
     _instrument(capture_user_audio_attachments=True)
     path = Path(vcr_cassette_dir) / "test_streaming_stt_silence_after_a_transcript_opens_no_recognition.ws.json"
-    async with _WebsocketCassette(path, monkeypatch):
+    async with _WebsocketCassette(path, monkeypatch, request.config):
         await _VoiceSession(system="Reply with exactly one word: Okay.").run(
             utterances=2, services=(_elevenlabs_realtime_stt, _openai_llm, _openai_tts)
         )
@@ -2897,7 +3958,9 @@ async def test_tool_request_result_and_followup_use_native_missing_tool_handler(
 
 @pytest.mark.vcr
 @pytest.mark.asyncio
-async def test_deferred_websocket_speech_captures_each_operation(memory_logger, vcr_cassette_dir, monkeypatch):
+async def test_deferred_websocket_speech_captures_each_operation(
+    memory_logger, vcr_cassette_dir, monkeypatch, request
+):
     """Websocket TTS delivers a reply's audio after run_tts returns, in one context."""
     from braintrust.integrations.versioning import detect_module_version, version_satisfies
 
@@ -2911,7 +3974,7 @@ async def test_deferred_websocket_speech_captures_each_operation(memory_logger, 
         messages=[{"role": "user", "content": "Reply with exactly: Private words. More words."}]
     )
     path = Path(vcr_cassette_dir) / "test_deferred_websocket_speech_captures_each_operation.ws.json"
-    async with _WebsocketCassette(path, monkeypatch):
+    async with _WebsocketCassette(path, monkeypatch, request.config):
         await _run_text_pipeline([_openai_llm(), _elevenlabs_websocket_tts()], [context], until="TTSStoppedFrame")
     logs = memory_logger.pop()
     # Both sentences stream into the reply's one ElevenLabs context, whose audio

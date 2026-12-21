@@ -1124,6 +1124,10 @@ def pylint(session):
     # The lint group skips crewai to avoid vulnerable transitive chromadb
     # versions, so skip the matching example too.
     files = [f for f in files if not f.startswith("../examples/crewai/")]
+    # The integration imports pipecat lazily, but its example imports it at
+    # module level, so skip the example where the pin cannot install.
+    if not minimum_python["pipecat-ai"] <= sys.version_info[:2] < maximum_python_exclusive["pipecat-ai"][0]:
+        files = [f for f in files if not f.startswith("../examples/pipecat/")]
     # Tests outside an integration's own directory that import it.
     cross_integration_files = {
         "livekit_agents": {

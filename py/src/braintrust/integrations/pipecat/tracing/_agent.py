@@ -36,7 +36,6 @@ from ._model import ModelOperation
 if TYPE_CHECKING:
     from pipecat.frames.frames import (
         AudioRawFrame,
-        Frame,
         FunctionCallInProgressFrame,
         FunctionCallResultFrame,
         TTSStartedFrame,
@@ -87,8 +86,20 @@ class _Synthesis:
     processor: "FrameProcessor | None"
     text: SpeechText = field(default_factory=SpeechText)
     ended: bool = False
-    start_observed: bool = False
+    executing: int = 0
+    stopped: bool = False
+    interrupted: bool = False
+    chunks: list[str] = field(default_factory=list)
+    generator: Span | None = None
     models: list[ModelOperation] = field(default_factory=list)
+
+    def record(self, text, generator):
+        self.executing += 1
+        if not self.chunks:
+            self.generator = generator
+        elif self.generator is not generator:
+            self.generator = None
+        self.chunks.append(text)
 
     @property
     def work(self) -> _Work:
@@ -102,6 +113,8 @@ class _Playback:
     span: Span | None = None
     start_ms: float = 0.0
     audio_end_ms: float = 0.0
+    pending_interruption: bool = False
+    continued: bool = False
     text: SpeechText = field(default_factory=SpeechText)
     generators: dict[str, _Synthesis] = field(default_factory=dict)
 
@@ -122,6 +135,7 @@ class AgentTracker:
     def __init__(self, spans: SpanFactory, clock: SessionClock, recorder: AudioSessionRecorder) -> None:
         self._spans, self._clock, self._recorder = spans, clock, recorder
         self.report_uninterrupted_playback = True
+        self.realtime = False
         self._turn: _AgentTurn | None = None
         self.native_turn_processors: set[int] = set()
         self._response: _ModelResponse | None = None
@@ -129,8 +143,10 @@ class AgentTracker:
         # An interruption ended the agent turn and no agent work has started
         # since. Audio the transport plays now is left over from that reply.
         self._interrupted_reply = False
-        # TTS context ID -> synthesis. Several IDs may alias one synthesis.
-        self._synthesis: dict[str, _Synthesis] = {}
+        # Context IDs are local to the executing service.
+        self._synthesis: dict[tuple[int, str], _Synthesis] = {}
+        # Synthesis contexts that Pipecat keeps playing through an interruption.
+        self._uninterruptible: deque[tuple[int, str]] = deque(maxlen=MAX_PENDING)
         self._tools: dict[str, Span] = {}
         self._requesters: dict[str, Span] = {}
         # Pipecat broadcasts tool frames; ignore copies of finished calls.
@@ -252,14 +268,14 @@ class AgentTracker:
         self._tools[key] = span
         self._open(("tool", key))
 
-    def finish_tool(self, frame: "FunctionCallResultFrame", linker: ContextLinker) -> None:
+    def finish_tool(self, frame: "FunctionCallResultFrame", linker: ContextLinker, error: object | None) -> None:
         key = frame.tool_call_id
         if key in self._finished_tools:
             return
         self.start_tool(frame)
         span = self._tools[key]
-        span.log(output=frame.result)
-        error = getattr(frame, "error", None)
+        if error is None or not self.realtime:
+            span.log(output=frame.result)
         if error is not None:
             span.log(error=error)
         properties = getattr(frame, "properties", None)
@@ -289,23 +305,13 @@ class AgentTracker:
 
     # Synthesis
 
-    def start_tts(
-        self,
-        frame: "TTSStartedFrame",
-        processor: "FrameProcessor | None",
-        *,
-        generator: Span | None = None,
-        observed: bool = True,
-    ) -> _Synthesis:
+    def start_tts(self, context_id: str | None, processor: "FrameProcessor | None") -> _Synthesis:
         self._interrupted_reply = False
-        key = frame.context_id or _DEFAULT_CONTEXT
+        key = (id(processor), context_id or _DEFAULT_CONTEXT)
         existing = self._synthesis.get(key)
-        if existing is not None and (not existing.ended or (observed and not existing.start_observed)):
-            # The queued start can arrive after the executing service has
-            # completed. Consume that observation once, without reopening it.
-            existing.start_observed |= observed
+        if existing is not None and not existing.ended:
             return existing
-        metadata = {**metadata_from_processor(processor), "contrib.pipecat.context_id": frame.context_id}
+        metadata = {**metadata_from_processor(processor), "contrib.pipecat.context_id": context_id}
         voice = getattr(settings_from_processor(processor), "voice", None)
         speaker_ids: list[str] = []
         if isinstance(voice, str):
@@ -316,9 +322,7 @@ class AgentTracker:
         span = self._spans.start(
             "tts", turn=self._turn.span if self._turn else None, metadata=metadata, can_set_current=True
         )
-        if generator is not None:
-            set_links(span, [("generated_by", generator)])
-        synthesis = _Synthesis(span, speaker_ids, processor, start_observed=observed)
+        synthesis = _Synthesis(span, speaker_ids, processor)
         self._synthesis[key] = synthesis
         # Bare pipelines have no native turn completion at which to prune.
         # Keep active work and the current playback's observed associations;
@@ -333,32 +337,53 @@ class AgentTracker:
         self._open(synthesis.work)
         return synthesis
 
+    def tts_started(self, frame: "TTSStartedFrame", processor: "FrameProcessor | None") -> None:
+        # Pipecat marks every frame of an uninterruptible context, including its start.
+        if getattr(frame, "interruptible", True) is False:
+            self._uninterruptible.append((id(processor), frame.context_id or _DEFAULT_CONTEXT))
+
     def tts_text(self, frame: "TTSTextFrame") -> None:
         synthesis = self._resolve_synthesis(frame)
-        if synthesis is not None:
+        if synthesis is not None and not synthesis.chunks:
             synthesis.text.append(frame)
             synthesis.span.log(input={"text": str(synthesis.text)})
 
-    def stop_tts(self, frame: "Frame") -> None:
-        synthesis = self._resolve_synthesis(frame)
+    def execution_finished(self, synthesis, error):
+        synthesis.executing -= 1
+        if error is not None:
+            synthesis.stopped = True
+            synthesis.span.log(error=error)
+        self._finish_stopped_synthesis(synthesis)
+
+    def stop_tts(self, frame, processor):
+        synthesis = self._resolve_synthesis(frame, processor)
         if synthesis is not None:
-            for model in synthesis.models:
-                if model.deferred:
-                    model.complete = model.error is None
-            self._end_synthesis(synthesis)
+            synthesis.stopped = True
+            self._finish_stopped_synthesis(synthesis)
+
+    def _finish_stopped_synthesis(self, synthesis: _Synthesis, *, end_ms: float | None = None) -> None:
+        if synthesis.stopped and not synthesis.executing and not synthesis.ended:
+            self._end_synthesis(synthesis, end_ms=end_ms)
             self._close(synthesis.work)
 
-    def _resolve_synthesis(self, frame: "Frame") -> _Synthesis | None:
-        """Resolve only an observed native context, including the no-ID context."""
-        synthesis = self._synthesis.get(getattr(frame, "context_id", None) or _DEFAULT_CONTEXT)
+    def _synthesis_for_context(self, context):
+        matches = [s for (_, key), s in self._synthesis.items() if key == context]
+        return matches[0] if len(matches) == 1 else None
+
+    def _resolve_synthesis(self, frame, processor=None):
+        key = getattr(frame, "context_id", None) or _DEFAULT_CONTEXT
+        synthesis = self._synthesis.get((id(processor), key)) if processor else self._synthesis_for_context(key)
         return synthesis if synthesis is not None and not synthesis.ended else None
 
     # Playback
 
+    def reply_started(self) -> None:
+        self._interrupted_reply = False
+
     def start_playback(self) -> None:
         if self._playback is not None:
             return
-        if self._interrupted_reply and self._turn is None:
+        if self._interrupted_reply and self._turn is None and not self.realtime:
             # Pipecat keeps its audio task running through an interruption and
             # still writes the chunk it had dequeued, restarting bot speech.
             # That audio belongs to the interrupted reply, whose speech ended
@@ -371,6 +396,10 @@ class AgentTracker:
         playback = self._playback
         if playback is None:
             return
+        if self.realtime and self._interrupted_reply and getattr(frame, "interruptible", True):
+            return
+        if not getattr(frame, "interruptible", True):
+            playback.continued = playback.pending_interruption
         playback.audio_end_ms = max(playback.audio_end_ms, self._clock.now_ms()) + (
             len(frame.audio) * 1000 / (2 * frame.num_channels * frame.sample_rate)
         )
@@ -390,7 +419,7 @@ class AgentTracker:
                 metadata=metadata,
             )
         context_id = getattr(frame, "context_id", None)
-        synthesis = self._synthesis.get(context_id) if context_id else None
+        synthesis = self._synthesis_for_context(context_id) if context_id else None
         self._link_playback_synthesis(playback, synthesis)
 
     def _link_playback_synthesis(self, playback: _Playback, synthesis: _Synthesis | None) -> None:
@@ -406,14 +435,22 @@ class AgentTracker:
 
     def played_text(self, frame: "TTSTextFrame") -> None:
         if self._playback is not None:
-            self._playback.text.append(frame)
+            # Realtime text identifies its synthesis context but provides no
+            # word timings for the accepted part of an interrupted reply.
+            if not self.realtime:
+                self._playback.text.append(frame)
             # The transport forwards the context-tagged text only as it plays
             # that context. Its rechunked audio can have lost the original ID.
-            self._link_playback_synthesis(self._playback, self._synthesis.get(getattr(frame, "context_id", None)))
+            self._link_playback_synthesis(
+                self._playback, self._synthesis_for_context(getattr(frame, "context_id", None))
+            )
 
     def stop_playback(self) -> None:
         if self._playback is not None:
-            self._end_playback(self._playback, interrupted=False)
+            pending = self._playback.pending_interruption
+            if pending:
+                self._interrupted_reply = True
+            self._end_playback(self._playback, interrupted=None if self._playback.continued else pending)
         self._close(_PLAYBACK)
 
     # Turn completion
@@ -437,13 +474,25 @@ class AgentTracker:
                     synthesis.span.log(error=error)
                     for model in synthesis.models:
                         model.error = error
-                    self._end_synthesis(synthesis)
-                    self._close(synthesis.work)
+                    synthesis.stopped = True
+                    self._finish_stopped_synthesis(synthesis)
         elif kind == "output" and self._playback is not None and self._playback.span is not None:
             self._playback.span.log(error=error)
 
     def interrupt(self, *, interrupted: bool = True, end_ms: float | None = None) -> None:
         """End all agent work: interrupted by the user, or incomplete at shutdown."""
+        if interrupted and self.realtime:
+            if self._playback is not None:
+                self._playback.pending_interruption = True
+            # Pipecat drops an interruptible context with its queued stop frame.
+            # A call still executing ends the synthesis when it returns.
+            for key, synthesis in self._synthesis.items():
+                if synthesis.ended or key in self._uninterruptible:
+                    continue
+                synthesis.span.log(metadata={"contrib.pipecat.interrupted": True})
+                synthesis.interrupted = synthesis.stopped = True
+                self._finish_stopped_synthesis(synthesis, end_ms=end_ms)
+            return
         status = "contrib.pipecat.interrupted" if interrupted else "contrib.pipecat.incomplete"
         end_time = self._clock.wall(end_ms)
         # Without an assistant aggregator a reply has no turn, but the transport
@@ -470,6 +519,7 @@ class AgentTracker:
                 synthesis.span.log(metadata={status: True})
                 self._end_synthesis(synthesis, end_ms=end_ms)
         self._synthesis.clear()
+        self._uninterruptible.clear()
         for span in self._tools.values():
             span.log(metadata={status: True})
             span.end(end_time=end_time)
@@ -513,9 +563,17 @@ class AgentTracker:
         self._response = None
 
     def _end_synthesis(self, synthesis: _Synthesis, *, end_ms: float | None = None) -> None:
+        if synthesis.chunks:
+            synthesis.span.log(input={"text": "".join(synthesis.chunks)})
+            if synthesis.generator is not None:
+                set_links(synthesis.span, [("generated_by", synthesis.generator)])
+            synthesis.chunks.clear()
         for model in synthesis.models:
+            if model.deferred and synthesis.stopped and not synthesis.interrupted:
+                model.complete = model.error is None
             model.finish(end_time=self._clock.wall(end_ms), output={"content": []}, error=model.error)
         synthesis.span.end(end_time=self._clock.wall(end_ms))
+        synthesis.models.clear()
         synthesis.ended = True
         synthesis.text.parts.clear()
 
@@ -529,6 +587,8 @@ class AgentTracker:
         # Cleanup may wait for remote closure after the transport stops sending.
         # Keep the observed span lifetime, but don't select teardown as speech.
         selection_end = min(end_ms, playback.audio_end_ms) if shutdown else end_ms
+        if self.realtime:
+            selection_end = playback.audio_end_ms
         metadata: dict[str, Any] = {SELECTIONS: {"selection-0": selection(playback.start_ms, selection_end)}}
         # Live handles automatic interruption remotely without notifying
         # Pipecat. An explicit local interruption is still observable.

@@ -1,0 +1,12 @@
+[project]
+name = "braintrust-pipecat-example"
+version = "0.1.0"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "braintrust[audio]",
+    "pipecat-ai[openai,local]==1.18.0",
+    "websockets>=15",
+]
+
+[tool.uv.sources]
+braintrust = {path = "../../py", editable = true}
