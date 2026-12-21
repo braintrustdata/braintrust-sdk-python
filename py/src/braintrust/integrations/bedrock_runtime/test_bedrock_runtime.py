@@ -58,6 +58,45 @@ def _s3_client():
     return boto3.client("s3", region_name=AWS_REGION)
 
 
+@pytest.mark.vcr
+@pytest.mark.parametrize("drain", [False, True])
+def test_wrap_bedrock_invoke_claude_stream(drain, memory_logger, vcr):
+    with vcr.use_cassette("test_wrap_bedrock_invoke_claude_stream.yaml") as recording:
+        client = wrap_bedrock(boto3.client("bedrock-runtime", region_name="us-east-2"))
+        response = client.invoke_model_with_response_stream(
+            modelId="us.anthropic.claude-sonnet-5-5",
+            body=recording.requests[0].body,
+            contentType="application/json",
+            accept="application/json",
+        )
+        body = response["body"]
+        events = iter(body)
+        assert json.loads(next(events)["chunk"]["bytes"])["type"] == "message_start"
+        if drain:
+            chunks = [json.loads(event["chunk"]["bytes"]) for event in events]
+            assert any(chunk.get("delta", {}).get("text") for chunk in chunks)
+        body.close()
+
+    (span,) = memory_logger.pop()
+    assert span["span_attributes"]["name"] == "bedrock.invoke_model_stream"
+    assert span["span_attributes"]["type"] == "llm"
+    assert span["metadata"]["provider"] == "bedrock"
+    assert span["metadata"]["model"] == "us.anthropic.claude-sonnet-5-5"
+    metrics = span["metrics"]
+    assert metrics["prompt_tokens"] == 26
+    assert metrics["completion_tokens"] == (17 if drain else 6)
+    assert metrics["tokens"] == (43 if drain else 32)
+    assert metrics["prompt_cached_tokens"] == 0
+    assert metrics["prompt_cache_creation_5m_tokens"] == 0
+    assert metrics["prompt_cache_creation_1h_tokens"] == 0
+    assert "prompt_cache_creation_tokens" not in metrics
+    if drain:
+        assert metrics["completion_reasoning_tokens"] == 0
+        assert metrics["time_to_first_token"] >= 0
+    else:
+        assert "time_to_first_token" not in metrics
+
+
 def _converse_kwargs(model_id=CONVERSE_MODEL):
     return {
         "modelId": model_id,

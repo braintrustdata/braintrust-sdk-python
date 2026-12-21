@@ -65,11 +65,11 @@ def clean_client_creators():
                         delattr(obj, name)
 
 
-def _assert_bedrock_span(span, *, name, start, end):
+def _assert_bedrock_span(span, *, name, start, end, model=MODEL):
     assert span["span_attributes"]["name"] == name
     assert span["span_attributes"]["type"] == "llm"
     assert span["metadata"]["provider"] == "bedrock"
-    assert span["metadata"]["model"] == MODEL
+    assert span["metadata"]["model"] == model
     assert span["context"]["span_origin"]["instrumentation"]["name"] == "bedrock-runtime-auto"
     assert_metrics_are_valid(span["metrics"], start, end)
 
@@ -117,10 +117,10 @@ async def test_aiobotocore_converse(streaming, memory_logger, vcr):
 @pytest.mark.vcr
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "streaming,backend",
-    [(False, "aiohttp"), (True, "aiohttp"), (False, "httpx")],
+    "streaming,backend,claude",
+    [(False, "aiohttp", False), (True, "aiohttp", False), (False, "httpx", False), (True, "aiohttp", True)],
 )
-async def test_aiobotocore_invoke_model(streaming, backend, memory_logger, vcr):
+async def test_aiobotocore_invoke_model(streaming, backend, claude, memory_logger, vcr):
     from aiobotocore.config import AioConfig
 
     config = None
@@ -134,8 +134,14 @@ async def test_aiobotocore_invoke_model(streaming, backend, memory_logger, vcr):
         else "test_wrap_bedrock_invoke_model_preserves_response_body_and_logs_json.yaml"
     )
     kwargs = _invoke_kwargs()
-    with vcr.use_cassette(cassette):
-        async with get_session().create_client("bedrock-runtime", region_name=REGION, config=config) as client:
+    region = REGION
+    if claude:
+        cassette = "test_wrap_bedrock_invoke_claude_stream.yaml"
+        region = "us-east-2"
+    with vcr.use_cassette(cassette) as recording:
+        if claude:
+            kwargs.update(modelId="us.anthropic.claude-sonnet-5-5", body=recording.requests[0].body)
+        async with get_session().create_client("bedrock-runtime", region_name=region, config=config) as client:
             wrap_bedrock(client)
             parent = current_span()
             start = time.time()
@@ -169,12 +175,20 @@ async def test_aiobotocore_invoke_model(streaming, backend, memory_logger, vcr):
     assert len(spans) == 1
     span = spans[0]
     _assert_bedrock_span(
-        span, name="bedrock.invoke_model_stream" if streaming else "bedrock.invoke_model", start=start, end=end
+        span,
+        name="bedrock.invoke_model_stream" if streaming else "bedrock.invoke_model",
+        start=start,
+        end=end,
+        model=kwargs["modelId"],
     )
     assert span["input"]["body"] == json.loads(kwargs["body"])
     assert span["output"] == output
     if streaming:
         assert span["metrics"]["time_to_first_token"] >= 0
+    if claude:
+        assert span["metrics"]["prompt_tokens"] == 26
+        assert span["metrics"]["completion_tokens"] == 17
+        assert span["metrics"]["tokens"] == 43
 
 
 @pytest.mark.asyncio

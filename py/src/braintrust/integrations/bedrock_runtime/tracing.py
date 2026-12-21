@@ -30,7 +30,7 @@ def start_span(*args, **kwargs):
 
 
 from braintrust.span_types import SpanTypeAttribute
-from braintrust.util import is_numeric
+from braintrust.util import clean_nones, is_numeric
 
 
 _PROVIDER = "bedrock"
@@ -114,7 +114,7 @@ def _log_invoke_model(result: dict[str, Any], span, start_time, model_id, output
         **_timing_metrics(start_time, time.time()),
         **_invoke_header_usage_metrics(result),
         **_converse_usage_metrics(output_usage),
-        **_anthropic_invoke_usage_metrics(model_id, output),
+        **(_claude_usage_metrics(output_usage) if _is_claude_model(model_id) else {}),
     }
     _log_and_end_span(
         span,
@@ -597,29 +597,21 @@ def _summarize_embeddings(output: Any) -> Any:
     return {"count": 1 if _is_vector(embedding) else len(embeddings)}
 
 
-def _anthropic_invoke_usage_metrics(model_id: Any, output: Any) -> dict[str, Any]:
-    if not isinstance(model_id, str) or "anthropic.claude" not in model_id.lower():
+def _is_claude_model(model_id: Any) -> bool:
+    return isinstance(model_id, str) and "anthropic.claude" in model_id.lower()
+
+
+def _claude_usage_metrics(usage: Any) -> dict[str, int]:
+    if not isinstance(usage, dict) or not usage:
         return {}
-    if not isinstance(output, dict):
-        return {}
-    usage = output.get("usage")
-    if not isinstance(usage, dict):
-        return {}
-    metrics: dict[str, Any] = {}
-    input_tokens = _numeric_or_zero(usage.get("input_tokens"))
-    cache_read = _numeric_or_zero(usage.get("cache_read_input_tokens"))
-    cache_create = _numeric_or_zero(usage.get("cache_creation_input_tokens"))
-    if input_tokens or "input_tokens" in usage or cache_read or cache_create:
-        metrics["prompt_tokens"] = input_tokens + cache_read + cache_create
-    if is_numeric(usage.get("output_tokens")):
-        metrics["completion_tokens"] = usage["output_tokens"]
-    if is_numeric(usage.get("cache_read_input_tokens")):
-        metrics["prompt_cached_tokens"] = usage["cache_read_input_tokens"]
-    if is_numeric(usage.get("cache_creation_input_tokens")):
-        metrics["prompt_cache_creation_tokens"] = usage["cache_creation_input_tokens"]
-    if "prompt_tokens" in metrics and "completion_tokens" in metrics:
-        metrics["tokens"] = metrics["prompt_tokens"] + metrics["completion_tokens"]
-    return metrics
+    from braintrust.integrations.anthropic._utils import extract_anthropic_usage
+
+    metrics, _ = extract_anthropic_usage(usage)
+    return {
+        name: int(value)
+        for name, value in metrics.items()
+        if value >= 0 and value.is_integer() and not name.startswith("server_tool_use_")
+    }
 
 
 class _TracedStream(ABC):
@@ -781,19 +773,33 @@ class _TracedInvokeModelStream(_TracedStream):
         self._stream = stream
         self._span = span
         self._start_time = start_time
-        self._model_id = model_id
+        self._is_claude = _is_claude_model(model_id)
         self._first_token_time: float | None = None
         self._chunks: list[Any] = []
         self._finished = False
 
     def _observe(self, event: Any) -> None:
-        if self._first_token_time is None:
+        if self._first_token_time is None and not self._is_claude:
             self._first_token_time = time.time()
         if not isinstance(event, dict):
             return
         chunk = event.get("chunk")
         if isinstance(chunk, dict) and isinstance(chunk.get("bytes"), (bytes, bytearray)):
-            self._chunks.append(_parse_json_body(chunk["bytes"]))
+            payload = _parse_json_body(chunk["bytes"])
+            self._chunks.append(payload)
+            if self._is_claude and self._first_token_time is None and isinstance(payload, dict):
+                match payload.get("type"):
+                    case "content_block_start":
+                        content = payload.get("content_block")
+                    case "content_block_delta":
+                        content = payload.get("delta")
+                    case _:
+                        content = None
+                if payload.get("completion") or (
+                    isinstance(content, dict)
+                    and any(content.get(key) for key in ("text", "thinking", "partial_json", "citation", "input"))
+                ):
+                    self._first_token_time = time.time()
         elif event:
             self._chunks.append(event)
 
@@ -806,12 +812,20 @@ class _TracedInvokeModelStream(_TracedStream):
             return
         output = self._chunks or None
         usage_metrics: dict[str, Any] = {}
-        if output:
-            for chunk in output:
-                usage_metrics.update(_anthropic_invoke_usage_metrics(self._model_id, chunk))
-                if isinstance(chunk, dict):
-                    metadata = chunk.get("metadata")
-                    if isinstance(metadata, dict):
-                        usage_metrics.update(_converse_usage_metrics(metadata.get("usage")))
+        claude_usage: dict[str, Any] = {}
+        for chunk in self._chunks:
+            if not isinstance(chunk, dict):
+                continue
+            if self._is_claude:
+                usage = chunk.get("usage")
+                if chunk.get("type") == "message_start" and isinstance(message := chunk.get("message"), dict):
+                    usage = message.get("usage")
+                if isinstance(usage, dict):
+                    # Usage updates are cumulative and can omit previously reported fields.
+                    claude_usage.update(clean_nones(usage))
+            metadata = chunk.get("metadata")
+            if isinstance(metadata, dict):
+                usage_metrics.update(_converse_usage_metrics(metadata.get("usage")))
+        usage_metrics.update(_claude_usage_metrics(claude_usage))
         metrics = {**_timing_metrics(self._start_time, time.time(), self._first_token_time), **usage_metrics}
         _log_and_end_span(self._span, output=output, metrics=metrics)
