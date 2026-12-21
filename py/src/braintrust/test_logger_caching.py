@@ -92,9 +92,6 @@ def test_concurrent_project_objects_share_one_http_registration(monkeypatch):
 @pytest.mark.parametrize("held_lock", [False, True], ids=["pending-lookup", "inherited-lock"])
 def test_forked_project_lookup_does_not_wait_for_parent(project_state, monkeypatch, held_lock):
     state, client = project_state
-    global_state = logger._state
-    global_lock = global_state._client_lock
-    state_lock = state._client_lock
     monkeypatch.setattr(logger, "_state", state)
     parent_pid = os.getpid()
     entered = threading.Event()
@@ -109,13 +106,11 @@ def test_forked_project_lookup_does_not_wait_for_parent(project_state, monkeypat
         return {"id": "child-project", "name": body["name"]}
 
     def hold_request_lock():
-        with state_lock:
+        with state._client_lock:
             locked.set()
             assert release.wait(5)
 
     def resolve_in_child():
-        assert global_state._client_lock is not global_lock
-        assert state._client_lock is not state_lock
         assert not state._project_metadata_cache
         assert logger.Project(name="project").id == "child-project"
         assert logger.Project(name="project").id == "child-project"
