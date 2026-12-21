@@ -1075,6 +1075,7 @@ def pylint(session):
     # the newest matrix pin that still installs there so imports keep resolving.
     fallback_below_python = {
         "fastmcp": ((3, 11), "4.0.0"),  # fastmcp 4.2 requires Python 3.11
+        "mcp": ((3, 11), "2.0.0"),  # mcp 2.4 requires Python 3.11
         "temporalio": ((3, 11), "1.20.0"),  # temporalio 1.36 requires Python 3.11
     }
     unlintable_integrations = set()
