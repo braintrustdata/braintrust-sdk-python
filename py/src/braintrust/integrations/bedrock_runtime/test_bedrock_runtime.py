@@ -5,14 +5,17 @@ import inspect
 import json
 import os
 import time
+from pathlib import Path
 
 import pytest
+import yaml
 from braintrust import Attachment
 from braintrust.integrations.bedrock_runtime import setup_bedrock, wrap_bedrock
 from braintrust.integrations.bedrock_runtime.patchers import (
     BedrockClientCreatorPatcher,
     BedrockRuntimeClientMethodsPatcher,
 )
+from braintrust.integrations.bedrock_runtime.tracing import _claude_chunk_has_output
 from braintrust.integrations.test_utils import (
     assert_metrics_are_valid,
     assert_service_tiers,
@@ -56,6 +59,50 @@ def _bedrock_client():
 
 def _s3_client():
     return boto3.client("s3", region_name=AWS_REGION)
+
+
+def test_claude_tool_block_start_counts_as_output():
+    # The Anthropic wire recording has a tool call. Bedrock carries the same
+    # Claude event JSON inside its EventStream frames.
+    cassette = Path(__file__).parent.parent / "anthropic/cassettes/latest/test_anthropic_tool_runner[stream-sync].yaml"
+    body = yaml.safe_load(cassette.read_text())["interactions"][0]["response"]["body"]["string"]
+    events = (json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: "))
+    start = next(event for event in events if event.get("content_block", {}).get("type") == "tool_use")
+    assert start["content_block"]["input"] == {}
+    assert _claude_chunk_has_output(start)
+
+
+@pytest.mark.vcr(cassette_name="test_wrap_bedrock_invoke_claude_stream")
+@pytest.mark.parametrize("drain", [False, True])
+def test_wrap_bedrock_invoke_claude_stream(drain, memory_logger, claude_invoke_kwargs):
+    client = wrap_bedrock(boto3.client("bedrock-runtime", region_name="us-east-2"))
+    response = client.invoke_model_with_response_stream(**claude_invoke_kwargs)
+    body = response["body"]
+    events = iter(body)
+    assert json.loads(next(events)["chunk"]["bytes"])["type"] == "message_start"
+    if drain:
+        chunks = [json.loads(event["chunk"]["bytes"]) for event in events]
+        assert any(chunk.get("delta", {}).get("text") for chunk in chunks)
+    body.close()
+
+    (span,) = memory_logger.pop()
+    assert span["span_attributes"]["name"] == "bedrock.invoke_model_stream"
+    assert span["span_attributes"]["type"] == "llm"
+    assert span["metadata"]["provider"] == "bedrock"
+    assert span["metadata"]["model"] == "us.anthropic.claude-sonnet-5-5"
+    metrics = span["metrics"]
+    assert metrics["prompt_tokens"] == 26
+    assert metrics["completion_tokens"] == (17 if drain else 6)
+    assert metrics["tokens"] == (43 if drain else 32)
+    assert metrics["prompt_cached_tokens"] == 0
+    assert metrics["prompt_cache_creation_5m_tokens"] == 0
+    assert metrics["prompt_cache_creation_1h_tokens"] == 0
+    assert "prompt_cache_creation_tokens" not in metrics
+    if drain:
+        assert metrics["completion_reasoning_tokens"] == 0
+        assert metrics["time_to_first_token"] >= 0
+    else:
+        assert "time_to_first_token" not in metrics
 
 
 def _converse_kwargs(model_id=CONVERSE_MODEL):
