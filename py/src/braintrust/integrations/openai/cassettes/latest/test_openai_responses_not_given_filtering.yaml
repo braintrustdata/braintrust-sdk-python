@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.68.0
+      - OpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -34,22 +34,22 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265001,\n  \"created_at\":
-        1797265001,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0db96601ba5c28fb016b2016698a3087d2a1c4ebf50bb75c78\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864710,\n  \"created_at\":
+        1797864710,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0aeea65898e2c475016b293d0634e487d2823450a81fc6bb5d\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": \"Just the number
         please\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\":
         \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\":
         [\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n
         \         \"logprobs\": [],\n          \"text\": \"24\",\n          \"type\":
-        \"output_text\"\n        }\n      ],\n      \"id\": \"msg_0db96601ba5c28fb016b201669bb7487d2a6a839247fba71e1\",\n
+        \"output_text\"\n        }\n      ],\n      \"id\": \"msg_0aeea65898e2c475016b293d065d6c87d281530158b18f0c63\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
@@ -80,7 +80,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e83b349b26956-YYZ
+      - a6d7b5066fb01590-YYZ
       connection:
       - keep-alive
       content-length:
@@ -88,9 +88,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:16:41 GMT
+      - Mon, 21 Dec 2026 14:51:50 GMT
       openai-processing-ms:
-      - '428'
+      - '534'
       openai-version:
       - '2020-10-01'
       server:
@@ -106,15 +106,16 @@ interactions:
       x-ratelimit-limit-tokens:
       - '180000000'
       x-ratelimit-remaining-requests:
-      - '29999'
+      - '29998'
       x-ratelimit-remaining-tokens:
       - '180000000'
       x-ratelimit-reset-requests:
-      - 2ms
+      - 3ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_80bc38950a344593b83a351ac059bdd4
+      - req_d122d876afc54c3da82b753894e77015
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -124,7 +125,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -134,7 +135,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.68.0
+      - OpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -144,7 +145,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -152,22 +153,25 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265002,\n  \"created_at\":
-        1797265002,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_04cd8c787615965c016b20166a0e8c87d283fde19f74cb7750\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864711,\n  \"created_at\":
+        1797864711,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0c734006106e5b83016b293d06d1b887d29adbc51dde916173\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
+        [],\n      \"encrypted_content\": \"gAAAAABrKT0HCHkL_N2PJYIwS898SIPGTKc51qEyCvCpVcDD9EjeJ3fxNPJKO4hjH-jyEJRuYzGeEjN7rpJJmLHJ6BOu4ggJQOW1BEQrxGfiSiEd0Q57QsF6cHgIEgaQU2tCG4NJgfzWjX3UnuBWcKV0CWWtfmFAW5LxiEsW9DAphW2sUsTt8s0w0Z-s12gEQciO235IVUeXH8OcmlsidJP-86MoANC36vsKmXsUEvwJMJdqHkECkjx0WPt6NL8o2n_EW2R4NmWCF9IOQrscHXkSpNnk1vUjtl1AiYNMeECh-fVkT0GuGLdlDy2LMEAbZMnmfdS49j1hPnGJZBz2FQ82PwqmPvfnHx41_HQ0Y2Iyfsfww4Tj_BIPQGu1qOtQNX6Bsrqo4Z6F7E3eik1JwmNAdo78KEqwOjnuBQM7p7-P10UvmltPx_0uZP_lP1GpetWW5aT0Z8PCRDaeB-S9DFZA5J41Pu2jpjEtef7jYNvq4B15yINRhxWpPpwZteJi-0idvNgV_bS7dm6pogini_n0RiT29uw-hw4Wjmyz-PZAz0IQvQMD8KoSixt7AwCbiyGAr0zywVYv9WhV6pUbvFDmRmdXx4hkl6w0fdsRABEvvE3m5BlziCoOz_Kaq9O83IWVhqquCamhQHSGMw-AwXQMtlVijFiqXwHZeTHbOBBLJ5DIdM8Zr5eV_kwUbK98ZTOL-Sg9jKHAGha_E-uXUSDPDTPP6xZwgcuspjJDQygrj_jLhN85FKa_aPKeOgU8Qv7tjn6ltkhBXN9oXy01K1u57MBaq9U0VHeU53hqk68rwHwnjjHt6aMhk57PzxOb6VTX-JI_6uUYvNuDRFugu_wzrhGDx2_t2ywldL-wxmXyvGS_svrBRUW2mRr3vXyMx5OWR31sSB1DPG4oczbS9aMpX09Tmboh2Q5SijKMYbROv-Tz80VG1tSp3LJWDV2cv7A_rkOiepXfGC3ygFwu5TpZS2rjGA8t3ZaMvoyUBtz6f--9RrLRc1k2Ix_7cFaJHqPr2zhtLpimNIrWEZpfa2qY5U7i0wJ7XIpliLwsFaS07L5kbEEE1PmZYwOZUcswnErsiTCrrmxpt0E95y56vy5R4HrOqBiiHF-E4t2KQofmn3x303WXDrMqlQLpk4m5Ft6jckX0tysigRCq1vFsYGtFRg-sHSgUC_CH1OfxbyF6tlvNiM67ON6KQyz2NtebuzNwTHxh5w-Fp2YLn7CpERQqqVAJ4ghbXu9HIEZGThDdrRPTiaMtEFTCqvtPBM6B-7hWdnfnVRG8sQ87irvgimER-4gyfzSq4w7doxeKgheV98s27n5VSOzuCZPqHCtfMA5EB2JcP2DzBZEZCbZQIfsxQmlgk6FGOfZm3yNCogYRwkjtb92SXJWQIbe3_O3Jq4-7jxfjI2WJ4XT0aWqqBNpDuifoXMDnLqSkXHT4dzahhhTPPukfr-WONb6gBxMaQM6j5bgjZwSQeTeeyTaLpZkrzVFiTdZ44SXbH826zI189DfKbhEx5zHJ3S2cMB1AQ_r_zxJGx3TujG7Va9pDvLvlH7HontP9i29vzR8funZfOTMJ-FAAdHdK7BtfTTaZrw9a3V583qkQ41ZYH_1nPtg3ZORSvtSFFodgY532heHNbqf040WRftkK1Nb3cFa_T_2qy53klzHJBfrXHjPSYhEDFzlc-2jPeKZ9pRsF2fPK968DReHiS0GyPcsT5KqFAUChKMzpNiIQg1u9xR-sT5I4Fdw1Uxe62rOSW9Nv8u5Rry6XQFlS1Lno3luqsAtVX5tZmmXqaMl80afaHzm_trlPTEnpoFst9g303vVfHT1AwJ37LRibnFbmF4bUzOnznti41Mu19bUqql35lP9uKP12XD6Ki00VrpfB_NkWyxowQWcddVK4E04p01aVk2xVOcNvO7MkF-iAqRAX4sN0_ZpRa6WOF8her8VGZ5hTETZC0rKl0yy6icIc2rgpa20pH0Q0uIboqtzC6lnokO111rW4eHmO9rDwcfVk-2iY3Dt1hTrYGGpC_XJpy-qnikhLvEBW2oAaq3M38ZRaBtdq20jzbajijNyDpFlO1yf6xXwHOIFRGNfVc0veeI8xsz86uhSc80BWKnMZ0-Uv7C-k1vmOmN0F2M4hTFfghBFQs0GvqpGgvvtThmhhxR4f-ylBNRyzg8pM9UgUivCIH56h_1e1kr2-QNdDv9W6QewjtchLj8EmRCF2O60qrF1JyrmvvqxCFQFbXkMD23wDQjjHAgX62GAcn6a4aJLvtkS0npA2_nwhpAp-KZzUl5YnjqqSYx-LaSGMLOkoJEwwtLF5q9CJqg1aU6-syD3375k8b9Sfl-KwpNqlsUOVoJDJyIobqsLGgCAVwWp4MmicMFPwQB7Wcuus8MsINtyfvGm8YwEd7UPBuKMco0LnkVfxIk7waySR_04bGW6tLpHqnB3HR2z1AS93yaBQZbV_qrXNyGyGjaT5DOdsDI7FBqRCyeheMgtiXAF6aUe0o7GY-acymq-1oEjjZqBQuw==\",\n
+        \     \"id\": \"rs_0c734006106e5b83016b293d0712d487d2b5e3e504d2755927\",\n
+        \     \"summary\": [],\n      \"type\": \"reasoning\"\n    },\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
         \         \"text\": \"{\\\"value\\\":24,\\\"reasoning\\\":\\\"12 + 12 = 24.\\\"}\",\n
-        \         \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_04cd8c787615965c016b20166a574c87d2be9f1977729b0e00\",\n
+        \         \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_0c734006106e5b83016b293d071ff087d2af8fdd98ee51d4c9\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         false,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n
@@ -192,8 +196,8 @@ interactions:
         \ \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 57,\n
         \   \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\":
         {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n
-        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 25,\n    \"output_tokens_details\":
-        {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 82\n  },\n
+        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 36,\n    \"output_tokens_details\":
+        {\n      \"reasoning_tokens\": 9\n    },\n    \"total_tokens\": 93\n  },\n
         \ \"user\": null,\n  \"metadata\": {}\n}"
     headers:
       access-control-expose-headers:
@@ -205,17 +209,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e83b68f306956-YYZ
+      - a6d7b50a4b041590-YYZ
       connection:
       - keep-alive
       content-length:
-      - '2795'
+      - '5508'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:16:42 GMT
+      - Mon, 21 Dec 2026 14:51:51 GMT
       openai-processing-ms:
-      - '596'
+      - '592'
       openai-version:
       - '2020-10-01'
       server:
@@ -239,7 +243,8 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_eff095acb5874c9b885d29e1391d0f6b
+      - req_06e7142496ff4ff9a6bb3e566d9124a0
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

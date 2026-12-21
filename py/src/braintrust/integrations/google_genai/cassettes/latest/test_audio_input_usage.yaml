@@ -7,7 +7,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -17,35 +17,35 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash-lite:generateContent
   response:
     body:
       string: "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\":
-        [\n          {\n            \"text\": \"Calming ambient music with nature
-        sounds.\"\n          }\n        ],\n        \"role\": \"model\"\n      },\n
+        [\n          {\n            \"text\": \"Uplifting, positive, orchestral, motivational,
+        inspiring.\"\n          }\n        ],\n        \"role\": \"model\"\n      },\n
         \     \"finishReason\": \"STOP\",\n      \"index\": 0\n    }\n  ],\n  \"usageMetadata\":
-        {\n    \"promptTokenCount\": 42,\n    \"candidatesTokenCount\": 8,\n    \"totalTokenCount\":
-        50,\n    \"promptTokensDetails\": [\n      {\n        \"modality\": \"TEXT\",\n
+        {\n    \"promptTokenCount\": 42,\n    \"candidatesTokenCount\": 12,\n    \"totalTokenCount\":
+        54,\n    \"promptTokensDetails\": [\n      {\n        \"modality\": \"TEXT\",\n
         \       \"tokenCount\": 10\n      },\n      {\n        \"modality\": \"AUDIO\",\n
         \       \"tokenCount\": 32\n      }\n    ],\n    \"serviceTier\": \"standard\"\n
-        \ },\n  \"modelVersion\": \"gemini-2.5-flash-lite\",\n  \"responseId\": \"2RYga8OHKNGzytMPr-PS8A8\"\n}\n"
+        \ },\n  \"modelVersion\": \"gemini-2.5-flash-lite\",\n  \"responseId\": \"jz4pa4LqF-qU5NoPpbrX-Ag\"\n}\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '659'
+      - '676'
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 14 Dec 2026 16:18:59 GMT
+      - Mon, 21 Dec 2026 14:58:24 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=25772
+      - gfet4t7; dur=1182
       transfer-encoding:
       - chunked
       vary:
@@ -60,6 +60,7 @@ interactions:
       - standard
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

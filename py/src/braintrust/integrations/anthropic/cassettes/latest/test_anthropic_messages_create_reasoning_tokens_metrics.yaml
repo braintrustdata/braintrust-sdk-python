@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-version:
       - '2026-10-21'
       connection:
@@ -18,7 +18,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -28,7 +28,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -36,17 +36,18 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - '600'
     method: POST
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: "{\"model\":\"claude-haiku-5-5\",\"id\":\"msg_011Ci1v9Cj7vqSWyimn9jeC7\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"I'm
-        multiplying 17 by 23 by splitting 23 into 20 and 3: that gives 340 plus 51,
-        which comes to 391.\\n\\n\",\"signature\":\"CAQSmAUKEAgUGAI4AUIIdGhpbmtpbmcSDLSNIgCC1a6SFgeFgxoMxSorCJ98uY2Yy7mpIjBRPvzxEaREyd8whreaKC0Nx2bKbMyp76N83yLQci4launCVctIeGfnZ9SD3oogvqkqtQTLw1HeuBWusLVm76Jm/9ZZh1eBrXq9QobSzxPefVIY4fiS4k1wK9VNLkni6SRiBUzNL6xjS/2esbnV7GWD/hoEMHonqWrea9oTV3gOgu343iMGHnSl4gjdYlDSBq2P1HrRqtvG6TDkWK0l1F36x+ut2i5ibjyBZRALrJiXyHmSLx9bqjqgn/6lygiAYiKXI1R7kbpDea1FlPgVEhwEmkZysGoa2TYwJEewtJlZM9MLs1ZYQJxKQ986cFyz/rcltVx0SyHSNtivQ/NYRpv2f435ccTQ3Ow295ufv38XR7n1xwu1FRQeYsieqdy+Wj/qp5tXzK1WrCAJCunI7Cff37LQo29yDavNurDBs10HVXE5UuhScfBDNFmquUwl/HY+JcbqRaBt6tIQE4BWYkD8ZKtKv4wQjvTrNOjHzuZQwEsScNARKCuL3o8Mh53k388M4oj1z3eSlYD6WOMP7s9HpUUnz55+91dcE4ZYb8J3YTllmYYyo3u8ZeGec/ZSfocsvQtmr/ZYlHLlBmLKjD91Fpvc/qR/xZeyjkAky3c+qNTpzsQz/QxhKnyDwwKfkWkvSm0ifhBcZcehy+fvwBg/7ktbj3m74BHdc8v3kgJjOIjbJ1PPJr1BLwDxIUAgH8avUmKi+T+icKZHjdKsVk/1Os6ZTDn2WCMjxyKjQfyiLjnkxeK4R63dm0rXAYPmfjfCu4rbkFnCfvCp3UdJMO46vrRnRDZdNZHs8AYXg6MWwqWfGfu+re6+GAE=\"},{\"type\":\"text\",\"text\":\"17
-        \xD7 23 = 17 \xD7 20 + 17 \xD7 3 = 340 + 51 = **391**\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":27,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":66,\"output_tokens_details\":{\"thinking_tokens\":30},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
+      string: "{\"model\":\"claude-haiku-5-5\",\"id\":\"msg_011CiF4NETtnynues9ZmWioR\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"I'm
+        multiplying 17 by 23 by splitting 23 into 20 and 3, which gives 340 plus 51,
+        so the product is 391.\\n\\n\",\"signature\":\"CAQStwUKEAgkGAI4AUIIdGhpbmtpbmcSDCtmr0FSP2Y6Ve/rFhoMJkqR9+f55P9FOCRzIjDSvdnwWvqN30MUWQb9P+G6ldbcq9k8uF3KpIQP1wGqT8hYm1jvXw+H028zREPPtEQq1ASCAS/Ta05b8EmQ4suQ4ziqW2EP5jHtgpDJT+9RbRF3xUlAdBQLJQYlUux1tpoUFC7zGKOKI6dSVPtytkM3hFGh4EeE9LT1rcMeA2FZzguC3mPxq+Y+nU1u+xMCqxc5WRmXE+fnNJR0RzMzuGbNFPs8Bu0RcOdxjz/+JsMX+vR9fsb+nRQnVhcjv/Rb7yzZob+pZIsJfQuz8Y4s8yDdLpGOENmoiwJczwrFtMTg0gvbN9/loQv8aSBDsoUkPtpwpu41qL5CdwxyDU47eBut2HA2WiNTD3x6FsFb1nskZXarVf1G7wbOJ1QXqdBTME5F3gUyTYf6qt/YeekvjySQ4InrIqtVSsecgy6XEkrCRpHhjY76tTvXvOJod3gYfgV9wVCG29JmUqSMv7fiz9woceCmTfgo6vV/XccJrMQdczo9e7SRmRIIXLHmnQfvNxQogT/EUyMbGh/aoEvKjjeO9EBxrCUFhm+03b9+dkxQdJD4MJWQ64dikpMAe4+jUv8nrkBR/6JZkf1vQLqDfkSYhANAaJdyPzeAa7aKFjMOqHn6msAHUR4mywPW1zBq7OVUb0PzeanA90EK7hy+j788QRx9UMci77gEVGffDWN9rfkdn9uuPu1KkAWyMDAfdVpdaJy/uGEZW56K2gnIzUIqKHgrCOEMz6rcUGIKXh+FrNrbKkmgNetbJ+HBGiK7AcefwUCWuZxWdM3cFJ29PO/bODLO719rMyCz131tdPvSJT7I7qTaTTyckCpB8G7lvvk2vZQxg9uTgdtPSYEMUy3Oq1hDrCI4aRgB\"},{\"type\":\"text\",\"text\":\"I'll
+        split 23 into 20 + 3.\\n\\n- 17 \xD7 20 = 340\\n- 17 \xD7 3 = 51\\n- 340 +
+        51 = 391\\n\\n**391**\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":27,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":87,\"output_tokens_details\":{\"thinking_tokens\":30},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
     headers:
       accept-encoding:
       - gzip, identity
@@ -57,57 +58,58 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-12-14T16:15:41Z'
+      - '2026-12-21T14:51:16Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-12-14T16:15:42Z'
+      - '2026-12-21T14:51:17Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:15:41Z'
+      - '2026-12-21T14:51:15Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-12-14T16:15:41Z'
+      - '2026-12-21T14:51:16Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e823999b78140-YYZ
+      - a6d7b42fea225a39-YYZ
       connection:
       - keep-alive
       content-length:
-      - '1641'
+      - '1726'
       content-security-policy:
       - default-src 'none'; frame-ancestors 'none'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:42 GMT
+      - Mon, 21 Dec 2026 14:51:17 GMT
       request-id:
-      - req_011Ci1v9CcRsWD84Ec2y9Adu
+      - req_011CiF4NEKxEwbge8rS7GRPa
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=1129
+      - x-originResponse;dur=1242
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-8bcd0539334c2914be893324faf6a990-bc8b5db310c424ab-01
+      - 00-d12a6a13bb66dd0a3a681a095e9819c1-6d258fa3df8f002a-01
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

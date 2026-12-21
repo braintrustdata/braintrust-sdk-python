@@ -309,9 +309,9 @@ async def test_strands_native_agent_preserves_media(memory_logger, kind, media_f
         media["name"] = filename
     content = [{kind: media}, {"text": text}]
     agent = Agent(
-        model=OpenAIModel(model_id=DECISION_MODEL, params={**MODEL_OPTIONS, "max_completion_tokens": 16}),
+        model=OpenAIModel(model_id=DECISION_MODEL, params={**MODEL_OPTIONS, "max_completion_tokens": 64}),
         name="bt-media-agent",
-        system_prompt="Acknowledge the attached media with one short sentence.",
+        system_prompt="Reply with exactly: Received.",
     )
 
     result = await agent.invoke_async(content)

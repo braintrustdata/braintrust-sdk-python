@@ -8,7 +8,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -18,42 +18,47 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse
   response:
     body:
       string: "data: {\"candidates\": [{\"content\": {\"parts\": [{\"executableCode\":
-        {\"language\": \"PYTHON\",\"code\": \"result = 17 * 19\\nprint(result)\",\"id\":
-        \"call_3656266389366347508\"},\"thoughtSignature\": \"EqQBCqEBAVjVB3u2oz5tTJoFxJA9WzQ4QvwcVf0SvksMFm7nQrnWHRN0qPFlr3rn+vnBXh7TVFcebl5xnSKly1dada8dUuofvCabTH3+loYsN6la6T0syC8duENd2rup9JG1lVJwHPJRaaACmjYfRE4ijwo+7mYKuCR9Btlf4E5fSbVZQpIaxs9EXOVs0ncaxujOACuPxjpPk+4WhA+eYySy5JqO/do=\"}],\"role\":
+        {\"language\": \"PYTHON\",\"code\": \"print(17 * 19)\\n\",\"id\": \"call_5989010501744087634\"},\"thoughtSignature\":
+        \"EqQBCqEBAVjVB3t5exObRNzSX0z7CQ1kMv6krH68o4qRyXpZIUkIZyNjf1i6J4pajGkmOTfRrJTFxhHqbrmNlV83Osq05ijdZgSU9nRlQIWChqDVR5gIJGZqSNruqg34hz/cC6smUTEq3Oc2zp2TJGjArjQUBLV3aXrsOfCYWvfIFL7kt2dTGsMQhIHYAmgMwK12Ypla5v1X2LZ0aPEUAol4eer+TZU=\"}],\"role\":
         \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 34,\"candidatesTokenCount\":
-        27,\"totalTokenCount\": 61,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        23,\"totalTokenCount\": 57,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         34}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"kBcga9eAE5HhytMPsd2muA4\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        \"tj4pa4r_HLv-ytMPuIWfqQ8\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
         {\"parts\": [{\"codeExecutionResult\": {\"outcome\": \"OUTCOME_OK\",\"output\":
-        \"323\\n\",\"id\": \"call_3656266389366347508\"}}],\"role\": \"model\"}}],\"usageMetadata\":
+        \"323\\n\",\"id\": \"call_5989010501744087634\"}}],\"role\": \"model\"}}],\"usageMetadata\":
         {\"promptTokenCount\": 34,\"totalTokenCount\": 34,\"promptTokensDetails\":
         [{\"modality\": \"TEXT\",\"tokenCount\": 34}],\"serviceTier\": \"standard\"},\"modelVersion\":
-        \"gemini-3.5-flash-lite\",\"responseId\": \"kBcga9eAE5HhytMPsd2muA4\"}\r\n\r\ndata:
-        {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Here is\"}],\"role\":
+        \"gemini-3.5-flash-lite\",\"responseId\": \"tj4pa4r_HLv-ytMPuIWfqQ8\"}\r\n\r\ndata:
+        {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Here is the calculation\"}],\"role\":
         \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 34,\"candidatesTokenCount\":
-        2,\"totalTokenCount\": 36,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        4,\"totalTokenCount\": 38,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         34}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"kBcga9eAE5HhytMPsd2muA4\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \" the calculation of 17 multiplied by 19.\\n\\n323\"}],\"role\":
+        \"tj4pa4r_HLv-ytMPuIWfqQ8\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \" for the product of 17 and 19.\\n\\nThe result of\"}],\"role\":
         \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 34,\"candidatesTokenCount\":
-        18,\"totalTokenCount\": 52,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        20,\"totalTokenCount\": 54,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
         34}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"kBcga9eAE5HhytMPsd2muA4\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
-        {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3uzVv8L064mv4ug4BeoMO6lFOqS7LTYV9uVUM8+nNc8Q23DrgWDQ+tPeLGhkuFy8ThghG6VSaDP8NlVS5nnJ7YkO+2O6cCUJQhmqVSrhEqNkLWOFfQW0GI8RaPLGmT1p5G6wuEQY1apyQ0xoUKVCM7+6slcizvFFrdk6Xc9eqotjBzg4C7uBMPuJKnL6hrt2X4lYQCtuIOvrXUknnM=\"}],\"role\":
+        \"tj4pa4r_HLv-ytMPuIWfqQ8\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \" 17 * 19 is 323.\"}],\"role\": \"model\"},\"index\":
+        0}],\"usageMetadata\": {\"promptTokenCount\": 34,\"candidatesTokenCount\":
+        33,\"totalTokenCount\": 67,\"promptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        34}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
+        \"tj4pa4r_HLv-ytMPuIWfqQ8\"}\r\n\r\ndata: {\"candidates\": [{\"content\":
+        {\"parts\": [{\"text\": \"\",\"thoughtSignature\": \"EqQBCqEBAVjVB3stIwMa0oa4CbfQFsdn9zecElLxJQen7ijHOdYpI5xuG/Yx5sQE1XNzfedbK+1oGGX0Rn9sLJ9ChRv11mf8VNUZIaZCPfpcT1m9GoxA+djhjW/6XK4X4Aud3H8OHoAm/Iurqk6VJMCskXiFU8Q1qv6CTJDSZlj09T7JuyXn/NzIjOhpyhsutTDO7behWaeCm3e4GjPynhrKiXKHJOk=\"}],\"role\":
         \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\":
-        34,\"candidatesTokenCount\": 45,\"totalTokenCount\": 142,\"promptTokensDetails\":
+        34,\"candidatesTokenCount\": 56,\"totalTokenCount\": 149,\"promptTokensDetails\":
         [{\"modality\": \"TEXT\",\"tokenCount\": 34}],\"toolUsePromptTokenCount\":
-        63,\"toolUsePromptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
-        63}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
-        \"kBcga9eAE5HhytMPsd2muA4\"}\r\n\r\n"
+        59,\"toolUsePromptTokensDetails\": [{\"modality\": \"TEXT\",\"tokenCount\":
+        59}],\"serviceTier\": \"standard\"},\"modelVersion\": \"gemini-3.5-flash-lite\",\"responseId\":
+        \"tj4pa4r_HLv-ytMPuIWfqQ8\"}\r\n\r\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
@@ -62,11 +67,11 @@ interactions:
       content-type:
       - text/event-stream
       date:
-      - Mon, 14 Dec 2026 16:21:36 GMT
+      - Mon, 21 Dec 2026 14:59:03 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=587
+      - gfet4t7; dur=759
       transfer-encoding:
       - chunked
       vary:
@@ -79,6 +84,7 @@ interactions:
       - SAMEORIGIN
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

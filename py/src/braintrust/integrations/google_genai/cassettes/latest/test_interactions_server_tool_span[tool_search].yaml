@@ -7,7 +7,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -17,28 +17,28 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/interactions
   response:
     body:
-      string: '{"id":"v1_Chd0UmNnYTlTSEFkMmxvX1VQeXFxcjRRRRIXdFJjZ2E5U0hBZDJsb19VUHlxcXI0UUU","status":"requires_action","usage":{"total_tokens":511,"total_input_tokens":88,"input_tokens_by_modality":[{"modality":"text","tokens":88}],"total_cached_tokens":0,"total_output_tokens":39,"total_tool_use_tokens":298,"tool_use_tokens_by_modality":[{"modality":"text","tokens":298}],"total_thought_tokens":86,"initial_input_tokens":88},"created":"2026-12-14T16:22:16Z","updated":"2026-12-14T16:22:16Z","service_tier":"standard","steps":[{"id":"call_3965151109074686146","signature":"EpIECo8ECAISigQBWNUHe87a9gev2WWSg0N1cNFGEVtWK9qiRsaD+1XI2l1UnKwnOjRTxUZjgVC07g6/0oa/+8gb4j8nAKxdZnmCxT/5/xEHwFXYyGWIt8Y7Bl1QL0HSxPQIGgZJpgzcZjce9EzUThNw/N97IzaRzn+yYHzHocPi0Mv4ON1XdR9+qqU7uOlKNNYN6Ph+g+yRlJfOReDfVnVaGFNtX/fa/olFHPE36O+7mlelZRO04NB+TxC28+Ht5wUdThY9/s6iCH5HkZNFvAXDnXUuifddIvu9WXxeXFARCphtFBhW7gBCp2alizT6NbSn2KXX0VOGy7R8dcJWHMmD3BcjdFU4doGYyFB27AiJPuA/LJRIJMQyQu+uMKkw3gxvMYBhl+am5577UmXFqYYVnA2SniXhVh8nQYuwiEjxzESIrbXvsH48/ufb5fKOqUWwVI8goQ1wo+qVxCVKz9dTRvWj73Nje0mdKk/8RcUQWPYLm0NxW6235DkM4fbt+UDxqUAiCabP3VjimvojK3C5c0aq1VN5rGJKgusJ55S/Va7mcZ7YB0DUIKt537QVc3BWZ/J9uiAtAJRl8UJhXs440OGqU+9gcCPicjhuIiW1pqIZOeVf+dGHfLnjsJnPcbvACDcL8pzNdsf9iHuGUYGOETJ+cBPpASMOmTew54b0o7ExhRs9+gDA+433kBLXdx0wbrA=","type":"tool_search_call","arguments":{"function_names":["get_weather"]}},{"call_id":"call_3965151109074686146","signature":"EqQDCqEDCAISnAMBWNUHe97uATSb0eT/NTrGAZambAFPytbKldKaypv4LGPOYZNtIjpa07cjjPQAcAFdUFnHjeIkcSvZGiduiOoe1Ck6rjvV+em5fU9494GEvIHmQ3sdKTlaGYkFy6sYp72EWpgzj/Mj+PVRV6suAZbGzw2IclCDWaX5I1Fd3MLARtSmlEslp3y5mdTHzuQe3ffELFvjwzlpZ6BBKDlyKFLKi6m/YzVoKhXpvc7cd9IyMpXFHVgsYQqfYyF9ni3gtNONCMCz7HV17v+AsN9RaWJB9nZjPXaWfHLqe7dlwrUbSlX1/U1O5aiPsTXtsLYIyL3lqJJxBEynDLDtOxPhBYGdhI7eSWGkzh8/0WKogH98TQB8/CP/+DsuTfQWm0/fXkP0B8lZsRcuqPQn7a1re3DWWy4SlxSs2CZl2sFTlac1pV2BvVvAbJNzTUtnwaQ3P8hKt4L5aD/CuhZpSOmn4JBN4DofmZQevt75ZYl7DI3ka+SntB+6XU18SqSXMbqa9lJb9gCpcA9uLn+7+q7vd7FvNhnPpBiZLs5tJLgr","type":"tool_search_result","result":[{"name":"default_api:get_weather","description":"Get
-        the current weather for a location.","parameters":{"properties":{"location":{"type":"string"}},"required":["location"],"type":"object"},"type":"function"}]},{"signature":"EqQCCqECAVjVB3sn9HNWiOW11A2fEvbujYH0zdVSL8kAOvzG32Fke0X6FL/3npDbcov6IrKchWTCXiuAxSyNxAQ+a0PTwSitPozANDtvpXKjZfmVOwLu8Ape6DC3wUmsopZxushWxACLMwcebFJNhLy465YBXya5N7JEXD+EXwVxSoq9B4BN4fMusKitV3b2LP9UuD1CmAVfkktbyn4rNxUGyQ6wwT6Nkn0d5+tBLscvnmRZmtzftNvLkFZ/4yst4UQbU46oRB1eU9zddg+HQsDEr1efW/C5h1Kwf0PRdw9s0JqvtB/5H/ci54NLWAAUV/O6boOAY05QIYZfFFSZkgMkwOvtQWzqID32SctH8J2EsP6WmYLiZLYM4GgasyI3hAB9sTou/g==","type":"thought"},{"id":"call_5919379351056774778","type":"function_call","name":"get_weather","arguments":{"location":"Paris"}}],"object":"interaction","model":"gemini-3.8-flash"}'
+      string: '{"id":"v1_ChcyejRwYS1yV09zUHU1Tm9QcVA2RXdBbxIXMno0cGEtcldPc1B1NU5vUHFQNkV3QW8","status":"requires_action","usage":{"total_tokens":530,"total_input_tokens":98,"input_tokens_by_modality":[{"modality":"text","tokens":98}],"total_cached_tokens":0,"total_output_tokens":39,"total_tool_use_tokens":308,"tool_use_tokens_by_modality":[{"modality":"text","tokens":308}],"total_thought_tokens":85,"initial_input_tokens":98},"created":"2026-12-21T14:59:43Z","updated":"2026-12-21T14:59:43Z","service_tier":"standard","steps":[{"id":"call_13341903335784401237","signature":"Eq4ECqsECAISpgQBWNUHe/DNibUaQ/tkUWx59vXYrZ2hQURQ2s72Y5EUNtlQF4c7mWN+/F8ca7mbxEa27queXMwDdn8yWE3yNMP26a1uGV/6Lfx+92THgq/qs+PJ5osSlt1t73OyC78VTH6l2rU1b23AsoMw564PB/b0fbKJkAWd7/j5hqTT8l3k7EqtRT+II+AiLnlpV0kr6YDaVjNJDEZJV1XaOn4asB7Ym7/Os3pnHZGJk+ygEZhN25EnKrO7WmDUEimWgfPBnq5UlVCabliCF2gZE/qNJ9dTCNjNhQ8ELhgCApzDpgpO7kIjtPsPaOsFhpzf1ZzU+Gzk5gkyeuL7Akw6IWYGQetidiWZNBSWlNkSJprccqNJFKfLO7yDTdzKC86w1rrs6FiCohoQEyngxuMUh+o37Lg2MwLl8R+wM384zfp37wxVWpvMrtsQSOMNSdRdjKH2llPuu4upnu5k9PeM7zNkT4KUpa7QcSOjMb5h996BLPdkwBdscvZqR7LTstC2BribuWJQraBAI4XckdbMITHv/mTXicq0OPVbp/4+zqJMYEVD/b8gehAdmq3iOagMBJT1ouqNvHQvJRcQO500vQvti+YoIkOE9xlowiaxQWbjSt6clrQ7pq5UqFcAbwj5+qvf0N0QhIg4OTTvvMksHANYrfgM3g2d8rnpROF6OoZ/9ejobg2dalOkg21XcFjLkmwiItdnsMRarbfgna3SYRjMTsDL3xAkub60","type":"tool_search_call","arguments":{"function_names":["get_weather"]}},{"call_id":"call_13341903335784401237","signature":"EqUDCqIDCAISnQMBWNUHe9UHp9gcHuZ0nKmBZl01GwXDJPZdimLm7asjuvQb95pH8CBJfdZsiJVyEMiItk2RHV3CJSja0axl6xEWLQrWYKwRB6R3yJd0hAKfrC62KLLwkyNRecLTNqSRELm334E3F8/KovBqzx++qj+0WDqaM8yBKVrmg/ts+5/ZjbelZOxn8HqoFEP4WV/qIISlYlszzKjlJa7GVqSGibsgjaqiLdQ1KQd2g6d1E/4cQkqvm1+FNTWJDChj3VYvlZZk7KiZ29kaj8NGXSBBspNxpxAxcUJEbWr6k6rlF4yMtwbna+Rit1+JGU96bC1F+7JzVrVhEUKgwDJb19xuuntXkBZTKva8JAQXaS6UOzimlBbH6G9/PrlnoRIiEyk/K7Mv2DthostzVAJDBGxulw0p/TfzBnbviRwT+YJ/lmCs/lMFf3XVGjrefUzY1bn+bF8rxV+KsNkADKeSHHU38HmLALfm+h9zJUjRjPH2APXm3mu4n+CvaAcl2ixD6XMzJbjDWGfCt0Z6M7zB8tB1jC0jFfQNw4Pr1PrRe0FPbA==","type":"tool_search_result","result":[{"name":"default_api:get_weather","description":"Get
+        the current weather for a location.","parameters":{"properties":{"location":{"type":"string"}},"required":["location"],"type":"object"},"type":"function"}]},{"signature":"EpUCCpICAVjVB3sejij7G+OtZBpD84JRAbqc8WhIuOnr6d8pacjsmnxqZKZ86FrGeOEvIMp6EnKHB7mgAfBS/MYJ7om7CHrB1RDMH1F3LWZHTICHhh7QkggE/bk26zqASgWoFhfAFcixyEp3TNCO6oyj+UvCMyL3fu2fj+ad9KN6GGFsIsXYDLJENFsMO/epSIUHe2uyCkvzTenvIzriBGW6Fkm3/TUwAyHf4/hH+atpHYYfgIbUFL95JddhSvbjHCp+e6bZ3VNe5SjfV89RFdCKCJ8Z3HWI21aFExLMK4LM2RvjKGtikoAnNlt4+Gc/f41Fox9RggqSd6vSsHeFiROCeN0tH+D9FbXda38wjC8JJGmZRbHdQg==","type":"thought"},{"id":"call_4799943025760143248","type":"function_call","name":"get_weather","arguments":{"location":"Paris"}}],"object":"interaction","model":"gemini-3.8-flash"}'
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '2806'
+      - '2828'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:22:17 GMT
+      - Mon, 21 Dec 2026 14:59:43 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=4364
+      - gfet4t7; dur=3736
       transfer-encoding:
       - chunked
       vary:
@@ -51,17 +51,18 @@ interactions:
       - SAMEORIGIN
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
-    body: '{"model":"gemini-3.8-flash","input":[{"call_id":"call_5919379351056774778","result":"Sunny","name":"get_weather","type":"function_result"}],"previous_interaction_id":"v1_Chd0UmNnYTlTSEFkMmxvX1VQeXFxcjRRRRIXdFJjZ2E5U0hBZDJsb19VUHlxcXI0UUU","tools":[{"type":"tool_search"},{"defer_loading":true,"description":"Get
+    body: '{"model":"gemini-3.8-flash","input":[{"call_id":"call_4799943025760143248","result":"Sunny","name":"get_weather","type":"function_result"}],"previous_interaction_id":"v1_ChcyejRwYS1yV09zUHU1Tm9QcVA2RXdBbxIXMno0cGEtcldPc1B1NU5vUHFQNkV3QW8","tools":[{"type":"tool_search"},{"defer_loading":true,"description":"Get
       the current weather for a location.","name":"get_weather","parameters":{"type":"object","properties":{"location":{"type":"string"}},"required":["location"]},"type":"function"}]}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -71,28 +72,28 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/interactions
   response:
     body:
-      string: '{"id":"v1_Chd0UmNnYTlTSEFkMmxvX1VQeXFxcjRRRRIXdVJjZ2EtSHhJc1NDdU1ZUHZ1M0s4QWc","status":"completed","usage":{"total_tokens":268,"total_input_tokens":248,"input_tokens_by_modality":[{"modality":"text","tokens":248}],"total_cached_tokens":0,"total_output_tokens":8,"total_tool_use_tokens":0,"total_thought_tokens":12,"initial_input_tokens":248},"created":"2026-12-14T16:22:19Z","updated":"2026-12-14T16:22:19Z","service_tier":"standard","steps":[{"signature":"Et8BCtwBAVjVB3v3B1WDzSOSF7g4DsWAw0EiQux+qm2quwCo+cw6aKvo/wZ5Cz8wZyxMwHm/bo7dYH9PM/Ystcubo6//jh7lPWE4y8NbuYskukA7Waa/M+1u9YB/55LXG3MZGu9kV5kQZfysCqaXyd98DlqLO8QBA8Ru2vJOc6eJd2WgTASokqsGreyHLy+kKqtSXoLBSzzh0xOOfDdyDmg0L6AzvtPALdt0HP2eVfR+G1csJIjFzYbhKPunneGKn5bZ55CDJ2vvSb/KHOkCa/JvcWBy1U1q86GZi4PGSVr9Iw==","type":"thought"},{"content":[{"text":"The
+      string: '{"id":"v1_ChcyejRwYS1yV09zUHU1Tm9QcVA2RXdBbxIXM3o0cGE2UzlPNzZDMXNnUGk3eWptUWc","status":"completed","usage":{"total_tokens":267,"total_input_tokens":247,"input_tokens_by_modality":[{"modality":"text","tokens":247}],"total_cached_tokens":0,"total_output_tokens":8,"total_tool_use_tokens":0,"total_thought_tokens":12,"initial_input_tokens":247},"created":"2026-12-21T14:59:45Z","updated":"2026-12-21T14:59:45Z","service_tier":"standard","steps":[{"signature":"EuMBCuABAVjVB3sQP+h7AElOj1VK4EqRNiMvC0lhadTHOpAm3fOqbolE+2XjWyJIXWX3oeN5gjzoNeNU/1JzQu78wFfTbAfDMmTL5trFKUVzuxZ/h3WY1Eu2cq+UofqYM4wbyLEqV2qj8z6jJoNu913gEza3g9dwdxEcze61b96mH3LAy/3pCx1rdGIExVwKuXXzNc9iJgJQ6U5ntBoZDpf+bH8bbTL/zEmudFaG/16e19KWfi6Fc7SaDchak/bpEWQ3bH4bpHb3U66wA1KSXCQcCqROAAIjoEFWxMFtSylMBiETQGg=","type":"thought"},{"content":[{"text":"The
         current weather in Paris is sunny.","type":"text"}],"type":"model_output"}],"object":"interaction","model":"gemini-3.8-flash"}'
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '933'
+      - '937'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:22:19 GMT
+      - Mon, 21 Dec 2026 14:59:45 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=2535
+      - gfet4t7; dur=2236
       transfer-encoding:
       - chunked
       vary:
@@ -105,6 +106,7 @@ interactions:
       - SAMEORIGIN
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

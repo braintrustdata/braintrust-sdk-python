@@ -1,0 +1,153 @@
+interactions:
+- request:
+    body: '{"stream":true,"agent":{"model":"gpt-6-astra","default_environment":{"type":"none"}},"input":"Reply
+      with exactly OK.","stream_options":{"include_obfuscation":false}}'
+    headers:
+      accept:
+      - application/json
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      content-length:
+      - '165'
+      content-type:
+      - application/json
+      host:
+      - api.openai.com
+      openai-beta:
+      - agents=v1
+      user-agent:
+      - OpenAI/Python 3.74.1
+      x-stainless-arch:
+      - arm64
+      x-stainless-async:
+      - 'false'
+      x-stainless-lang:
+      - python
+      x-stainless-os:
+      - MacOS
+      x-stainless-package-version:
+      - 3.74.1
+      x-stainless-read-timeout:
+      - '600'
+      x-stainless-retry-count:
+      - '0'
+      x-stainless-runtime:
+      - CPython
+      x-stainless-runtime-version:
+      - 3.14.7
+    method: POST
+    uri: https://api.openai.com/v1/agents/sessions
+  response:
+    body:
+      string: 'event: agent.session.created
+
+        data: {"type":"agent.session.created","event_id":"evt_623c35aa399b47358ff2db6face237156f3c5bc4ab5d41dc99","session":{"spend_control":{"limit":null,"consumed":null},"metadata":{},"id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","object":"agent.session","created_at":1797864667,"last_active_at":1797864667,"expires_after":null,"status":"in_progress","required_actions":[],"error":null,"agent":{"id":"agent_5982496a27a540008b64219d5c43f0dec5a941a5009743e394","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":null,"tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"none"},"vault_ids":[],"usage":null,"review":"none"}}
+
+
+        event: agent.session.turn.created
+
+        data: {"type":"agent.session.turn.created","event_id":"evt_0f884cc8821b4d4d68f8c1a31e58fe0d57b3327960a09d4fd4","session_id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","turn_id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","turn":{"prompt_cache_options":null,"id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","object":"agent.session.turn","session_id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","agent_id":"agent_5982496a27a540008b64219d5c43f0dec5a941a5009743e394","subagent_id":null,"status":"queued","created_at":1797864667,"started_at":null,"completed_at":null,"error":null,"usage":null}}
+
+
+        event: agent.session.turn.item.added
+
+        data: {"type":"agent.session.turn.item.added","event_id":"evt_e9b6e7a13e84b2c0629f521acfd3f20395724b8bc8ba89a570","session_id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","turn_id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","output_index":null,"item":{"type":"message","id":"msg_c7e9f1e75a5dfcb1563161d185521ad2b9ba6eff5d234ca3fa","turn_id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","role":"user","content":[{"type":"input_text","text":"Reply
+        with exactly OK."}],"status":"completed","phase":null}}
+
+
+        event: agent.session.in_progress
+
+        data: {"type":"agent.session.in_progress","event_id":"evt_8b97d0a4ec8ab6dbc6c9656aaf752f012484751e424d0d8f8b","session":{"spend_control":{"limit":null,"consumed":null},"metadata":{},"id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","object":"agent.session","created_at":1797864667,"last_active_at":1797864667,"status":"in_progress","required_actions":[],"error":null,"agent":{"id":"agent_5982496a27a540008b64219d5c43f0dec5a941a5009743e394","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":null,"tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"none"},"vault_ids":[],"usage":null,"review":"none","expires_after":null}}
+
+
+        event: agent.session.turn.in_progress
+
+        data: {"type":"agent.session.turn.in_progress","event_id":"evt_11abc92d936b600a3c914fe1c227dcd260cf30d005425a74ac","session_id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","turn_id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","turn":{"prompt_cache_options":null,"id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","object":"agent.session.turn","session_id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","agent_id":"agent_5982496a27a540008b64219d5c43f0dec5a941a5009743e394","subagent_id":null,"status":"in_progress","created_at":1797864667,"started_at":1797864668,"completed_at":null,"error":null,"usage":null}}
+
+
+        event: agent.session.turn.item.added
+
+        data: {"type":"agent.session.turn.item.added","event_id":"evt_5a8446b9a6b5f0e8832a75aa92b0550079569aeee4f94fb732","session_id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","turn_id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","output_index":0,"item":{"type":"message","id":"msg_010401c83fc7ce07016b293cde1b5487d18605839b70716fad","turn_id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","role":"assistant","content":[],"status":"in_progress","phase":"final_answer"}}
+
+
+        event: agent.session.turn.content_part.added
+
+        data: {"type":"agent.session.turn.content_part.added","event_id":"evt_83007459f8f1f08d1f2331e48cff00979884b20568a86282b6","session_id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","turn_id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","item_id":"msg_010401c83fc7ce07016b293cde1b5487d18605839b70716fad","output_index":0,"content_index":0,"part":{"type":"output_text","text":""}}
+
+
+        event: agent.session.turn.output_text.delta
+
+        data: {"type":"agent.session.turn.output_text.delta","event_id":"evt_b2a33f86448adf8976129f0003a44262ed32ef72c567325f01","session_id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","turn_id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","item_id":"msg_010401c83fc7ce07016b293cde1b5487d18605839b70716fad","output_index":0,"content_index":0,"delta":"OK"}
+
+
+        event: agent.session.turn.output_text.done
+
+        data: {"type":"agent.session.turn.output_text.done","event_id":"evt_00675c753eaafbe873b1690c4e2a2c88d311a79c443bc0bab0","session_id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","turn_id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","item_id":"msg_010401c83fc7ce07016b293cde1b5487d18605839b70716fad","output_index":0,"content_index":0,"text":"OK"}
+
+
+        event: agent.session.turn.content_part.done
+
+        data: {"type":"agent.session.turn.content_part.done","event_id":"evt_b1ca5f01f9c22fd2e855a0fa480696ff90f423d991c29a2ead","session_id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","turn_id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","item_id":"msg_010401c83fc7ce07016b293cde1b5487d18605839b70716fad","output_index":0,"content_index":0,"part":{"type":"output_text","text":"OK"}}
+
+
+        event: agent.session.turn.item.done
+
+        data: {"type":"agent.session.turn.item.done","event_id":"evt_b6723c8cc9c0819006b2a8d8da2846ce10158b15e04feebfd8","session_id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","turn_id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","output_index":0,"item":{"type":"message","id":"msg_010401c83fc7ce07016b293cde1b5487d18605839b70716fad","turn_id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","role":"assistant","status":"completed","content":[{"type":"output_text","text":"OK"}],"phase":"final_answer"}}
+
+
+        event: agent.session.turn.completed
+
+        data: {"type":"agent.session.turn.completed","event_id":"evt_6a2d7788f85882efe7813cb47c6cbcd3fec5a78adcd6426753","session_id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","turn_id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","turn":{"prompt_cache_options":null,"id":"turn_0def30e36bbbc0ac806b293cdb561081949380386341d8202a","object":"agent.session.turn","session_id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","agent_id":"agent_5982496a27a540008b64219d5c43f0dec5a941a5009743e394","subagent_id":null,"status":"completed","created_at":1797864667,"started_at":1797864668,"completed_at":1797864670,"error":null,"usage":null},"usage":null}
+
+
+        event: agent.session.idle
+
+        data: {"type":"agent.session.idle","event_id":"evt_1629e08fa5118147de7012e6dfce7951cb1095aef8a4d87587","session":{"spend_control":{"limit":null,"consumed":0},"metadata":{},"id":"sess_0def30e36bbbc0ac806b293cdb5600819483532408b29c418e","object":"agent.session","created_at":1797864667,"last_active_at":1797864670,"status":"idle","required_actions":[],"error":null,"agent":{"id":"agent_5982496a27a540008b64219d5c43f0dec5a941a5009743e394","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":null,"tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"none"},"vault_ids":[],"usage":null,"review":"none","expires_after":null}}
+
+
+        '
+    headers:
+      access-control-allow-origin:
+      - '*'
+      access-control-expose-headers:
+      - retry-after,x-request-id,openai-processing-ms,openai-version,openai-organization,openai-project
+      - CF-Ray
+      alt-svc:
+      - h3=":443"; ma=86400
+      cache-control:
+      - no-cache
+      cf-cache-status:
+      - DYNAMIC
+      cf-ray:
+      - a6d7b3fa39ceac03-YYZ
+      connection:
+      - keep-alive
+      content-type:
+      - text/event-stream
+      date:
+      - Mon, 21 Dec 2026 14:51:07 GMT
+      openai-processing-ms:
+      - '348'
+      openai-version:
+      - '2020-10-01'
+      server:
+      - cloudflare
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains; preload
+      transfer-encoding:
+      - chunked
+      vary:
+      - origin, access-control-request-method, access-control-request-headers
+      x-content-type-options:
+      - nosniff
+      x-openai-proxy-wasm:
+      - v0.1
+      x-request-id:
+      - req_c89e6c646a2244f39831bf50301c57a9
+    http_version: HTTP/1.1
+    status:
+      code: 201
+      message: Created
+version: 1

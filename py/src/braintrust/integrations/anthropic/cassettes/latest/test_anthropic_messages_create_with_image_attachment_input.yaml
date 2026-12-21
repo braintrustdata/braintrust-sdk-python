@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-version:
       - '2026-10-21'
       connection:
@@ -18,7 +18,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -28,7 +28,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -36,14 +36,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - '600'
     method: POST
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-haiku-5-5","id":"msg_011Ci1v9PbECo4BzajYJim2X","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"","signature":"CAQSywUKEAgUGAI4AUIIdGhpbmtpbmcSDNYu0T/MmCBr7iBFyRoMwMb7LCwaWRQlNAFjIjDiTVWWQy6UOiM6VWe8uXcmwSQ/KU1ItcGK5dX7KsQYTjpIJbLam33QJs/ur3Ds2R4q6ASUFhJ3CuAIu78K3cr6ZMERdJerXFqs2012d1zGgHB0vVhjZ081KPrYPu1K50CzBZHphgFzPg2O+XUQwaKnPV/AgSQ0UYlIAiElufQrXJlecGGp8Z9YanBbr5NiYTcqc2Q7QD1weFQTHjk8DIwK6wJTs6e9j8HH/xrZlaWZxPlYfk2c/wo8qBcFE01khZLu5QKssjwO/p4LKNK6NtoWMwflhTQu54wDktvzQYP0Bq8435nIkI4/XQtINS1n06Xyi0bjnP/HRJjDk9aOsom5iqkzo4sFcIJtZjaRL3EkKuR0eLMlSEUyDg2aKPNd/DV+yGUstF/zh2QAT2Gak5d5cn74dNt+7OPEP1Rj0tOzkW4gnNVofJc42EkPsmWSEaqtCMnErxSzx5VI3kmKWvExGMEXhRWDysFXbukY7RLzrAaa+Eer7vgS81Qkf9/4C8+kC4Mj8e7FdLVn3xwTf2ybD6wAMIdUP0YrxnImWSZcqJdmZ93YYujLiq1Z6bl5mXLRcJmFoTIvbpfEyHmjDAxiIM0LCF9m8305g98Z8qnu92l85obNsxx89RJ2cJsfkGwOhEgKdU5XhH7/RAJX6pFdLd6E+/PTUPnktiR9zKVfVoMU8ldIl1E/A0ud694VETcrkbZKqwUEfLFwnnnudJAmJ3GIhuwMbTHmkgpLMsk20UaywgPaARG/3qQqHkoNtkV40onvwIyOGEVS73xQWsLg7kPDrtePZhen/5Mzy7Oz666djstq4cjZlmnNrnSnggwgWzyIy+GkXoUQ2ZgtBn8ig0yszWbBfCGxf6Rb4966lS9jGajAsV8B4Wf5GAE="},{"type":"text","text":"Red"}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":25,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":39,"output_tokens_details":{"thinking_tokens":35},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+      string: '{"model":"claude-haiku-5-5","id":"msg_011CiF4NS9rUFQ4m657ZJFYF","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"","signature":"CAQS6gUKEAgkGAI4AUIIdGhpbmtpbmcSDAyWoV8AwkcSFeovUBoM+XEzmzcT+zDbdAZ5IjCgQrAhGMcaklrjfd2pAuBqJmPw8v/qHEO2dKMcNA4wxKlEyqUGx5uP5zTkmvQmyy0qhwXpL1iE1XhNwraNbwYH2fcop2/w2OLzcHIyDOlh4zLKRjDaH1E4N9oJSCAM1+jpr3aFQ/oXgAEAAdDmkoLBex94trSvgmgejpWn1EKPeQGggN9m7NDojBFq9KzmU/uh1fgy2ssH4QUdJXOx9D6WlGQnpvCvmsDNIXGiRlz5jObGXxqZsJo3uPCZr+ZjweVQGF1Iog+Bu/jGdl0ykz7C6c86+hmguzynQTNL1KmxysORtuggDv+dvjVyHqCto5qX8I23iCP76XMLoEAzOjjvWLm4G1OeAEeAshCs3WnDtPj4rW3ImpBXCd4o0/Uns3j0R6Hj9s60GPdd5MON8WLg7FQ8C6DxmDslbpPdbsmTzvy4+Pi3qb5WZS6SzkqiTT/UMWUoP0r/8Nf8ieM6F5crBlUJYuTGUlFGXAvEqmg19ycJIVi5UL1jR6yw1wGNct+Zkrnu+W5fqxga/8/cOLlGvYVaXTCUqty4pSm8TkUeQWH7LGQZfeCYoxAerKRpkgCGQXCorU7Wlk+ww+pznvs8/XUdfxaDI6KvS3mDAKboAt+EFqgAmtSMA/8ony0q+XmW5WWVQaWjJt8TFjm9/hmh5RA6l1XLNuNzVvgeBGaoac2p0ycv9CxcuA0StO5WUACOc+l8mD1qu1WM0FEfLimo60n+3rLZFrmGMDhqm/igka1kE0ZakvmqvTNjX7dEbTBdilJRtRAKHKTYauapFWQQY0tqBK25httkmUjVvwplmBSzbTZoPDW1mX0Rc4HCkUmlQEVcd+2qzZGwQxTcGBb7MdzbTdrK33TL7lRUtAcughpfdmf1aLaY4s6zQ/NT0/2AIMcweCZU6nKDF8y7GUWSPm4/YM5gMyerBxgB"},{"type":"text","text":"Red"}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":25,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":39,"output_tokens_details":{"thinking_tokens":35},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
       accept-encoding:
       - gzip, identity
@@ -54,57 +54,58 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-12-14T16:15:44Z'
+      - '2026-12-21T14:51:19Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-12-14T16:15:44Z'
+      - '2026-12-21T14:51:19Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:15:43Z'
+      - '2026-12-21T14:51:18Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-12-14T16:15:44Z'
+      - '2026-12-21T14:51:19Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e824999f692b6-YYZ
+      - a6d7b4410b13080c-YYZ
       connection:
       - keep-alive
       content-length:
-      - '1559'
+      - '1599'
       content-security-policy:
       - default-src 'none'; frame-ancestors 'none'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:44 GMT
+      - Mon, 21 Dec 2026 14:51:19 GMT
       request-id:
-      - req_011Ci1v9PYFSNXwfKScFPMxt
+      - req_011CiF4NS1RXfKdjfexMkxJC
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=782
+      - x-originResponse;dur=686
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-86e484cc91eb895749ca7311e5b245dc-6d3e998165440a8a-01
+      - 00-940114b14f2c271ae419a608dd346139-f0d66b47c6e0a4b5-01
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -34,22 +34,22 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265048,\n  \"created_at\":
-        1797265047,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0c65263efc1a5d8f016b201697b2ac87d2bb67bbc185a6180a\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864684,\n  \"created_at\":
+        1797864684,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0de9939555843dae016b293cebeb5087d2b8263cd429ef6cd9\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         50,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
         \         \"text\": \"Ada\",\n          \"type\": \"output_text\"\n        }\n
-        \     ],\n      \"id\": \"msg_0c65263efc1a5d8f016b2016980d9087d2997d3cbad51187f5\",\n
+        \     ],\n      \"id\": \"msg_0de9939555843dae016b293cec1fa887d28ced0139609887bf\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
@@ -80,7 +80,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e84d38cceff1d-YYZ
+      - a6d7b4622fc536cf-YYZ
       connection:
       - keep-alive
       content-length:
@@ -88,9 +88,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:17:28 GMT
+      - Mon, 21 Dec 2026 14:51:24 GMT
       openai-processing-ms:
-      - '1052'
+      - '436'
       openai-version:
       - '2020-10-01'
       server:
@@ -114,19 +114,20 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_961b7904951d45da94bf6ce9c7c2f1fd
+      - req_8d2a9a1c4d124fc3af822b441788097b
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
     body: '{"model":"gpt-6-luna","stream":false,"include":["reasoning.encrypted_content"],"input":[{"role":"user","content":"My
-      name is Ada. Reply with just my name."},{"role":"assistant","id":"msg_0c65263efc1a5d8f016b2016980d9087d2997d3cbad51187f5","content":[{"text":"Ada","type":"output_text","annotations":[]}],"type":"message","status":"completed","phase":"final_answer"},{"role":"user","content":"What
-      is my name? Answer with just the name."}],"max_output_tokens":50,"prompt_cache_options":{"comparison_response_id":"resp_0c65263efc1a5d8f016b201697b2ac87d2bb67bbc185a6180a"},"reasoning":{"effort":"none","context":"all_turns"}}'
+      name is Ada. Reply with just my name."},{"role":"assistant","id":"msg_0de9939555843dae016b293cec1fa887d28ced0139609887bf","content":[{"text":"Ada","type":"output_text","annotations":[]}],"type":"message","status":"completed","phase":"final_answer"},{"role":"user","content":"What
+      is my name? Answer with just the name."}],"max_output_tokens":50,"prompt_cache_options":{"comparison_response_id":"resp_0de9939555843dae016b293cebeb5087d2b8263cd429ef6cd9"},"reasoning":{"effort":"none","context":"all_turns"}}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -136,7 +137,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -146,7 +147,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -154,27 +155,27 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265049,\n  \"created_at\":
-        1797265049,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0c65263efc1a5d8f016b201698daac87d2b544a549412e42d4\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864684,\n  \"created_at\":
+        1797864684,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0de9939555843dae016b293cec742087d294bf7583c2d46be4\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         50,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
         \         \"text\": \"Ada\",\n          \"type\": \"output_text\"\n        }\n
-        \     ],\n      \"id\": \"msg_0c65263efc1a5d8f016b20169920bc87d2911eefd74dceadbe\",\n
+        \     ],\n      \"id\": \"msg_0de9939555843dae016b293cec9db087d29592eefc2d8f3c76\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_diagnostics\":
         {\n    \"type\": \"cache_hit\"\n  },\n  \"prompt_cache_key\": null,\n  \"prompt_cache_options\":
-        {\n    \"comparison_response_id\": \"resp_0c65263efc1a5d8f016b201697b2ac87d2bb67bbc185a6180a\",\n
+        {\n    \"comparison_response_id\": \"resp_0de9939555843dae016b293cebeb5087d2b8263cd429ef6cd9\",\n
         \   \"mode\": \"implicit\",\n    \"ttl\": \"30m\"\n  },\n  \"prompt_cache_retention\":
         \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\":
         \"none\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
@@ -203,7 +204,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e84dae9deff1d-YYZ
+      - a6d7b46589b336cf-YYZ
       connection:
       - keep-alive
       content-length:
@@ -211,9 +212,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:17:29 GMT
+      - Mon, 21 Dec 2026 14:51:24 GMT
       openai-processing-ms:
-      - '707'
+      - '391'
       openai-version:
       - '2020-10-01'
       server:
@@ -237,7 +238,8 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_4ad62e1e14064f00801a05a85d145b5f
+      - req_05a381757feb477ea789b8a54beb39c3
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

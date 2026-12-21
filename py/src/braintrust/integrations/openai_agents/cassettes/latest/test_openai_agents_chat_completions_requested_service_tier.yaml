@@ -2,13 +2,13 @@ interactions:
 - request:
     body: '{"model":"gpt-6-luna","service_tier":"auto","messages":[{"content":"You
       are a helpful assistant. Be very concise.","role":"system"},{"role":"user","content":"What
-      is 2+2? Just the number."}],"prompt_cache_key":"agents-sdk:run:6e3e6c5e883b40fdbff42890b6bfe207","reasoning_effort":"none","store":true,"tool_choice":"none","tools":[{"type":"function","function":{"name":"double","description":"Double
+      is 2+2? Just the number."}],"prompt_cache_key":"agents-sdk:run:7ce3d67b2c234771a195172bcb5977cd","reasoning_effort":"none","store":true,"tool_choice":"none","tools":[{"type":"function","function":{"name":"double","description":"Double
       an integer.","parameters":{"properties":{"value":{"title":"Value","type":"integer"}},"required":["value"],"title":"double_args","type":"object","additionalProperties":false},"strict":true}}]}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -18,7 +18,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - Agents/Python 0.27.0
+      - Agents/Python 0.28.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -28,7 +28,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -36,13 +36,13 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-Ev34gHbQJOfPXxuorYE4NVPCVvD1r\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1797265222,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-ExZ17doRVpo8kQa4lpbhNJX0yNgra\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1797864665,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"4\",\n        \"refusal\": null,\n
         \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
@@ -63,7 +63,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e8915cde4ccd9-YYZ
+      - a6d7b3ee2f39ac09-YYZ
       connection:
       - keep-alive
       content-length:
@@ -71,9 +71,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:20:22 GMT
+      - Mon, 21 Dec 2026 14:51:06 GMT
       openai-processing-ms:
-      - '748'
+      - '841'
       openai-version:
       - '2020-10-01'
       server:
@@ -93,21 +93,22 @@ interactions:
       x-ratelimit-limit-tokens:
       - '180000000'
       x-ratelimit-remaining-requests:
-      - '29999'
+      - '29997'
       x-ratelimit-remaining-tokens:
-      - '179999976'
+      - '179994558'
       x-ratelimit-reset-requests:
-      - 2ms
+      - 4ms
       x-ratelimit-reset-tokens:
-      - 0s
+      - 1ms
       x-request-id:
-      - req_c351090bb316478cbf923a975b4d175d
+      - req_1e4d8213e8cc4f4bb0227339de8eca89
       x-sd-band:
       - '0'
       x-sd-route-type:
       - '1'
       x-sd-routed-to:
-      - u63
+      - u62
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

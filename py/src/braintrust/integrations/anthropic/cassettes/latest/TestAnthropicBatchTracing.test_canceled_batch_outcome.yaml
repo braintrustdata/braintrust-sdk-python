@@ -7,7 +7,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-version:
       - '2026-10-21'
       connection:
@@ -19,7 +19,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -29,7 +29,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -37,14 +37,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: POST
     uri: https://api.anthropic.com/v1/messages/batches
   response:
     body:
-      string: '{"id":"msgbatch_0115BbtQf9DfLkbcmwb2UfeX","type":"message_batch","processing_status":"in_progress","request_counts":{"processing":2,"succeeded":0,"errored":0,"canceled":0,"expired":0},"ended_at":null,"created_at":"2026-12-14T16:19:23.614837+00:00","expires_at":"2026-12-15T16:19:23.614837+00:00","archived_at":null,"cancel_initiated_at":null,"results_url":null}'
+      string: '{"id":"msgbatch_014nvM1GCqzXBmb4odMkmMvb","type":"message_batch","processing_status":"in_progress","request_counts":{"processing":2,"succeeded":0,"errored":0,"canceled":0,"expired":0},"ended_at":null,"created_at":"2026-12-21T14:54:58.296479+00:00","expires_at":"2026-12-22T14:54:58.296479+00:00","archived_at":null,"cancel_initiated_at":null,"results_url":null}'
     headers:
       anthropic-organization-id:
       - 27796668-7351-40ac-acc4-024aee8995a5
@@ -57,7 +57,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e87a68e9c6956-YYZ
+      - a6d7b99cbaca1d85-YYZ
       connection:
       - keep-alive
       content-length:
@@ -67,13 +67,13 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:19:23 GMT
+      - Mon, 21 Dec 2026 14:54:58 GMT
       request-id:
-      - req_011Ci1vRadwXXTdVyZpM6Ryf
+      - req_011CiF4ecJF1A2rbicmZF1zr
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=337
+      - x-originResponse;dur=262
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
@@ -82,6 +82,7 @@ interactions:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -91,7 +92,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-version:
       - '2026-10-21'
       connection:
@@ -103,7 +104,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -113,7 +114,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -121,14 +122,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: POST
-    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_0115BbtQf9DfLkbcmwb2UfeX/cancel
+    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_014nvM1GCqzXBmb4odMkmMvb/cancel
   response:
     body:
-      string: '{"id":"msgbatch_0115BbtQf9DfLkbcmwb2UfeX","type":"message_batch","processing_status":"canceling","request_counts":{"processing":2,"succeeded":0,"errored":0,"canceled":0,"expired":0},"ended_at":null,"created_at":"2026-12-14T16:19:23.614837+00:00","expires_at":"2026-12-15T16:19:23.614837+00:00","archived_at":null,"cancel_initiated_at":"2026-12-14T16:19:23.798884+00:00","results_url":null}'
+      string: '{"id":"msgbatch_014nvM1GCqzXBmb4odMkmMvb","type":"message_batch","processing_status":"canceling","request_counts":{"processing":2,"succeeded":0,"errored":0,"canceled":0,"expired":0},"ended_at":null,"created_at":"2026-12-21T14:54:58.296479+00:00","expires_at":"2026-12-22T14:54:58.296479+00:00","archived_at":null,"cancel_initiated_at":"2026-12-21T14:54:58.473874+00:00","results_url":null}'
     headers:
       anthropic-organization-id:
       - 27796668-7351-40ac-acc4-024aee8995a5
@@ -137,7 +138,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e87a8fa966956-YYZ
+      - a6d7b99eb8891d85-YYZ
       connection:
       - keep-alive
       content-length:
@@ -147,13 +148,13 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:19:23 GMT
+      - Mon, 21 Dec 2026 14:54:58 GMT
       request-id:
-      - req_011Ci1vRcJuBvwSLm1X9ju76
+      - req_011CiF4edfbgk8kFtS17PWZE
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=135
+      - x-originResponse;dur=115
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
@@ -162,6 +163,7 @@ interactions:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -171,7 +173,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-version:
       - '2026-10-21'
       connection:
@@ -179,7 +181,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -189,7 +191,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -197,14 +199,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: GET
-    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_0115BbtQf9DfLkbcmwb2UfeX
+    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_014nvM1GCqzXBmb4odMkmMvb
   response:
     body:
-      string: '{"id":"msgbatch_0115BbtQf9DfLkbcmwb2UfeX","type":"message_batch","processing_status":"canceling","request_counts":{"processing":2,"succeeded":0,"errored":0,"canceled":0,"expired":0},"ended_at":null,"created_at":"2026-12-14T16:19:23.614837+00:00","expires_at":"2026-12-15T16:19:23.614837+00:00","archived_at":null,"cancel_initiated_at":"2026-12-14T16:19:23.798884+00:00","results_url":null}'
+      string: '{"id":"msgbatch_014nvM1GCqzXBmb4odMkmMvb","type":"message_batch","processing_status":"canceling","request_counts":{"processing":2,"succeeded":0,"errored":0,"canceled":0,"expired":0},"ended_at":null,"created_at":"2026-12-21T14:54:58.296479+00:00","expires_at":"2026-12-22T14:54:58.296479+00:00","archived_at":null,"cancel_initiated_at":"2026-12-21T14:54:58.473874+00:00","results_url":null}'
     headers:
       anthropic-organization-id:
       - 27796668-7351-40ac-acc4-024aee8995a5
@@ -215,7 +217,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e87c9aa7860a9-YYZ
+      - a6d7b9bf9b0439f2-YYZ
       connection:
       - keep-alive
       content-length:
@@ -225,15 +227,15 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:19:29 GMT
+      - Mon, 21 Dec 2026 14:55:03 GMT
       request-id:
-      - req_011Ci1vRzgJaba5Gtz71ANKq
+      - req_011CiF4f2AwHo4SNSun6RumM
       retry-after:
       - '10'
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=98
+      - x-originResponse;dur=93
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
@@ -242,6 +244,7 @@ interactions:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -251,7 +254,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-version:
       - '2026-10-21'
       connection:
@@ -259,7 +262,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -269,7 +272,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -277,14 +280,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: GET
-    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_0115BbtQf9DfLkbcmwb2UfeX
+    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_014nvM1GCqzXBmb4odMkmMvb
   response:
     body:
-      string: '{"id":"msgbatch_0115BbtQf9DfLkbcmwb2UfeX","type":"message_batch","processing_status":"canceling","request_counts":{"processing":2,"succeeded":0,"errored":0,"canceled":0,"expired":0},"ended_at":null,"created_at":"2026-12-14T16:19:23.614837+00:00","expires_at":"2026-12-15T16:19:23.614837+00:00","archived_at":null,"cancel_initiated_at":"2026-12-14T16:19:23.798884+00:00","results_url":null}'
+      string: '{"id":"msgbatch_014nvM1GCqzXBmb4odMkmMvb","type":"message_batch","processing_status":"canceling","request_counts":{"processing":2,"succeeded":0,"errored":0,"canceled":0,"expired":0},"ended_at":null,"created_at":"2026-12-21T14:54:58.296479+00:00","expires_at":"2026-12-22T14:54:58.296479+00:00","archived_at":null,"cancel_initiated_at":"2026-12-21T14:54:58.473874+00:00","results_url":null}'
     headers:
       anthropic-organization-id:
       - 27796668-7351-40ac-acc4-024aee8995a5
@@ -295,7 +298,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e87ea3ad7ab69-YYZ
+      - a6d7b9e04c9d55e0-YYZ
       connection:
       - keep-alive
       content-length:
@@ -305,15 +308,15 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:19:34 GMT
+      - Mon, 21 Dec 2026 14:55:09 GMT
       request-id:
-      - req_011Ci1vSNxVrAfrfYUkRwm5m
+      - req_011CiF4fQoDkMu636jsYzvSx
       retry-after:
       - '10'
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=103
+      - x-originResponse;dur=154
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
@@ -322,6 +325,7 @@ interactions:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -331,7 +335,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-version:
       - '2026-10-21'
       connection:
@@ -339,7 +343,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -349,7 +353,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -357,14 +361,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: GET
-    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_0115BbtQf9DfLkbcmwb2UfeX
+    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_014nvM1GCqzXBmb4odMkmMvb
   response:
     body:
-      string: '{"id":"msgbatch_0115BbtQf9DfLkbcmwb2UfeX","type":"message_batch","processing_status":"canceling","request_counts":{"processing":2,"succeeded":0,"errored":0,"canceled":0,"expired":0},"ended_at":null,"created_at":"2026-12-14T16:19:23.614837+00:00","expires_at":"2026-12-15T16:19:23.614837+00:00","archived_at":null,"cancel_initiated_at":"2026-12-14T16:19:23.798884+00:00","results_url":null}'
+      string: '{"id":"msgbatch_014nvM1GCqzXBmb4odMkmMvb","type":"message_batch","processing_status":"ended","request_counts":{"processing":0,"succeeded":0,"errored":0,"canceled":2,"expired":0},"ended_at":"2026-12-21T14:55:12.550324+00:00","created_at":"2026-12-21T14:54:58.296479+00:00","expires_at":"2026-12-22T14:54:58.296479+00:00","archived_at":null,"cancel_initiated_at":"2026-12-21T14:54:58.473874+00:00","results_url":"https://api.anthropic.com/v1/messages/batches/msgbatch_014nvM1GCqzXBmb4odMkmMvb/results"}'
     headers:
       anthropic-organization-id:
       - 27796668-7351-40ac-acc4-024aee8995a5
@@ -375,167 +379,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e880adabe080c-YYZ
-      connection:
-      - keep-alive
-      content-length:
-      - '389'
-      content-security-policy:
-      - default-src 'none'; frame-ancestors 'none'
-      content-type:
-      - application/json
-      date:
-      - Mon, 14 Dec 2026 16:19:39 GMT
-      request-id:
-      - req_011Ci1vSmFC7xpiqQSWvpebm
-      retry-after:
-      - '10'
-      server:
-      - cloudflare
-      server-timing:
-      - x-originResponse;dur=94
-      strict-transport-security:
-      - max-age=31536000; includeSubDomains; preload
-      transfer-encoding:
-      - chunked
-      vary:
-      - Accept-Encoding
-      x-robots-tag:
-      - none
-    status:
-      code: 200
-      message: OK
-- request:
-    body: ''
-    headers:
-      accept:
-      - application/json
-      accept-encoding:
-      - gzip, deflate
-      anthropic-version:
-      - '2026-10-21'
-      connection:
-      - keep-alive
-      host:
-      - api.anthropic.com
-      user-agent:
-      - Anthropic/Python 2.20.0
-      x-stainless-arch:
-      - arm64
-      x-stainless-async:
-      - 'false'
-      x-stainless-lang:
-      - python
-      x-stainless-os:
-      - MacOS
-      x-stainless-package-version:
-      - 2.20.0
-      x-stainless-read-timeout:
-      - '600'
-      x-stainless-retry-count:
-      - '0'
-      x-stainless-runtime:
-      - CPython
-      x-stainless-runtime-version:
-      - 3.13.13
-      x-stainless-timeout:
-      - NOT_GIVEN
-    method: GET
-    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_0115BbtQf9DfLkbcmwb2UfeX
-  response:
-    body:
-      string: '{"id":"msgbatch_0115BbtQf9DfLkbcmwb2UfeX","type":"message_batch","processing_status":"canceling","request_counts":{"processing":2,"succeeded":0,"errored":0,"canceled":0,"expired":0},"ended_at":null,"created_at":"2026-12-14T16:19:23.614837+00:00","expires_at":"2026-12-15T16:19:23.614837+00:00","archived_at":null,"cancel_initiated_at":"2026-12-14T16:19:23.798884+00:00","results_url":null}'
-    headers:
-      anthropic-organization-id:
-      - 27796668-7351-40ac-acc4-024aee8995a5
-      anthropic-workspace-id:
-      - wrkspc_018bFG1FgNVWqx5pthtdGTzS
-      cache-control:
-      - private, no-store
-      cf-cache-status:
-      - DYNAMIC
-      cf-ray:
-      - a69e882b7bfbab88-YYZ
-      connection:
-      - keep-alive
-      content-length:
-      - '389'
-      content-security-policy:
-      - default-src 'none'; frame-ancestors 'none'
-      content-type:
-      - application/json
-      date:
-      - Mon, 14 Dec 2026 16:19:44 GMT
-      request-id:
-      - req_011Ci1vT9dLYGXgqGnqG7wwb
-      retry-after:
-      - '10'
-      server:
-      - cloudflare
-      server-timing:
-      - x-originResponse;dur=96
-      strict-transport-security:
-      - max-age=31536000; includeSubDomains; preload
-      transfer-encoding:
-      - chunked
-      vary:
-      - Accept-Encoding
-      x-robots-tag:
-      - none
-    status:
-      code: 200
-      message: OK
-- request:
-    body: ''
-    headers:
-      accept:
-      - application/json
-      accept-encoding:
-      - gzip, deflate
-      anthropic-version:
-      - '2026-10-21'
-      connection:
-      - keep-alive
-      host:
-      - api.anthropic.com
-      user-agent:
-      - Anthropic/Python 2.20.0
-      x-stainless-arch:
-      - arm64
-      x-stainless-async:
-      - 'false'
-      x-stainless-lang:
-      - python
-      x-stainless-os:
-      - MacOS
-      x-stainless-package-version:
-      - 2.20.0
-      x-stainless-read-timeout:
-      - '600'
-      x-stainless-retry-count:
-      - '0'
-      x-stainless-runtime:
-      - CPython
-      x-stainless-runtime-version:
-      - 3.13.13
-      x-stainless-timeout:
-      - NOT_GIVEN
-    method: GET
-    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_0115BbtQf9DfLkbcmwb2UfeX
-  response:
-    body:
-      string: '{"id":"msgbatch_0115BbtQf9DfLkbcmwb2UfeX","type":"message_batch","processing_status":"ended","request_counts":{"processing":0,"succeeded":0,"errored":0,"canceled":2,"expired":0},"ended_at":"2026-12-14T16:19:47.915371+00:00","created_at":"2026-12-14T16:19:23.614837+00:00","expires_at":"2026-12-15T16:19:23.614837+00:00","archived_at":null,"cancel_initiated_at":"2026-12-14T16:19:23.798884+00:00","results_url":"https://api.anthropic.com/v1/messages/batches/msgbatch_0115BbtQf9DfLkbcmwb2UfeX/results"}'
-    headers:
-      anthropic-organization-id:
-      - 27796668-7351-40ac-acc4-024aee8995a5
-      anthropic-workspace-id:
-      - wrkspc_018bFG1FgNVWqx5pthtdGTzS
-      cache-control:
-      - private, no-store
-      cf-cache-status:
-      - DYNAMIC
-      cf-ray:
-      - a69e884c5e36a1e0-YYZ
+      - a6d7ba013a0a1693-YYZ
       connection:
       - keep-alive
       content-length:
@@ -545,13 +389,13 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:19:49 GMT
+      - Mon, 21 Dec 2026 14:55:14 GMT
       request-id:
-      - req_011Ci1vTY6Szvtg39qwH5B8D
+      - req_011CiF4fo5R2oLqJ2JrUN6NA
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=95
+      - x-originResponse;dur=110
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
@@ -560,6 +404,7 @@ interactions:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -569,7 +414,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-version:
       - '2026-10-21'
       connection:
@@ -577,7 +422,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -587,7 +432,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -595,14 +440,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: GET
-    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_0115BbtQf9DfLkbcmwb2UfeX
+    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_014nvM1GCqzXBmb4odMkmMvb
   response:
     body:
-      string: '{"id":"msgbatch_0115BbtQf9DfLkbcmwb2UfeX","type":"message_batch","processing_status":"ended","request_counts":{"processing":0,"succeeded":0,"errored":0,"canceled":2,"expired":0},"ended_at":"2026-12-14T16:19:47.915371+00:00","created_at":"2026-12-14T16:19:23.614837+00:00","expires_at":"2026-12-15T16:19:23.614837+00:00","archived_at":null,"cancel_initiated_at":"2026-12-14T16:19:23.798884+00:00","results_url":"https://api.anthropic.com/v1/messages/batches/msgbatch_0115BbtQf9DfLkbcmwb2UfeX/results"}'
+      string: '{"id":"msgbatch_014nvM1GCqzXBmb4odMkmMvb","type":"message_batch","processing_status":"ended","request_counts":{"processing":0,"succeeded":0,"errored":0,"canceled":2,"expired":0},"ended_at":"2026-12-21T14:55:12.550324+00:00","created_at":"2026-12-21T14:54:58.296479+00:00","expires_at":"2026-12-22T14:54:58.296479+00:00","archived_at":null,"cancel_initiated_at":"2026-12-21T14:54:58.473874+00:00","results_url":"https://api.anthropic.com/v1/messages/batches/msgbatch_014nvM1GCqzXBmb4odMkmMvb/results"}'
     headers:
       anthropic-organization-id:
       - 27796668-7351-40ac-acc4-024aee8995a5
@@ -613,7 +458,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e884d8f4aa1e0-YYZ
+      - a6d7ba025be11693-YYZ
       connection:
       - keep-alive
       content-length:
@@ -623,13 +468,13 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:19:50 GMT
+      - Mon, 21 Dec 2026 14:55:14 GMT
       request-id:
-      - req_011Ci1vTYu52nyDhEwzzGcNE
+      - req_011CiF4foqZ8aGV8nqyAWFSK
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=117
+      - x-originResponse;dur=101
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
@@ -638,6 +483,7 @@ interactions:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -647,7 +493,7 @@ interactions:
       accept:
       - application/binary
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-version:
       - '2026-10-21'
       connection:
@@ -655,7 +501,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - Anthropic/Python 2.20.0
+      - Anthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -665,7 +511,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -673,16 +519,16 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: GET
-    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_0115BbtQf9DfLkbcmwb2UfeX/results
+    uri: https://api.anthropic.com/v1/messages/batches/msgbatch_014nvM1GCqzXBmb4odMkmMvb/results
   response:
     body:
-      string: '{"custom_id":"req-2","result":{"type":"canceled"}}
+      string: '{"custom_id":"req-1","result":{"type":"canceled"}}
 
-        {"custom_id":"req-1","result":{"type":"canceled"}}
+        {"custom_id":"req-2","result":{"type":"canceled"}}
 
         '
     headers:
@@ -695,23 +541,23 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e884e980ea1e0-YYZ
+      - a6d7ba035d521693-YYZ
       connection:
       - keep-alive
       content-disposition:
-      - attachment; filename*=utf-8''msgbatch_0115BbtQf9DfLkbcmwb2UfeX_results.jsonl
+      - attachment; filename*=utf-8''msgbatch_014nvM1GCqzXBmb4odMkmMvb_results.jsonl
       content-security-policy:
       - default-src 'none'; frame-ancestors 'none'
       content-type:
       - application/x-jsonl
       date:
-      - Mon, 14 Dec 2026 16:19:50 GMT
+      - Mon, 21 Dec 2026 14:55:14 GMT
       request-id:
-      - req_011Ci1vTZcUwPo3jKYo1F2Eb
+      - req_011CiF4fpVVtRYFLaFznr2u4
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=170
+      - x-originResponse;dur=167
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       transfer-encoding:
@@ -720,6 +566,7 @@ interactions:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

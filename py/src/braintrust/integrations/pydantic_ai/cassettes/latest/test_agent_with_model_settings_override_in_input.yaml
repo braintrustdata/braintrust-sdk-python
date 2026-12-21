@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,9 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
+      x-application-state:
+      - internal
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +28,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -34,38 +36,42 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797264971,\n  \"created_at\":
-        1797264970,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_07584fca110e32ec016b201649ab7487d28b03e2341136bbb1\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": null,\n  \"created_at\":
+        1797864654,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0438fe02b1f653df016b293cce231087d28b4b88020e4ed2a9\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
-        null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
-        200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
-        null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
-        [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
-        \         \"text\": \"Every evening, Mara lit a lantern in the window of her
-        little house by the sea.\\n\\nShe didn\u2019t know who might need it. The
-        harbor was quiet, and the old lighthouse still swept its bright beam across
-        the water. But Mara lit the lantern anyway.\\n\\nOne stormy night, a traveler
-        stumbled up the path, soaked and shivering. \u201CI saw your light,\u201D
-        he said. \u201CI thought it might mean someone was awake.\u201D\\n\\nMara
-        set another place at the table.\\n\\nYears passed. The traveler stayed, then
-        helped repair the house, then planted roses beneath the window. And every
-        evening, together, they lit the lantern.\\n\\nThey still didn\u2019t know
-        who might need it.\\n\\nBut that was no reason to let it go dark.\",\n          \"type\":
-        \"output_text\"\n        }\n      ],\n      \"id\": \"msg_07584fca110e32ec016b20164a111c87d284fc682321d29a04\",\n
-        \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
-        \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
-        true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
+        {\n    \"reason\": \"max_output_tokens\"\n  },\n  \"input_transformations\":
+        [],\n  \"instructions\": null,\n  \"max_output_tokens\": 200,\n  \"max_tool_calls\":
+        null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\":
+        \"response\",\n  \"output\": [\n    {\n      \"content\": [\n        {\n          \"annotations\":
+        [],\n          \"logprobs\": [],\n          \"text\": \"Every evening, Mara
+        left a cup of tea on the windowsill for the moon.\\n\\nShe didn\u2019t believe
+        the moon was thirsty. She just liked imagining that someone, somewhere, might
+        be glad to find it.\\n\\nOne night, she woke to a soft tapping at the glass.\\n\\nA
+        small silver moth hovered outside. Its wings shimmered like moonlight on water.
+        Mara opened the window, and the moth drifted in, circled the untouched cup,
+        then landed on her hand.\\n\\n\u201CThank you,\u201D it whispered.\\n\\nMara
+        blinked. \u201CYou can talk?\u201D\\n\\n\u201COnly when someone leaves tea
+        out,\u201D said the moth.\\n\\nIt sipped from the cup. Then it told Mara about
+        a garden on the far side of the moon, where flowers bloomed only for people
+        who had been kind without expecting anything back.\\n\\n\u201CWhat do they
+        look like?\u201D Mara asked.\\n\\nThe moth smiled. \u201CLike this.\u201D\\n\\nIt
+        brushed her palm, and a tiny white flower appeared there, glowing softly in
+        the\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\":
+        \"msg_0438fe02b1f653df016b293cce544c87d2b89c697309fdd333\",\n      \"phase\":
+        \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\": \"incomplete\",\n
+        \     \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n
+        \ \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
         null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\":
         \"all_turns\",\n    \"effort\": \"none\",\n    \"mode\": \"standard\",\n    \"summary\":
         null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n
-        \ \"status\": \"completed\",\n  \"store\": false,\n  \"temperature\": 0.9,\n
+        \ \"status\": \"incomplete\",\n  \"store\": false,\n  \"temperature\": 0.9,\n
         \ \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\":
         \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\":
         {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\":
@@ -76,8 +82,8 @@ interactions:
         \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 10,\n    \"input_tokens_details\":
         {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\":
         {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n
-        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 153,\n    \"output_tokens_details\":
-        {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 163\n  },\n
+        \     \"cached_tokens\": 0\n    },\n    \"output_tokens\": 200,\n    \"output_tokens_details\":
+        {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 210\n  },\n
         \ \"user\": null,\n  \"metadata\": {}\n}"
     headers:
       access-control-expose-headers:
@@ -89,17 +95,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82ec2e2b4e1c-YYZ
+      - a6d7b3a80e0108a7-YYZ
       connection:
       - keep-alive
       content-length:
-      - '2928'
+      - '3175'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:16:11 GMT
+      - Mon, 21 Dec 2026 14:50:56 GMT
       openai-processing-ms:
-      - '2094'
+      - '2387'
       openai-version:
       - '2020-10-01'
       server:
@@ -123,7 +129,8 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_2229390f68ed41c58f5c19b645621e68
+      - req_078ac622c06a45c18616b5da51a38ade
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

@@ -16,7 +16,7 @@ interactions:
       host:
       - api.cohere.com
       user-agent:
-      - cohere/7.3.1
+      - cohere/7.4.0
       x-fern-language:
       - Python
       x-fern-platform:
@@ -26,14 +26,14 @@ interactions:
       x-fern-sdk-name:
       - cohere
       x-fern-sdk-version:
-      - 7.3.1
+      - 7.4.0
     method: POST
     uri: https://api.cohere.com/v2/chat
   response:
     body:
       string: 'event: message-start
 
-        data: {"id":"cb2f415d-70b9-44a1-b35d-53bca4626657","type":"message-start","delta":{"message":{"role":"assistant","content":[],"tool_plan":"","tool_calls":[],"citations":[]}}}
+        data: {"id":"da800997-26f5-425c-8f4a-5fab29d11fac","type":"message-start","delta":{"message":{"role":"assistant","content":[],"tool_plan":"","tool_calls":[],"citations":[]}}}
 
 
         event: content-start
@@ -69,13 +69,13 @@ interactions:
       access-control-expose-headers:
       - X-Debug-Trace-ID
       alt-svc:
-      - h3=":443"; ma=2592000
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       cache-control:
       - no-cache, no-store, no-transform, must-revalidate, private, max-age=0
       content-type:
       - text/event-stream
       date:
-      - Tue, 10 Nov 2026 15:53:30 GMT
+      - Mon, 21 Dec 2026 14:50:34 GMT
       expires:
       - Thu, 01 Jan 1970 00:00:00 GMT
       pragma:
@@ -91,15 +91,16 @@ interactions:
       x-accel-expires:
       - '0'
       x-debug-trace-id:
-      - 282d9d5bce97d2b4a7bba1a3292334a6
+      - 139e3b47e017132733e15cada15eb5bf
       x-endpoint-monthly-call-limit:
       - '1000'
       x-envoy-upstream-service-time:
-      - '88'
+      - '90'
       x-trial-endpoint-call-limit:
       - '20'
       x-trial-endpoint-call-remaining:
       - '14'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

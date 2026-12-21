@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-version:
       - '2026-10-21'
       connection:
@@ -18,7 +18,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -28,7 +28,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -36,14 +36,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - '600'
     method: POST
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-opus-5-5","id":"msg_011Ci1v7KHDM8equScia1M4M","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"","signature":"CAQSlwYKEAgUGAI4AUIIdGhpbmtpbmcSDNI4jI1ivz/35rh0axoMyVVJN33DaVWLCeTDIjAGyEj/lo5eFlEgwqiVhtkbDBJlQfv+wG+aM2mqCmNWhEf5xfBVmLExzsTTXWde7okqtAW2/7ODATmcXfc1g2WDJXHkh0m0PQsSWz/2I8dl1/JuHKk2YidXXr7E2eLR13pLi8pnvAXDOqAHBvNtlemUE8KP860epaZeZznjynWtp0Rqi0QfYyMnrP93BGTVK6AaoZe9IPV4IxFCtusXh9AEBe3t719zJkogp1Efci71DMQUpSrhjE4tcJ37cVNsN4R72OQ+7uMMR4gs/xuLsTkPIXJ8ncuB8fR1iO2sObjP2Eg8xMVwNL2vCnUTcze7BDSA0r9r20MVfaZJRqI1SKEREU95F47gsnQLQWzuSYXDR3zainX186yFPiW22SP6dZJ2GV55cnGtFpRkkTA0vD5p69vXuLrNXGu4z9CD7JDFLRRut2OLu2jNAWhB7T+rLOzIsvZXseKEVfx77ZgYqXlhfRhErw80QZuk+/4ft3mgWivK4dyQgdCn5CBcNj1lmg7FdvSw86ZMuI7xleQU+cndIbfnfKRFAoDkWxryUo26YXZPPpeWHFBJVQ+N4i81teK3UveSZTRPepHOZjuQQFf32zVPI0vKhpLEnYkRxYavBZwDSuW7jblPrR7REUpU3NeRLuS+hX7ID6jtjk74yR1RJl+75EJzGH5NycT7F7gKOVX0iFH0BsEzkovdQytilA+QepD7o0E/bIQ82ZKR4AfsZWCa1BVBV3tkx/0HLxDF9oGt6aQ/dVA7n44DF/hIQOLvb5IeAoicVupgJgBkiM3B3uopIZZiiz6DuCN2oHFUXPiTTZmCgo/tAujq2Zl80CQjryoXm5EiIrvNp3RuiqpdrQKXWgR4uqX1uVRS5Z5uFFTbpEUE6ShfEWp6ur/YxPnZO31s805PW8j08aen4UMTfX3D9X+CjtudK+agDNHScL5iAd/4ADdgO+tj7bUVz5qAefZcSvDWOehfbyuZgpA2ansW4Qc1JxgB"},{"type":"text","text":"Blue"}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":29,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":60,"output_tokens_details":{"thinking_tokens":55},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+      string: '{"model":"claude-opus-5-5","id":"msg_011CiF4KiRKNm82j7RSHLR41","type":"message","role":"assistant","content":[{"type":"thinking","thinking":"","signature":"CAQSpwYKEAgkGAI4AUIIdGhpbmtpbmcSDFNgIYcJ8HrJzLgOehoMkuGDqeBaqJgGSNhWIjDRmcaSPmBBcLrXS9R2isjA67mr2BtqRNvx36wdPXTtxdzFpctKSeYl4v3h3VzLliQqxAUuIfeZvJmTfW3OX7Z1JD9dYZrLtSW6UVcXK2LPCF7mLalFxEc/zcBgSkSJ1Ot2f7nrA9chYItRIYlqcvAKsKjilhvQZcfKmewc7isa1n5D4r4ZgPd8tfDfpEfQ4F4XieQ3EEsdLq4eaKvSpKwrOYxhqHLp7HfI4Eq3cK9ZC6xDa5APMFWLp+lreYovj85HvGiDLb/5VqUr+B/W/Xa9C9lbBhzhdu/I/luSe6Rdg1F543rLdm55Q6jhf+g035YWzcb0LRdOsy4sk8QjA4H5/ugyZugJrmn1wh5DaUGRs7c1QM5d0799u8jSk7YDxSvBwM3ZkyJsesetpSmsliSWFMQvKKi+Pz/FxYZ+Sz18sOQ3AsZpyGe5oKgYc5y4Kf4O5m/4HTIppuXiuawVH4FDEnOJW2JB+BJSN7+6nne2hIllHfjcGqzQp9p7gvtrP1Zw1YaQ+fjO1OrnQc5Mi2ved0E7q9DNIIr+iWSDg9elgbS3IP6hkzI+Q4zF7oNiEIpGMMlrFf8cfwJ6iodun+mGs4VrNozRdzXEA+uDU0rOxZ/gZJ309pmKbhr6scXDZNU1nK4WBWjB0S27/OfFOWoqbEp7yZ2neEKZhZ6xU7JLFSEL/h6WqpNtsD1mPWB6FM0YUOVAK4xEi+roNqkiiwNkKZObUocWc3/iAnnhJWFvu9j7O+pzDcBwSHY93NRXkAzrakYuidjmbIw49a8xJWI7alSUM0Tz+Lgqr48oWlaSHmzZMM2L2kVqaffcwN9KUgak5voiiopPPqAbzbpKmG+2PkP+7RNaa3eGPmSQi3qKH5LdQ/bKe6oLT4UOcm3VyTclhyP0kW+UCPTo/nfodK4lV25gQaOcYVk1JMr/zs9bLA1E8H4nLTIVj9EiQCA2PgXrYT2kqCwaTzAleQ4QzjoUb/ZHDsNneKqXPC88D+Q//CZBf9jz9bEYAQ=="},{"type":"text","text":"Blue"}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":29,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":55,"output_tokens_details":{"thinking_tokens":50},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
       accept-encoding:
       - gzip, identity
@@ -54,63 +54,64 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-12-14T16:15:15Z'
+      - '2026-12-21T14:50:42Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-12-14T16:15:16Z'
+      - '2026-12-21T14:50:42Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:15:15Z'
+      - '2026-12-21T14:50:41Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-12-14T16:15:15Z'
+      - '2026-12-21T14:50:42Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e81998c94378a-YYZ
+      - a6d7b35a5a09f3d6-YYZ
       connection:
       - keep-alive
       content-length:
-      - '1659'
+      - '1683'
       content-security-policy:
       - default-src 'none'; frame-ancestors 'none'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:16 GMT
+      - Mon, 21 Dec 2026 14:50:42 GMT
       request-id:
-      - req_011Ci1v7K8n52z1MAfiGmP5G
+      - req_011CiF4KiJNeeL8TnqAHrtoc
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=1109
+      - x-originResponse;dur=1165
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-8361425aa83079e5b9ce84c9fee2b72d-6132818d060727d4-01
+      - 00-7b8396e28a6b7f02ba85c33bf4140fa9-4e34d7fa38e25a52-01
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
     body: '{"max_tokens":4096,"messages":[{"role":"user","content":[{"text":"Remember
-      that my favorite color is blue. Reply with just the color.","type":"text"}]},{"role":"assistant","content":[{"thinking":"","signature":"CAQSlwYKEAgUGAI4AUIIdGhpbmtpbmcSDNI4jI1ivz/35rh0axoMyVVJN33DaVWLCeTDIjAGyEj/lo5eFlEgwqiVhtkbDBJlQfv+wG+aM2mqCmNWhEf5xfBVmLExzsTTXWde7okqtAW2/7ODATmcXfc1g2WDJXHkh0m0PQsSWz/2I8dl1/JuHKk2YidXXr7E2eLR13pLi8pnvAXDOqAHBvNtlemUE8KP860epaZeZznjynWtp0Rqi0QfYyMnrP93BGTVK6AaoZe9IPV4IxFCtusXh9AEBe3t719zJkogp1Efci71DMQUpSrhjE4tcJ37cVNsN4R72OQ+7uMMR4gs/xuLsTkPIXJ8ncuB8fR1iO2sObjP2Eg8xMVwNL2vCnUTcze7BDSA0r9r20MVfaZJRqI1SKEREU95F47gsnQLQWzuSYXDR3zainX186yFPiW22SP6dZJ2GV55cnGtFpRkkTA0vD5p69vXuLrNXGu4z9CD7JDFLRRut2OLu2jNAWhB7T+rLOzIsvZXseKEVfx77ZgYqXlhfRhErw80QZuk+/4ft3mgWivK4dyQgdCn5CBcNj1lmg7FdvSw86ZMuI7xleQU+cndIbfnfKRFAoDkWxryUo26YXZPPpeWHFBJVQ+N4i81teK3UveSZTRPepHOZjuQQFf32zVPI0vKhpLEnYkRxYavBZwDSuW7jblPrR7REUpU3NeRLuS+hX7ID6jtjk74yR1RJl+75EJzGH5NycT7F7gKOVX0iFH0BsEzkovdQytilA+QepD7o0E/bIQ82ZKR4AfsZWCa1BVBV3tkx/0HLxDF9oGt6aQ/dVA7n44DF/hIQOLvb5IeAoicVupgJgBkiM3B3uopIZZiiz6DuCN2oHFUXPiTTZmCgo/tAujq2Zl80CQjryoXm5EiIrvNp3RuiqpdrQKXWgR4uqX1uVRS5Z5uFFTbpEUE6ShfEWp6ur/YxPnZO31s805PW8j08aen4UMTfX3D9X+CjtudK+agDNHScL5iAd/4ADdgO+tj7bUVz5qAefZcSvDWOehfbyuZgpA2ansW4Qc1JxgB","type":"thinking"},{"text":"Blue","type":"text"}]}],"model":"claude-opus-5-5","compaction":{"type":"summarize","instructions":"Write
+      that my favorite color is blue. Reply with just the color.","type":"text"}]},{"role":"assistant","content":[{"thinking":"","signature":"CAQSpwYKEAgkGAI4AUIIdGhpbmtpbmcSDFNgIYcJ8HrJzLgOehoMkuGDqeBaqJgGSNhWIjDRmcaSPmBBcLrXS9R2isjA67mr2BtqRNvx36wdPXTtxdzFpctKSeYl4v3h3VzLliQqxAUuIfeZvJmTfW3OX7Z1JD9dYZrLtSW6UVcXK2LPCF7mLalFxEc/zcBgSkSJ1Ot2f7nrA9chYItRIYlqcvAKsKjilhvQZcfKmewc7isa1n5D4r4ZgPd8tfDfpEfQ4F4XieQ3EEsdLq4eaKvSpKwrOYxhqHLp7HfI4Eq3cK9ZC6xDa5APMFWLp+lreYovj85HvGiDLb/5VqUr+B/W/Xa9C9lbBhzhdu/I/luSe6Rdg1F543rLdm55Q6jhf+g035YWzcb0LRdOsy4sk8QjA4H5/ugyZugJrmn1wh5DaUGRs7c1QM5d0799u8jSk7YDxSvBwM3ZkyJsesetpSmsliSWFMQvKKi+Pz/FxYZ+Sz18sOQ3AsZpyGe5oKgYc5y4Kf4O5m/4HTIppuXiuawVH4FDEnOJW2JB+BJSN7+6nne2hIllHfjcGqzQp9p7gvtrP1Zw1YaQ+fjO1OrnQc5Mi2ved0E7q9DNIIr+iWSDg9elgbS3IP6hkzI+Q4zF7oNiEIpGMMlrFf8cfwJ6iodun+mGs4VrNozRdzXEA+uDU0rOxZ/gZJ309pmKbhr6scXDZNU1nK4WBWjB0S27/OfFOWoqbEp7yZ2neEKZhZ6xU7JLFSEL/h6WqpNtsD1mPWB6FM0YUOVAK4xEi+roNqkiiwNkKZObUocWc3/iAnnhJWFvu9j7O+pzDcBwSHY93NRXkAzrakYuidjmbIw49a8xJWI7alSUM0Tz+Lgqr48oWlaSHmzZMM2L2kVqaffcwN9KUgak5voiiopPPqAbzbpKmG+2PkP+7RNaa3eGPmSQi3qKH5LdQ/bKe6oLT4UOcm3VyTclhyP0kW+UCPTo/nfodK4lV25gQaOcYVk1JMr/zs9bLA1E8H4nLTIVj9EiQCA2PgXrYT2kqCwaTzAleQ4QzjoUb/ZHDsNneKqXPC88D+Q//CZBf9jz9bEYAQ==","type":"thinking"},{"text":"Blue","type":"text"}]}],"model":"claude-opus-5-5","compaction":{"type":"summarize","instructions":"Write
       a summary of the conversation so far. It replaces the conversation: whoever
       continues it sees only your summary, so anything you leave out is lost.\n\nKeep:\n-
       the user''s goals, requests and constraints, and how they changed. Take these
@@ -128,7 +129,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - compact-2026-09-04
       anthropic-version:
@@ -136,13 +137,13 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '2375'
+      - '2399'
       content-type:
       - application/json
       host:
       - api.anthropic.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -152,7 +153,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -160,18 +161,18 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - '600'
     method: POST
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-opus-5-5","id":"msg_011Ci1v7QHqXeM6S68zdQyMo","type":"message","role":"assistant","content":[{"type":"compaction","content":"**Conversation
-        summary (notes for continuation):**\n\n- The user asked me to remember that
-        their **favorite color is blue**, and to reply with just the color.\n- I replied:
-        \"Blue\".\n- No other requests, tasks, or pending items. The key fact to retain
-        is that the user''s favorite color is **blue**.","signature":"CAIStQoKHggUGALyARdjb21wYWN0aW9uX3NpZ25hdHVyZV92MRIMfFzmJ8veE8NWTF6YGgzgs95CPK/jxpvEEgYiMM7bQEHX4idoY1Z0wEkArRe68MwBDxqsmsGXoVP5YGJk38e70xoe1XgsoLmoAeCjSyrECaMOpFekgtC+TSqci9bhae6kGKnioN/2zsNP2CXqMg8Z4N8CDYQg09TlQAh98cTfLVnjr/ZKuWqzXSndaRLqpmNZbpibJBmULVqbIbtyrmhnNaxKydri8wn9pgMyNsEmoaWqYaD2sPv7bhfZsuDcQsDExFVRzIYPuZ5O0AxOCGByJSEG78XaDwFG10M6YxjQ5ZBlN5NIhB2+RepYwmmmpm3e2i2I00k4wZ/Dsu6XnDA3zC2MvxwfJ3uGo30HnEwO12W/dOkmHIFCcWp/p2HHiB+HVuhvEoxbO+KVZxcyx70EZRy8ng+jx71t4n7M1MYsJYDdWq3eGyEzU6pzze8W/uC7b53NxMT5kL06EGUfVFMgOx1zSfbe6TnNRn1ZdkUKAQ/0a96BdH94tJN/zhJ2GoDodUPWGpovIcNMct1DJO9GYLqnAQYJDRANMbHMQxJm2O91wkVZnVWD6yXWk3vGsERHJkZ7TM3Dacr1YrPdGPmsg12ZoHodr/4hsaZJNAVnTXw5WIg7IL1DyZJeTUbw1NQn2JCIjLXaurqAO7HqbtaGVvUxgbuO0d71s+9QXgfvHwm1/DKDiehq40eomAadkk3LADRcomzq67ivZcfHYx4SPB6JcoK1L7zgr6UEqWXENOVNscKt3yiYDKGaszqKzbh/MMTu1Frrr6Cu1tOoj/RayJpx3UwHLyl+uhl7Pz+3UANwuOo0WYirCKRjMAdi9cF0Hk3YSs+ePtzPQJxCAbsY5fs/wO9EJwTYh52kphWZPNUv2cEr6KEES9lPl5GMmcbOPpa/kD/HVnmqIeyp84ipEyrK14N6n8/IwbMr9CdQT2lPRnLMLOzOQ8fH344l0Ofio3/LSxf0uUxdVNHCMso/yBZgbXLQB9Bm6H7pkmVnqusjFlB3Z8ixQcxEuRvINeD3Uu0C0A8ZmKlm+Bkgi5egF16AoStg4TlCtVa+pncQm0VhvDk1mN+eiYjD10gL0R+FQ18ZQPP/Fz6HQJmnEgicoP4EMnO55k3IcCIDiqWPNfmFZbZ4pvpWNtMizdslXbZ1PyYG73YlaGgUEdYmhQVguM4flxMV0ejKF9kX6xpHCJuS822DWAkN+of/yYOO/iuiXKCuBZafYq3kd6sw5LZucFCVQ6AMTvUNh/hMIDR35shikBN8Mba0trDns5eBnjPOuidPFHfoCZImFJODiTurUsXv/9/BKPgye66UDk6Lx18saA68AlFlr/VvRbTbWQwh3cIcCL5iUkVv6RHUVnjP0VsVQgoy5LJvjnJZJ2SJqnK1GOPgJINfcWo89mGwFhQA0iKO0gYQWmWlVFddlTeB6S1+eks26gu7QnAJPooXMqEO67dLW2+lslOx7wZWQdSO1N+SYfpPQeZc+olTlARv1pC6ht6sRSjfC+5ZND3oBlDKhjKwqVgincSFw9ExwmplMX/0cvoJOaTYAgHtTf2Wikljl4JrsbvsES+/CM0z6i8ChwrHP7rVmfzt5//+fhsgnuzF3b0qBciibXcc2v65MXdVe0biaEunviQsjhiqpwx8lGH33gsMsvR+96cFvJNzEnTCkWyuy6ZNJU3EmZkfDwM+ZdbeOWuejIdHVD1NYcrf4EMTeVY4CMjNbTo6JFGl4bucGAs="}],"container":null,"stop_reason":"compaction","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"iterations":[{"input_tokens":374,"output_tokens":122,"cache_read_input_tokens":0,"cache_creation_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"type":"compaction"}],"output_tokens":0,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+      string: '{"model":"claude-opus-5-5","id":"msg_011CiF4Kp4tiX3LM4Xc2bbfG","type":"message","role":"assistant","content":[{"type":"compaction","content":"**Conversation
+        summary (notes for whoever continues):**\n\n- **User''s favorite color: blue.**
+        The user asked me to remember this.\n- The user asked for a reply containing
+        only the color, and I answered: \"Blue\".\n- Nothing else has been discussed.
+        There are no open tasks or pending questions.","encrypted_content":null,"signature":"CAIStQoKHggkGALyARdjb21wYWN0aW9uX3NpZ25hdHVyZV92MRIM5juS8htVSmu9SWZ7GgwJKj8uoCtfjmb8U2IiMBSnIdlG2ZXcLNuSr80LV4hDxpHx3t/2lT1ntlfp8e81JVMnLmm5NtY5yTmzpCU3jCrECW7iP6H25VEEO/zkxlSI9ojP5huaRYs4IKUcbILH2U9i2PUnVNDhJUzBmewAn41o7rc6rr4PFnD+ZxPybmvJRP7u4DwjXzHhbB29kTY1Okk8WuUGHYebPDJHtsnY0ZsSzN7+TRwtaVQzV3RdhWlYnkKXY35NjH64ILqJGrB+DBdnxthBLiiHvJ/sAuUEZd2++11qzmJSPiroNMsP3Pm5Vay8fDEqQU2Hqz0Al1+utd5hkMDs5gXMHG7Etg+iyawlvPT0f2Dc4tAEBMaCyAYGUTcBoLzLAOxGxA21e44piLVKt1a0S3d8UcH0ZNOXofBmuu3e8QmEJvHZhZEcAI0iAs4MaCrqMGRFHmIVDbwRFatrPtq4G+7yxliFbzEvzgKffUqtkv3ERuhalHJRjBfovwNvVDaWG/aRRErur/bztfawolHidjarr6TAnXxt/Rvg0i7BYDT0Xd8s/StzAAoyof8OQqGIzdmvQEzeAd4frqZqADghb72ebT39gXztyRn/PFLVtXxZtd7NV5dUXo5zuOIDBvHxh/mj27ZggaPqENML5gNXNIqxaVlWRaOpPGcPvUU1Cik0GaZxNfSAGmxAce2Hprgh84aBN72w+ClPuMImEYJSBbUHEvTaNBzxrxd0g3csAXoZw1GIOtL0m5iVr34Xp1cenR5fya3gbqlR8bs1I1MfRKwqsCntggSnZ/En9OKOOfxSdPNHDMoh3IhGx5fxg1MgULMThMGw+TICwqNkiLBCroJb/sPvXenL7rWpeWttPsDVEZy2n0O7WUOLqMSblR3nSvfUkXtiP2zdRL7lhNTF5Sj3IWjKBDb8OY3hogu4odiJWHr/2dK3WJwROWQ+j2kST604BX+UXfGGdA+lAYtOP/5oXhu3RLPnSf3nRUHmmLyLZham/G8MG8htzjvJH7Akv6DGtT8ZuSHB++U1xf/Cyt5DoDKscKJizPbgcCOwzDGY4M6Rb6y2Cqp8WvgNGgURtlRjFvNlex+NBUujoRc9WNS1wgtpBHtf1vSe4NEOFk3a0e0znuo2SHF5NH5hnYLmMc+vYacXmM6nPIb5ViGG/39gGfqc9GfsbUtjYG4J6T1d21K/EEBMDnvSRLQ6ipyL9tH1hHZEafsUFGolITABdPZqs7osTH8xqhYRRGdd95lXNXbZJcs+BP9aQm3TwSr61o0oDhijzEjbGfPpEkpJnVuXG5PUjk3XadEroYdePdODqbTp4yM81TityP9ddT3NnTHQNtZwykfeWVZAJLgR4+1aghrzhdrJo95LHZp7ATXuYw0qYte5Ph47cqCj4Tj8TpaULDH0WCCRor/RzpJQm3VMqNdBdcUVgpkXfH804SlRbkFN4wORjfNg/r9FN212Krz4KNysz8Qdm5P+b4+T93K45HQJlu/GSmRMZNjjL5jqfS1TalxFS/56qetkmajF2upTWALr4MJ8JvdTaxHtnK+gb1rLV9mwkbAjDQKMwcSOr4S5ai4pSgTkPFPd48kUU7S2DjLNgFH2m5nkH7OQwRSBQir//Yag35tjlgpa1BT9RbsTk+XdE6Nh+03SG3HgdRKIUea1mp3vgx1POv1gAtS4CacoBW3iM58zsZXZbDfxYJ2tchTwQjL5rc1Sou58GAs="}],"container":null,"stop_reason":"compaction","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"iterations":[{"input_tokens":369,"output_tokens":129,"cache_read_input_tokens":0,"cache_creation_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"type":"compaction"}],"output_tokens":0,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
       accept-encoding:
       - gzip, identity
@@ -182,72 +183,73 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-12-14T16:15:19Z'
+      - '2026-12-21T14:50:45Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
-      - '1999000'
+      - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-12-14T16:15:19Z'
+      - '2026-12-21T14:50:45Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:15:16Z'
+      - '2026-12-21T14:50:43Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
-      - '11999000'
+      - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-12-14T16:15:19Z'
+      - '2026-12-21T14:50:45Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e81a0e8ee378a-YYZ
+      - a6d7b362b8a1f3d6-YYZ
       connection:
       - keep-alive
       content-length:
-      - '2821'
+      - '2841'
       content-security-policy:
       - default-src 'none'; frame-ancestors 'none'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:19 GMT
+      - Mon, 21 Dec 2026 14:50:45 GMT
       request-id:
-      - req_011Ci1v7QAeUq2DgLYVVcnBB
+      - req_011CiF4KowwkgQAYxL6LuRRr
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=2512
+      - x-originResponse;dur=2160
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-644b407e945e8d367f38132b34c0e23f-78d7998900a8a85b-01
+      - 00-6203cf9a057c0db593d568ba99e126b3-2a171c1a51f852fa-01
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
     body: '{"max_tokens":4096,"messages":[{"role":"assistant","content":[{"content":"**Conversation
-      summary (notes for continuation):**\n\n- The user asked me to remember that
-      their **favorite color is blue**, and to reply with just the color.\n- I replied:
-      \"Blue\".\n- No other requests, tasks, or pending items. The key fact to retain
-      is that the user''s favorite color is **blue**.","type":"compaction","signature":"CAIStQoKHggUGALyARdjb21wYWN0aW9uX3NpZ25hdHVyZV92MRIMfFzmJ8veE8NWTF6YGgzgs95CPK/jxpvEEgYiMM7bQEHX4idoY1Z0wEkArRe68MwBDxqsmsGXoVP5YGJk38e70xoe1XgsoLmoAeCjSyrECaMOpFekgtC+TSqci9bhae6kGKnioN/2zsNP2CXqMg8Z4N8CDYQg09TlQAh98cTfLVnjr/ZKuWqzXSndaRLqpmNZbpibJBmULVqbIbtyrmhnNaxKydri8wn9pgMyNsEmoaWqYaD2sPv7bhfZsuDcQsDExFVRzIYPuZ5O0AxOCGByJSEG78XaDwFG10M6YxjQ5ZBlN5NIhB2+RepYwmmmpm3e2i2I00k4wZ/Dsu6XnDA3zC2MvxwfJ3uGo30HnEwO12W/dOkmHIFCcWp/p2HHiB+HVuhvEoxbO+KVZxcyx70EZRy8ng+jx71t4n7M1MYsJYDdWq3eGyEzU6pzze8W/uC7b53NxMT5kL06EGUfVFMgOx1zSfbe6TnNRn1ZdkUKAQ/0a96BdH94tJN/zhJ2GoDodUPWGpovIcNMct1DJO9GYLqnAQYJDRANMbHMQxJm2O91wkVZnVWD6yXWk3vGsERHJkZ7TM3Dacr1YrPdGPmsg12ZoHodr/4hsaZJNAVnTXw5WIg7IL1DyZJeTUbw1NQn2JCIjLXaurqAO7HqbtaGVvUxgbuO0d71s+9QXgfvHwm1/DKDiehq40eomAadkk3LADRcomzq67ivZcfHYx4SPB6JcoK1L7zgr6UEqWXENOVNscKt3yiYDKGaszqKzbh/MMTu1Frrr6Cu1tOoj/RayJpx3UwHLyl+uhl7Pz+3UANwuOo0WYirCKRjMAdi9cF0Hk3YSs+ePtzPQJxCAbsY5fs/wO9EJwTYh52kphWZPNUv2cEr6KEES9lPl5GMmcbOPpa/kD/HVnmqIeyp84ipEyrK14N6n8/IwbMr9CdQT2lPRnLMLOzOQ8fH344l0Ofio3/LSxf0uUxdVNHCMso/yBZgbXLQB9Bm6H7pkmVnqusjFlB3Z8ixQcxEuRvINeD3Uu0C0A8ZmKlm+Bkgi5egF16AoStg4TlCtVa+pncQm0VhvDk1mN+eiYjD10gL0R+FQ18ZQPP/Fz6HQJmnEgicoP4EMnO55k3IcCIDiqWPNfmFZbZ4pvpWNtMizdslXbZ1PyYG73YlaGgUEdYmhQVguM4flxMV0ejKF9kX6xpHCJuS822DWAkN+of/yYOO/iuiXKCuBZafYq3kd6sw5LZucFCVQ6AMTvUNh/hMIDR35shikBN8Mba0trDns5eBnjPOuidPFHfoCZImFJODiTurUsXv/9/BKPgye66UDk6Lx18saA68AlFlr/VvRbTbWQwh3cIcCL5iUkVv6RHUVnjP0VsVQgoy5LJvjnJZJ2SJqnK1GOPgJINfcWo89mGwFhQA0iKO0gYQWmWlVFddlTeB6S1+eks26gu7QnAJPooXMqEO67dLW2+lslOx7wZWQdSO1N+SYfpPQeZc+olTlARv1pC6ht6sRSjfC+5ZND3oBlDKhjKwqVgincSFw9ExwmplMX/0cvoJOaTYAgHtTf2Wikljl4JrsbvsES+/CM0z6i8ChwrHP7rVmfzt5//+fhsgnuzF3b0qBciibXcc2v65MXdVe0biaEunviQsjhiqpwx8lGH33gsMsvR+96cFvJNzEnTCkWyuy6ZNJU3EmZkfDwM+ZdbeOWuejIdHVD1NYcrf4EMTeVY4CMjNbTo6JFGl4bucGAs="}]},{"role":"user","content":[{"text":"What
+      summary (notes for whoever continues):**\n\n- **User''s favorite color: blue.**
+      The user asked me to remember this.\n- The user asked for a reply containing
+      only the color, and I answered: \"Blue\".\n- Nothing else has been discussed.
+      There are no open tasks or pending questions.","type":"compaction","signature":"CAIStQoKHggkGALyARdjb21wYWN0aW9uX3NpZ25hdHVyZV92MRIM5juS8htVSmu9SWZ7GgwJKj8uoCtfjmb8U2IiMBSnIdlG2ZXcLNuSr80LV4hDxpHx3t/2lT1ntlfp8e81JVMnLmm5NtY5yTmzpCU3jCrECW7iP6H25VEEO/zkxlSI9ojP5huaRYs4IKUcbILH2U9i2PUnVNDhJUzBmewAn41o7rc6rr4PFnD+ZxPybmvJRP7u4DwjXzHhbB29kTY1Okk8WuUGHYebPDJHtsnY0ZsSzN7+TRwtaVQzV3RdhWlYnkKXY35NjH64ILqJGrB+DBdnxthBLiiHvJ/sAuUEZd2++11qzmJSPiroNMsP3Pm5Vay8fDEqQU2Hqz0Al1+utd5hkMDs5gXMHG7Etg+iyawlvPT0f2Dc4tAEBMaCyAYGUTcBoLzLAOxGxA21e44piLVKt1a0S3d8UcH0ZNOXofBmuu3e8QmEJvHZhZEcAI0iAs4MaCrqMGRFHmIVDbwRFatrPtq4G+7yxliFbzEvzgKffUqtkv3ERuhalHJRjBfovwNvVDaWG/aRRErur/bztfawolHidjarr6TAnXxt/Rvg0i7BYDT0Xd8s/StzAAoyof8OQqGIzdmvQEzeAd4frqZqADghb72ebT39gXztyRn/PFLVtXxZtd7NV5dUXo5zuOIDBvHxh/mj27ZggaPqENML5gNXNIqxaVlWRaOpPGcPvUU1Cik0GaZxNfSAGmxAce2Hprgh84aBN72w+ClPuMImEYJSBbUHEvTaNBzxrxd0g3csAXoZw1GIOtL0m5iVr34Xp1cenR5fya3gbqlR8bs1I1MfRKwqsCntggSnZ/En9OKOOfxSdPNHDMoh3IhGx5fxg1MgULMThMGw+TICwqNkiLBCroJb/sPvXenL7rWpeWttPsDVEZy2n0O7WUOLqMSblR3nSvfUkXtiP2zdRL7lhNTF5Sj3IWjKBDb8OY3hogu4odiJWHr/2dK3WJwROWQ+j2kST604BX+UXfGGdA+lAYtOP/5oXhu3RLPnSf3nRUHmmLyLZham/G8MG8htzjvJH7Akv6DGtT8ZuSHB++U1xf/Cyt5DoDKscKJizPbgcCOwzDGY4M6Rb6y2Cqp8WvgNGgURtlRjFvNlex+NBUujoRc9WNS1wgtpBHtf1vSe4NEOFk3a0e0znuo2SHF5NH5hnYLmMc+vYacXmM6nPIb5ViGG/39gGfqc9GfsbUtjYG4J6T1d21K/EEBMDnvSRLQ6ipyL9tH1hHZEafsUFGolITABdPZqs7osTH8xqhYRRGdd95lXNXbZJcs+BP9aQm3TwSr61o0oDhijzEjbGfPpEkpJnVuXG5PUjk3XadEroYdePdODqbTp4yM81TityP9ddT3NnTHQNtZwykfeWVZAJLgR4+1aghrzhdrJo95LHZp7ATXuYw0qYte5Ph47cqCj4Tj8TpaULDH0WCCRor/RzpJQm3VMqNdBdcUVgpkXfH804SlRbkFN4wORjfNg/r9FN212Krz4KNysz8Qdm5P+b4+T93K45HQJlu/GSmRMZNjjL5jqfS1TalxFS/56qetkmajF2upTWALr4MJ8JvdTaxHtnK+gb1rLV9mwkbAjDQKMwcSOr4S5ai4pSgTkPFPd48kUU7S2DjLNgFH2m5nkH7OQwRSBQir//Yag35tjlgpa1BT9RbsTk+XdE6Nh+03SG3HgdRKIUea1mp3vgx1POv1gAtS4CacoBW3iM58zsZXZbDfxYJ2tchTwQjL5rc1Sou58GAs="}]},{"role":"user","content":[{"text":"What
       is my favorite color? Reply with just the color.","type":"text"}]}],"model":"claude-opus-5-5","stream":true}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - compact-2026-09-04
       anthropic-version:
@@ -255,13 +257,13 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '2349'
+      - '2344'
       content-type:
       - application/json
       host:
       - api.anthropic.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -271,7 +273,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -279,7 +281,7 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - NOT_GIVEN
     method: POST
@@ -288,7 +290,7 @@ interactions:
     body:
       string: 'event: message_start
 
-        data: {"type":"message_start","message":{"model":"claude-opus-5-5","id":"msg_011Ci1v7bNLhWteBxGzCG6ZV","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":152,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":5,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}      }
+        data: {"type":"message_start","message":{"model":"claude-opus-5-5","id":"msg_011CiF4Kyd7XKL7ZKdZvcJju","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":150,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":5,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}         }
 
 
         event: content_block_start
@@ -303,22 +305,22 @@ interactions:
 
         event: content_block_delta
 
-        data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Blue"}            }
+        data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Blue"}          }
 
 
         event: content_block_stop
 
-        data: {"type":"content_block_stop","index":0         }
+        data: {"type":"content_block_stop","index":0     }
 
 
         event: message_delta
 
-        data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":152,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":5,"output_tokens_details":{"thinking_tokens":0},"iterations":[{"input_tokens":152,"output_tokens":5,"cache_read_input_tokens":0,"cache_creation_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"type":"message"}]}       }
+        data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":150,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":5,"output_tokens_details":{"thinking_tokens":0},"iterations":[{"input_tokens":150,"output_tokens":5,"cache_read_input_tokens":0,"cache_creation_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"type":"message"}]}               }
 
 
         event: message_stop
 
-        data: {"type":"message_stop"             }
+        data: {"type":"message_stop" }
 
 
         '
@@ -332,25 +334,25 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-12-14T16:15:19Z'
+      - '2026-12-21T14:50:45Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-12-14T16:15:19Z'
+      - '2026-12-21T14:50:45Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:15:19Z'
+      - '2026-12-21T14:50:45Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-12-14T16:15:19Z'
+      - '2026-12-21T14:50:45Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cache-control:
@@ -358,33 +360,34 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e81b12a8b378a-YYZ
+      - a6d7b3708f9ff3d6-YYZ
       connection:
       - keep-alive
       content-length:
-      - '1488'
+      - '1481'
       content-security-policy:
       - default-src 'none'; frame-ancestors 'none'
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 14 Dec 2026 16:15:19 GMT
+      - Mon, 21 Dec 2026 14:50:45 GMT
       request-id:
-      - req_011Ci1v7bEuG6xHXR8X8C1ES
+      - req_011CiF4KyQxkoV6176bGPMA3
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=72
+      - x-originResponse;dur=90
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-cb524b3cba77eaffe66be1b296073298-0beb2962840d4c60-01
+      - 00-33169c7cdeaecd53a457407c508cda10-269fd981a1c08768-01
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

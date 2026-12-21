@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.68.0
+      - OpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-raw-response:
       - 'true'
       x-stainless-read-timeout:
@@ -36,13 +36,13 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-Ev2zW0Kod78VlUOEd5H7Nw9gLLzZY\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1797264902,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-ExZqxULNW4pMgzULWJf4EPjTFXbE6\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1797867879,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"24\",\n        \"refusal\": null,\n
         \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
@@ -63,7 +63,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e814359bc1437-YYZ
+      - a6d802626a725574-YYZ
       connection:
       - keep-alive
       content-length:
@@ -71,9 +71,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:03 GMT
+      - Mon, 21 Dec 2026 15:44:39 GMT
       openai-processing-ms:
-      - '1159'
+      - '519'
       openai-version:
       - '2020-10-01'
       server:
@@ -95,19 +95,20 @@ interactions:
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179999997'
+      - '179985366'
       x-ratelimit-reset-requests:
       - 2ms
       x-ratelimit-reset-tokens:
-      - 0s
+      - 4ms
       x-request-id:
-      - req_d63d350974dd4e64a4d6ddce00e15a54
+      - req_533bd39b7b58401493cdff588114442e
       x-sd-band:
       - '0'
       x-sd-route-type:
       - '1'
       x-sd-routed-to:
-      - u63
+      - u62
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

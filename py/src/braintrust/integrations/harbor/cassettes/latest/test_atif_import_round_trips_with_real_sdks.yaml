@@ -5,7 +5,7 @@ interactions:
       Accept:
       - '*/*'
       Accept-Encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       Connection:
       - keep-alive
       Content-Length:
@@ -34,7 +34,7 @@ interactions:
       - '376'
       Content-Security-Policy:
       - 'script-src ''self'' ''unsafe-eval'' ''wasm-unsafe-eval'' ''strict-dynamic''
-        ''nonce-NDRjMDZlNDYtMGUzMy00YWVmLTg5ZTAtOTg2NmNhMDlhZDE3''  *.js.stripe.com
+        ''nonce-MTYwZWI4N2ItZGE3MC00MGU3LTkyY2EtN2NlYjBlMzQwYTk5''  *.js.stripe.com
         js.stripe.com maps.googleapis.com ; style-src ''self'' ''unsafe-inline'' *.braintrust.dev
         btcm6qilbbhv4yi1.public.blob.vercel-storage.com fonts.googleapis.com www.gstatic.com
         d4tuoctqmanu0.cloudfront.net; font-src ''self'' data: fonts.gstatic.com btcm6qilbbhv4yi1.public.blob.vercel-storage.com
@@ -46,7 +46,7 @@ interactions:
       Content-Type:
       - application/json; charset=utf-8
       Date:
-      - Mon, 07 Dec 2026 19:41:59 GMT
+      - Mon, 21 Dec 2026 15:45:16 GMT
       Etag:
       - '"13vsc5ye8flag"'
       Reporting-Endpoints:
@@ -69,11 +69,11 @@ interactions:
       X-Matched-Path:
       - /api/apikey/login
       X-Nonce:
-      - NDRjMDZlNDYtMGUzMy00YWVmLTg5ZTAtOTg2NmNhMDlhZDE3
+      - MTYwZWI4N2ItZGE3MC00MGU3LTkyY2EtN2NlYjBlMzQwYTk5
       X-Vercel-Cache:
       - MISS
       X-Vercel-Id:
-      - yul1::iad1::rzpmm-1796672519444-7409a84bd343
+      - yul1::iad1::rjjn7-1797867916551-a8b4e28e73a7
     status:
       code: 200
       message: OK
@@ -83,7 +83,7 @@ interactions:
       Accept:
       - '*/*'
       Accept-Encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       Connection:
       - keep-alive
       Content-Length:
@@ -96,12 +96,12 @@ interactions:
     uri: https://api.braintrust.dev/v1/project
   response:
     body:
-      string: '{"id":"421f9aac-f189-48c8-b63e-5cf9fcbbe087","org_id":"5abfae3a-7aa7-4653-a9c8-b3efcb18f584","name":"python-sdk-harbor-tests","description":null,"created":"2026-11-16T16:13:03.436Z","deleted_at":null,"user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b","settings":null}'
+      string: '{"id":"65107ba6-d96f-463a-8707-b231e972311f","org_id":"5abfae3a-7aa7-4653-a9c8-b3efcb18f584","name":"python-sdk-harbor-tests","description":null,"created":"2026-12-21T15:05:48.325Z","deleted_at":null,"user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b","settings":null}'
     headers:
       Access-Control-Allow-Credentials:
       - 'true'
       Access-Control-Expose-Headers:
-      - x-bt-cursor,x-bt-found-existing,x-bt-query-plan,x-bt-api-duration-ms,x-bt-brainstore-duration-ms,x-bt-count,x-bt-internal-trace-id,x-bt-error-origin,x-bt-used-endpoint,x-bt-overflow-url
+      - x-bt-cursor,x-bt-found-existing,x-bt-query-plan,x-bt-api-duration-ms,x-bt-brainstore-duration-ms,x-bt-count,x-bt-internal-trace-id,x-bt-error-origin,x-bt-used-endpoint,x-bt-overflow-url,x-bt-xact-id
       Cache-Control:
       - no-store, no-cache, must-revalidate, proxy-revalidate
       Connection:
@@ -109,9 +109,9 @@ interactions:
       Content-Type:
       - application/json; charset=utf-8
       Date:
-      - Mon, 07 Dec 2026 19:41:59 GMT
+      - Mon, 21 Dec 2026 15:45:17 GMT
       ETag:
-      - W/"109-89QbHj6NeqOawSaWSwB534cG1E8"
+      - W/"109-n3QUHrHB5xDHQyPU3jXNmAT5U0U"
       Expires:
       - '0'
       Strict-Transport-Security:
@@ -123,9 +123,9 @@ interactions:
       Vary:
       - Origin, Accept-Encoding
       Via:
-      - 1.1 7293b56f3a0eb541aadcbcaa0146d528.cloudfront.net (CloudFront)
+      - 1.1 36c050103b969d83a8b90ba7cba12542.cloudfront.net (CloudFront)
       X-Amz-Cf-Id:
-      - POzlgnPWWMoOcJSabtndxOu6Kp5vjCy8FC_vxMBn9uvbab2HTfGnjA==
+      - ne49HCqNgat4_UPeII5UNVI3q5JS1PT5HbCYUcD-lYYswRhKvjLROA==
       X-Amz-Cf-Pop:
       - YTO50-P2
       X-Cache:
@@ -138,13 +138,13 @@ interactions:
       code: 200
       message: OK
 - request:
-    body: '{"project_id": "421f9aac-f189-48c8-b63e-5cf9fcbbe087", "ensure_new": false,
+    body: '{"project_id": "65107ba6-d96f-463a-8707-b231e972311f", "ensure_new": false,
       "name": "harbor-atif-import", "public": false}'
     headers:
       Accept:
       - '*/*'
       Accept-Encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       Connection:
       - keep-alive
       Content-Length:
@@ -157,12 +157,12 @@ interactions:
     uri: https://api.braintrust.dev/v1/experiment
   response:
     body:
-      string: '{"id":"e816579d-f06c-4dc6-8cea-16c8405ba05a","project_id":"421f9aac-f189-48c8-b63e-5cf9fcbbe087","name":"harbor-atif-import","description":null,"created":"2026-11-16T16:13:03.595Z","repo_info":null,"commit":null,"base_exp_id":null,"deleted_at":null,"dataset_id":null,"dataset_version":null,"internal_metadata":null,"parameters_id":null,"parameters_version":null,"public":false,"user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b","metadata":null,"tags":null}'
+      string: '{"id":"442b1ba0-c50c-4970-8ced-d1c5933affeb","project_id":"65107ba6-d96f-463a-8707-b231e972311f","name":"harbor-atif-import","description":null,"created":"2026-12-21T15:05:48.463Z","repo_info":null,"commit":null,"base_exp_id":null,"deleted_at":null,"dataset_id":null,"dataset_version":null,"internal_metadata":null,"parameters_id":null,"parameters_version":null,"public":false,"user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b","metadata":null,"tags":null}'
     headers:
       Access-Control-Allow-Credentials:
       - 'true'
       Access-Control-Expose-Headers:
-      - x-bt-cursor,x-bt-found-existing,x-bt-query-plan,x-bt-api-duration-ms,x-bt-brainstore-duration-ms,x-bt-count,x-bt-internal-trace-id,x-bt-error-origin,x-bt-used-endpoint,x-bt-overflow-url
+      - x-bt-cursor,x-bt-found-existing,x-bt-query-plan,x-bt-api-duration-ms,x-bt-brainstore-duration-ms,x-bt-count,x-bt-internal-trace-id,x-bt-error-origin,x-bt-used-endpoint,x-bt-overflow-url,x-bt-xact-id
       Cache-Control:
       - no-store, no-cache, must-revalidate, proxy-revalidate
       Connection:
@@ -170,9 +170,9 @@ interactions:
       Content-Type:
       - application/json; charset=utf-8
       Date:
-      - Mon, 07 Dec 2026 19:41:59 GMT
+      - Mon, 21 Dec 2026 15:45:17 GMT
       ETag:
-      - W/"1c6-do+DFSFdQqIQKDoD9Gq9mD94aR4"
+      - W/"1c6-qQIrMegQPUmhJoOftXOoljt/fjk"
       Expires:
       - '0'
       Strict-Transport-Security:
@@ -184,9 +184,9 @@ interactions:
       Vary:
       - Origin, Accept-Encoding
       Via:
-      - 1.1 7293b56f3a0eb541aadcbcaa0146d528.cloudfront.net (CloudFront)
+      - 1.1 36c050103b969d83a8b90ba7cba12542.cloudfront.net (CloudFront)
       X-Amz-Cf-Id:
-      - UKl8vw028SM4dESxFQ3jCClcaH_CkXlr-V5CT3nUbdQ21GehLW9bqA==
+      - D39ndPhuJLuXRBkaL9clGbXgBBl-F7lkzUCbjYwiUv_xc1ylYmnTyw==
       X-Amz-Cf-Pop:
       - YTO50-P2
       X-Cache:
@@ -202,7 +202,7 @@ interactions:
       Accept:
       - '*/*'
       Accept-Encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       Connection:
       - keep-alive
       User-Agent:
@@ -211,12 +211,12 @@ interactions:
     uri: https://api.braintrust.dev/version
   response:
     body:
-      string: '{"version":"2.26.0","date_version":"20261207","ff_version":181,"commit":"863f0358ec2c383d23adaa6a1e1638a3b83049ee","deployment_mode":"local","deployment_type":"custom","use_gateway":true,"loop_runtime_enabled":true,"brainstore_default":"force","brainstore_can_contain_row_refs":true,"skip_pg_config":"all","has_realtime_wal_bucket":true,"brainstore_wal_footer_version":"v3","brainstore_wal_use_efficient_format":true,"has_logs2":true,"brainstore_export_enabled":true,"js":true,"universal":true,"code_execution":true,"control_plane_telemetry":["status","memprof","usage","logs","metrics","traces"]}'
+      string: '{"version":"2.29.0","date_version":"20261220","ff_version":226,"commit":"b7cb469990938652d806e7f47e901233c0f8ee77","deployment_mode":"local","deployment_type":"custom","use_gateway":true,"loop_runtime_enabled":true,"brainstore_default":"force","brainstore_can_contain_row_refs":true,"skip_pg_config":"all","has_realtime_wal_bucket":true,"brainstore_wal_footer_version":"v3","brainstore_wal_use_efficient_format":true,"has_logs2":true,"brainstore_export_enabled":true,"js":true,"universal":true,"code_execution":true,"control_plane_telemetry":["status","memprof","usage","logs","metrics","traces"]}'
     headers:
       Access-Control-Allow-Credentials:
       - 'true'
       Access-Control-Expose-Headers:
-      - x-bt-cursor,x-bt-found-existing,x-bt-query-plan,x-bt-api-duration-ms,x-bt-brainstore-duration-ms,x-bt-count,x-bt-internal-trace-id,x-bt-error-origin,x-bt-used-endpoint,x-bt-overflow-url
+      - x-bt-cursor,x-bt-found-existing,x-bt-query-plan,x-bt-api-duration-ms,x-bt-brainstore-duration-ms,x-bt-count,x-bt-internal-trace-id,x-bt-error-origin,x-bt-used-endpoint,x-bt-overflow-url,x-bt-xact-id
       Cache-Control:
       - no-store, no-cache, must-revalidate, proxy-revalidate
       Connection:
@@ -226,9 +226,9 @@ interactions:
       Content-Type:
       - application/json; charset=utf-8
       Date:
-      - Mon, 07 Dec 2026 19:41:59 GMT
+      - Mon, 21 Dec 2026 15:45:17 GMT
       ETag:
-      - W/"255-dArA5XU9fs28BHLIkGDTnt27ZyU"
+      - W/"255-wv8WRMkazc7DSFA5l/QUE3LzVV0"
       Expires:
       - '0'
       Strict-Transport-Security:
@@ -238,9 +238,9 @@ interactions:
       Vary:
       - Origin
       Via:
-      - 1.1 4f3eaee3896fb5ad2377261bd0d773c8.cloudfront.net (CloudFront)
+      - 1.1 e6bfe249d47d39a52673337cf444c9ce.cloudfront.net (CloudFront)
       X-Amz-Cf-Id:
-      - 9gDiLBiEATbU_4IuN_eZqwl93b5f6JovXUe7tpOjknVlv_YM0ygAKQ==
+      - HJDpJwfaQde4oDmW-33-DMY0FEpIuksbuyIMqOuET6CuXsT9xs7LTw==
       X-Amz-Cf-Pop:
       - YTO50-P2
       X-Cache:
@@ -252,15 +252,15 @@ interactions:
     body: '{"rows": [{"context": {"caller_filename": "[REDACTED_PATH]", "caller_functionname":
       "pytest_pyfunc_call", "caller_lineno": 187, "span_origin": {"instrumentation":
       {"name": "braintrust-python-logger"}, "name": "braintrust.sdk.python", "version":
-      "0.55.0"}}, "created": "2026-12-07T19:41:59.230204+00:00", "experiment_id":
-      "e816579d-f06c-4dc6-8cea-16c8405ba05a", "id": "c7a87986-0192-5f40-9ac0-a535810f1fe7",
-      "metrics": {"end": 1767225603.0, "start": 1767225600.0}, "root_span_id": "37ad630219d92a619fbef671e821a619",
+      "0.58.0"}}, "created": "2026-12-21T15:45:16.305110+00:00", "experiment_id":
+      "442b1ba0-c50c-4970-8ced-d1c5933affeb", "id": "c7a87986-0192-5f40-9ac0-a535810f1fe7",
+      "metrics": {"end": 1767225603.0, "start": 1767225600.0}, "root_span_id": "01a299474c1171e68636f1b9d8b86d48",
       "span_attributes": {"exec_counter": 1, "name": "agent_execution", "type": "task"},
-      "span_id": "adf113ff53f4524c", "span_parents": null},{"context": {"caller_filename":
+      "span_id": "6b7401acdcbd2b2c", "span_parents": null},{"context": {"caller_filename":
       "[REDACTED_PATH]", "caller_functionname": "pytest_pyfunc_call", "caller_lineno":
       187, "span_origin": {"instrumentation": {"name": "braintrust.plugin.harbor"},
-      "name": "braintrust.sdk.python", "version": "0.55.0"}}, "created": "2026-12-07T19:41:59.231110+00:00",
-      "experiment_id": "e816579d-f06c-4dc6-8cea-16c8405ba05a", "id": "7eb93a96-dfea-5318-bfff-63cf37ce89c6",
+      "name": "braintrust.sdk.python", "version": "0.58.0"}}, "created": "2026-12-21T15:45:16.306853+00:00",
+      "experiment_id": "442b1ba0-c50c-4970-8ced-d1c5933affeb", "id": "7eb93a96-dfea-5318-bfff-63cf37ce89c6",
       "input": [{"content": "What is 2+2?", "role": "user"}], "metadata": {"model":
       "gpt-4o-mini", "provider": "openai", "tools": [{"function": {"name": "calculator",
       "parameters": {"type": "object"}}, "type": "function"}]}, "metrics": {"completion_tokens":
@@ -268,22 +268,22 @@ interactions:
       1767225601.0, "tokens": 14}, "output": {"content": "I''ll calculate it.", "role":
       "assistant", "tool_calls": [{"function": {"arguments": "{\"expression\": \"2+2\"}",
       "name": "calculator"}, "id": "call_1", "type": "function"}]}, "root_span_id":
-      "37ad630219d92a619fbef671e821a619", "span_attributes": {"exec_counter": 2, "name":
-      "chat.completions.create", "type": "llm"}, "span_id": "17073872e9c4d68a", "span_parents":
-      ["adf113ff53f4524c"]},{"context": {"caller_filename": "[REDACTED_PATH]", "caller_functionname":
+      "01a299474c1171e68636f1b9d8b86d48", "span_attributes": {"exec_counter": 2, "name":
+      "chat.completions.create", "type": "llm"}, "span_id": "2e126625d98f8b8e", "span_parents":
+      ["6b7401acdcbd2b2c"]},{"context": {"caller_filename": "[REDACTED_PATH]", "caller_functionname":
       "pytest_pyfunc_call", "caller_lineno": 187, "span_origin": {"instrumentation":
       {"name": "braintrust.plugin.harbor"}, "name": "braintrust.sdk.python", "version":
-      "0.55.0"}}, "created": "2026-12-07T19:41:59.231220+00:00", "experiment_id":
-      "e816579d-f06c-4dc6-8cea-16c8405ba05a", "id": "b134c10f-7dc4-543a-9707-fa9af07dbbe8",
+      "0.58.0"}}, "created": "2026-12-21T15:45:16.306996+00:00", "experiment_id":
+      "442b1ba0-c50c-4970-8ced-d1c5933affeb", "id": "b134c10f-7dc4-543a-9707-fa9af07dbbe8",
       "input": {"expression": "2+2"}, "metadata": {"tool_call_id": "call_1"}, "metrics":
       {"end": 1767225602.0, "start": 1767225601.0}, "output": "4", "root_span_id":
-      "37ad630219d92a619fbef671e821a619", "span_attributes": {"exec_counter": 3, "name":
-      "calculator", "type": "tool"}, "span_id": "011e089d75e14b6c", "span_parents":
-      ["adf113ff53f4524c"]},{"context": {"caller_filename": "[REDACTED_PATH]", "caller_functionname":
+      "01a299474c1171e68636f1b9d8b86d48", "span_attributes": {"exec_counter": 3, "name":
+      "calculator", "type": "tool"}, "span_id": "400ad55f4be52074", "span_parents":
+      ["6b7401acdcbd2b2c"]},{"context": {"caller_filename": "[REDACTED_PATH]", "caller_functionname":
       "pytest_pyfunc_call", "caller_lineno": 187, "span_origin": {"instrumentation":
       {"name": "braintrust.plugin.harbor"}, "name": "braintrust.sdk.python", "version":
-      "0.55.0"}}, "created": "2026-12-07T19:41:59.231506+00:00", "experiment_id":
-      "e816579d-f06c-4dc6-8cea-16c8405ba05a", "id": "a2713e08-b2cb-5762-99d7-be29120f9880",
+      "0.58.0"}}, "created": "2026-12-21T15:45:16.307064+00:00", "experiment_id":
+      "442b1ba0-c50c-4970-8ced-d1c5933affeb", "id": "a2713e08-b2cb-5762-99d7-be29120f9880",
       "input": [{"content": "What is 2+2?", "role": "user"}, {"content": "I''ll calculate
       it.", "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"expression\":
       \"2+2\"}", "name": "calculator"}, "id": "call_1", "type": "function"}]}, {"content":
@@ -292,14 +292,14 @@ interactions:
       {"type": "object"}}, "type": "function"}]}, "metrics": {"completion_tokens":
       5, "end": 1767225603.0, "prompt_tokens": 15, "start": 1767225602.0, "tokens":
       20}, "output": {"content": "The answer is 4.", "role": "assistant"}, "root_span_id":
-      "37ad630219d92a619fbef671e821a619", "span_attributes": {"exec_counter": 4, "name":
-      "chat.completions.create", "type": "llm"}, "span_id": "e499003c9323f18e", "span_parents":
-      ["adf113ff53f4524c"]}], "api_version": 2}'
+      "01a299474c1171e68636f1b9d8b86d48", "span_attributes": {"exec_counter": 4, "name":
+      "chat.completions.create", "type": "llm"}, "span_id": "f90abf7c1bf09765", "span_parents":
+      ["6b7401acdcbd2b2c"]}], "api_version": 2}'
     headers:
       Accept:
       - '*/*'
       Accept-Encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       Connection:
       - keep-alive
       Content-Length:
@@ -310,12 +310,12 @@ interactions:
     uri: https://api.braintrust.dev/logs3
   response:
     body:
-      string: '{"ids":["c7a87986-0192-5f40-9ac0-a535810f1fe7","7eb93a96-dfea-5318-bfff-63cf37ce89c6","b134c10f-7dc4-543a-9707-fa9af07dbbe8","a2713e08-b2cb-5762-99d7-be29120f9880"],"xact_id":"1000198338983233138"}'
+      string: '{"ids":["c7a87986-0192-5f40-9ac0-a535810f1fe7","7eb93a96-dfea-5318-bfff-63cf37ce89c6","b134c10f-7dc4-543a-9707-fa9af07dbbe8","a2713e08-b2cb-5762-99d7-be29120f9880"],"xact_id":"1000198417324771338"}'
     headers:
       Access-Control-Allow-Credentials:
       - 'true'
       Access-Control-Expose-Headers:
-      - x-bt-cursor,x-bt-found-existing,x-bt-query-plan,x-bt-api-duration-ms,x-bt-brainstore-duration-ms,x-bt-count,x-bt-internal-trace-id,x-bt-error-origin,x-bt-used-endpoint,x-bt-overflow-url
+      - x-bt-cursor,x-bt-found-existing,x-bt-query-plan,x-bt-api-duration-ms,x-bt-brainstore-duration-ms,x-bt-count,x-bt-internal-trace-id,x-bt-error-origin,x-bt-used-endpoint,x-bt-overflow-url,x-bt-xact-id
       Cache-Control:
       - no-store, no-cache, must-revalidate, proxy-revalidate
       Connection:
@@ -323,9 +323,9 @@ interactions:
       Content-Type:
       - application/json; charset=utf-8
       Date:
-      - Mon, 07 Dec 2026 19:42:00 GMT
+      - Mon, 21 Dec 2026 15:45:17 GMT
       ETag:
-      - W/"c5-MeCY7OYItHjRf1O5Zyx7Xy0jJN0"
+      - W/"c5-hXNAMPHxrPrgBOsWLbV9lDE5Rw4"
       Expires:
       - '0'
       Strict-Transport-Security:
@@ -337,9 +337,9 @@ interactions:
       Vary:
       - Origin, Accept-Encoding
       Via:
-      - 1.1 4f3eaee3896fb5ad2377261bd0d773c8.cloudfront.net (CloudFront)
+      - 1.1 e6bfe249d47d39a52673337cf444c9ce.cloudfront.net (CloudFront)
       X-Amz-Cf-Id:
-      - JNUlJdS7hUsWnqBhs5xgEe_ZblisxWJ9s4G-uRvRkhCre-WP3o2HNw==
+      - vokyhQEP-XuFKMHX7sp8V0cxO-cuueYMAoy5n-lTuJZH1SXAhfszrg==
       X-Amz-Cf-Pop:
       - YTO50-P2
       X-Cache:
@@ -355,7 +355,7 @@ interactions:
       Accept:
       - '*/*'
       Accept-Encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       Connection:
       - keep-alive
       Content-Length:
@@ -365,21 +365,21 @@ interactions:
       User-Agent:
       - python-requests/2.34.2
     method: POST
-    uri: https://api.braintrust.dev/v1/experiment/e816579d-f06c-4dc6-8cea-16c8405ba05a/fetch
+    uri: https://api.braintrust.dev/v1/experiment/442b1ba0-c50c-4970-8ced-d1c5933affeb/fetch
   response:
     body:
-      string: '{"events":[{"_pagination_key":"p07716649715130040323","_xact_id":"1000198338983233138","audit_data":[{"_xact_id":"1000198338983233138","audit_data":{"action":"upsert"},"metadata":{"user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b"},"source":"api"}],"classifications":null,"comments":null,"context":{"caller_filename":"[REDACTED_PATH]","caller_functionname":"pytest_pyfunc_call","caller_lineno":187,"span_origin":{"instrumentation":{"name":"braintrust.plugin.harbor"},"name":"braintrust.sdk.python","version":"0.55.0"}},"created":"2026-12-07T19:41:59.231Z","error":null,"expected":null,"experiment_id":"e816579d-f06c-4dc6-8cea-16c8405ba05a","facets":null,"id":"a2713e08-b2cb-5762-99d7-be29120f9880","input":[{"content":"What
+      string: '{"events":[{"_pagination_key":"p07721773731576479747","_xact_id":"1000198417169519247","audit_data":[{"_xact_id":"1000198417169519247","audit_data":{"action":"upsert"},"metadata":{"user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b"},"source":"api"}],"classifications":null,"comments":null,"context":{"caller_filename":"[REDACTED_PATH]","caller_functionname":"pytest_pyfunc_call","caller_lineno":187,"span_origin":{"instrumentation":{"name":"braintrust.plugin.harbor"},"name":"braintrust.sdk.python","version":"0.58.0"}},"created":"2026-12-21T15:05:47.762Z","error":null,"expected":null,"experiment_id":"442b1ba0-c50c-4970-8ced-d1c5933affeb","facets":null,"id":"a2713e08-b2cb-5762-99d7-be29120f9880","input":[{"content":"What
         is 2+2?","role":"user"},{"content":"I''ll calculate it.","role":"assistant","tool_calls":[{"function":{"arguments":"{\"expression\":
-        \"2+2\"}","name":"calculator"},"id":"call_1","type":"function"}]},{"content":"4","role":"tool","tool_call_id":"call_1"}],"is_root":false,"metadata":{"model":"gpt-4o-mini","provider":"openai","tools":[{"function":{"name":"calculator","parameters":{"type":"object"}},"type":"function"}]},"metrics":{"completion_tokens":5,"duration":1,"end":1767225603,"prompt_tokens":15,"start":1767225602,"tokens":20},"origin":null,"output":{"content":"The
-        answer is 4.","role":"assistant"},"project_id":"421f9aac-f189-48c8-b63e-5cf9fcbbe087","root_span_id":"37ad630219d92a619fbef671e821a619","scores":null,"span_attributes":{"created_by_api_key_id":"607d8072-e7a7-48d9-a326-de588dc07bf0","created_by_user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b","exec_counter":4,"name":"chat.completions.create","type":"llm"},"span_id":"e499003c9323f18e","span_parents":["adf113ff53f4524c"],"tags":null},{"_pagination_key":"p07716649715130040322","_xact_id":"1000198338983233138","audit_data":[{"_xact_id":"1000198338983233138","audit_data":{"action":"upsert"},"metadata":{"user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b"},"source":"api"}],"classifications":null,"comments":null,"context":{"caller_filename":"[REDACTED_PATH]","caller_functionname":"pytest_pyfunc_call","caller_lineno":187,"span_origin":{"instrumentation":{"name":"braintrust.plugin.harbor"},"name":"braintrust.sdk.python","version":"0.55.0"}},"created":"2026-12-07T19:41:59.231Z","error":null,"expected":null,"experiment_id":"e816579d-f06c-4dc6-8cea-16c8405ba05a","facets":null,"id":"b134c10f-7dc4-543a-9707-fa9af07dbbe8","input":{"expression":"2+2"},"is_root":false,"metadata":{"tool_call_id":"call_1"},"metrics":{"duration":1,"end":1767225602,"start":1767225601},"origin":null,"output":"4","project_id":"421f9aac-f189-48c8-b63e-5cf9fcbbe087","root_span_id":"37ad630219d92a619fbef671e821a619","scores":null,"span_attributes":{"created_by_api_key_id":"607d8072-e7a7-48d9-a326-de588dc07bf0","created_by_user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b","exec_counter":3,"name":"calculator","type":"tool"},"span_id":"011e089d75e14b6c","span_parents":["adf113ff53f4524c"],"tags":null},{"_pagination_key":"p07716649715130040321","_xact_id":"1000198338983233138","audit_data":[{"_xact_id":"1000198338983233138","audit_data":{"action":"upsert"},"metadata":{"user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b"},"source":"api"}],"classifications":null,"comments":null,"context":{"caller_filename":"[REDACTED_PATH]","caller_functionname":"pytest_pyfunc_call","caller_lineno":187,"span_origin":{"instrumentation":{"name":"braintrust.plugin.harbor"},"name":"braintrust.sdk.python","version":"0.55.0"}},"created":"2026-12-07T19:41:59.231Z","error":null,"expected":null,"experiment_id":"e816579d-f06c-4dc6-8cea-16c8405ba05a","facets":null,"id":"7eb93a96-dfea-5318-bfff-63cf37ce89c6","input":[{"content":"What
+        \"2+2\"}","name":"calculator"},"id":"call_1","type":"function"}]},{"content":"4","role":"tool","tool_call_id":"call_1"}],"is_root":false,"metadata":{"model":"gpt-4o-mini","provider":"openai","tools":[{"function":{"name":"calculator","parameters":{"type":"object"}},"type":"function"}]},"metrics":{"completion_tokens":5,"duration":1,"end":1767225603,"estimated_cost":0.0000052500000000000006,"prompt_tokens":15,"start":1767225602,"tokens":20},"origin":null,"output":{"content":"The
+        answer is 4.","role":"assistant"},"project_id":"65107ba6-d96f-463a-8707-b231e972311f","root_span_id":"01a2992327f1708aa76a2f2e60734ed7","scores":null,"span_attributes":{"created_by_api_key_id":"607d8072-e7a7-48d9-a326-de588dc07bf0","created_by_user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b","exec_counter":4,"name":"chat.completions.create","type":"llm"},"span_id":"d5634e5be5fe06f4","span_parents":["2be4e1e729cc9c99"],"tags":null},{"_pagination_key":"p07721773731576479746","_xact_id":"1000198417169519247","audit_data":[{"_xact_id":"1000198417169519247","audit_data":{"action":"upsert"},"metadata":{"user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b"},"source":"api"}],"classifications":null,"comments":null,"context":{"caller_filename":"[REDACTED_PATH]","caller_functionname":"pytest_pyfunc_call","caller_lineno":187,"span_origin":{"instrumentation":{"name":"braintrust.plugin.harbor"},"name":"braintrust.sdk.python","version":"0.58.0"}},"created":"2026-12-21T15:05:47.762Z","error":null,"expected":null,"experiment_id":"442b1ba0-c50c-4970-8ced-d1c5933affeb","facets":null,"id":"b134c10f-7dc4-543a-9707-fa9af07dbbe8","input":{"expression":"2+2"},"is_root":false,"metadata":{"tool_call_id":"call_1"},"metrics":{"duration":1,"end":1767225602,"start":1767225601},"origin":null,"output":"4","project_id":"65107ba6-d96f-463a-8707-b231e972311f","root_span_id":"01a2992327f1708aa76a2f2e60734ed7","scores":null,"span_attributes":{"created_by_api_key_id":"607d8072-e7a7-48d9-a326-de588dc07bf0","created_by_user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b","exec_counter":3,"name":"calculator","type":"tool"},"span_id":"3aa54f4055d6697f","span_parents":["2be4e1e729cc9c99"],"tags":null},{"_pagination_key":"p07721773731576479745","_xact_id":"1000198417169519247","audit_data":[{"_xact_id":"1000198417169519247","audit_data":{"action":"upsert"},"metadata":{"user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b"},"source":"api"}],"classifications":null,"comments":null,"context":{"caller_filename":"[REDACTED_PATH]","caller_functionname":"pytest_pyfunc_call","caller_lineno":187,"span_origin":{"instrumentation":{"name":"braintrust.plugin.harbor"},"name":"braintrust.sdk.python","version":"0.58.0"}},"created":"2026-12-21T15:05:47.762Z","error":null,"expected":null,"experiment_id":"442b1ba0-c50c-4970-8ced-d1c5933affeb","facets":null,"id":"7eb93a96-dfea-5318-bfff-63cf37ce89c6","input":[{"content":"What
         is 2+2?","role":"user"}],"is_root":false,"metadata":{"model":"gpt-4o-mini","provider":"openai","tools":[{"function":{"name":"calculator","parameters":{"type":"object"}},"type":"function"}]},"metrics":{"completion_tokens":4,"duration":1,"end":1767225602,"estimated_cost":0.001,"prompt_tokens":10,"start":1767225601,"tokens":14},"origin":null,"output":{"content":"I''ll
         calculate it.","role":"assistant","tool_calls":[{"function":{"arguments":"{\"expression\":
-        \"2+2\"}","name":"calculator"},"id":"call_1","type":"function"}]},"project_id":"421f9aac-f189-48c8-b63e-5cf9fcbbe087","root_span_id":"37ad630219d92a619fbef671e821a619","scores":null,"span_attributes":{"created_by_api_key_id":"607d8072-e7a7-48d9-a326-de588dc07bf0","created_by_user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b","exec_counter":2,"name":"chat.completions.create","type":"llm"},"span_id":"17073872e9c4d68a","span_parents":["adf113ff53f4524c"],"tags":null},{"_pagination_key":"p07716649715130040320","_xact_id":"1000198338983233138","audit_data":[{"_xact_id":"1000198338983233138","audit_data":{"action":"upsert"},"metadata":{"user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b"},"source":"api"}],"classifications":null,"comments":null,"context":{"caller_filename":"[REDACTED_PATH]","caller_functionname":"pytest_pyfunc_call","caller_lineno":187,"span_origin":{"instrumentation":{"name":"braintrust-python-logger"},"name":"braintrust.sdk.python","version":"0.55.0"}},"created":"2026-12-07T19:41:59.230Z","error":null,"expected":null,"experiment_id":"e816579d-f06c-4dc6-8cea-16c8405ba05a","facets":null,"id":"c7a87986-0192-5f40-9ac0-a535810f1fe7","input":null,"is_root":true,"metadata":null,"metrics":{"duration":3,"end":1767225603,"start":1767225600},"origin":null,"output":null,"project_id":"421f9aac-f189-48c8-b63e-5cf9fcbbe087","root_span_id":"37ad630219d92a619fbef671e821a619","scores":null,"span_attributes":{"created_by_api_key_id":"607d8072-e7a7-48d9-a326-de588dc07bf0","created_by_user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b","exec_counter":1,"name":"agent_execution","type":"task"},"span_id":"adf113ff53f4524c","span_parents":null,"tags":null}],"cursor":"axcMCAZyAAA"}'
+        \"2+2\"}","name":"calculator"},"id":"call_1","type":"function"}]},"project_id":"65107ba6-d96f-463a-8707-b231e972311f","root_span_id":"01a2992327f1708aa76a2f2e60734ed7","scores":null,"span_attributes":{"created_by_api_key_id":"607d8072-e7a7-48d9-a326-de588dc07bf0","created_by_user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b","exec_counter":2,"name":"chat.completions.create","type":"llm"},"span_id":"1054bd50943ddccb","span_parents":["2be4e1e729cc9c99"],"tags":null},{"_pagination_key":"p07721773731576479744","_xact_id":"1000198417169519247","audit_data":[{"_xact_id":"1000198417169519247","audit_data":{"action":"upsert"},"metadata":{"user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b"},"source":"api"}],"classifications":null,"comments":null,"context":{"caller_filename":"[REDACTED_PATH]","caller_functionname":"pytest_pyfunc_call","caller_lineno":187,"span_origin":{"instrumentation":{"name":"braintrust-python-logger"},"name":"braintrust.sdk.python","version":"0.58.0"}},"created":"2026-12-21T15:05:47.761Z","error":null,"expected":null,"experiment_id":"442b1ba0-c50c-4970-8ced-d1c5933affeb","facets":null,"id":"c7a87986-0192-5f40-9ac0-a535810f1fe7","input":null,"is_root":true,"metadata":null,"metrics":{"duration":3,"end":1767225603,"start":1767225600},"origin":null,"output":null,"project_id":"65107ba6-d96f-463a-8707-b231e972311f","root_span_id":"01a2992327f1708aa76a2f2e60734ed7","scores":null,"span_attributes":{"created_by_api_key_id":"607d8072-e7a7-48d9-a326-de588dc07bf0","created_by_user_id":"c1f71e19-b3ce-4f59-89a9-055901f7755b","exec_counter":1,"name":"agent_execution","type":"task"},"span_id":"2be4e1e729cc9c99","span_parents":null,"tags":null}],"cursor":"aylATBKPAAA"}'
     headers:
       Access-Control-Allow-Credentials:
       - 'true'
       Access-Control-Expose-Headers:
-      - x-bt-cursor,x-bt-found-existing,x-bt-query-plan,x-bt-api-duration-ms,x-bt-brainstore-duration-ms,x-bt-count,x-bt-internal-trace-id,x-bt-error-origin,x-bt-used-endpoint,x-bt-overflow-url
+      - x-bt-cursor,x-bt-found-existing,x-bt-query-plan,x-bt-api-duration-ms,x-bt-brainstore-duration-ms,x-bt-count,x-bt-internal-trace-id,x-bt-error-origin,x-bt-used-endpoint,x-bt-overflow-url,x-bt-xact-id
       Cache-Control:
       - no-store, no-cache, must-revalidate, proxy-revalidate
       Connection:
@@ -387,7 +387,7 @@ interactions:
       Content-Type:
       - application/json
       Date:
-      - Mon, 07 Dec 2026 19:42:00 GMT
+      - Mon, 21 Dec 2026 15:45:17 GMT
       Expires:
       - '0'
       Strict-Transport-Security:
@@ -399,35 +399,35 @@ interactions:
       Vary:
       - Origin
       Via:
-      - 1.1 7293b56f3a0eb541aadcbcaa0146d528.cloudfront.net (CloudFront)
+      - 1.1 36c050103b969d83a8b90ba7cba12542.cloudfront.net (CloudFront)
       X-Amz-Cf-Id:
-      - QaqcBbwuIP0Kb8L8i-6sozBRRMjWTlSQdXWNbHGg8KUPaDelX4qVFw==
+      - VwF4yLbgwoSaoANagOsYcsqlGErMUCs3x0ALnJUIvPgc8Z8H3mO3RA==
       X-Amz-Cf-Pop:
       - YTO50-P2
       X-Cache:
       - Miss from cloudfront
       content-length:
-      - '6428'
+      - '6470'
       x-bt-api-duration-ms:
-      - '258'
+      - '354'
       x-bt-brainstore-duration-ms:
-      - '184'
+      - '349'
       x-bt-count:
       - '4'
       x-bt-cursor:
-      - axcMCAZyAAA
+      - aylATBKPAAA
       x-bt-internal-trace-id:
-      - 952cebe4832060463052e668a6311ddd
+      - 7e19ae73e012f781bb0614914c12c544
     status:
       code: 200
       message: OK
 - request:
-    body: '{"limit": 1000, "cursor": "axcMCAZyAAA"}'
+    body: '{"limit": 1000, "cursor": "aylATBKPAAA"}'
     headers:
       Accept:
       - '*/*'
       Accept-Encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       Connection:
       - keep-alive
       Content-Length:
@@ -437,7 +437,7 @@ interactions:
       User-Agent:
       - python-requests/2.34.2
     method: POST
-    uri: https://api.braintrust.dev/v1/experiment/e816579d-f06c-4dc6-8cea-16c8405ba05a/fetch
+    uri: https://api.braintrust.dev/v1/experiment/442b1ba0-c50c-4970-8ced-d1c5933affeb/fetch
   response:
     body:
       string: '{"events":[]}'
@@ -445,7 +445,7 @@ interactions:
       Access-Control-Allow-Credentials:
       - 'true'
       Access-Control-Expose-Headers:
-      - x-bt-cursor,x-bt-found-existing,x-bt-query-plan,x-bt-api-duration-ms,x-bt-brainstore-duration-ms,x-bt-count,x-bt-internal-trace-id,x-bt-error-origin,x-bt-used-endpoint,x-bt-overflow-url
+      - x-bt-cursor,x-bt-found-existing,x-bt-query-plan,x-bt-api-duration-ms,x-bt-brainstore-duration-ms,x-bt-count,x-bt-internal-trace-id,x-bt-error-origin,x-bt-used-endpoint,x-bt-overflow-url,x-bt-xact-id
       Cache-Control:
       - no-store, no-cache, must-revalidate, proxy-revalidate
       Connection:
@@ -453,7 +453,7 @@ interactions:
       Content-Type:
       - application/json
       Date:
-      - Mon, 07 Dec 2026 19:42:00 GMT
+      - Mon, 21 Dec 2026 15:45:18 GMT
       Expires:
       - '0'
       Strict-Transport-Security:
@@ -465,9 +465,9 @@ interactions:
       Vary:
       - Origin
       Via:
-      - 1.1 7293b56f3a0eb541aadcbcaa0146d528.cloudfront.net (CloudFront)
+      - 1.1 36c050103b969d83a8b90ba7cba12542.cloudfront.net (CloudFront)
       X-Amz-Cf-Id:
-      - qlCFNWwG59_ZPXWAM5iUpV3-zM4SpWvlf49GMGBsofcOL0fcbpDbOg==
+      - gqgjgYjennx3cOBJDt2UduxKJqV-0trhHJd-o4WqAhrWOiYB5um-5g==
       X-Amz-Cf-Pop:
       - YTO50-P2
       X-Cache:
@@ -475,13 +475,13 @@ interactions:
       content-length:
       - '13'
       x-bt-api-duration-ms:
-      - '161'
+      - '49'
       x-bt-brainstore-duration-ms:
-      - '153'
+      - '47'
       x-bt-count:
       - '0'
       x-bt-internal-trace-id:
-      - 80fec494e6c9651a8659b5c040995640
+      - 31cf07e5ca4a4c7cad3864ad2ec0f293
     status:
       code: 200
       message: OK

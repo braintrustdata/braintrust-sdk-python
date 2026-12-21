@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.79.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -40,15 +40,15 @@ interactions:
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667814,\n  \"created_at\":
-        1796667813,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0e644b9e8a8a79e7016b16f9a5b2b087d28754858edf200258\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864749,\n  \"created_at\":
+        1797864748,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0863fcb61e7a2b9e016b293d2cc05887d2b258113718b14185\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"arguments\":
-        \"{}\",\n      \"call_id\": \"call_6250404b59ac4da8b6b7b6b29988f29d\",\n      \"id\":
-        \"fc_0e644b9e8a8a79e7016b16f9a630c487d2a9c74ae1dc56153f\",\n      \"name\":
+        \"{}\",\n      \"call_id\": \"call_d755b303a3194e0c91874174cf8cfcaf\",\n      \"id\":
+        \"fc_0863fcb61e7a2b9e016b293d2cf11c87d29beaacc6d982bd14\",\n      \"name\":
         \"gated\",\n      \"status\": \"completed\",\n      \"type\": \"function_call\"\n
         \   }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n
         \ \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\":
@@ -83,7 +83,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658feb2b6f39fb-YYZ
+      - a6d7b5f759a0b5e5-YYZ
       connection:
       - keep-alive
       content-length:
@@ -91,9 +91,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:23:34 GMT
+      - Mon, 21 Dec 2026 14:52:29 GMT
       openai-processing-ms:
-      - '739'
+      - '463'
       openai-version:
       - '2020-10-01'
       server:
@@ -109,21 +109,22 @@ interactions:
       x-ratelimit-limit-tokens:
       - '180000000'
       x-ratelimit-remaining-requests:
-      - '29999'
+      - '29996'
       x-ratelimit-remaining-tokens:
       - '180000000'
       x-ratelimit-reset-requests:
-      - 2ms
+      - 7ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_2dc73dd126ec4b63b5b2ecfce96f647d
+      - req_4a1aef2b4dfd4441969b7ee6b118e27f
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
     body: '{"model":"gpt-6-luna","stream":false,"include":["reasoning.encrypted_content"],"input":[{"role":"user","content":"Call
-      the gated tool now. Do not answer with text."},{"name":"gated","arguments":"{}","call_id":"call_6250404b59ac4da8b6b7b6b29988f29d","type":"function_call","id":"fc_0e644b9e8a8a79e7016b16f9a630c487d2a9c74ae1dc56153f"},{"type":"function_call_output","call_id":"call_6250404b59ac4da8b6b7b6b29988f29d","output":"approved"}],"max_output_tokens":200,"prompt_cache_options":{"comparison_response_id":"resp_0e644b9e8a8a79e7016b16f9a5b2b087d28754858edf200258"},"reasoning":{"effort":"none","context":"all_turns"},"tool_choice":"none","tools":[{"name":"gated","parameters":{"additionalProperties":false,"properties":{},"type":"object"},"type":"function","description":null,"strict":false}]}'
+      the gated tool now. Do not answer with text."},{"name":"gated","arguments":"{}","call_id":"call_d755b303a3194e0c91874174cf8cfcaf","type":"function_call","id":"fc_0863fcb61e7a2b9e016b293d2cf11c87d29beaacc6d982bd14"},{"type":"function_call_output","call_id":"call_d755b303a3194e0c91874174cf8cfcaf","output":"approved"}],"max_output_tokens":200,"prompt_cache_options":{"comparison_response_id":"resp_0863fcb61e7a2b9e016b293d2cc05887d2b258113718b14185"},"reasoning":{"effort":"none","context":"all_turns"},"tool_choice":"none","tools":[{"name":"gated","parameters":{"additionalProperties":false,"properties":{},"type":"object"},"type":"function","description":null,"strict":false}]}'
     headers:
       accept:
       - application/json
@@ -138,7 +139,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.79.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -148,7 +149,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -162,21 +163,21 @@ interactions:
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667816,\n  \"created_at\":
-        1796667814,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0e644b9e8a8a79e7016b16f9a68f8487d28b04c70c092e6cd8\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864749,\n  \"created_at\":
+        1797864749,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0863fcb61e7a2b9e016b293d2d541087d28758946259a1094a\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
         \         \"text\": \"I can\u2019t perform that action right now.\",\n          \"type\":
-        \"output_text\"\n        }\n      ],\n      \"id\": \"msg_0e644b9e8a8a79e7016b16f9a7f9e887d2ae0b1cdb25d2c5b7\",\n
+        \"output_text\"\n        }\n      ],\n      \"id\": \"msg_0863fcb61e7a2b9e016b293d2d7df487d28ddf72800de3f08a\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_diagnostics\":
         {\n    \"type\": \"cache_hit\"\n  },\n  \"prompt_cache_key\": null,\n  \"prompt_cache_options\":
-        {\n    \"comparison_response_id\": \"resp_0e644b9e8a8a79e7016b16f9a5b2b087d28754858edf200258\",\n
+        {\n    \"comparison_response_id\": \"resp_0863fcb61e7a2b9e016b293d2cc05887d2b258113718b14185\",\n
         \   \"mode\": \"implicit\",\n    \"ttl\": \"30m\"\n  },\n  \"prompt_cache_retention\":
         \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\":
         \"none\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
@@ -209,7 +210,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658ff07ddf39fb-YYZ
+      - a6d7b5faee15b5e5-YYZ
       connection:
       - keep-alive
       content-length:
@@ -217,9 +218,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:23:36 GMT
+      - Mon, 21 Dec 2026 14:52:29 GMT
       openai-processing-ms:
-      - '1682'
+      - '405'
       openai-version:
       - '2020-10-01'
       server:
@@ -243,7 +244,8 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_f84550f366084dffb2ffea9af3307437
+      - req_8bb63ad9946f4971b277df7f638fd02a
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

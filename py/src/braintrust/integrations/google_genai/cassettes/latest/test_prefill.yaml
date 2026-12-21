@@ -7,7 +7,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -17,35 +17,35 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash-lite:generateContent
   response:
     body:
       string: "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\":
         [\n          {\n            \"text\": \"\\n\\nLines of logic flow,\\nBuilding
-        worlds with just a thought,\\nCode's a patient art.\"\n          }\n        ],\n
+        worlds with keystrokes' art,\\nLife in silicon.\"\n          }\n        ],\n
         \       \"role\": \"model\"\n      },\n      \"finishReason\": \"STOP\",\n
         \     \"index\": 0\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\":
-        15,\n    \"candidatesTokenCount\": 21,\n    \"totalTokenCount\": 36,\n    \"promptTokensDetails\":
+        15,\n    \"candidatesTokenCount\": 20,\n    \"totalTokenCount\": 35,\n    \"promptTokensDetails\":
         [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 15\n
         \     }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\":
-        \"gemini-2.5-flash-lite\",\n  \"responseId\": \"axcga5vpBfbi0_gPgs2kgQY\"\n}\n"
+        \"gemini-2.5-flash-lite\",\n  \"responseId\": \"pj4pa8HxEdOr5NoPgNWhmAI\"\n}\n"
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '633'
+      - '629'
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 14 Dec 2026 16:21:18 GMT
+      - Mon, 21 Dec 2026 14:58:46 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=19762
+      - gfet4t7; dur=399
       transfer-encoding:
       - chunked
       vary:
@@ -60,6 +60,7 @@ interactions:
       - standard
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

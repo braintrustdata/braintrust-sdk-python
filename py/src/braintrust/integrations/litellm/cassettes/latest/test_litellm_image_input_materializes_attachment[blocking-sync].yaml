@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.68.0
+      - OpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-raw-response:
       - 'true'
       x-stainless-read-timeout:
@@ -36,19 +36,18 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-Ev33cidFUBo36pupPFsV83n8CqqtU\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1797265156,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-ExZ3SdCWoL6C5hEls4a1uXN8tCBw8\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1797864810,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"The image is mostly orange, with a
-        small white area and a thin gray border.\",\n        \"refusal\": null,\n
-        \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
+        \"assistant\",\n        \"content\": \"The image is mostly orange.\",\n        \"refusal\":
+        null,\n        \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
         \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 13,\n    \"completion_tokens\":
-        20,\n    \"total_tokens\": 33,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
+        9,\n    \"total_tokens\": 22,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
         0,\n      \"cache_write_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n
         \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\":
         0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
@@ -64,17 +63,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e877afee3505e-YYZ
+      - a6d7b7777c58a22e-YYZ
       connection:
       - keep-alive
       content-length:
-      - '866'
+      - '817'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:19:17 GMT
+      - Mon, 21 Dec 2026 14:53:31 GMT
       openai-processing-ms:
-      - '953'
+      - '969'
       openai-version:
       - '2020-10-01'
       server:
@@ -108,13 +107,14 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_c063c46bd49746c3b563c5255c76e993
+      - req_b957091878eb4306b2934ae0c01869d0
       x-sd-band:
       - '0'
       x-sd-route-type:
       - '1'
       x-sd-routed-to:
-      - u54
+      - u4
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -16,27 +16,27 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/interactions
   response:
     body:
-      string: '{"id":"v1_ChdweGNnYTUtZURLdmh5dE1QX0l2dXlRNBIXcHhjZ2E1LWVES3ZoeXRNUF9JdnV5UTQ","status":"requires_action","usage":{"total_tokens":74,"total_input_tokens":58,"input_tokens_by_modality":[{"modality":"text","tokens":58}],"total_cached_tokens":0,"total_output_tokens":16,"total_tool_use_tokens":0,"total_thought_tokens":0,"initial_input_tokens":58},"created":"2026-12-14T16:21:59Z","updated":"2026-12-14T16:21:59Z","service_tier":"standard","steps":[{"signature":"EqMBCqABAVjVB3s2WVav0ZbMSqRfd3uyZ6bjT/OnS8oApZmtHAe27YY6piUJ9bSSfQPM5njEJjt5mZgeJK6ZqmxKH3eTqtGeRIu34hGvaXKzehl74xC9R2dxTJyz7wAqn3i883BKbFtwNconpFdeCm5NHwfAq2cXqt948MS6ruYU1xK1gwDuyFsh99UW4D1gVIkMyT+vjVaX/mc65klq6JhXofYc4Q==","type":"thought"},{"id":"call_10909706821791831049","type":"function_call","name":"get_weather","arguments":{"location":"Paris"}}],"object":"interaction","model":"gemini-3.5-flash-lite"}'
+      string: '{"id":"v1_Chd6ajRwYTZxQkN0TGh5dE1Qc3F2aXFRaxIXemo0cGE2cUJDdExoeXRNUHNxdmlxUWs","status":"requires_action","usage":{"total_tokens":74,"total_input_tokens":58,"input_tokens_by_modality":[{"modality":"text","tokens":58}],"total_cached_tokens":0,"total_output_tokens":16,"total_tool_use_tokens":0,"total_thought_tokens":0,"initial_input_tokens":58},"created":"2026-12-21T14:59:26Z","updated":"2026-12-21T14:59:26Z","service_tier":"standard","steps":[{"signature":"EqMBCqABAVjVB3s3gG2wvryO33cbxBLVlG/Ti300yDY3VPOkfeZylGaLlBWXNuvVDFroQJZbJLOZQEtSKCJXy6isy8pJGf0LBdcrNDtPMq8FyBBqlSU7pkF5uZzpiHuRYaqB+4/IMmlTqdxIs7Lz08O2+tUB1KzxLWuEO3PN2QbdcNCm2Itm5iF+T1uZtfO8j4o9NhBib+cWjkPATJCKxUNWze+Y3A==","type":"thought"},{"id":"call_6271335843088556013","type":"function_call","name":"get_weather","arguments":{"location":"Paris"}}],"object":"interaction","model":"gemini-3.5-flash-lite"}'
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '872'
+      - '871'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:22:00 GMT
+      - Mon, 21 Dec 2026 14:59:27 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=1057
+      - gfet4t7; dur=928
       transfer-encoding:
       - chunked
       vary:
@@ -49,34 +49,35 @@ interactions:
       - SAMEORIGIN
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
-    body: '{"model":"gemini-3.5-flash-lite","input":[{"call_id":"call_10909706821791831049","result":{"forecast":"sunny"},"name":"get_weather","type":"function_result"}],"previous_interaction_id":"v1_ChdweGNnYTUtZURLdmh5dE1QX0l2dXlRNBIXcHhjZ2E1LWVES3ZoeXRNUF9JdnV5UTQ","tools":[{"description":"Get
+    body: '{"model":"gemini-3.5-flash-lite","input":[{"call_id":"call_6271335843088556013","result":{"forecast":"sunny"},"name":"get_weather","type":"function_result"}],"previous_interaction_id":"v1_Chd6ajRwYTZxQkN0TGh5dE1Qc3F2aXFRaxIXemo0cGE2cUJDdExoeXRNUHNxdmlxUWs","tools":[{"description":"Get
       the current weather for a location.","name":"get_weather","parameters":{"type":"object","properties":{"location":{"type":"string"}},"required":["location"]},"type":"function"}]}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
-      - '464'
+      - '463'
       content-type:
       - application/json
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/interactions
   response:
     body:
-      string: '{"id":"v1_ChdweGNnYTUtZURLdmh5dE1QX0l2dXlRNBIXcUJjZ2EtYW9HdHZleXRNUHpNVzV5UVE","status":"completed","usage":{"total_tokens":96,"total_input_tokens":88,"input_tokens_by_modality":[{"modality":"text","tokens":88}],"total_cached_tokens":0,"total_output_tokens":8,"total_tool_use_tokens":0,"total_thought_tokens":0,"initial_input_tokens":88},"created":"2026-12-14T16:22:00Z","updated":"2026-12-14T16:22:00Z","service_tier":"standard","steps":[{"signature":"EqMBCqABAVjVB3skkLtGY0tgbrNuUaxB0aF44MRS0L57bwXbJjuW6Emi3nMv7Q7t6ghORlClGP/OPgaT2hEbsOvnHI7aXxqjAYW4V6aIf4T7K+chF9iiRy/AWPomgRTQ/5+QSh6psgOSE/nrOw9ynPDXRaz1Ie+86M5Cjz++7lPeuoUME01QlCWyBCiH94hzjqO5js+qdbaN+xutaBLBZ2FznJX4XA==","type":"thought"},{"content":[{"text":"The
+      string: '{"id":"v1_Chd6ajRwYTZxQkN0TGh5dE1Qc3F2aXFRaxIXeno0cGFfZnlFTVB1NU5vUGtvQ2VvQU0","status":"completed","usage":{"total_tokens":96,"total_input_tokens":88,"input_tokens_by_modality":[{"modality":"text","tokens":88}],"total_cached_tokens":0,"total_output_tokens":8,"total_tool_use_tokens":0,"total_thought_tokens":0,"initial_input_tokens":88},"created":"2026-12-21T14:59:27Z","updated":"2026-12-21T14:59:27Z","service_tier":"standard","steps":[{"signature":"EqMBCqABAVjVB3tKyxtLPVb6YloWtg3aWLE9tNS1m+1NriCQANCOKVa24l2FdZs0/9qcGvvUIww2oU+bKTCpZfZd5Tge1jyYgF53JkrKprKjRy+vZLyA7CUNj99mH7urPMQXicAI0Yr9ZoP6qgx55q4NnGivlWt6OFn+xqcOxTKktFjHT+Z8qqi5L9k+uAenjVibwqstPy8qgwN9Y9GY2ig9RTe7JA==","type":"thought"},{"content":[{"text":"The
         weather in Paris is currently sunny.","type":"text"}],"type":"model_output"}],"object":"interaction","model":"gemini-3.5-flash-lite"}'
     headers:
       alt-svc:
@@ -86,11 +87,11 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:22:01 GMT
+      - Mon, 21 Dec 2026 14:59:28 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=1275
+      - gfet4t7; dur=1204
       transfer-encoding:
       - chunked
       vary:
@@ -103,6 +104,7 @@ interactions:
       - SAMEORIGIN
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

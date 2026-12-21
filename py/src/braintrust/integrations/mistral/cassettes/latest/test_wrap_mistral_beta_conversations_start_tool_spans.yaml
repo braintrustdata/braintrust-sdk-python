@@ -16,14 +16,14 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.11.0
+      - mistral-client-python/3.12.0
     method: POST
     uri: https://api.mistral.ai/v1/conversations
   response:
     body:
-      string: '{"object":"conversation.response","conversation_id":"conv_01a251bf0341738f9a97e94125c934c9","outputs":[{"object":"entry","type":"tool.execution","created_at":"2026-12-07T18:23:22.977403Z","completed_at":"2026-12-07T18:23:24.716630Z","model":"mistral-small-latest","id":"tool_exec_01a251bf056175c88c4eddce10d25be1","name":"code_interpreter","arguments":"{\"code\":
-        \"# Calculate the product of 21 and 2\\nresult = 21 * 2\\nresult\"}","function":"code_interpreter","info":{"result":[{"type":"text","text":"42\n"}],"code":"#
-        Calculate the product of 21 and 2\nresult = 21 * 2\nresult","code_output":"42\n"}},{"object":"entry","type":"message.output","created_at":"2026-12-07T18:23:25.165876Z","completed_at":"2026-12-07T18:23:25.182366Z","model":"mistral-small-latest","id":"msg_01a251bf0ded7542904eda5f5647a598","role":"assistant","content":"42"}],"usage":{"prompt_tokens":252,"completion_tokens":35,"total_tokens":292,"connector_tokens":5,"connectors":{"code_interpreter":1}},"guardrails":null}'
+      string: '{"object":"conversation.response","conversation_id":"conv_01a299153879723cb48e8641821acfe0","outputs":[{"object":"entry","type":"tool.execution","created_at":"2026-12-21T14:50:35.205227Z","completed_at":"2026-12-21T14:50:37.786523Z","model":"mistral-small-latest","id":"tool_exec_01a299153b4577b98f4e7e7a76201633","name":"code_interpreter","arguments":"{\"code\":
+        \"21 * 2\"}","function":"code_interpreter","info":{"result":[{"type":"text","text":"42\n"}],"code":"21
+        * 2","code_output":"42\n"}},{"object":"entry","type":"message.output","created_at":"2026-12-21T14:50:37.899128Z","completed_at":"2026-12-21T14:50:37.914980Z","model":"mistral-small-latest","id":"msg_01a2991545cb75f5b255bf6a1454136c","role":"assistant","content":"42"}],"usage":{"prompt_tokens":252,"completion_tokens":19,"total_tokens":276,"connector_tokens":5,"connectors":{"code_interpreter":1}},"guardrails":null}'
     headers:
       access-control-allow-origin:
       - '*'
@@ -32,17 +32,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658fa43e34d13c-YYZ
+      - a6d7b32cda0106c9-YYZ
       connection:
       - keep-alive
       content-length:
-      - '993'
+      - '883'
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:23:25 GMT
+      - Mon, 21 Dec 2026 14:50:37 GMT
       mistral-correlation-id:
-      - 01a251bf-02db-7e7f-808f-94d4d5ae31fd
+      - 01a29915-383c-7051-b826-f2e50a41cd6b
       server:
       - cloudflare
       strict-transport-security:
@@ -52,13 +52,13 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '2848'
+      - '3479'
       x-kong-proxy-latency:
-      - '62'
+      - '24'
       x-kong-request-id:
-      - 01a251bf-02db-7e7f-808f-94d4d5ae31fd
+      - 01a29915-383c-7051-b826-f2e50a41cd6b
       x-kong-upstream-latency:
-      - '2863'
+      - '3485'
       x-ratelimit-limit-code-interpreter-day:
       - '10000'
       x-ratelimit-limit-code-interpreter-minute:
@@ -70,7 +70,8 @@ interactions:
       x-ratelimit-remaining-code-interpreter-minute:
       - '19'
       x-ratelimit-remaining-tokens-minute:
-      - '99708'
+      - '99724'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

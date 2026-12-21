@@ -8,7 +8,7 @@ interactions:
       accept:
       - '*/*'
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -18,9 +18,9 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent
   response:
@@ -28,23 +28,23 @@ interactions:
       string: '{"candidates": [{"content": {"parts": [{"inlineData": {"mimeType":
         "audio/wav", "data": "UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA="}}],
         "role": "model"}, "finishReason": "STOP", "index": 0}], "usageMetadata": {"promptTokenCount":
-        18, "candidatesTokenCount": 138, "totalTokenCount": 156, "promptTokensDetails":
+        18, "candidatesTokenCount": 158, "totalTokenCount": 176, "promptTokensDetails":
         [{"modality": "TEXT", "tokenCount": 18}], "candidatesTokensDetails": [{"modality":
-        "AUDIO", "tokenCount": 138}], "serviceTier": "standard"}, "modelVersion":
-        "gemini-3.8-flash-lite-tts", "responseId": "ihcga5SJHJet5NoPzJru8A0"}'
+        "AUDIO", "tokenCount": 158}], "serviceTier": "standard"}, "modelVersion":
+        "gemini-3.8-flash-lite-tts", "responseId": "sT4pa6vcIvbi0_gP2obmiQw"}'
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '364376'
+      - '414936'
       content-type:
       - application/json; charset=UTF-8
       date:
-      - Mon, 14 Dec 2026 16:21:32 GMT
+      - Mon, 21 Dec 2026 14:58:59 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=2172
+      - gfet4t7; dur=2260
       transfer-encoding:
       - chunked
       vary:
@@ -59,6 +59,7 @@ interactions:
       - standard
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

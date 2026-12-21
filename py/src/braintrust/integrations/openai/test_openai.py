@@ -202,8 +202,6 @@ async def test_openai_chat_metrics(memory_logger, is_async):
         model=TEST_MODEL,
         messages=[{"role": "user", "content": TEST_PROMPT}],
         extra_headers={RAW_RESPONSE_HEADER: "true"},
-        extra_body={"thinking": {"type": "enabled", "application_state": "internal"}, "unknown": "omitted"},
-        metadata={"application_state": "internal"},
         **CHAT_OPTIONS,
     )
     end = time.time()
@@ -227,10 +225,6 @@ async def test_openai_chat_metrics(memory_logger, is_async):
     assert_metrics_are_valid(metrics, start, end)
     assert TEST_MODEL in span["metadata"]["model"]
     assert span["metadata"]["provider"] == "openai"
-    assert span["metadata"]["thinking"] == {"type": "enabled"}
-    assert "extra_body" not in span["metadata"]
-    assert "unknown" not in span["metadata"]
-    assert "metadata" not in span["metadata"]
     assert span["input"] == [{"role": "user", "content": TEST_PROMPT}]
     # No tier was requested, but the provider still reports the tier that served it.
     assert parsed_response.service_tier == "default"
@@ -847,6 +841,28 @@ def test_openai_agents_session_budget_reached(memory_logger):
     }
     assert task_span["metadata"]["spend_control"] == {"limit": 1}
     assert task_span["metrics"]["start"] <= span_update["metrics"]["end"]
+
+
+@pytest.mark.skipif(
+    not version_satisfies(openai.__version__, ">=3.73.0"),
+    reason="Agents API sessions accept an agent default environment instead of `environment` from OpenAI 3.73.0",
+)
+@pytest.mark.vcr
+def test_openai_agents_session_stream_agent_default_environment(memory_logger):
+    client = wrap_openai(openai.OpenAI())
+    with client.beta.agents.sessions.create(
+        agent={"model": "gpt-6-astra", "default_environment": {"type": "none"}},
+        input="Reply with exactly OK.",
+        stream=True,
+        stream_options={"include_obfuscation": False},
+    ) as stream:
+        events = list(stream)
+
+    assert any(event.type == "agent.session.turn.completed" for event in events)
+    (task_span,) = _find_spans_by_type(memory_logger.pop(), SpanTypeAttribute.TASK)
+    assert task_span["input"] == "Reply with exactly OK."
+    assert task_span["metadata"]["environment_type"] == "none"
+    assert task_span["metadata"]["status"] == "completed"
 
 
 @pytest.mark.skipif(

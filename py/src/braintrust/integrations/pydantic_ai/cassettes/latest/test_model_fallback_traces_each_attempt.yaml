@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -34,7 +34,7 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/chat/completions
   response:
@@ -51,7 +51,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e84edfebfe04a-YYZ
+      - a6d7b47f1b74aeb6-YYZ
       connection:
       - keep-alive
       content-length:
@@ -59,7 +59,7 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Mon, 14 Dec 2026 16:17:31 GMT
+      - Mon, 21 Dec 2026 14:51:28 GMT
       server:
       - cloudflare
       strict-transport-security:
@@ -73,7 +73,8 @@ interactions:
       x-openai-proxy-wasm:
       - v0.1
       x-request-id:
-      - req_47646e74124b44ce957a1df441dd170e
+      - req_5939b34242cb4d018fa47dd35835c20d
+    http_version: HTTP/1.1
     status:
       code: 404
       message: Not Found
@@ -84,7 +85,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -94,7 +95,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -104,7 +105,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -112,22 +113,22 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265057,\n  \"created_at\":
-        1797265052,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_03f23345167c35f0016b20169c27f487d2a949e998fa307593\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864689,\n  \"created_at\":
+        1797864688,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0cff34e97932fc0a016b293cf0bcb487d298c18dae01319026\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         50,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
         \         \"text\": \"4\",\n          \"type\": \"output_text\"\n        }\n
-        \     ],\n      \"id\": \"msg_03f23345167c35f0016b2016a1229487d286d02dd5f8c4ccde\",\n
+        \     ],\n      \"id\": \"msg_0cff34e97932fc0a016b293cf1288c87d2ace1a5f096e775e2\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
@@ -158,7 +159,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e84efafac24ee-YYZ
+      - a6d7b4804ee8c109-YYZ
       connection:
       - keep-alive
       content-length:
@@ -166,9 +167,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:17:37 GMT
+      - Mon, 21 Dec 2026 14:51:29 GMT
       openai-processing-ms:
-      - '5304'
+      - '674'
       openai-version:
       - '2020-10-01'
       server:
@@ -192,19 +193,20 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_cd46c18af62d4716b702eceedc921f11
+      - req_22ce3148e94b461f824bef4a2f335ee3
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
     body: '{"model":"gpt-6-luna","stream":false,"include":["reasoning.encrypted_content"],"input":[{"role":"user","content":"What
-      is 2+2? Answer with just the number."},{"role":"assistant","id":"msg_03f23345167c35f0016b2016a1229487d286d02dd5f8c4ccde","content":[{"text":"4","type":"output_text","annotations":[]}],"type":"message","status":"completed","phase":"final_answer"},{"role":"user","content":"What
-      is 3+3? Answer with just the number."}],"max_output_tokens":50,"prompt_cache_options":{"comparison_response_id":"resp_03f23345167c35f0016b20169c27f487d2a949e998fa307593"},"reasoning":{"effort":"none","context":"all_turns"}}'
+      is 2+2? Answer with just the number."},{"role":"assistant","id":"msg_0cff34e97932fc0a016b293cf1288c87d2ace1a5f096e775e2","content":[{"text":"4","type":"output_text","annotations":[]}],"type":"message","status":"completed","phase":"final_answer"},{"role":"user","content":"What
+      is 3+3? Answer with just the number."}],"max_output_tokens":50,"prompt_cache_options":{"comparison_response_id":"resp_0cff34e97932fc0a016b293cf0bcb487d298c18dae01319026"},"reasoning":{"effort":"none","context":"all_turns"}}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -214,7 +216,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -224,7 +226,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -232,27 +234,27 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265061,\n  \"created_at\":
-        1797265057,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_03f23345167c35f0016b2016a19b0087d28aa457a9976765ee\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864689,\n  \"created_at\":
+        1797864689,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0cff34e97932fc0a016b293cf18a9887d28e26b6ace4efcd58\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         50,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
         \         \"text\": \"6\",\n          \"type\": \"output_text\"\n        }\n
-        \     ],\n      \"id\": \"msg_03f23345167c35f0016b2016a4c50487d2b7f46f7c0aa4d02f\",\n
+        \     ],\n      \"id\": \"msg_0cff34e97932fc0a016b293cf1b8b487d2a1d1ce6d992e7874\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_diagnostics\":
         {\n    \"type\": \"cache_hit\"\n  },\n  \"prompt_cache_key\": null,\n  \"prompt_cache_options\":
-        {\n    \"comparison_response_id\": \"resp_03f23345167c35f0016b20169c27f487d2a949e998fa307593\",\n
+        {\n    \"comparison_response_id\": \"resp_0cff34e97932fc0a016b293cf0bcb487d298c18dae01319026\",\n
         \   \"mode\": \"implicit\",\n    \"ttl\": \"30m\"\n  },\n  \"prompt_cache_retention\":
         \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\":
         \"none\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
@@ -281,7 +283,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e8511be8d55e0-YYZ
+      - a6d7b4855a96f00c-YYZ
       connection:
       - keep-alive
       content-length:
@@ -289,9 +291,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:17:41 GMT
+      - Mon, 21 Dec 2026 14:51:29 GMT
       openai-processing-ms:
-      - '3889'
+      - '369'
       openai-version:
       - '2020-10-01'
       server:
@@ -315,7 +317,8 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_9a82ed4e04af45eebc8a1f55e40daeb2
+      - req_8afae113cc2b4fbab000f1fc8c5196f7
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

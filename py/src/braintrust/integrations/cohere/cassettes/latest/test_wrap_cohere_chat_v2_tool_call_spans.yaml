@@ -17,7 +17,7 @@ interactions:
       host:
       - api.cohere.com
       user-agent:
-      - cohere/7.3.1
+      - cohere/7.4.0
       x-fern-language:
       - Python
       x-fern-platform:
@@ -27,18 +27,18 @@ interactions:
       x-fern-sdk-name:
       - cohere
       x-fern-sdk-version:
-      - 7.3.1
+      - 7.4.0
     method: POST
     uri: https://api.cohere.com/v2/chat
   response:
     body:
-      string: '{"id":"00d54cd7-1d6b-431e-9c9b-fba5b0e28fb1","message":{"role":"assistant","tool_plan":"I
-        will use one or more of the available tools to find the answer","tool_calls":[{"id":"get_weather_35awv6jk7kn9","type":"function","function":{"name":"get_weather","arguments":"{\"city\":\"Paris\"}"}}]},"finish_reason":"TOOL_CALL","usage":{"billed_units":{"input_tokens":37,"output_tokens":22},"tokens":{"input_tokens":1455,"output_tokens":34},"cached_tokens":1440}}'
+      string: '{"id":"9d372688-d925-4192-8a55-81a6b529713b","message":{"role":"assistant","tool_plan":"I
+        will use one or more of the available tools to find the answer","tool_calls":[{"id":"get_weather_d20v4sjahc02","type":"function","function":{"name":"get_weather","arguments":"{\"city\":\"Paris\"}"}}]},"finish_reason":"TOOL_CALL","usage":{"billed_units":{"input_tokens":37,"output_tokens":22},"tokens":{"input_tokens":1455,"output_tokens":34},"cached_tokens":1024}}'
     headers:
       access-control-expose-headers:
       - X-Debug-Trace-ID
       alt-svc:
-      - h3=":443"; ma=2592000
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       cache-control:
       - no-cache, no-store, no-transform, must-revalidate, private, max-age=0
       content-length:
@@ -46,7 +46,7 @@ interactions:
       content-type:
       - application/json
       date:
-      - Tue, 10 Nov 2026 15:53:28 GMT
+      - Mon, 21 Dec 2026 14:50:32 GMT
       expires:
       - Thu, 01 Jan 1970 00:00:00 GMT
       num_chars:
@@ -66,15 +66,16 @@ interactions:
       x-accel-expires:
       - '0'
       x-debug-trace-id:
-      - e7454e87b00a75763c353155d4cea48c
+      - 23b825d63b7b8999f3d2e3177131c622
       x-endpoint-monthly-call-limit:
       - '1000'
       x-envoy-upstream-service-time:
-      - '511'
+      - '527'
       x-trial-endpoint-call-limit:
       - '20'
       x-trial-endpoint-call-remaining:
       - '18'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

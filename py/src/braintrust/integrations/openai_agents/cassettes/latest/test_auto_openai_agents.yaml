@@ -2,12 +2,12 @@ interactions:
 - request:
     body: '{"model":"gpt-6-luna","include":[],"input":[{"content":"What is 2+2? Just
       the number.","role":"user"}],"instructions":"You are a helpful assistant. Be
-      very concise.","prompt_cache_key":"agents-sdk:run:fc49c8e086bb43ab97192dfdaae33d80","text":{"verbosity":"low"},"tools":[]}'
+      very concise.","prompt_cache_key":"agents-sdk:run:2b6bf468bafd4d8ea5fef707c41b8121","text":{"verbosity":"low"},"tools":[]}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -17,7 +17,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - Agents/Python 0.27.0
+      - Agents/Python 0.28.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -27,7 +27,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -35,30 +35,30 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797264910,\n  \"created_at\":
-        1797264909,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_02d7dbbf82c4af78016b20160d143c87d28d0d9bdc376b63b4\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864672,\n  \"created_at\":
+        1797864671,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_02a5ca6c3004b998016b293cdf98d087d292cd070dfe201a1d\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": \"You are a helpful
         assistant. Be very concise.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\":
         null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\":
         \"response\",\n  \"output\": [\n    {\n      \"content\": [],\n      \"encrypted_content\":
-        \"gAAAAABrIBYOJd-Ph_29p0bOehCVKYDBu3zsC4UhZ7fhUXCJWH1WKIFMBOAkazkZ6atN6aS66mEvwtzQCPlLyfqtOuoZls0RciaIE3VfQDP6VTSyBvybXgsNaR9cnnQkyW-qjBhSVXOEBsB46lT6lrjYnCeoelspP8SckFSX0_D4QDcJxY0O1oi9c13pCqHExVFAp0si6KzbHO6NvmVji8o8g32J9W22dmsM2TgMVIQLXx_WXQNNDRwziQX4bpl1FEr908EiAsaJE8yGL5YWVXO444rx4hvDpV1193dCGYP0A6BHzENUt-qjQMoJKLs-3uhAYdBj0M5RsFifHSl6W9JO3856gwwU0eG43kqLDzEZqWcvc7J1DSZ5Z8FcUNrajmcXMLDDrUHOSdAjDSE4Dblerj5wPvgp3GeaVOxGDk_h6otS28VrOxIKC90WpMOaEgMOzIdJIuqcOxzI2f5rxTugb0neKs-fAcjsEM5xz_il2lFvFNfthNrybGTjU8Gdp8YoPJZqBwXLgWkWQeE0f1AAGfa0Xf6DeqtZ0jCY38C2PoG5ldC0lOpcgWs7YlQTEqmXXBW2SywZV3hhYAm1ZMMOCBTarXddr-Ob_T7uNYk_fHfz6PrlcNNhYh-cVs_1ecGrL-ZevKqb8yRAZJwrHMz9kSzZNtZl6CuFKWGgum1WK-vYQWWGvRulLt4fVB4Tz-3oJxYEAm80VAUALB3Zo4ps2qtlEwgBbHGfznDbKrzIi-xRHh1isWbJ6SilWCMi7WqZ-s7WyzyLGPeHb2WTci8aoZ4rY40ulFzGhqJR3-48SKsdHu39s9pV7EO3F9Sp4nkbKm7-0jdp8-SpWZQGvUkh6LKKPzEYcetlOzuR7ger6yOKpYcUC5wIjDTvKykhiLvHNImEnXFDwskrFMHcr8-FZHVxc3THU6QsV-87Vb_zOleRmfQm0t9jBiBS6Za92MymsCEL-PJw9T0CRYiqhl1oZz2wMMldWSU59fE5A1EbgT1HO9qiflyPVyu2gJ2-Rm9pxWSqEZzohPdOWJinQ1xziYehEF9mp3sygFiEXzyzYlsLP4PEnJ0BNCv63XCyN2xXLj9yb-snu40pWZiIN-VnmyomrfFZ5DvxdnHrjmauqwcstXfNr0n0EdpXb5u9K4BLWSk6Jf_jIwMDlYXmwCeJAsHol2DSAXse1B9OPUx2NAyKOOxbwkO5LrKf6IODJMOAM2l2rTJ8GwwTAcXI2wcMUP11L2SAK7yKeDtKffoWyheiDMnLzphBE8BRuAEjR8iOXCoqoP9chrgkoSEF8759pj3VMNb34zVCAH23FdvpDo9jSDuO-sxFOep6SStBjMpEAcQDb4p8cNefPuOL84t5Sd1SHY5DLxlcn_-e--E3QCbaTtKY4wOpzPeUof-Y7n_ueCnIbV6pH7ftVzHNMT7hRnZdR0UHvw4-fI5XZlPPh8JsOmmoC25BhuLy1nImGK3bxAlNcKRupwakovYFnwWkGKQ96WEU_yjIj6bZhBLBAx8pkhdHueAzqn0mbl_Xq4h6D6Ch4G2mPJLyQSzNafWVc9rX3iOlvJwKy5nW__--hh_NYefyyRNKV-NqNeRXBSM5tcHHkz7XeUKpMjPf5vcrns38-Op8jYsnuvtXrWuGBhsApumZCp4QSxqL7pMLczcRJdHOOgSHlvlAEvBzRWAyLZtC5IL2sVjjImJBtR7ZMZxph3LXF_v-OWt9z9ad4-B6e7YlO9QvAAnPZyFlVB5CaFZ5v41DW9Bu_iyV668-vShEnRS7gcHrmIg7EByI4WSr1dz2373yWEEzmuwAMxqX5I-1HR5t-UTNMYipfEGDqOhi-mS-udtOOR4xzYbY_oaA69nYMDHoA0JEmV-riJuuPJDDOBgeJAkoszBPt-Xe3TQKA0ReC9-Lc6YGkEKD681bS4RHZMXi9Bhsr9vbJrhzXQjEmaJeksGxEsO3oEaNVX-70w-UonOky0ho0iaFF7EcqSL61g0FpVIdWc_Uf3HnY1u_0XmifHPS-6Mm5JhzwyK8xpQSanzOB_QRb5iEwLKFugHsupZVtkDcF_2p2PHS8YTZIvwWcVRJFmr-vmMeYXQ5pxKI9vcr8RvSJyYIPP3_kFra7vmYc3Hb4ZaVWbydgGo70OdahhoqKxPtjPo2e3exxoMoKnyJXQLKrq-3NfAJAsryC1h5qgiZW4etcnu0n2ZCAGSatBD0jIURKUE8TNv2WOo_JQpq97Qb7TMHYhxMnOSpJ2yDsPZEUvyu7Yt8oYqC8ljiChgV-GmQYeLOPFWNZVzj-ytRgTa7cU-L1K9J3uneqey28auJ5snLjhzBVpIPm9JL0_CHTpNzq-iVPW4jCyErSI6rzfMWK7nq1UWzOtYg9u2rHWqfDFBXslitZj2RSs1incivoHXK1gxa-SkDfTMnimzjWJx4j2g6OIZGeHV9_3kIZ5v6ShQjM21aEb9n4d7ppfdGU2tIr_LPhgNCUKNE6YFqsmaSnFnX5EvrQiUJ6pxgUINBacuxhf-aKs4lqbMestupsvg-ITwts2q9gqWOSKeyq2eN9NbmcGOeyHc4c5-Koi4aB6I2MluWaqhvlrApdr8nfXh9ZpczTLrxJ2LD_88=\",\n
-        \     \"id\": \"rs_02d7dbbf82c4af78016b20160e1f6c87d2842469fc1c589f35\",\n
+        \"gAAAAABrKTzfdncA08GnnjyV1lTh-cmZ7C41WMVo4S5b7jZenKi67Kk5erk9BCUOH2NT2p_dBhEJ3Zdl7j8GM2N6sDlMbsE9xn1n8swyCY4StF_GWAMghlGWxUZE1TDh7kMEl7RM8FakDQdq9vLTrjEHbtS9zI3PLLJBmcuAyR4xLOpYLhnEeluJ3PySopHb_DvHL8CdzB-NlhJqwkzGf187DrEyqoBYKgi4HmfIHMIBRgH92ChUR7igD1hntDOTjWkwZNSHybLuS38KbzmjdUD-ZUshhXNamzKZAliErgaQAjHDx7swO_toepYXQrgp0dnfTJVwE0QCSNMel_aYjUf3i8aw7GVjTv0D0AHbjFqnYf5yqeidx0pL5Y7DX8eRrdwi88a-D6sfNHkqbaRneAtgYTgtqfgwVYBKLIFFyp00mIwOJwKilaEnjjzeFuxlao4hIWxXhvs26MNinIys26KLk_2TmRw_3IMD74gL25Qfg4TqMESUFRmnxmVlP-gzREjENQ-aXMuDkrlcX_PvyJhkK765_T-yV0QrAEo7x1taEdap7lMBiLJIxgDPLx2IgRsO7wmrPhn_Ayjn0Mqz3_TiOpWrlMmMVtm3xvrmMlzQhy6Z4-RwCRxf5tYtwHsf1Lf86UYd3gN8UIa3FeXSZbQ5f_GA4fpQbVTrUpge8MhYVOdMrx9Rjg-6At0fEZQln_w0y8V_3arHNM8h-mPjzZXDn2PR5Owhhcdwtj8TkVhXCmDP7M7IemWSoapvhUMDrapwnhPgMqnpEzFBv5PSYnVgBvPFU5oqdeak18LEKNPhBSXGLqxUYeikta1HT1aK0YPiennG8h-kC8u1dQtBQ6nTXtxRvu48yINFKb8eQBjbgKc3qwAWp0Si9kH-8LvHR_DtxTiwm10rNu0u4Xz0uGvwVcZu3KkPoQxQTnlsxGAA7fK5eMqWDzhMFSR-JAUjUZByUyCAqrthdRgE6BiQG-DWdzqgqdB0hYzyPeTwfuclxdCyh9N-cR6tHFXiTG7-fbracjFcCNQS5-9ghiJqiNsMtQnHiCwcBEYkq18dEZ27SdyolUsrgYT61Zu8Hg2Lp5eOWAZ1iw9vyCZlLIEJ1rTUw6heio-_NmnbyXuhQ1DJlT7FQ017Amu27tQaksgfJoIPbJtBarisKkyPwCKMfFuM3WtdGD_O-ww9LasvgLgT0lelpBHWK367ALErgTgYaqDX_sbAQP5T1t3A_JjsqHBWfgV6nRjVm4szVLf_m02C-k9ueDIwZK8zWAshsTvU6CPk7E-uAyxoPLo5YJjZxUzN5rtotXbt0EmV2NyEjWpxx3T9_DxxvyyGntvvS74POcOk_IgB7puBgY4rgwEfuJmKckvkw3u_mTxXsefe9DyQBliEdksLv7xGyJkfcLriWvi2gPmEsPAVHofGtnUa_WQn4swowf7bQLaYFxrYKaCo6wByAr9i54HCwePIkA_zxwnyi99PPT1JNPq8V0rQAbdwLCUVeh6BIX38Wgqlsis3CzbZM_TaFO2SpkBqaRNHhvU4yTsJOE0EIT2kRBxdvqdvHUPI-4k3QgAcsOZD8mO2ieUfK8yuEHWyGAdI9lziVKCAoHvoNAQjavdR4i2ayByLmAZnpmHAuV8qzDbyHbPRNvGE_VMFmltDaANWWqDfpG_k_XUQSnZe0VMu-NRl6xLy6SqVQvSLKUhUfP4XPTP5F1Rt8NZfGRIHCK1UyTZV0UCHokmuwamg7ytkFZ9vPho90baCInqkNXgq0l6JB2GFaN2Mhzt5-WVUXvD4E7PzchlvRKuKiETL66Amf6WCr-7qvQKcjqf1KCyF-3TPXMtaNN3y2lPMTeiegGlcBVMhiWc6Pm8R9I_6wYGzq8xgTvLZuQCL8MprG64MJyHQ85c8co7H_WPWnveZZ3cF8Rypbr-cZUXXLkyE-L8Xnj1NU-A4-2XueeYEajd8rG5vMeHKEbIl5t-XL3TbTfGolxCYXrZYPpMfpxxLE6C_lTXdpNYrUwSwdlKlgKTgk6rJjEhvcL-87Z6WU7YS5_uFlDbCHd8Ulw023KiRidXp9izF7_NYqz4NnOEf3u5CVpwII1UEpgbKK34wd4d9nMZd-RpkF9_cQQWGYu0GeAvcbafO_91bQ1dJK9CnEsLur2AUGb_zFvRquQL-kePSMk4iR0Fz-L980SBSALxvMKP1F0OwOuT_LaD7dS36FPa32UJmTUUs-9csn6nfBVEKv03YD3W16ofaFMn6tEVRrUTW7qCsAqSE3NSFkFuG8oan77xRQR2Xh0elD1rrEmlSBHyDq309Dad9NkOjt6TYT5Ttwi7o5XdwKopWi68DA9emgvnX6YxJBH47gsy5zj8Sj3AzkmJz1BF4qvrIKkheX7ixBvVu4xshr6Fra1tW_KHlddd1mUPJ1go5ZIY8tywU05XrCveSTB8LmY6s7GTR-9DE4MFpnRNlZLjuvM9uBPoQL7RdoVXdkOfjAB5sXyRfmj9F__CSaVnvBrykZ9qycwQfdv3YNX4klyfFkjtB8vhRiPGfEhUa6ARiUQ7SO4Uo5bK4gTuDY5JPQRgCuMTfG-wygt5A1l-tUoKmXngWiYaZHMj9oF9ZZ3R_eH63QGXEg_RB2mdADKNuiYiRqdFY\",\n
+        \     \"id\": \"rs_02a5ca6c3004b998016b293cdfd8e087d28697a2ebea5aa735\",\n
         \     \"summary\": [],\n      \"type\": \"reasoning\"\n    },\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
         \         \"text\": \"4\",\n          \"type\": \"output_text\"\n        }\n
-        \     ],\n      \"id\": \"msg_02d7dbbf82c4af78016b20160e290487d28ee676c01949b908\",\n
+        \     ],\n      \"id\": \"msg_02a5ca6c3004b998016b293cdfda5c87d28a62baf38425587f\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
-        \"agents-sdk:run:fc49c8e086bb43ab97192dfdaae33d80\",\n  \"prompt_cache_retention\":
+        \"agents-sdk:run:2b6bf468bafd4d8ea5fef707c41b8121\",\n  \"prompt_cache_retention\":
         \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\":
         \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
         null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\":
@@ -85,17 +85,17 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e81715c82aa9d-YYZ
+      - a6d7b4152e55abac-YYZ
       connection:
       - keep-alive
       content-length:
-      - '5122'
+      - '5142'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:15:10 GMT
+      - Mon, 21 Dec 2026 14:51:12 GMT
       openai-processing-ms:
-      - '1397'
+      - '460'
       openai-version:
       - '2020-10-01'
       server:
@@ -119,7 +119,8 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_ae68f8a54cc84b6fa7a0621812023d07
+      - req_ed850618ed624c5d8ae32676ff699b8c
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

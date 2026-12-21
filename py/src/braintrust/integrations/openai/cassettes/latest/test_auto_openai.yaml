@@ -5,7 +5,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -15,7 +15,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.68.0
+      - OpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -25,7 +25,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -33,13 +33,13 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-Ev31v204vHpcXJ3kT5xO8AlI6AFk9\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1797265051,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-ExZ2Vw4XWqsjGVvKkNuaiYBeppCtV\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1797864751,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
         \"assistant\",\n        \"content\": \"Hi!\",\n        \"refusal\": null,\n
         \       \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
@@ -60,7 +60,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e84e7be4e90a8-YYZ
+      - a6d7b6086f76c48a-YYZ
       connection:
       - keep-alive
       content-length:
@@ -68,9 +68,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:17:31 GMT
+      - Mon, 21 Dec 2026 14:52:32 GMT
       openai-processing-ms:
-      - '1032'
+      - '709'
       openai-version:
       - '2020-10-01'
       server:
@@ -98,13 +98,14 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_dbb46de4116146d5b184266324f52c26
+      - req_6a6a9a437441429185a9af1b597f84f3
       x-sd-band:
       - '0'
       x-sd-route-type:
       - '1'
       x-sd-routed-to:
-      - u64
+      - u18
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

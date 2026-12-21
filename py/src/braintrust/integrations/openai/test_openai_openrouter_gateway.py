@@ -19,6 +19,7 @@ from openai import OpenAI
 PROJECT_NAME = "test-openrouter"
 TEST_MODEL = "openai/gpt-6-luna"
 CHAT_OPTIONS = {"reasoning_effort": "none"}
+DEEPSEEK_MODEL = "deepseek/deepseek-v4.1-flash"
 
 
 @pytest.fixture
@@ -80,3 +81,26 @@ def test_openrouter_chat_completion(memory_logger, stream, prompt, expected):
     # Ensure no boolean values in metrics (the original bug with is_byok)
     for key, value in metrics.items():
         assert not isinstance(value, bool), f"Metric {key} should not be a boolean"
+
+
+@pytest.mark.vcr
+def test_openrouter_deepseek_thinking_extra_body_is_logged(memory_logger):
+    """DeepSeek's Chat Completions thinking setting travels in the SDK's extra_body."""
+    assert not memory_logger.pop()
+
+    client = wrap_openai(_get_client())
+    response = client.chat.completions.create(
+        model=DEEPSEEK_MODEL,
+        messages=[{"role": "user", "content": "What is 2+2? Reply with just the number."}],
+        max_tokens=200,
+        extra_body={"thinking": {"type": "enabled", "application_state": "internal"}, "unknown": "omitted"},
+        metadata={"application_state": "internal"},
+    )
+    assert "4" in response.choices[0].message.content
+
+    (span,) = memory_logger.pop()
+    assert span["metadata"]["model"] == DEEPSEEK_MODEL
+    assert span["metadata"]["thinking"] == {"type": "enabled"}
+    assert "extra_body" not in span["metadata"]
+    assert "unknown" not in span["metadata"]
+    assert "metadata" not in span["metadata"]

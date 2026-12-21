@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -16,49 +16,55 @@ interactions:
       host:
       - generativelanguage.googleapis.com
       user-agent:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
       x-goog-api-client:
-      - google-genai-sdk/3.9.0 gl-python/3.13.13
+      - google-genai-sdk/3.12.0 gl-python/3.14.7
     method: POST
     uri: https://generativelanguage.googleapis.com/v1beta/interactions
   response:
     body:
-      string: '{"id": "v1_ChdyQmNnYTVIZUtwZUUxc2dQX011aGdBNBIXckJjZ2E1SGVLcGVFMXNnUF9NdWhnQTQ",
-        "status": "completed", "usage": {"total_tokens": 1526, "total_input_tokens":
+      string: '{"id": "v1_ChcwejRwYTZmQU5vYXI1Tm9QajVUMHlBRRIXMHo0cGE2ZkFOb2FyNU5vUGo1VDB5QUU",
+        "status": "completed", "usage": {"total_tokens": 1722, "total_input_tokens":
         27, "input_tokens_by_modality": [{"modality": "text", "tokens": 27}], "total_cached_tokens":
-        0, "total_output_tokens": 180, "total_tool_use_tokens": 1319, "tool_use_tokens_by_modality":
-        [{"modality": "image", "tokens": 1092}, {"modality": "text", "tokens": 227}],
-        "total_thought_tokens": 0, "initial_input_tokens": 27}, "created": "2026-12-14T16:22:06Z",
-        "updated": "2026-12-14T16:22:06Z", "service_tier": "standard", "steps": [{"signature":
-        "EqQBCqEBAVjVB3vQWLNDaLyCLDH1U1mhV5B28ouioWXfB3tlzW/vlsWkYyqIBxZ/JD2Aih8MCC22cIqY+ADMBz+WEDBpBpeOiHSmzlcgIaSbNGcU2wHC6FVc1hrhwdR9lscL1+MalmYB9EEAii0dGPKc5x+W4EsStAlpD8slYir+/n+I/xm1XOEj+3IwJ6lTbMz/G4TLNLpBPnscsdwM4/UApba3kIg=",
-        "type": "thought"}, {"id": "call_3231971931260091139", "type": "code_execution_call",
-        "arguments": {"language": "python", "code": "import numpy as np\nimport matplotlib.pyplot
-        as plt\n\nx = np.linspace(0, 10, 100)\ny = x**2\n\nplt.figure(figsize=(8,
-        5))\nplt.plot(x, y, label=''y = x^2'', color=''b'', linewidth=2)\nplt.title(''Plot
+        0, "total_output_tokens": 375, "total_tool_use_tokens": 1320, "tool_use_tokens_by_modality":
+        [{"modality": "image", "tokens": 1064}, {"modality": "text", "tokens": 256}],
+        "total_thought_tokens": 0, "initial_input_tokens": 27}, "created": "2026-12-21T14:59:33Z",
+        "updated": "2026-12-21T14:59:33Z", "service_tier": "standard", "steps": [{"signature":
+        "EqQBCqEBAVjVB3s5J4FxUl4FvyuJ8B3+vbTCz6lXscPOgzltfNK8oQo56WQHAkM8QRUd5bACjLY7GtF1jzfq5wipvAQM3Oo4oUsRFPeRXf0QGcTunvIPN3m96fZWpsxhwG6MEUo8makzcU/T07h5kstBwSdV3YNJ4E15lBARj5o9ko7qu90t5/N3REnejgRRjeq0l3kzMD6yD1cDVRL/4nNnKnJHYOo=",
+        "type": "thought"}, {"id": "call_15523520047317042559", "type": "code_execution_call",
+        "arguments": {"language": "python", "code": "import matplotlib.pyplot as plt\nimport
+        numpy as np\n\n# Generate x values from 0 to 10\nx = np.linspace(0, 10, 100)\n#
+        Calculate corresponding y values\ny = x**2\n\n# Create the plot\nplt.figure(figsize=(8,
+        6))\nplt.plot(x, y, label=''y = x^2'', color=''blue'', linewidth=2)\nplt.title(''Plot
         of y = x^2'')\nplt.xlabel(''x'')\nplt.ylabel(''y'')\nplt.grid(True)\nplt.legend()\n\n#
-        Save the figure to display it\nplt.savefig(''plot.png'')\nprint(\"Plot generated
-        successfully.\")\n"}}, {"call_id": "call_3231971931260091139", "type": "code_execution_result",
-        "is_error": false, "result": "Plot generated successfully.\n"}, {"content":
-        [{"data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
+        Save the figure to be displayed or checked\nplt.savefig(''plot.png'')\nplt.close()\nprint(\"Plot
+        generated successfully.\")"}}, {"call_id": "call_15523520047317042559", "type":
+        "code_execution_result", "is_error": false, "result": "Plot generated successfully.\n"},
+        {"content": [{"data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
         "mime_type": "image/png", "type": "image"}], "type": "model_output"}, {"signature":
-        "EqQBCqEBAVjVB3sereVjlkmsKhKohDcRoLmWvJNIPu4tYt744mNzVYEm/SYqd6lk8mAaTsOZo83Rs/AN3dn9Rbkk8+aWbzSkxuDrJiaGFRrQ8yTg0X7ePGYiDcOQE5fjxuoc4SapqhxaHHI5gL2PmWbhBLGC1E27j6R3vFkY4ASyzFKdUipyGUUIEzF+6XtS3uJEL0zdbwuQxzxah33X2eDv9zKVgmY=",
-        "type": "thought"}, {"content": [{"text": "I have generated and displayed
-        the plot for $y = x^2$ for $x$ ranging from 0 to 10 using `matplotlib`.",
-        "type": "text"}], "type": "model_output"}], "object": "interaction", "model":
-        "gemini-3.5-flash-lite"}'
+        "EqQBCqEBAVjVB3tO16oJ4OROirCvCDDzwt+eJnFX3ul4rF1VkKpvfF0AjhPnSN2KpMh+7d9t3y34FA1CTKxrUj/cu58gsKafAY3RfvWrMdoJf65H8MDpObivande3fFgZITs4pu3KxRgnHGSJJ/ynicB8/rS8FBhQ7RtQy4PkkX4+sdQvk+lUoyhdEkDlNuDcfOVQqVblzJL9tD1tS2jsxItX4LMc58=",
+        "type": "thought"}, {"content": [{"text": "I have generated and saved the
+        plot of $y = x^2$ for $x$ ranging from 0 to 10 using Python and `matplotlib`.
+        \n\nHere is the code that was used to produce the figure:\n\n```python\nimport
+        matplotlib.pyplot as plt\nimport numpy as np\n\n# Generate x values from 0
+        to 10\nx = np.linspace(0, 10, 100)\n# Calculate corresponding y values\ny
+        = x**2\n\n# Create the plot\nplt.figure(figsize=(8, 6))\nplt.plot(x, y, label=''y
+        = x^2'', color=''blue'', linewidth=2)\nplt.title(''Plot of y = x^2'')\nplt.xlabel(''x'')\nplt.ylabel(''y'')\nplt.grid(True)\nplt.legend()\n\n#
+        Show the figure\nplt.show()\n```", "type": "text"}], "type": "model_output"}],
+        "object": "interaction", "model": "gemini-3.5-flash-lite"}'
     headers:
       alt-svc:
       - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
       content-length:
-      - '31005'
+      - '33689'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:22:07 GMT
+      - Mon, 21 Dec 2026 14:59:34 GMT
       server:
       - scaffolding on HTTPServer2
       server-timing:
-      - gfet4t7; dur=2876
+      - gfet4t7; dur=2553
       transfer-encoding:
       - chunked
       vary:
@@ -71,6 +77,7 @@ interactions:
       - SAMEORIGIN
       x-xss-protection:
       - '0'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

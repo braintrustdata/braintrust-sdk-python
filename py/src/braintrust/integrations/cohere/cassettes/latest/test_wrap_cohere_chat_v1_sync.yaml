@@ -15,7 +15,7 @@ interactions:
       host:
       - api.cohere.com
       user-agent:
-      - cohere/7.3.1
+      - cohere/7.4.0
       x-fern-language:
       - Python
       x-fern-platform:
@@ -25,13 +25,13 @@ interactions:
       x-fern-sdk-name:
       - cohere
       x-fern-sdk-version:
-      - 7.3.1
+      - 7.4.0
     method: POST
     uri: https://api.cohere.com/v1/chat
   response:
     body:
-      string: '{"response_id":"026753f5-574e-4a56-a23f-6eabcddac35c","text":"Hello!","generation_id":"da58aac7-5493-413d-a356-d812a17806d8","chat_history":[{"role":"USER","message":"Say
-        hi in one word."},{"role":"CHATBOT","message":"Hello!"}],"finish_reason":"COMPLETE","meta":{"api_version":{"version":"1"},"billed_units":{"input_tokens":6,"output_tokens":2},"tokens":{"input_tokens":501,"output_tokens":5},"cached_tokens":496}}'
+      string: '{"response_id":"dcf641f2-62b0-4b9f-967d-c7f6219643ef","text":"Hello!","generation_id":"7eef0e04-71c1-4d34-8721-1666014e6187","chat_history":[{"role":"USER","message":"Say
+        hi in one word."},{"role":"CHATBOT","message":"Hello!"}],"finish_reason":"COMPLETE","meta":{"api_version":{"version":"1"},"billed_units":{"input_tokens":6,"output_tokens":2},"tokens":{"input_tokens":501,"output_tokens":5},"cached_tokens":480}}'
     headers:
       access-control-expose-headers:
       - X-Debug-Trace-ID
@@ -44,7 +44,7 @@ interactions:
       content-type:
       - application/json
       date:
-      - Tue, 10 Nov 2026 15:53:29 GMT
+      - Mon, 21 Dec 2026 14:50:33 GMT
       expires:
       - Thu, 01 Jan 1970 00:00:00 GMT
       num_chars:
@@ -64,15 +64,16 @@ interactions:
       x-accel-expires:
       - '0'
       x-debug-trace-id:
-      - 56ddd6fcd343a246f0d0371c71fcaa1b
+      - 42de28799bc76443fe76730dd2664037
       x-endpoint-monthly-call-limit:
       - '1000'
       x-envoy-upstream-service-time:
-      - '139'
+      - '132'
       x-trial-endpoint-call-limit:
       - '20'
       x-trial-endpoint-call-remaining:
       - '16'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

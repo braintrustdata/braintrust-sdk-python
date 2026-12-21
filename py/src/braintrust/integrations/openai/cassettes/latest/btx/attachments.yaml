@@ -7,7 +7,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -20,18 +20,19 @@ interactions:
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-Ev32UmyPJKjBHFIFxS2hq3sz13qpn\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1797265086,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-ExZ31iAJ8MRt5yHdN07KH0ATtKQIw\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1797864783,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"The attached PDF appears blank; no
-        readable text or images were detected.\",\n        \"refusal\": null,\n        \"annotations\":
-        []\n      },\n      \"finish_reason\": \"stop\"\n    }\n  ],\n  \"usage\":
-        {\n    \"prompt_tokens\": 241,\n    \"completion_tokens\": 17,\n    \"total_tokens\":
-        258,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"cache_write_tokens\":
-        0,\n      \"audio_tokens\": 0\n    },\n    \"completion_tokens_details\":
-        {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\":
-        0,\n      \"rejected_prediction_tokens\": 0\n    }\n  },\n  \"service_tier\":
-        \"default\",\n  \"system_fingerprint\": null\n}\n"
+        \"assistant\",\n        \"content\": \"The attachment, **blank.pdf**, appears
+        to be blank or unreadable; I couldn\u2019t identify any content.\",\n        \"refusal\":
+        null,\n        \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
+        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 241,\n    \"completion_tokens\":
+        25,\n    \"total_tokens\": 266,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
+        0,\n      \"cache_write_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n
+        \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\":
+        0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
+        0\n    }\n  },\n  \"service_tier\": \"default\",\n  \"system_fingerprint\":
+        null\n}\n"
     headers:
       access-control-expose-headers:
       - X-Request-ID
@@ -40,13 +41,13 @@ interactions:
       connection:
       - keep-alive
       content-length:
-      - '866'
+      - '893'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:18:07 GMT
+      - Mon, 21 Dec 2026 14:53:04 GMT
       openai-processing-ms:
-      - '1024'
+      - '853'
       openai-version:
       - '2020-10-01'
       server:
@@ -72,7 +73,7 @@ interactions:
       x-ratelimit-remaining-requests:
       - '29999'
       x-ratelimit-remaining-tokens:
-      - '179998449'
+      - '179998452'
       x-ratelimit-reset-input-images:
       - 1ms
       x-ratelimit-reset-requests:
@@ -84,7 +85,8 @@ interactions:
       x-sd-route-type:
       - '1'
       x-sd-routed-to:
-      - u63
+      - u5
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

@@ -17,7 +17,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.79.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -27,7 +27,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -41,18 +41,18 @@ interactions:
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667812,\n  \"created_at\":
-        1796667812,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_07a9fa76f7271bd5016b16f9a3e77c87d2af3cc291e973e8dd\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864747,\n  \"created_at\":
+        1797864747,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0ec439f4f656544d016b293d2afe3487d293b36af1c29500f9\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"arguments\":
-        \"{}\",\n      \"call_id\": \"call_d0dac807009145689481d9aa30cf4ef9\",\n      \"id\":
-        \"fc_07a9fa76f7271bd5016b16f9a43f4887d29925ad8a958fbc1f\",\n      \"name\":
+        \"{}\",\n      \"call_id\": \"call_5c6d39adbf4c406f90d18519d6432afe\",\n      \"id\":
+        \"fc_0ec439f4f656544d016b293d2b6ed487d29069dcc41b0d28fb\",\n      \"name\":
         \"lookup\",\n      \"status\": \"completed\",\n      \"type\": \"function_call\"\n
-        \   },\n    {\n      \"arguments\": \"{}\",\n      \"call_id\": \"call_2eda9a2b4a1f4bd1bb863155129d1467\",\n
-        \     \"id\": \"fc_07a9fa76f7271bd5016b16f9a4691087d2bae69b8aecdee69b\",\n
+        \   },\n    {\n      \"arguments\": \"{}\",\n      \"call_id\": \"call_8e206e7c50874c2986d7d7d141838526\",\n
+        \     \"id\": \"fc_0ec439f4f656544d016b293d2b9a6c87d2ae35e4bf18e0d43b\",\n
         \     \"name\": \"gated\",\n      \"status\": \"completed\",\n      \"type\":
         \"function_call\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\":
         0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\":
@@ -90,7 +90,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658fdfff70ab69-YYZ
+      - a6d7b5ec5eecd13c-YYZ
       connection:
       - keep-alive
       content-length:
@@ -98,9 +98,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:23:32 GMT
+      - Mon, 21 Dec 2026 14:52:27 GMT
       openai-processing-ms:
-      - '1022'
+      - '782'
       openai-version:
       - '2020-10-01'
       server:
@@ -116,22 +116,23 @@ interactions:
       x-ratelimit-limit-tokens:
       - '180000000'
       x-ratelimit-remaining-requests:
-      - '29999'
+      - '29997'
       x-ratelimit-remaining-tokens:
       - '180000000'
       x-ratelimit-reset-requests:
-      - 2ms
+      - 5ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_833531ac189e477ca91547e7f3678a58
+      - req_c756098dd27b420bb5cbcaf0aef12685
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
     body: '{"model":"gpt-6-luna","stream":false,"include":["reasoning.encrypted_content"],"input":[{"role":"user","content":"Call
       the lookup and gated tools in parallel in your first response. Both calls are
-      required."},{"name":"lookup","arguments":"{}","call_id":"call_d0dac807009145689481d9aa30cf4ef9","type":"function_call","id":"fc_07a9fa76f7271bd5016b16f9a43f4887d29925ad8a958fbc1f"},{"name":"gated","arguments":"{}","call_id":"call_2eda9a2b4a1f4bd1bb863155129d1467","type":"function_call","id":"fc_07a9fa76f7271bd5016b16f9a4691087d2bae69b8aecdee69b"},{"type":"function_call_output","call_id":"call_d0dac807009145689481d9aa30cf4ef9","output":"found"},{"type":"function_call_output","call_id":"call_2eda9a2b4a1f4bd1bb863155129d1467","output":"approved"}],"max_output_tokens":200,"prompt_cache_options":{"comparison_response_id":"resp_07a9fa76f7271bd5016b16f9a3e77c87d2af3cc291e973e8dd"},"reasoning":{"effort":"none","context":"all_turns"},"tool_choice":"none","tools":[{"name":"gated","parameters":{"additionalProperties":false,"properties":{},"type":"object"},"type":"function","description":null,"strict":false},{"name":"lookup","parameters":{"additionalProperties":false,"properties":{},"type":"object"},"type":"function","description":null,"strict":false}]}'
+      required."},{"name":"lookup","arguments":"{}","call_id":"call_5c6d39adbf4c406f90d18519d6432afe","type":"function_call","id":"fc_0ec439f4f656544d016b293d2b6ed487d29069dcc41b0d28fb"},{"name":"gated","arguments":"{}","call_id":"call_8e206e7c50874c2986d7d7d141838526","type":"function_call","id":"fc_0ec439f4f656544d016b293d2b9a6c87d2ae35e4bf18e0d43b"},{"type":"function_call_output","call_id":"call_5c6d39adbf4c406f90d18519d6432afe","output":"found"},{"type":"function_call_output","call_id":"call_8e206e7c50874c2986d7d7d141838526","output":"approved"}],"max_output_tokens":200,"prompt_cache_options":{"comparison_response_id":"resp_0ec439f4f656544d016b293d2afe3487d293b36af1c29500f9"},"reasoning":{"effort":"none","context":"all_turns"},"tool_choice":"none","tools":[{"name":"gated","parameters":{"additionalProperties":false,"properties":{},"type":"object"},"type":"function","description":null,"strict":false},{"name":"lookup","parameters":{"additionalProperties":false,"properties":{},"type":"object"},"type":"function","description":null,"strict":false}]}'
     headers:
       accept:
       - application/json
@@ -146,7 +147,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.79.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -156,7 +157,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.65.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -170,21 +171,21 @@ interactions:
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1796667813,\n  \"created_at\":
-        1796667813,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_07a9fa76f7271bd5016b16f9a50a2c87d29ba9853a960ce9db\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864748,\n  \"created_at\":
+        1797864748,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0ec439f4f656544d016b293d2be71887d2b46e95fd58a30edd\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         200,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
         \         \"text\": \"How can I help you?\",\n          \"type\": \"output_text\"\n
-        \       }\n      ],\n      \"id\": \"msg_07a9fa76f7271bd5016b16f9a549d087d28c2ec44781925578\",\n
+        \       }\n      ],\n      \"id\": \"msg_0ec439f4f656544d016b293d2c36c487d2addf3e8a4ba7f5ee\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_diagnostics\":
         {\n    \"type\": \"cache_hit\"\n  },\n  \"prompt_cache_key\": null,\n  \"prompt_cache_options\":
-        {\n    \"comparison_response_id\": \"resp_07a9fa76f7271bd5016b16f9a3e77c87d2af3cc291e973e8dd\",\n
+        {\n    \"comparison_response_id\": \"resp_0ec439f4f656544d016b293d2afe3487d293b36af1c29500f9\",\n
         \   \"mode\": \"implicit\",\n    \"ttl\": \"30m\"\n  },\n  \"prompt_cache_retention\":
         \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\":
         \"none\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\":
@@ -220,7 +221,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658fe70d88ab69-YYZ
+      - a6d7b5f20d70d13c-YYZ
       connection:
       - keep-alive
       content-length:
@@ -228,9 +229,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:23:33 GMT
+      - Mon, 21 Dec 2026 14:52:28 GMT
       openai-processing-ms:
-      - '394'
+      - '586'
       openai-version:
       - '2020-10-01'
       server:
@@ -254,7 +255,8 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_a7412fc38eec4e1ea83db572b50798ee
+      - req_63b20f1cbb6d488dbd1e9b8a326fc42c
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

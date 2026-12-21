@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - message-threads-2026-08-12
       anthropic-version:
@@ -20,7 +20,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - AsyncAnthropic/Python 2.20.0
+      - AsyncAnthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -32,7 +32,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -40,14 +40,14 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - '600'
     method: POST
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-haiku-5-5","id":"msg_011Ci1vUEpf5iLZ4wX7U3DHM","type":"message","role":"assistant","content":[{"type":"text","text":"OK"}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":30,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":4,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+      string: '{"model":"claude-haiku-5-5","id":"msg_011CiF4gUvYULkyPHXhkXMYH","type":"message","role":"assistant","content":[{"type":"text","text":"OK"}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":30,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":4,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
       accept-encoding:
       - gzip, identity
@@ -58,31 +58,31 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-12-14T16:19:59Z'
+      - '2026-12-21T14:55:24Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-12-14T16:19:59Z'
+      - '2026-12-21T14:55:24Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:19:59Z'
+      - '2026-12-21T14:55:23Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-12-14T16:19:59Z'
+      - '2026-12-21T14:55:24Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e88879c06c85f-YYZ
+      - a6d7ba3b3b38e88b-YYZ
       connection:
       - keep-alive
       content-length:
@@ -92,34 +92,35 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:19:59 GMT
+      - Mon, 21 Dec 2026 14:55:24 GMT
       request-id:
-      - req_011Ci1vUEhDYFfmLg2mScGMB
+      - req_011CiF4gUor5L8tays311wo5
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=580
+      - x-originResponse;dur=627
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-2b2c3efc54f9050ca6e9404b0509f514-42bea1ba71224ca5-01
+      - 00-3792e10f9175979828b177b54e931882-40f2e0afb247d639-01
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
     body: '{"max_tokens":128,"messages":[{"role":"user","content":"What number did
-      I ask you to remember?"}],"model":"claude-haiku-5-5","thread":{"type":"continue","previous_message_id":"msg_011Ci1vUEpf5iLZ4wX7U3DHM"}}'
+      I ask you to remember?"}],"model":"claude-haiku-5-5","thread":{"type":"continue","previous_message_id":"msg_011CiF4gUvYULkyPHXhkXMYH"}}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       anthropic-beta:
       - message-threads-2026-08-12
       anthropic-version:
@@ -133,7 +134,7 @@ interactions:
       host:
       - api.anthropic.com
       user-agent:
-      - AsyncAnthropic/Python 2.20.0
+      - AsyncAnthropic/Python 2.23.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -145,7 +146,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 2.20.0
+      - 2.23.0
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -153,14 +154,15 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
       x-stainless-timeout:
       - '600'
     method: POST
     uri: https://api.anthropic.com/v1/messages
   response:
     body:
-      string: '{"model":"claude-haiku-5-5","id":"msg_011Ci1vUHfoqCnQoJNKcib4X","type":"message","role":"assistant","content":[{"type":"text","text":"579"}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":47,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":3,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
+      string: '{"model":"claude-haiku-5-5","id":"msg_011CiF4gXkhrwotNMHtgnU4n","type":"message","role":"assistant","content":[{"type":"text","text":"You
+        asked me to remember **579**."}],"container":null,"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":47,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":13,"output_tokens_details":{"thinking_tokens":0},"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}'
     headers:
       accept-encoding:
       - gzip, identity
@@ -171,57 +173,58 @@ interactions:
       anthropic-ratelimit-input-tokens-remaining:
       - '10000000'
       anthropic-ratelimit-input-tokens-reset:
-      - '2026-12-14T16:20:00Z'
+      - '2026-12-21T14:55:24Z'
       anthropic-ratelimit-output-tokens-limit:
       - '2000000'
       anthropic-ratelimit-output-tokens-remaining:
       - '2000000'
       anthropic-ratelimit-output-tokens-reset:
-      - '2026-12-14T16:20:00Z'
+      - '2026-12-21T14:55:24Z'
       anthropic-ratelimit-requests-limit:
       - '45000'
       anthropic-ratelimit-requests-remaining:
       - '44999'
       anthropic-ratelimit-requests-reset:
-      - '2026-12-14T16:20:00Z'
+      - '2026-12-21T14:55:24Z'
       anthropic-ratelimit-tokens-limit:
       - '12000000'
       anthropic-ratelimit-tokens-remaining:
       - '12000000'
       anthropic-ratelimit-tokens-reset:
-      - '2026-12-14T16:20:00Z'
+      - '2026-12-21T14:55:24Z'
       anthropic-workspace-id:
       - wrkspc_018bFG1FgNVWqx5pthtdGTzS
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e888bca90c85f-YYZ
+      - a6d7ba3f7e2ce88b-YYZ
       connection:
       - keep-alive
       content-length:
-      - '544'
+      - '575'
       content-security-policy:
       - default-src 'none'; frame-ancestors 'none'
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:20:00 GMT
+      - Mon, 21 Dec 2026 14:55:24 GMT
       request-id:
-      - req_011Ci1vUHXdL9o8TadGswX4H
+      - req_011CiF4gXhUorzv6V71vkFLy
       server:
       - cloudflare
       server-timing:
-      - x-originResponse;dur=590
+      - x-originResponse;dur=614
       strict-transport-security:
       - max-age=31536000; includeSubDomains; preload
       traceresponse:
-      - 00-bb16ee7ada7774b660beed2020b275a6-1ef538609eab3112-01
+      - 00-0fa50f4726078ec0fa6420b0ea97bb7d-412baae3db6295ae-01
       transfer-encoding:
       - chunked
       vary:
       - Accept-Encoding
       x-robots-tag:
       - none
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

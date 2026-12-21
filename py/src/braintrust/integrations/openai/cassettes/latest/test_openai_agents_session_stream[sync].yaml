@@ -1,13 +1,13 @@
 interactions:
 - request:
-    body: '{"stream":true,"environment":{"type":"openai_hosted"},"agent":{"model":"gpt-6-astra","instructions":"Run
-      the requested command, then answer with only its output."},"input":"Run `printf
-      24` in the terminal."}'
+    body: '{"stream":true,"agent":{"model":"gpt-6-astra","instructions":"Run the requested
+      command, then answer with only its output."},"environment":{"type":"openai_hosted"},"input":"Run
+      `printf 24` in the terminal."}'
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -19,7 +19,7 @@ interactions:
       openai-beta:
       - agents=v1
       user-agent:
-      - OpenAI/Python 3.68.0
+      - OpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -29,7 +29,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-raw-response:
       - 'true'
       x-stainless-read-timeout:
@@ -39,100 +39,100 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/agents/sessions
   response:
     body:
       string: 'event: agent.session.created
 
-        data: {"type":"agent.session.created","event_id":"evt_21159e5e040045cf88d04103883d8496e43dc4680fda4530aa","session":{"spend_control":{"limit":null,"consumed":null},"metadata":{},"id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","object":"agent.session","created_at":1797264955,"last_active_at":1797264955,"expires_after":null,"status":"in_progress","required_actions":[],"error":null,"agent":{"id":"agent_79c35b0f875b4a729c992d86ed918953ca4fc403820c4968ae","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":"Run
-        the requested command, then answer with only its output.","tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"openai_hosted","id":"ccarenv_b64_Y2NhcmVudl8wODU5OWE1N2QwNTA4MTkxYTExOTFkY2Q5Y2I3MGFmOA","container_size":"medium","packages":{"python":[],"system":[],"npm":[]},"network":{"access":"enabled","allowed_domains":[]},"desktop":{"enabled":false},"capability_directories":["/opt/artifact-sdk/skills/documents","/opt/artifact-sdk/skills/presentations","/opt/artifact-sdk/skills/spreadsheets"],"skills":[],"plugins":[],"files":[]},"vault_ids":[],"usage":null,"review":"none"},"obfuscation":"3PPdQIj"}
+        data: {"type":"agent.session.created","event_id":"evt_f0149f5ba59a4733b5ad39e5d53de24651647d8734e64c51b5","session":{"spend_control":{"limit":null,"consumed":null},"metadata":{},"id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","object":"agent.session","created_at":1797864646,"last_active_at":1797864646,"expires_after":null,"status":"in_progress","required_actions":[],"error":null,"agent":{"id":"agent_32b62ce7b90240f4b22ee76636a6b7e6c1919e591c4a468e8c","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":"Run
+        the requested command, then answer with only its output.","tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"openai_hosted","id":"ccarenv_b64_Y2NhcmVudl9jN2JkNzdlMzYzZmM4MTkxODRkNDBjZDJlZTk2MDhmYQ","container_size":"medium","packages":{"python":[],"system":[],"npm":[]},"network":{"access":"enabled","allowed_domains":[]},"desktop":{"enabled":false},"capability_directories":["/opt/artifact-sdk/skills/documents","/opt/artifact-sdk/skills/presentations","/opt/artifact-sdk/skills/spreadsheets"],"skills":[],"plugins":[],"files":[]},"vault_ids":[],"usage":null,"review":"none"},"obfuscation":"PedkSgM"}
 
 
         event: agent.session.turn.created
 
-        data: {"type":"agent.session.turn.created","event_id":"evt_97d4e1514ab888cc585ae12ac52bb2a10119b31c37adf860c7","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","turn":{"prompt_cache_options":null,"id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","object":"agent.session.turn","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","agent_id":"agent_79c35b0f875b4a729c992d86ed918953ca4fc403820c4968ae","subagent_id":null,"status":"queued","created_at":1797264955,"started_at":null,"completed_at":null,"error":null,"usage":null},"obfuscation":"QRlqHpoiqyoubfj"}
+        data: {"type":"agent.session.turn.created","event_id":"evt_64ce2b7b0ece05f60d1cf6082da1f0bf12b34f17139668029a","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","turn":{"prompt_cache_options":null,"id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","object":"agent.session.turn","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","agent_id":"agent_32b62ce7b90240f4b22ee76636a6b7e6c1919e591c4a468e8c","subagent_id":null,"status":"queued","created_at":1797864646,"started_at":null,"completed_at":null,"error":null,"usage":null},"obfuscation":"TkADJOPosvozJW5"}
 
 
         event: agent.session.turn.item.added
 
-        data: {"type":"agent.session.turn.item.added","event_id":"evt_ac2b44712e7796b7090b5134d0aa9a87c7026eb6da7bf83fd6","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","output_index":null,"item":{"type":"message","id":"msg_4bfc58065c6f827aea2afe66cd247f68716f294acf1c6b97d8","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","role":"user","content":[{"type":"input_text","text":"Run
-        `printf 24` in the terminal."}],"status":"completed","phase":null},"obfuscation":"n1CAmuKdGvXx"}
+        data: {"type":"agent.session.turn.item.added","event_id":"evt_01edb53acc1c8120c9bdc79424dde7ddce4c00856c4f7917c0","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","output_index":null,"item":{"type":"message","id":"msg_692009435072e522a36c4232ceba880f8256377070b8e503b1","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","role":"user","content":[{"type":"input_text","text":"Run
+        `printf 24` in the terminal."}],"status":"completed","phase":null},"obfuscation":"ihmXYIc0cyxv"}
 
 
         event: agent.session.in_progress
 
-        data: {"type":"agent.session.in_progress","event_id":"evt_e3215783e9e18f46b3a07f7832d0d40de9ed499905b4f2ae4d","session":{"spend_control":{"limit":null,"consumed":null},"metadata":{},"id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","object":"agent.session","created_at":1797264955,"last_active_at":1797264955,"status":"in_progress","required_actions":[],"error":null,"agent":{"id":"agent_79c35b0f875b4a729c992d86ed918953ca4fc403820c4968ae","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":"Run
-        the requested command, then answer with only its output.","tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"openai_hosted","id":"ccarenv_b64_Y2NhcmVudl8wODU5OWE1N2QwNTA4MTkxYTExOTFkY2Q5Y2I3MGFmOA","container_size":"medium","packages":{"python":[],"system":[],"npm":[]},"network":{"access":"enabled","allowed_domains":[]},"desktop":{"enabled":false},"capability_directories":["/opt/artifact-sdk/skills/documents","/opt/artifact-sdk/skills/presentations","/opt/artifact-sdk/skills/spreadsheets"],"skills":[],"plugins":[],"files":[]},"vault_ids":[],"usage":null,"review":"none","expires_after":null},"obfuscation":"UCb"}
+        data: {"type":"agent.session.in_progress","event_id":"evt_138563c119867a41f6882c6794f8db3992af17c849045827f3","session":{"spend_control":{"limit":null,"consumed":null},"metadata":{},"id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","object":"agent.session","created_at":1797864646,"last_active_at":1797864646,"status":"in_progress","required_actions":[],"error":null,"agent":{"id":"agent_32b62ce7b90240f4b22ee76636a6b7e6c1919e591c4a468e8c","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":"Run
+        the requested command, then answer with only its output.","tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"openai_hosted","id":"ccarenv_b64_Y2NhcmVudl9jN2JkNzdlMzYzZmM4MTkxODRkNDBjZDJlZTk2MDhmYQ","container_size":"medium","packages":{"python":[],"system":[],"npm":[]},"network":{"access":"enabled","allowed_domains":[]},"desktop":{"enabled":false},"capability_directories":["/opt/artifact-sdk/skills/documents","/opt/artifact-sdk/skills/presentations","/opt/artifact-sdk/skills/spreadsheets"],"skills":[],"plugins":[],"files":[]},"vault_ids":[],"usage":null,"review":"none","expires_after":null},"obfuscation":"bW5"}
 
 
         event: agent.session.turn.in_progress
 
-        data: {"type":"agent.session.turn.in_progress","event_id":"evt_5979f711f2a283fd785965d7a5b2d52714543aab3810cf481a","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","turn":{"prompt_cache_options":null,"id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","object":"agent.session.turn","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","agent_id":"agent_79c35b0f875b4a729c992d86ed918953ca4fc403820c4968ae","subagent_id":null,"status":"in_progress","created_at":1797264955,"started_at":1797264958,"completed_at":null,"error":null,"usage":null},"obfuscation":""}
+        data: {"type":"agent.session.turn.in_progress","event_id":"evt_e4ea819513e4866195eb2e111475bcf8a97a61dbfc98aafb3f","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","turn":{"prompt_cache_options":null,"id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","object":"agent.session.turn","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","agent_id":"agent_32b62ce7b90240f4b22ee76636a6b7e6c1919e591c4a468e8c","subagent_id":null,"status":"in_progress","created_at":1797864646,"started_at":1797864648,"completed_at":null,"error":null,"usage":null},"obfuscation":""}
 
 
         event: agent.session.environment.ready
 
-        data: {"type":"agent.session.environment.ready","event_id":"evt_0af224e451000ed06234e6b4c8fa8d10d05f49510f98451671","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":null,"environment":{"id":"ccarenv_b64_Y2NhcmVudl8wODU5OWE1N2QwNTA4MTkxYTExOTFkY2Q5Y2I3MGFmOA","type":"openai_hosted","status":"ready","error":null},"obfuscation":"Zle2tgxAlOHT"}
-
-
-        event: agent.session.environment.connected
-
-        data: {"type":"agent.session.environment.connected","event_id":"evt_6e067e87b82cdbb23784b4a2af77db224a359337bf92469c65","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":null,"environment":{"id":"ccarenv_b64_Y2NhcmVudl8wODU5OWE1N2QwNTA4MTkxYTExOTFkY2Q5Y2I3MGFmOA","type":"openai_hosted","status":"connected","error":null},"obfuscation":"7Wnv"}
+        data: {"type":"agent.session.environment.ready","event_id":"evt_1f99e979e0e60f2da83e03444eb8cabb3ca97cf379fe5522dd","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":null,"environment":{"id":"ccarenv_b64_Y2NhcmVudl9jN2JkNzdlMzYzZmM4MTkxODRkNDBjZDJlZTk2MDhmYQ","type":"openai_hosted","status":"ready","error":null},"obfuscation":"uDoXIdUVPPv5"}
 
 
         event: agent.session.turn.item.added
 
-        data: {"type":"agent.session.turn.item.added","event_id":"evt_016e7a0c4f63e8cc80e4d95e29a28a6cdcc6b8c9a132bff172","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","output_index":0,"item":{"type":"command_execution","id":"exec_cdba7398eb3ce9d1e98d952968c5ed2725e86d6a29298eb0d1","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","command":"/bin/bash
-        -lc ''printf 24''","cwd":"/workspace","status":"in_progress","output":null,"exit_code":null,"duration_ms":null},"obfuscation":"l00ikWgVfWTtJo"}
+        data: {"type":"agent.session.turn.item.added","event_id":"evt_30d1a9ed675ff7726cbb213d3791026350330d5747979b5326","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","output_index":0,"item":{"type":"command_execution","id":"exec_4f509fc201bcc747390e0d261b960d30d73885f18881b6caa7","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","command":"/bin/bash
+        -lc ''printf 24''","cwd":"/workspace","status":"in_progress","output":null,"exit_code":null,"duration_ms":null},"obfuscation":"PSUoSkZMtOU73J"}
 
 
         event: agent.session.turn.item.done
 
-        data: {"type":"agent.session.turn.item.done","event_id":"evt_df998cdd12d5d7e9dd04bc548780a57e56c4ea1aee3542bf29","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","output_index":0,"item":{"type":"command_execution","id":"exec_cdba7398eb3ce9d1e98d952968c5ed2725e86d6a29298eb0d1","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","command":"/bin/bash
-        -lc ''printf 24''","cwd":"/workspace","status":"completed","output":"24","exit_code":0,"duration_ms":0},"obfuscation":"YhVH2q4"}
+        data: {"type":"agent.session.turn.item.done","event_id":"evt_f6fac18764bb427778d23244533cb8eea37b984da8530c6d5f","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","output_index":0,"item":{"type":"command_execution","id":"exec_4f509fc201bcc747390e0d261b960d30d73885f18881b6caa7","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","command":"/bin/bash
+        -lc ''printf 24''","cwd":"/workspace","status":"completed","output":"24","exit_code":0,"duration_ms":0},"obfuscation":"CmyqdxD"}
 
 
         event: agent.session.turn.item.added
 
-        data: {"type":"agent.session.turn.item.added","event_id":"evt_d7fd2cfe318db7db6e4964eddf6183716565f7e3c88356602f","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","output_index":1,"item":{"type":"message","id":"msg_0f6daadd57165c27016b20164353d487d186b0eecbe13fb95b","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","role":"assistant","content":[],"status":"in_progress","phase":"final_answer"},"obfuscation":"a1kfTiINeqVoF"}
+        data: {"type":"agent.session.turn.item.added","event_id":"evt_c73e419c170a7872851f711bc6bf3cdbb314b955971afd5b69","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","output_index":1,"item":{"type":"message","id":"msg_03477fdbfd287621016b293ccffce887d1a103fb38e409db52","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","role":"assistant","content":[],"status":"in_progress","phase":"final_answer"},"obfuscation":"iFGCtw1FgcwjS"}
 
 
         event: agent.session.turn.content_part.added
 
-        data: {"type":"agent.session.turn.content_part.added","event_id":"evt_cf1b73b67af443b4d8adcc5a4d713a3bcf09af176d4fd6af35","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","item_id":"msg_0f6daadd57165c27016b20164353d487d186b0eecbe13fb95b","output_index":1,"content_index":0,"part":{"type":"output_text","text":""},"obfuscation":"ry"}
+        data: {"type":"agent.session.turn.content_part.added","event_id":"evt_45526ed40bcb936b396d99241138723dbd103ab9e819faae04","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","item_id":"msg_03477fdbfd287621016b293ccffce887d1a103fb38e409db52","output_index":1,"content_index":0,"part":{"type":"output_text","text":""},"obfuscation":"7S"}
 
 
         event: agent.session.turn.output_text.delta
 
-        data: {"type":"agent.session.turn.output_text.delta","event_id":"evt_d848c8f2d37fac9315a315d7baa2bddecb22c792a724dd4afb","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","item_id":"msg_0f6daadd57165c27016b20164353d487d186b0eecbe13fb95b","output_index":1,"content_index":0,"delta":"24","obfuscation":"1bemn9S2KXL9xW"}
+        data: {"type":"agent.session.turn.output_text.delta","event_id":"evt_cda246adf745b563cb7dd1a838ffc52652d36d63c551be0cbe","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","item_id":"msg_03477fdbfd287621016b293ccffce887d1a103fb38e409db52","output_index":1,"content_index":0,"delta":"24","obfuscation":"zfz5RWGmyoTkpB"}
 
 
         event: agent.session.turn.output_text.done
 
-        data: {"type":"agent.session.turn.output_text.done","event_id":"evt_dcb23e394fd473b1c87731d9ceeacad329754cf2b6cc0f9399","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","item_id":"msg_0f6daadd57165c27016b20164353d487d186b0eecbe13fb95b","output_index":1,"content_index":0,"text":"24","obfuscation":""}
+        data: {"type":"agent.session.turn.output_text.done","event_id":"evt_225ae62b0e0c6cace986ac295f307ddf6f1cd44feced267289","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","item_id":"msg_03477fdbfd287621016b293ccffce887d1a103fb38e409db52","output_index":1,"content_index":0,"text":"24","obfuscation":""}
 
 
         event: agent.session.turn.content_part.done
 
-        data: {"type":"agent.session.turn.content_part.done","event_id":"evt_7bad8e2b1dc9d71c047886059ee7045a87d49f126d08f41682","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","item_id":"msg_0f6daadd57165c27016b20164353d487d186b0eecbe13fb95b","output_index":1,"content_index":0,"part":{"type":"output_text","text":"24"},"obfuscation":"t"}
+        data: {"type":"agent.session.turn.content_part.done","event_id":"evt_de3573bea6db44cb4ee4273fa86ae72813038691b78d510004","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","item_id":"msg_03477fdbfd287621016b293ccffce887d1a103fb38e409db52","output_index":1,"content_index":0,"part":{"type":"output_text","text":"24"},"obfuscation":"s"}
 
 
         event: agent.session.turn.item.done
 
-        data: {"type":"agent.session.turn.item.done","event_id":"evt_b379aa7c723a0ea61a9bbab0f688f23c8a5172608e018ec81b","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","output_index":1,"item":{"type":"message","id":"msg_0f6daadd57165c27016b20164353d487d186b0eecbe13fb95b","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","role":"assistant","status":"completed","content":[{"type":"output_text","text":"24"}],"phase":"final_answer"},"obfuscation":"C8AElF2fAOgLp0"}
+        data: {"type":"agent.session.turn.item.done","event_id":"evt_c3b171c35b2e466f5feece6c552ef9b018be5d2992d67a7b2f","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","output_index":1,"item":{"type":"message","id":"msg_03477fdbfd287621016b293ccffce887d1a103fb38e409db52","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","role":"assistant","status":"completed","content":[{"type":"output_text","text":"24"}],"phase":"final_answer"},"obfuscation":"j87kFN1RvhHZhX"}
+
+
+        event: agent.session.environment.connected
+
+        data: {"type":"agent.session.environment.connected","event_id":"evt_50a5eda3c2e43cfc94f2d8ee0e61f943729acf2af28345a72d","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":null,"environment":{"id":"ccarenv_b64_Y2NhcmVudl9jN2JkNzdlMzYzZmM4MTkxODRkNDBjZDJlZTk2MDhmYQ","type":"openai_hosted","status":"connected","error":null},"obfuscation":"9rDn"}
 
 
         event: agent.session.turn.completed
 
-        data: {"type":"agent.session.turn.completed","event_id":"evt_524d1ca9b22fb97957f1bac3fe37952b87c7622a3d67d483a8","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","turn_id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","turn":{"prompt_cache_options":null,"id":"turn_059609fb1459a0db806b20163bdd888196b677b3d12e68ccaa","object":"agent.session.turn","session_id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","agent_id":"agent_79c35b0f875b4a729c992d86ed918953ca4fc403820c4968ae","subagent_id":null,"status":"completed","created_at":1797264955,"started_at":1797264958,"completed_at":1797264964,"error":null,"usage":null},"usage":null,"obfuscation":"Y"}
+        data: {"type":"agent.session.turn.completed","event_id":"evt_ad61018ae746a5131692e05d38258aee7cea5f1f7038167591","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","turn_id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","turn":{"prompt_cache_options":null,"id":"turn_08a6553caf9727cd806b293cc681d48197b816509bc2be4afc","object":"agent.session.turn","session_id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","agent_id":"agent_32b62ce7b90240f4b22ee76636a6b7e6c1919e591c4a468e8c","subagent_id":null,"status":"completed","created_at":1797864646,"started_at":1797864648,"completed_at":1797864657,"error":null,"usage":null},"usage":null,"obfuscation":"Y"}
 
 
         event: agent.session.idle
 
-        data: {"type":"agent.session.idle","event_id":"evt_1b24197f9b24c1ab1d028e0fbe3ea62510865fdcb4dadd1ed2","session":{"spend_control":{"limit":null,"consumed":23},"metadata":{},"id":"sess_059609fb1459a0db806b20163bdd7881968c0bc23051515bd6","object":"agent.session","created_at":1797264955,"last_active_at":1797264963,"status":"idle","required_actions":[],"error":null,"agent":{"id":"agent_79c35b0f875b4a729c992d86ed918953ca4fc403820c4968ae","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":"Run
-        the requested command, then answer with only its output.","tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"openai_hosted","id":"ccarenv_b64_Y2NhcmVudl8wODU5OWE1N2QwNTA4MTkxYTExOTFkY2Q5Y2I3MGFmOA","container_size":"medium","packages":{"python":[],"system":[],"npm":[]},"network":{"access":"enabled","allowed_domains":[]},"desktop":{"enabled":false},"capability_directories":["/opt/artifact-sdk/skills/documents","/opt/artifact-sdk/skills/presentations","/opt/artifact-sdk/skills/spreadsheets"],"skills":[],"plugins":[],"files":[]},"vault_ids":[],"usage":null,"review":"none","expires_after":null},"obfuscation":"1JY"}
+        data: {"type":"agent.session.idle","event_id":"evt_598809898a56c6a29e2a0e133fe877322c17ee2b4070eebe6b","session":{"spend_control":{"limit":null,"consumed":18},"metadata":{},"id":"sess_08a6553caf9727cd806b293cc681b4819785d2a5049c81464f","object":"agent.session","created_at":1797864646,"last_active_at":1797864656,"status":"idle","required_actions":[],"error":null,"agent":{"id":"agent_32b62ce7b90240f4b22ee76636a6b7e6c1919e591c4a468e8c","name":null,"model":"gpt-6-astra","reasoning":{"effort":"medium","summary":null},"text":{"format":{"type":"text"},"verbosity":"medium"},"service_tier":"auto","instructions":"Run
+        the requested command, then answer with only its output.","tools":[],"multi_agent":{"enabled":false,"max_concurrent_subagents":null},"compaction":{"async":false},"experimental":{"time_awareness":false}},"environment":{"type":"openai_hosted","id":"ccarenv_b64_Y2NhcmVudl9jN2JkNzdlMzYzZmM4MTkxODRkNDBjZDJlZTk2MDhmYQ","container_size":"medium","packages":{"python":[],"system":[],"npm":[]},"network":{"access":"enabled","allowed_domains":[]},"desktop":{"enabled":false},"capability_directories":["/opt/artifact-sdk/skills/documents","/opt/artifact-sdk/skills/presentations","/opt/artifact-sdk/skills/spreadsheets"],"skills":[],"plugins":[],"files":[]},"vault_ids":[],"usage":null,"review":"none","expires_after":null},"obfuscation":"32h"}
 
 
         '
@@ -149,15 +149,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e8295aa0db0a3-YYZ
+      - a6d7b3782a06f54f-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream
       date:
-      - Mon, 14 Dec 2026 16:15:56 GMT
+      - Mon, 21 Dec 2026 14:50:46 GMT
       openai-processing-ms:
-      - '387'
+      - '369'
       openai-version:
       - '2020-10-01'
       server:
@@ -173,7 +173,8 @@ interactions:
       x-openai-proxy-wasm:
       - v0.1
       x-request-id:
-      - req_45473be256dd4891921724ec70345586
+      - req_9e2cf70b119c4999b13ebe9ec6482451
+    http_version: HTTP/1.1
     status:
       code: 201
       message: Created

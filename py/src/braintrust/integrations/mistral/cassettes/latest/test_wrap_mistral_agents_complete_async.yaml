@@ -1,6 +1,6 @@
 interactions:
 - request:
-    body: '{"model":"ministral-3b-2512","name":"braintrust-test-agent-1796667814923","instructions":"You
+    body: '{"model":"ministral-3b-2512","name":"braintrust-test-agent-1797864651033","instructions":"You
       are concise. Keep responses under five words."}'
     headers:
       accept:
@@ -16,12 +16,12 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.11.0
+      - mistral-client-python/3.12.0
     method: POST
     uri: https://api.mistral.ai/v1/agents
   response:
     body:
-      string: '{"instructions":"You are concise. Keep responses under five words.","tools":[],"completion_args":{"stop":null,"presence_penalty":null,"frequency_penalty":null,"temperature":null,"top_p":null,"max_tokens":null,"random_seed":null,"prediction":null,"response_format":null,"tool_choice":"auto","reasoning_effort":null,"watermarking":null},"guardrails":[],"model":"ministral-3b-2512","name":"braintrust-test-agent-1796667814923","description":null,"handoffs":null,"metadata":null,"object":"agent","id":"ag_01a251bf350774789c84702c20a4aabd","version":0,"versions":[],"owner_id":"4cf0889c-e6bd-4aba-a664-2e25c0dcd24e","created_at":"2026-12-07T18:23:35.201578Z","updated_at":"2026-12-07T18:23:35.201581Z","deployment_chat":false,"source":"api","version_message":null}'
+      string: '{"instructions":"You are concise. Keep responses under five words.","tools":[],"completion_args":{"stop":null,"presence_penalty":null,"frequency_penalty":null,"temperature":null,"top_p":null,"max_tokens":null,"random_seed":null,"prediction":null,"response_format":null,"tool_choice":"auto","reasoning_effort":null,"watermarking":null},"guardrails":[],"model":"ministral-3b-2512","name":"braintrust-test-agent-1797864651033","description":null,"handoffs":null,"metadata":null,"object":"agent","id":"ag_01a299157a76750ca0ca5c98e33cfaeb","version":0,"versions":[],"owner_id":"4cf0889c-e6bd-4aba-a664-2e25c0dcd24e","created_at":"2026-12-21T14:50:51.415699Z","updated_at":"2026-12-21T14:50:51.415702Z","deployment_chat":false,"source":"api","version_message":null}'
     headers:
       access-control-allow-origin:
       - '*'
@@ -30,7 +30,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658ff40b91ab63-YYZ
+      - a6d7b3962c9d2388-YYZ
       connection:
       - keep-alive
       content-length:
@@ -38,9 +38,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:23:35 GMT
+      - Mon, 21 Dec 2026 14:50:51 GMT
       mistral-correlation-id:
-      - 01a251bf-34c0-7191-b1a6-7db668143c88
+      - 01a29915-7a14-749d-b3ed-1ff77373be23
       server:
       - cloudflare
       strict-transport-security:
@@ -50,18 +50,19 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '109'
+      - '141'
       x-kong-proxy-latency:
-      - '14'
+      - '23'
       x-kong-request-id:
-      - 01a251bf-34c0-7191-b1a6-7db668143c88
+      - 01a29915-7a14-749d-b3ed-1ff77373be23
       x-kong-upstream-latency:
-      - '113'
+      - '168'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
 - request:
-    body: '{"messages":[{"content":"What is 7+2? Reply with just the number.","role":"user"}],"agent_id":"ag_01a251bf350774789c84702c20a4aabd","max_tokens":10,"stream":false}'
+    body: '{"messages":[{"content":"What is 7+2? Reply with just the number.","role":"user"}],"agent_id":"ag_01a299157a76750ca0ca5c98e33cfaeb","max_tokens":10,"stream":false}'
     headers:
       accept:
       - application/json
@@ -76,12 +77,12 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.11.0
+      - mistral-client-python/3.12.0
     method: POST
     uri: https://api.mistral.ai/v1/agents/completions
   response:
     body:
-      string: '{"id":"ad37044e347c4e229fa5bdefab5bd1ba","created":1796667815,"model":"ministral-3b-2512","usage":{"prompt_tokens":28,"total_tokens":30,"completion_tokens":2,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":0},"service_tier":"standard"},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"9"}}]}'
+      string: '{"id":"e0e751909b6b430295a638b75a211b19","created":1797864651,"model":"ministral-3b-2512","usage":{"prompt_tokens":28,"total_tokens":30,"completion_tokens":2,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":0},"service_tier":"standard"},"object":"chat.completion","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","tool_calls":null,"content":"9"}}]}'
     headers:
       access-control-allow-origin:
       - '*'
@@ -90,7 +91,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658ff60855ac1e-YYZ
+      - a6d7b398ec66ac75-YYZ
       connection:
       - keep-alive
       content-length:
@@ -98,9 +99,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:23:35 GMT
+      - Mon, 21 Dec 2026 14:50:52 GMT
       mistral-correlation-id:
-      - 01a251bf-3611-7fb3-a45c-6dcf4ed87de8
+      - 01a29915-7bcf-718e-b2af-bee67f328212
       server:
       - cloudflare
       strict-transport-security:
@@ -110,13 +111,13 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '174'
+      - '211'
       x-kong-proxy-latency:
-      - '16'
+      - '18'
       x-kong-request-id:
-      - 01a251bf-3611-7fb3-a45c-6dcf4ed87de8
+      - 01a29915-7bcf-718e-b2af-bee67f328212
       x-kong-upstream-latency:
-      - '175'
+      - '213'
       x-max-retry-attempts-reached:
       - 'false'
       x-ratelimit-limit-req-minute:
@@ -129,6 +130,7 @@ interactions:
       - '1999500'
       x-ratelimit-tokens-query-cost:
       - '30'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK
@@ -144,9 +146,9 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.11.0
+      - mistral-client-python/3.12.0
     method: DELETE
-    uri: https://api.mistral.ai/v1/agents/ag_01a251bf350774789c84702c20a4aabd
+    uri: https://api.mistral.ai/v1/agents/ag_01a299157a76750ca0ca5c98e33cfaeb
   response:
     body:
       string: ''
@@ -158,13 +160,13 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658ff85f32ab63-YYZ
+      - a6d7b39b3bf42388-YYZ
       connection:
       - keep-alive
       date:
-      - Mon, 07 Dec 2026 18:23:35 GMT
+      - Mon, 21 Dec 2026 14:50:52 GMT
       mistral-correlation-id:
-      - 01a251bf-376f-7e0f-ba8d-3d14a6d088de
+      - 01a29915-7d42-7ae9-b648-f967d3a0d6ab
       server:
       - cloudflare
       strict-transport-security:
@@ -172,13 +174,14 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '88'
+      - '90'
       x-kong-proxy-latency:
       - '16'
       x-kong-request-id:
-      - 01a251bf-376f-7e0f-ba8d-3d14a6d088de
+      - 01a29915-7d42-7ae9-b648-f967d3a0d6ab
       x-kong-upstream-latency:
       - '92'
+    http_version: HTTP/1.1
     status:
       code: 204
       message: No Content

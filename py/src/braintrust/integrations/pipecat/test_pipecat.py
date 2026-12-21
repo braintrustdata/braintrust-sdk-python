@@ -144,6 +144,14 @@ def _private_words_context():
     return LLMContext(messages=[{"role": "user", "content": "Reply with exactly: Private words."}])
 
 
+def _as_list(result):
+    # Pipecat 1.19 serializers return a list of frames/messages; older ones a
+    # single value or None.
+    if result is None:
+        return []
+    return result if isinstance(result, list) else [result]
+
+
 def _frames():
     _import("pipecat.frames.frames.Frame")
     return importlib.import_module("pipecat.frames.frames")
@@ -497,10 +505,10 @@ class _VoiceSession:
 
                 async def receive():
                     async for payload in websocket:
-                        frame = await serializer.deserialize(payload)
-                        if isinstance(frame, frames.InputAudioRawFrame):
-                            self.played.extend(frame.audio)
-                            agent_audio.set()
+                        for frame in _as_list(await serializer.deserialize(payload)):
+                            if isinstance(frame, frames.InputAudioRawFrame):
+                                self.played.extend(frame.audio)
+                                agent_audio.set()
 
                 reading = asyncio.create_task(receive())
                 for index in range(utterances):
@@ -574,7 +582,8 @@ class _VoiceSession:
         audio += [bytes(chunk)] * int(1.5 / CHUNK_SECONDS)
         OutputAudioRawFrame = _frames().OutputAudioRawFrame
         for samples in audio:
-            await websocket.send(await serializer.serialize(OutputAudioRawFrame(samples, INPUT_RATE, 1)))
+            for message in _as_list(await serializer.serialize(OutputAudioRawFrame(samples, INPUT_RATE, 1))):
+                await websocket.send(message)
             await asyncio.sleep(CHUNK_SECONDS)
 
 
@@ -1912,7 +1921,8 @@ def _http_llm(*, sdk_configuration=False, remove_followup_tools=False, max_token
             params = strip_not_given(self.build_chat_completion_params(invocation))
 
             async def chunks():
-                async with httpx.AsyncClient() as client:
+                # The default 5s read timeout trips when the API pauses mid-stream.
+                async with httpx.AsyncClient(timeout=30) as client:
                     async with client.stream(
                         "POST",
                         getattr(self, "_http_base_url", "https://api.openai.com/v1/") + "chat/completions",

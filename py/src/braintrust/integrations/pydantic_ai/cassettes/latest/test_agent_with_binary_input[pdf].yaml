@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -34,20 +34,20 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
-      string: "{\n  \"id\": \"resp_08c8deacbda7006d016b201667816887d28cbf5b76ba7a3e56\",\n
-        \ \"object\": \"response\",\n  \"created_at\": 1797264999,\n  \"status\":
+      string: "{\n  \"id\": \"resp_0cf5df2208647524016b293cd6be7c87d2a3c2bfb83d847df5\",\n
+        \ \"object\": \"response\",\n  \"created_at\": 1797864662,\n  \"status\":
         \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797265008,\n  \"error\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864663,\n  \"error\":
         null,\n  \"frequency_penalty\": 0.0,\n  \"image\": {\n    \"context_compression\":
         \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\":
         [],\n  \"instructions\": null,\n  \"max_output_tokens\": 150,\n  \"max_tool_calls\":
         null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"output\":
-        [\n    {\n      \"id\": \"msg_08c8deacbda7006d016b20166e650087d2a814ca5752f65505\",\n
+        [\n    {\n      \"id\": \"msg_0cf5df2208647524016b293cd74c4487d2b0d92c1e88c5e987\",\n
         \     \"type\": \"message\",\n      \"status\": \"completed\",\n      \"content\":
         [\n        {\n          \"type\": \"output_text\",\n          \"annotations\":
         [],\n          \"logprobs\": [],\n          \"text\": \"The document contains
@@ -81,7 +81,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e83a66a0a5437-YYZ
+      - a6d7b3ddcc9daacd-YYZ
       connection:
       - keep-alive
       content-length:
@@ -89,9 +89,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:16:48 GMT
+      - Mon, 21 Dec 2026 14:51:03 GMT
       openai-processing-ms:
-      - '9126'
+      - '1203'
       openai-version:
       - '2020-10-01'
       server:
@@ -107,15 +107,16 @@ interactions:
       x-ratelimit-limit-tokens:
       - '180000000'
       x-ratelimit-remaining-requests:
-      - '29999'
+      - '29997'
       x-ratelimit-remaining-tokens:
       - '180000000'
       x-ratelimit-reset-requests:
-      - 2ms
+      - 4ms
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_4226a32ff02d4f3ba220943886744599
+      - req_4e076e36fd444647844cdcb35b7620aa
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

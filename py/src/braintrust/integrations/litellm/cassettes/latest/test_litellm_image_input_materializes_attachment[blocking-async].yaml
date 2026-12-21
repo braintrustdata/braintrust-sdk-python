@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - AsyncOpenAI/Python 3.68.0
+      - AsyncOpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-raw-response:
       - 'true'
       x-stainless-read-timeout:
@@ -36,23 +36,23 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/chat/completions
   response:
     body:
-      string: "{\n  \"id\": \"chatcmpl-Ev33dWXOGtdrOX3u8KLdshtn68o6u\",\n  \"object\":
-        \"chat.completion\",\n  \"created\": 1797265157,\n  \"model\": \"gpt-6-luna\",\n
+      string: "{\n  \"id\": \"chatcmpl-ExZ3T88r96mLE7ObQnGhaSxxsh8U5\",\n  \"object\":
+        \"chat.completion\",\n  \"created\": 1797864811,\n  \"model\": \"gpt-6-luna\",\n
         \ \"choices\": [\n    {\n      \"index\": 0,\n      \"message\": {\n        \"role\":
-        \"assistant\",\n        \"content\": \"The image is mostly orange, with a
-        small red area at the bottom.\",\n        \"refusal\": null,\n        \"annotations\":
-        []\n      },\n      \"finish_reason\": \"stop\"\n    }\n  ],\n  \"usage\":
-        {\n    \"prompt_tokens\": 13,\n    \"completion_tokens\": 18,\n    \"total_tokens\":
-        31,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"cache_write_tokens\":
-        0,\n      \"audio_tokens\": 0\n    },\n    \"completion_tokens_details\":
-        {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\": 0,\n      \"accepted_prediction_tokens\":
-        0,\n      \"rejected_prediction_tokens\": 0\n    }\n  },\n  \"service_tier\":
-        \"default\",\n  \"system_fingerprint\": null\n}\n"
+        \"assistant\",\n        \"content\": \"The image is orange.\",\n        \"refusal\":
+        null,\n        \"annotations\": []\n      },\n      \"finish_reason\": \"stop\"\n
+        \   }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 13,\n    \"completion_tokens\":
+        8,\n    \"total_tokens\": 21,\n    \"prompt_tokens_details\": {\n      \"cached_tokens\":
+        0,\n      \"cache_write_tokens\": 0,\n      \"audio_tokens\": 0\n    },\n
+        \   \"completion_tokens_details\": {\n      \"reasoning_tokens\": 0,\n      \"audio_tokens\":
+        0,\n      \"accepted_prediction_tokens\": 0,\n      \"rejected_prediction_tokens\":
+        0\n    }\n  },\n  \"service_tier\": \"default\",\n  \"system_fingerprint\":
+        null\n}\n"
     headers:
       Access-Control-Expose-Headers:
       - X-Request-ID
@@ -63,13 +63,13 @@ interactions:
       CF-Cache-Status:
       - DYNAMIC
       CF-Ray:
-      - a69e87832922abd3-YYZ
+      - a6d7b77f1ce31590-YYZ
       Connection:
       - keep-alive
       Content-Type:
       - application/json
       Date:
-      - Mon, 14 Dec 2026 16:19:18 GMT
+      - Mon, 21 Dec 2026 14:53:32 GMT
       Server:
       - cloudflare
       Strict-Transport-Security:
@@ -81,11 +81,11 @@ interactions:
       X-Content-Type-Options:
       - nosniff
       X-Request-ID:
-      - req_f7406da34b654c098e7d52e40c1ff4da
+      - req_382002426e874e8a95b5793281c043d4
       content-length:
-      - '855'
+      - '810'
       openai-processing-ms:
-      - '1125'
+      - '698'
       openai-version:
       - '2020-10-01'
       x-openai-proxy-wasm:
@@ -113,7 +113,7 @@ interactions:
       x-sd-route-type:
       - '1'
       x-sd-routed-to:
-      - u45
+      - u5
     status:
       code: 200
       message: OK

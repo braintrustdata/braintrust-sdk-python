@@ -15,7 +15,7 @@ interactions:
       host:
       - api.cohere.com
       user-agent:
-      - cohere/7.3.1
+      - cohere/7.4.0
       x-fern-language:
       - Python
       x-fern-platform:
@@ -25,18 +25,18 @@ interactions:
       x-fern-sdk-name:
       - cohere
       x-fern-sdk-version:
-      - 7.3.1
+      - 7.4.0
     method: POST
     uri: https://api.cohere.com/v1/chat
   response:
     body:
-      string: '{"is_finished":false,"event_type":"stream-start","generation_id":"32bd6352-dfd8-46a3-a964-e23c79c4672f"}
+      string: '{"is_finished":false,"event_type":"stream-start","generation_id":"de8119ce-814c-4109-9935-bc6718defdef"}
 
         {"is_finished":false,"event_type":"text-generation","text":"Hello"}
 
         {"is_finished":false,"event_type":"text-generation","text":"!"}
 
-        {"is_finished":true,"event_type":"stream-end","response":{"response_id":"48156cd9-02ca-4a00-bd72-84a21908ec6e","text":"Hello!","generation_id":"32bd6352-dfd8-46a3-a964-e23c79c4672f","chat_history":[{"role":"USER","message":"Say
+        {"is_finished":true,"event_type":"stream-end","response":{"response_id":"42819398-0d75-4f10-a1e5-43f337ea8dbd","text":"Hello!","generation_id":"de8119ce-814c-4109-9935-bc6718defdef","chat_history":[{"role":"USER","message":"Say
         hi in one word."},{"role":"CHATBOT","message":"Hello!"}],"finish_reason":"COMPLETE","meta":{"api_version":{"version":"1"},"billed_units":{"input_tokens":6,"output_tokens":2},"tokens":{"input_tokens":501,"output_tokens":5},"cached_tokens":496}},"finish_reason":"COMPLETE"}
 
         '
@@ -44,13 +44,13 @@ interactions:
       access-control-expose-headers:
       - X-Debug-Trace-ID
       alt-svc:
-      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+      - h3=":443"; ma=2592000
       cache-control:
       - no-cache, no-store, no-transform, must-revalidate, private, max-age=0
       content-type:
       - application/stream+json
       date:
-      - Tue, 10 Nov 2026 15:53:30 GMT
+      - Mon, 21 Dec 2026 14:50:34 GMT
       expires:
       - Thu, 01 Jan 1970 00:00:00 GMT
       pragma:
@@ -66,15 +66,16 @@ interactions:
       x-accel-expires:
       - '0'
       x-debug-trace-id:
-      - 83eabea8853a484a6b0ed925c38e7a28
+      - b89c05d9040b9e0d5aa688790186392c
       x-endpoint-monthly-call-limit:
       - '1000'
       x-envoy-upstream-service-time:
-      - '89'
+      - '98'
       x-trial-endpoint-call-limit:
       - '20'
       x-trial-endpoint-call-remaining:
       - '15'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

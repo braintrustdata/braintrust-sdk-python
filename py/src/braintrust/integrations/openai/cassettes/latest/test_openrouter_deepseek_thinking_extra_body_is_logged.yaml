@@ -1,0 +1,83 @@
+interactions:
+- request:
+    body: '{"model":"deepseek/deepseek-v4.1-flash","messages":[{"role":"user","content":"What
+      is 2+2? Reply with just the number."}],"max_tokens":200,"metadata":{"application_state":"internal"},"thinking":{"type":"enabled","application_state":"internal"},"unknown":"omitted"}'
+    headers:
+      accept:
+      - application/json
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      content-length:
+      - '264'
+      content-type:
+      - application/json
+      host:
+      - openrouter.ai
+      user-agent:
+      - OpenAI/Python 3.74.1
+      x-stainless-arch:
+      - arm64
+      x-stainless-async:
+      - 'false'
+      x-stainless-lang:
+      - python
+      x-stainless-os:
+      - MacOS
+      x-stainless-package-version:
+      - 3.74.1
+      x-stainless-read-timeout:
+      - '600'
+      x-stainless-retry-count:
+      - '0'
+      x-stainless-runtime:
+      - CPython
+      x-stainless-runtime-version:
+      - 3.14.7
+    method: POST
+    uri: https://openrouter.ai/api/v1/chat/completions
+  response:
+    body:
+      string: '{"id":"gen-1797867836-OuGhUiUue4i6ENjhoMAk","object":"chat.completion","created":1797867836,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","system_fingerprint":"inference.net","service_tier":null,"choices":[{"index":0,"logprobs":null,"finish_reason":"stop","native_finish_reason":"stop","message":{"role":"assistant","content":"4","refusal":null,"reasoning":"We
+        need answer just number. 2+2=4. Must only number.","reasoning_details":[{"type":"reasoning.text","text":"We
+        need answer just number. 2+2=4. Must only number.","format":"unknown","index":0}]}}],"usage":{"prompt_tokens":17,"completion_tokens":20,"total_tokens":37,"cost":0.000013751,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.000013751,"upstream_inference_prompt_cost":0.000001751,"upstream_inference_completions_cost":0.000012},"completion_tokens_details":{"reasoning_tokens":17,"image_tokens":0,"audio_tokens":0}}}'
+    headers:
+      access-control-allow-origin:
+      - '*'
+      access-control-expose-headers:
+      - WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,Retry-After,cf-ray,Accept-Ranges,Content-Range
+      alt-svc:
+      - h3=":443"; ma=86400
+      cf-ray:
+      - a6d80156eebe5574-YYZ
+      connection:
+      - keep-alive
+      content-length:
+      - '1012'
+      content-type:
+      - application/json
+      date:
+      - Mon, 21 Dec 2026 15:43:56 GMT
+      permissions-policy:
+      - payment=(self "https://checkout.stripe.com" "https://connect-js.stripe.com"
+        "https://js.stripe.com" "https://*.js.stripe.com" "https://hooks.stripe.com")
+      referrer-policy:
+      - no-referrer, strict-origin-when-cross-origin
+      server:
+      - cloudflare
+      strict-transport-security:
+      - max-age=63072000; includeSubDomains
+      transfer-encoding:
+      - chunked
+      x-content-type-options:
+      - nosniff
+      x-generation-id:
+      - gen-1797867836-OuGhUiUue4i6ENjhoMAk
+      x-openrouter-release:
+      - api;35c8aa1f-1da6-43fa-8a50-b02de4270a8b
+    http_version: HTTP/1.1
+    status:
+      code: 200
+      message: OK
+version: 1

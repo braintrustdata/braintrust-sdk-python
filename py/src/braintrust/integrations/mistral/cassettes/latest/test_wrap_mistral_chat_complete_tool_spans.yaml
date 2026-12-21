@@ -17,12 +17,12 @@ interactions:
       host:
       - api.mistral.ai
       user-agent:
-      - mistral-client-python/3.11.0
+      - mistral-client-python/3.12.0
     method: POST
     uri: https://api.mistral.ai/v1/chat/completions
   response:
     body:
-      string: '{"id":"dcaf105320d247419689e9c6616c3334","created":1796667799,"model":"ministral-3b-2512","usage":{"prompt_tokens":76,"total_tokens":88,"completion_tokens":12,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":0},"service_tier":"standard"},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"2QuqZgRK6","type":"function","function":{"name":"get_weather","arguments":"{\"city\":
+      string: '{"id":"3b9db30ebfc24d5591e05fc038110cc8","created":1797864630,"model":"ministral-3b-2512","usage":{"prompt_tokens":76,"total_tokens":88,"completion_tokens":12,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":0},"service_tier":"standard"},"object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"92pCvoLNk","type":"function","function":{"name":"get_weather","arguments":"{\"city\":
         \"Paris\"}"},"index":0}],"content":""}}]}'
     headers:
       access-control-allow-origin:
@@ -32,7 +32,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a6658f909bdf4a29-YYZ
+      - a6d7b3168df3aaa7-YYZ
       connection:
       - keep-alive
       content-length:
@@ -40,9 +40,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 07 Dec 2026 18:23:19 GMT
+      - Mon, 21 Dec 2026 14:50:31 GMT
       mistral-correlation-id:
-      - 01a251be-f717-7fc8-9e42-50a4842934fc
+      - 01a29915-2a42-77a0-be5a-969a2f3d9da7
       server:
       - cloudflare
       strict-transport-security:
@@ -52,13 +52,13 @@ interactions:
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '156'
+      - '363'
       x-kong-proxy-latency:
-      - '220'
+      - '15'
       x-kong-request-id:
-      - 01a251be-f717-7fc8-9e42-50a4842934fc
+      - 01a29915-2a42-77a0-be5a-969a2f3d9da7
       x-kong-upstream-latency:
-      - '265'
+      - '364'
       x-max-retry-attempts-reached:
       - 'false'
       x-ratelimit-limit-req-minute:
@@ -71,6 +71,7 @@ interactions:
       - '1999912'
       x-ratelimit-tokens-query-cost:
       - '88'
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

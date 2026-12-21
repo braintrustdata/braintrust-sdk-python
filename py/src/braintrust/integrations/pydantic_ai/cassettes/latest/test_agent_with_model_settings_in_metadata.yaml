@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,9 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
+      x-application-state:
+      - internal
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +28,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -34,22 +36,22 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
     body:
       string: "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\":
-        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797264969,\n  \"created_at\":
-        1797264962,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
-        \"resp_0c96cd071673adb9016b201642342887d28c6e0ba99c316833\",\n  \"image\":
+        {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797864653,\n  \"created_at\":
+        1797864653,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\":
+        \"resp_0c512deea11802c8016b293ccd8e3087d2b6af8f5125bb6d3e\",\n  \"image\":
         {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\":
         null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\":
         100,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\":
         null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\":
         [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n
         \         \"text\": \"Hello!\",\n          \"type\": \"output_text\"\n        }\n
-        \     ],\n      \"id\": \"msg_0c96cd071673adb9016b20164937fc87d28aa8926d1f5e2fb9\",\n
+        \     ],\n      \"id\": \"msg_0c512deea11802c8016b293ccdbfec87d28f27e3ebb2fb31ad\",\n
         \     \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\":
         \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\":
         true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\":
@@ -80,7 +82,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e82bd1f63aabf-YYZ
+      - a6d7b3a46959003b-YYZ
       connection:
       - keep-alive
       content-length:
@@ -88,9 +90,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:16:09 GMT
+      - Mon, 21 Dec 2026 14:50:54 GMT
       openai-processing-ms:
-      - '7293'
+      - '434'
       openai-version:
       - '2020-10-01'
       server:
@@ -114,7 +116,8 @@ interactions:
       x-ratelimit-reset-tokens:
       - 0s
       x-request-id:
-      - req_d4fbcbf17e6f44e593d47ba21cc31a4c
+      - req_e04eac44d3d0431b8d7818d5fcabab99
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

@@ -1,10 +1,10 @@
 interactions:
 - request:
     body: !!binary |
-      LS0xMzAyZGFmMzMwMWM3MTBmYmIwZmFjY2U5Zjg2MmQzYw0KQ29udGVudC1EaXNwb3NpdGlvbjog
-      Zm9ybS1kYXRhOyBuYW1lPSJtb2RlbCINCg0KZ3B0LXRyYW5zY3JpYmUNCi0tMTMwMmRhZjMzMDFj
-      NzEwZmJiMGZhY2NlOWY4NjJkM2MNCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsgbmFt
-      ZT0ic3RyZWFtIg0KDQp0cnVlDQotLTEzMDJkYWYzMzAxYzcxMGZiYjBmYWNjZTlmODYyZDNjDQpD
+      LS0zNzZiZjY2MjE3ZmJmYTY4MjBkZmYxNGRmMmJmZGFjMQ0KQ29udGVudC1EaXNwb3NpdGlvbjog
+      Zm9ybS1kYXRhOyBuYW1lPSJtb2RlbCINCg0KZ3B0LXRyYW5zY3JpYmUNCi0tMzc2YmY2NjIxN2Zi
+      ZmE2ODIwZGZmMTRkZjJiZmRhYzENCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsgbmFt
+      ZT0ic3RyZWFtIg0KDQp0cnVlDQotLTM3NmJmNjYyMTdmYmZhNjgyMGRmZjE0ZGYyYmZkYWMxDQpD
       b250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9ImZpbGUiOyBmaWxlbmFtZT0idGVz
       dF9zcGVlY2gud2F2Ig0KQ29udGVudC1UeXBlOiBhdWRpby94LXdhdg0KDQpSSUZG/kMBAFdBVkVm
       bXQgEAAAAAEAAQCAPgAAAH0AAAIAEABGTExSzA8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
@@ -1462,22 +1462,22 @@ interactions:
       /8f/zv/S/9v/4f/r/+3/7P/v////BgARABsAHAAkACgAOABHAEgATwBWAEYALwAbAA8ADgAPAA8A
       BwD3/+z/5v/g/9T/3v/w//X//f/1/+n/7v///xcAIwAmAC0AKwAgAA8AAQD4/+z/7f/t/+v/3P/a
       /+L/0//T/9b/3P/h/+T/7P/w////AQD//wEA//8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-      AAANCi0tMTMwMmRhZjMzMDFjNzEwZmJiMGZhY2NlOWY4NjJkM2MtLQ0K
+      AAANCi0tMzc2YmY2NjIxN2ZiZmE2ODIwZGZmMTRkZjJiZmRhYzEtLQ0K
     headers:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
       - '83319'
       content-type:
-      - multipart/form-data; boundary=1302daf3301c710fbb0facce9f862d3c
+      - multipart/form-data; boundary=376bf66217fbfa6820dff14df2bfdac1
       host:
       - api.openai.com
       user-agent:
-      - OpenAI/Python 3.68.0
+      - OpenAI/Python 3.74.1
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -1487,7 +1487,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -1495,7 +1495,7 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/audio/transcriptions
   response:
@@ -1521,15 +1521,15 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e84b9ed325905-YYZ
+      - a6d7b5ea0f1db1a2-YYZ
       connection:
       - keep-alive
       content-type:
       - text/event-stream; charset=utf-8
       date:
-      - Mon, 14 Dec 2026 16:17:23 GMT
+      - Mon, 21 Dec 2026 14:52:27 GMT
       openai-processing-ms:
-      - '227'
+      - '188'
       openai-version:
       - '2020-10-01'
       server:
@@ -1551,13 +1551,14 @@ interactions:
       x-ratelimit-reset-requests:
       - 2ms
       x-request-id:
-      - req_43c7d9dab1f440e6aca3f1e35bb19fd0
+      - req_dce2d629cf15430eb79b461bfadbe832
       x-sd-band:
       - '0'
       x-sd-route-type:
       - '1'
       x-sd-routed-to:
-      - u17
+      - u50
+    http_version: HTTP/1.1
     status:
       code: 200
       message: OK

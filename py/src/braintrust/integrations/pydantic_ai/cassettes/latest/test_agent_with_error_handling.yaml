@@ -6,7 +6,7 @@ interactions:
       accept:
       - application/json
       accept-encoding:
-      - gzip, deflate
+      - gzip, deflate, zstd
       connection:
       - keep-alive
       content-length:
@@ -16,7 +16,7 @@ interactions:
       host:
       - api.openai.com
       user-agent:
-      - pydantic-ai/2.81.0
+      - pydantic-ai/2.83.0
       x-stainless-arch:
       - arm64
       x-stainless-async:
@@ -26,7 +26,7 @@ interactions:
       x-stainless-os:
       - MacOS
       x-stainless-package-version:
-      - 3.68.0
+      - 3.74.1
       x-stainless-read-timeout:
       - '600'
       x-stainless-retry-count:
@@ -34,7 +34,7 @@ interactions:
       x-stainless-runtime:
       - CPython
       x-stainless-runtime-version:
-      - 3.13.13
+      - 3.14.7
     method: POST
     uri: https://api.openai.com/v1/responses
   response:
@@ -52,7 +52,7 @@ interactions:
       cf-cache-status:
       - DYNAMIC
       cf-ray:
-      - a69e853fcc918631-YYZ
+      - a6d7b48c49a42388-YYZ
       connection:
       - keep-alive
       content-length:
@@ -60,9 +60,9 @@ interactions:
       content-type:
       - application/json
       date:
-      - Mon, 14 Dec 2026 16:17:45 GMT
+      - Mon, 21 Dec 2026 14:51:30 GMT
       openai-processing-ms:
-      - '19'
+      - '11'
       openai-version:
       - '2020-10-01'
       server:
@@ -72,7 +72,8 @@ interactions:
       x-content-type-options:
       - nosniff
       x-request-id:
-      - req_cd54ca16f01a49c49937b07c2213a436
+      - req_159c5101b5f94af88fb9569bfd1f0438
+    http_version: HTTP/1.1
     status:
       code: 400
       message: Bad Request
