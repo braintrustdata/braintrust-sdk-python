@@ -2093,22 +2093,21 @@ def init_dataset(
 
     def compute_metadata():
         state.login(org_name=org_name, api_key=api_key, app_url=app_url)
-        api_client = state.api_client()
         if dataset_id is not None:
-            resp_dataset = api_client.datasets.get_dataset_id(dataset_id)
-            resp_project = api_client.projects.get_project_id(resp_dataset["project_id"])
+            resp_dataset = state.api_client().datasets.get_dataset_id(dataset_id)
+            project_info = _compute_logger_metadata(project_id=resp_dataset["project_id"], state=state).project
         else:
-            resp_project = _compute_logger_metadata(
+            project_info = _compute_logger_metadata(
                 project_name=project if project_id is None else None, project_id=project_id, state=state
-            ).project.full_info
+            ).project
             body = _populate_args(
-                {"project_id": resp_project["id"], "name": name or "logs"},
+                {"project_id": project_info.id, "name": name or "logs"},
                 description=description,
                 metadata=metadata,
             )
-            resp_dataset = api_client.datasets.post_dataset(body=body)
+            resp_dataset = state.api_client().datasets.post_dataset(body=body)
         return ProjectDatasetMetadata(
-            project=ObjectMetadata(id=resp_project["id"], name=resp_project["name"], full_info=dict(resp_project)),
+            project=project_info,
             dataset=ObjectMetadata(id=resp_dataset["id"], name=resp_dataset["name"], full_info=dict(resp_dataset)),
         )
 

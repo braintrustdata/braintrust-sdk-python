@@ -1,7 +1,7 @@
 """Tests for framework2 module, specifically metadata and tags support."""
 
 import importlib.util
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import pytest
 
@@ -45,13 +45,16 @@ def test_project_id_cache_creates_the_project_in_its_project_group():
         "name": "test-project",
     }
     project = projects.create("test-project", project_group_name="my-group")
+    project_ids = ProjectIdCache()
     with patch("braintrust.logger._state", mock_state):
-        project_id = ProjectIdCache().get(project)
+        project_ids.get_by_name("test-project")
+        project_id = project_ids.get(project)
 
     assert project_id == "generated-project-id"
-    mock_state.api_client.return_value.projects.post_project.assert_called_once_with(
-        body={"name": "test-project", "org_name": "test-org", "project_group_name": "my-group"}
-    )
+    assert mock_state.api_client.return_value.projects.post_project.call_args_list == [
+        call(body={"name": "test-project", "org_name": "test-org"}),
+        call(body={"name": "test-project", "org_name": "test-org", "project_group_name": "my-group"}),
+    ]
 
 
 def test_project_id_cache_omits_project_group_name_when_unspecified():

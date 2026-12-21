@@ -23,15 +23,11 @@ from .util import eprint, slugify
 class ProjectIdCache:
     def __init__(self):
         self._cache: dict[Project, str] = {}
-        self._name_cache: dict[str, str] = {}
 
     def get_by_name(self, project_name: str, project_group_name: str | None = None) -> str:
-        if project_name not in self._name_cache:
-            state = _internal_get_global_state()
-            self._name_cache[project_name] = _compute_logger_metadata(
-                project_name=project_name, project_group_name=project_group_name, state=state
-            ).project.id
-        return self._name_cache[project_name]
+        return _compute_logger_metadata(
+            project_name=project_name, project_group_name=project_group_name, state=_internal_get_global_state()
+        ).project.id
 
     def get(self, project: "Project") -> str:
         if project not in self._cache:
