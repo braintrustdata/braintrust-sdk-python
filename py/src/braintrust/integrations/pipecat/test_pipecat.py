@@ -1748,9 +1748,9 @@ async def _realtime_conversation(mode, url, configured, interrupted, barge, *, d
 
             async def receive():
                 async for message in client:
-                    frame = await serializer.deserialize(message)
-                    if isinstance(frame, frames.InputAudioRawFrame):
-                        played.extend(frame.audio)
+                    for frame in _as_list(await serializer.deserialize(message)):
+                        if isinstance(frame, frames.InputAudioRawFrame):
+                            played.extend(frame.audio)
 
             reader = asyncio.create_task(receive())
             try:
@@ -1760,7 +1760,9 @@ async def _realtime_conversation(mode, url, configured, interrupted, barge, *, d
                         await asyncio.wait_for(audible.wait(), 20)
                     else:
                         await asyncio.wait_for(stopped.get(), 20)
-                await client.send(await serializer.serialize(frames.OutputAudioRawFrame(pcm + bytes(48000), 24000, 1)))
+                audio = frames.OutputAudioRawFrame(pcm + bytes(48000), 24000, 1)
+                for message in _as_list(await serializer.serialize(audio)):
+                    await client.send(message)
                 if barge:
                     cut = await asyncio.wait_for(stopped.get(), 20)
                 await asyncio.wait_for(stopped.get(), 20)
