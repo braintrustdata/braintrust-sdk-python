@@ -111,12 +111,12 @@ def _is_secret_key(key: str, value: Any) -> bool:
 def try_parse_json(data: bytes) -> tuple[Any, bool]:
     """Parse a task-controlled document, reporting failure rather than raising.
 
-    json.loads raises RecursionError, not JSONDecodeError, for a deeply nested
-    document, and a task can write one to any file this package reads.
+    Deeply nested data and integers beyond Python's digit limit raise
+    RecursionError and ValueError, respectively.
     """
     try:
         return json.loads(data), True
-    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
+    except (ValueError, RecursionError):
         return None, False
 
 
