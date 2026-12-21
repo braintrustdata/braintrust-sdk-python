@@ -1,5 +1,6 @@
 import datetime
 import io
+from contextlib import closing
 from email.utils import format_datetime
 from unittest import mock
 
@@ -17,8 +18,43 @@ from braintrust.api import (
 from braintrust.api._test_server import scripted_server
 from braintrust.api._transport import HTTPConnection, Transport
 from braintrust.util import AugmentedHTTPError
+from braintrust.version import VERSION
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+
+
+def test_user_agent_on_wire():
+    received = []
+
+    def record_headers(method, path, body, headers):
+        received.append(headers.get("User-Agent"))
+        return 200, {}, b"{}"
+
+    with (
+        scripted_server(record_headers) as (url, _),
+        closing(HTTPConnection(url)) as legacy,
+        closing(HTTPConnection("")) as storage,
+        Transport() as transport,
+        requests.Session() as session,
+    ):
+        legacy.make_long_lived()
+        legacy.get("/v1/project")
+        transport.request("GET", f"{url}/v1/project")
+        legacy.get("/v1/project", headers={"user-agent": "legacy-caller/1"})
+        transport.request("GET", f"{url}/v1/project", headers={"user-agent": "api-caller/1"})
+        session.headers["User-Agent"] = "injected-caller/1"
+        with Transport(session=session) as injected:
+            injected.request("GET", f"{url}/v1/project")
+        storage.get(f"{url}/signed-object?signature=test")
+
+    assert received == [
+        f"braintrust-sdk-python/{VERSION}",
+        f"braintrust-sdk-python/{VERSION}",
+        "legacy-caller/1",
+        "api-caller/1",
+        "injected-caller/1",
+        requests.utils.default_user_agent(),
+    ]
 
 
 class FakeClock:
