@@ -72,19 +72,18 @@ def test_claude_tool_block_start_counts_as_output():
     assert _claude_chunk_has_output(start)
 
 
-@pytest.mark.vcr
+@pytest.mark.vcr(cassette_name="test_wrap_bedrock_invoke_claude_stream")
 @pytest.mark.parametrize("drain", [False, True])
-def test_wrap_bedrock_invoke_claude_stream(drain, memory_logger, vcr, claude_invoke_kwargs):
-    with vcr.use_cassette("test_wrap_bedrock_invoke_claude_stream.yaml"):
-        client = wrap_bedrock(boto3.client("bedrock-runtime", region_name="us-east-2"))
-        response = client.invoke_model_with_response_stream(**claude_invoke_kwargs)
-        body = response["body"]
-        events = iter(body)
-        assert json.loads(next(events)["chunk"]["bytes"])["type"] == "message_start"
-        if drain:
-            chunks = [json.loads(event["chunk"]["bytes"]) for event in events]
-            assert any(chunk.get("delta", {}).get("text") for chunk in chunks)
-        body.close()
+def test_wrap_bedrock_invoke_claude_stream(drain, memory_logger, claude_invoke_kwargs):
+    client = wrap_bedrock(boto3.client("bedrock-runtime", region_name="us-east-2"))
+    response = client.invoke_model_with_response_stream(**claude_invoke_kwargs)
+    body = response["body"]
+    events = iter(body)
+    assert json.loads(next(events)["chunk"]["bytes"])["type"] == "message_start"
+    if drain:
+        chunks = [json.loads(event["chunk"]["bytes"]) for event in events]
+        assert any(chunk.get("delta", {}).get("text") for chunk in chunks)
+    body.close()
 
     (span,) = memory_logger.pop()
     assert span["span_attributes"]["name"] == "bedrock.invoke_model_stream"

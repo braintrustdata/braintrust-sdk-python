@@ -114,13 +114,20 @@ async def test_aiobotocore_converse(streaming, memory_logger, vcr):
         assert span["metrics"]["time_to_first_token"] >= 0
 
 
-@pytest.mark.vcr
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "streaming,backend,claude",
-    [(False, "aiohttp", False), (True, "aiohttp", False), (False, "httpx", False), (True, "aiohttp", True)],
+    [
+        pytest.param(streaming, backend, claude, marks=pytest.mark.vcr(cassette_name=cassette_name))
+        for streaming, backend, claude, cassette_name in (
+            (False, "aiohttp", False, "test_wrap_bedrock_invoke_model_preserves_response_body_and_logs_json"),
+            (True, "aiohttp", False, "test_aiobotocore_invoke_model_stream"),
+            (False, "httpx", False, "test_wrap_bedrock_invoke_model_preserves_response_body_and_logs_json"),
+            (True, "aiohttp", True, "test_wrap_bedrock_invoke_claude_stream"),
+        )
+    ],
 )
-async def test_aiobotocore_invoke_model(streaming, backend, claude, memory_logger, vcr, claude_invoke_kwargs):
+async def test_aiobotocore_invoke_model(streaming, backend, claude, memory_logger, claude_invoke_kwargs):
     from aiobotocore.config import AioConfig
 
     config = None
@@ -128,46 +135,37 @@ async def test_aiobotocore_invoke_model(streaming, backend, claude, memory_logge
         httpx_session = pytest.importorskip("aiobotocore.httpxsession")
         config = AioConfig(http_session_cls=httpx_session.HttpxSession)
     operation = "invoke_model_with_response_stream" if streaming else "invoke_model"
-    cassette = (
-        "test_aiobotocore_invoke_model_stream.yaml"
-        if streaming
-        else "test_wrap_bedrock_invoke_model_preserves_response_body_and_logs_json.yaml"
-    )
     kwargs = claude_invoke_kwargs if claude else _invoke_kwargs()
-    region = REGION
-    if claude:
-        cassette = "test_wrap_bedrock_invoke_claude_stream.yaml"
-        region = "us-east-2"
-    with vcr.use_cassette(cassette):
-        async with get_session().create_client("bedrock-runtime", region_name=region, config=config) as client:
-            wrap_bedrock(client)
-            parent = current_span()
-            start = time.time()
-            response = await getattr(client, operation)(**kwargs)
-            body = response["body"]
-            if streaming:
-                output = [json.loads(event["chunk"]["bytes"]) async for event in body if "chunk" in event]
-                assert output
-                body.close()
-            else:
-                assert body.tell() == 0
-                async with body as stream:
-                    prefix = await stream.read(4)
-                    data = prefix + b"".join([chunk async for chunk in stream.iter_chunks(17)])
-                    output = json.loads(data)
-                    assert output["output"]["message"]["content"]
-                    assert body.tell() == len(data)
-                    assert await stream.read() == b""
-                # HTTPX has async close(), whereas aiohttp closes synchronously.
-                # Awaiting the wrong implementation silently discards a coroutine.
-                with warnings.catch_warnings(record=True) as caught:
-                    warnings.simplefilter("always", RuntimeWarning)
-                    await body.aclose()
-                assert not caught
-                if backend == "httpx":
-                    assert body._self_original.raw_stream.is_closed
-            end = time.time()
-            assert current_span() is parent
+    region = "us-east-2" if claude else REGION
+    async with get_session().create_client("bedrock-runtime", region_name=region, config=config) as client:
+        wrap_bedrock(client)
+        parent = current_span()
+        start = time.time()
+        response = await getattr(client, operation)(**kwargs)
+        body = response["body"]
+        if streaming:
+            output = [json.loads(event["chunk"]["bytes"]) async for event in body if "chunk" in event]
+            assert output
+            body.close()
+        else:
+            assert body.tell() == 0
+            async with body as stream:
+                prefix = await stream.read(4)
+                data = prefix + b"".join([chunk async for chunk in stream.iter_chunks(17)])
+                output = json.loads(data)
+                assert output["output"]["message"]["content"]
+                assert body.tell() == len(data)
+                assert await stream.read() == b""
+            # HTTPX has async close(), whereas aiohttp closes synchronously.
+            # Awaiting the wrong implementation silently discards a coroutine.
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always", RuntimeWarning)
+                await body.aclose()
+            assert not caught
+            if backend == "httpx":
+                assert body._self_original.raw_stream.is_closed
+        end = time.time()
+        assert current_span() is parent
 
     spans = memory_logger.pop()
     assert len(spans) == 1
