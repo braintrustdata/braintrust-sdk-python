@@ -191,7 +191,7 @@ def trajectory_paths(result: Any) -> list[tuple[str | None, Path]]:
     paths = []
     for step, legacy in _step_paths(result, "agent", "trajectory.json"):
         consolidated = legacy.with_name("trajectory.atif.jsonl")
-        paths.append((step, consolidated if not legacy.is_file() and consolidated.is_file() else legacy))
+        paths.append((step, consolidated if consolidated.is_file() else legacy))
     return paths
 
 

@@ -39,7 +39,7 @@ uv run harbor run \
 
 The agent solves the task in `task/`, and Harbor's verifier emits a normalized `reward` plus an `answer_length` metric. The plugin creates `jobs/braintrust-harbor-example/braintrust-sync.json` after synchronization.
 
-Live sync and backfill look for `agent/trajectory.json` in each trial phase, then use `agent/trajectory.atif.jsonl` if the first file is absent. Both detailed and summary modes support consolidated ATIF v2. Recent Harbor versions include the ATIF reader. If you use an older Harbor installation to backfill v2 files, install `atif[pydantic]>=2.0,<2.1` in that environment.
+Live sync and backfill prefer `agent/trajectory.atif.jsonl` in each trial phase and use `agent/trajectory.json` if the v2 file is absent. Both detailed and summary modes support consolidated ATIF v2. Recent Harbor versions include the ATIF reader. If you use an older Harbor installation to backfill v2 files, install `atif[pydantic]>=2.0,<2.1` in that environment.
 
 With the default `attachments=all` mode, the verification span and each score also include Harbor's captured `test-stdout.txt`, optional `test-stderr.txt`, and conventional `ctrf.json` output when present. The size-bounded summary and complete redacted `verifier-output.json` attachment appear together in the span output. Structured CTRF fields with sensitive key names use the plugin's standard redaction, and configured `redact_patterns` apply to both structured CTRF strings and raw verifier text.
 

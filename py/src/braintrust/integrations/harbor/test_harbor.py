@@ -1286,15 +1286,16 @@ def test_consolidated_atif_dispatches_by_header(tmp_path):
 def test_trajectory_selection_is_independent_per_phase(tmp_path):
     from braintrust.integrations.harbor.compat import trajectory_paths
 
-    result = _trial_result(tmp_path, "trial", "task", ("legacy", "native"))
+    result = _trial_result(tmp_path, "trial", "task", ("both", "legacy", "native"))
     base = tmp_path / "trial" / "steps"
+    both = base / "both" / "agent" / "trajectory.atif.jsonl"
     legacy = base / "legacy" / "agent" / "trajectory.json"
     native = base / "native" / "agent" / "trajectory.atif.jsonl"
-    for path in (legacy, legacy.with_name(native.name), native):
+    for path in (both, both.with_name(legacy.name), legacy, native):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
     # File presence takes precedence even when the preferred file is malformed.
-    assert trajectory_paths(result) == [("legacy", legacy), ("native", native)]
+    assert trajectory_paths(result) == [("both", both), ("legacy", legacy), ("native", native)]
 
 
 @pytest.mark.parametrize(
