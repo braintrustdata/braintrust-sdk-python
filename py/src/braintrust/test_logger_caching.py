@@ -89,11 +89,12 @@ def test_concurrent_project_objects_share_one_http_registration(monkeypatch):
 
 
 @pytest.mark.skipif(not hasattr(os, "fork"), reason="requires POSIX fork")
-@pytest.mark.parametrize(
-    "held_lock", [None, "state", "process"], ids=["pending-lookup", "inherited-lock", "inherited-process-lock"]
-)
+@pytest.mark.parametrize("held_lock", [False, True], ids=["pending-lookup", "inherited-lock"])
 def test_forked_project_lookup_does_not_wait_for_parent(project_state, monkeypatch, held_lock):
     state, client = project_state
+    global_state = logger._state
+    global_lock = global_state._client_lock
+    state_lock = state._client_lock
     monkeypatch.setattr(logger, "_state", state)
     parent_pid = os.getpid()
     entered = threading.Event()
@@ -108,12 +109,14 @@ def test_forked_project_lookup_does_not_wait_for_parent(project_state, monkeypat
         return {"id": "child-project", "name": body["name"]}
 
     def hold_request_lock():
-        lock = state._client_lock if held_lock == "state" else logger._REQUEST_PROCESS_LOCK
-        with lock:
+        with state_lock:
             locked.set()
             assert release.wait(5)
 
     def resolve_in_child():
+        assert global_state._client_lock is not global_lock
+        assert state._client_lock is not state_lock
+        assert not state._project_metadata_cache
         assert logger.Project(name="project").id == "child-project"
         assert logger.Project(name="project").id == "child-project"
         assert client.projects.post_project.call_count == 2
@@ -122,7 +125,7 @@ def test_forked_project_lookup_does_not_wait_for_parent(project_state, monkeypat
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         parent = pool.submit(_compute_logger_metadata, project_name="project", state=state)
         assert entered.wait(5)
-        if held_lock is not None:
+        if held_lock:
             pool.submit(hold_request_lock)
             assert locked.wait(5)
         child = multiprocessing.get_context("fork").Process(target=resolve_in_child)
@@ -149,24 +152,7 @@ def test_concurrent_first_child_logins_share_one_login():
     state = BraintrustState()
 
     def login_in_child():
-        pid_checks = threading.Barrier(2)
         credentials_ready = threading.Barrier(2)
-        comparison_lock = threading.Lock()
-
-        class InheritedPID(int):
-            checks = 0
-
-            def __ne__(self, pid):
-                # Force both callers to observe the parent PID before either
-                # can finish resetting the inherited request state.
-                with comparison_lock:
-                    synchronize = self.checks < 2
-                    self.checks += 1
-                if synchronize:
-                    pid_checks.wait(timeout=5)
-                return int.__ne__(self, pid)
-
-        state._request_pid = InheritedPID(state._request_pid)
         require_api_key = logger._require_api_key
 
         def credentials(api_key):
