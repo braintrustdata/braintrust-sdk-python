@@ -8,10 +8,9 @@ from typing import TYPE_CHECKING
 from urllib.parse import urljoin
 
 from braintrust.env import BraintrustEnv
-from braintrust.http_headers import BT_USER_AGENT
+from braintrust.http_headers import BT_USER_AGENT, BT_USER_AGENT_VALUE
 from braintrust.span_customizer import _get_span_customizers
 from braintrust.span_origin import SpanOriginEnvironment, detect_environment, merge_span_origin_context
-from braintrust.version import _USER_AGENT
 
 
 if TYPE_CHECKING:
@@ -270,7 +269,7 @@ class OtelExporter(OTLPSpanExporter):
         self._braintrust_api_key_arg = api_key_arg
         self._braintrust_has_api_key = bool(api_key and api_key.strip())
 
-        exporter_headers = {BT_USER_AGENT: _USER_AGENT}
+        exporter_headers = {BT_USER_AGENT: BT_USER_AGENT_VALUE}
         if self._braintrust_has_api_key:
             exporter_headers["Authorization"] = f"Bearer {api_key}"
         exporter_headers.update(headers)

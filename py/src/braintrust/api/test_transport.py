@@ -59,29 +59,6 @@ def test_user_agent_on_wire():
     ]
 
 
-def test_sdk_user_agent_stays_on_same_origin():
-    received = []
-
-    def record_headers(method, path, body, headers):
-        received.append(headers.get("X-BT-User-Agent"))
-        return 200, {}, b"{}"
-
-    with scripted_server(record_headers) as (external, _):
-
-        def redirect(method, path, body, headers):
-            if path == "/start":
-                return 302, {"Location": "/same-origin"}, b""
-            received.append(headers.get("X-BT-User-Agent"))
-            return 302, {"Location": f"{external}/signed-object?signature=test"}, b""
-
-        with scripted_server(redirect) as (url, _):
-            with closing(HTTPConnection(url)) as legacy, Transport() as transport:
-                legacy.get("/start").raise_for_status()
-                transport.request("GET", f"{url}/start").raise_for_status()
-
-    assert received == [f"braintrust-sdk-python/{VERSION}", None] * 2
-
-
 class FakeClock:
     def __init__(self):
         self.monotonic_time = 0.0

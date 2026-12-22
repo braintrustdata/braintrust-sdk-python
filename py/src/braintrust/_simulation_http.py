@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 import requests
 from requests.utils import DEFAULT_CA_BUNDLE_PATH, get_netrc_auth, select_proxy
 
-from .api._transport import HTTPConnection, _BraintrustSession
+from .api._transport import HTTPConnection
 from .util import _urljoin
 
 
@@ -29,12 +29,7 @@ class SimulationHTTPConnection(HTTPConnection):
         if endpoint.scheme not in ("http", "https") or not endpoint.hostname or endpoint.username is not None:
             raise ValueError("Expected an HTTP(S) API endpoint without embedded credentials")
         session = source.session
-        if (
-            type(session) not in (requests.Session, _BraintrustSession)
-            or session.auth
-            or any(session.hooks.values())
-            or session.params
-        ):
+        if type(session) is not requests.Session or session.auth or any(session.hooks.values()) or session.params:
             raise ValueError(
                 "Simulation needs a bearer-only SDK session without custom hooks, default query parameters, or session authentication"
             )
