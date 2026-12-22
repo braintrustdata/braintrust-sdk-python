@@ -33,6 +33,7 @@ import pytest_asyncio
 from braintrust import SpanCustomizer, logger, set_span_customizers
 from braintrust.integrations.pipecat import set_model_client, setup_pipecat, wrap_pipeline_worker
 from braintrust.integrations.test_utils import verify_autoinstrument_script
+from braintrust.merge_row_batch import merge_row_batch
 from braintrust.test_helpers import init_test_logger
 
 
@@ -815,6 +816,8 @@ async def test_consecutive_voice_turns_reply_to_and_link_only_their_own_speech(
         zip(user_turns, agent_turns, speeches, recognitions, models)
     ):
         assert agent_turn["metadata"]["turn.incomplete"] is False
+        # VAD confirms speech after it starts; the turn starts with the speech.
+        assert user_turn["metrics"]["start"] == pytest.approx(speech["metrics"]["start"], abs=1e-6, rel=0)
         if delayed and index == 0:
             # Provider execution preceded the queued speech/turn observations.
             # Keep the native context-item link below without guessing which
@@ -4158,6 +4161,255 @@ async def test_native_user_boundaries_and_delayed_receipts_through_pipeline(memo
     response = _single_span(logs, "llm_response")
     assert not _link_targets(response, "uses_context") and "turn.id" not in response["metadata"]
     assert not _spans_named(logs, "agent_turn")
+    _assert_all_ended(logs)
+
+
+@pytest.mark.asyncio
+async def test_user_turn_starts_with_only_the_speech_it_owns(memory_logger):
+    _instrument(capture_audio_attachments=False)
+    frames = _frames()
+
+    async def conversation(send):
+        await send(frames.VADUserStartedSpeakingFrame(start_secs=0.2))
+        await send(frames.UserStartedSpeakingFrame())
+        await send(frames.UserStoppedSpeakingFrame())
+        # The first turn owns this speech, even though it is still going.
+        await send(frames.UserStartedSpeakingFrame())
+        await send(frames.VADUserStoppedSpeakingFrame())
+        await send(frames.UserStoppedSpeakingFrame())
+        # No speech in this turn.
+        await send(frames.UserStartedSpeakingFrame())
+        await send(frames.UserStoppedSpeakingFrame())
+
+    await _run_frame_sequence([_import("pipecat.processors.filters.identity_filter.IdentityFilter")()], conversation)
+    logs = memory_logger.pop()
+    first, second, silent = _spans_named(logs, "user_turn")
+    speech = _single_span(logs, "user_speech")
+    assert speech["span_parents"] == [first["span_id"]]
+    assert first["metrics"]["start"] == pytest.approx(speech["metrics"]["start"], abs=1e-6, rel=0)
+    assert first["metrics"]["end"] <= second["metrics"]["start"]
+    assert second["metrics"]["end"] <= silent["metrics"]["start"]
+    _assert_all_ended(logs)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("turn_first", [False, True])
+async def test_user_turn_owns_speech_confirmed_before_or_after_it_opens(memory_logger, tracker_observer, turn_first):
+    """Explicit offsets in ms: a turn opens at 500, and VAD confirms speech that began at 300."""
+    session = tracker_observer._start_session()
+    user, exported = session.user, []
+    if turn_first:
+        user.start_turn(500)
+        exported = memory_logger.pop()  # The original start is already on its way to Braintrust.
+        user.start_speech(300)
+    else:
+        user.start_speech(300)
+        user.start_turn(500)
+    user.start_speech(100)  # Speech already in progress keeps its first start.
+    user.stop_speech(700)
+    user.start_speech(800)  # A later interval in the same turn.
+    user.stop_speech(900)
+    user.stop_turn(1000)
+    # Speech that ends before the next turn opens belongs to the session.
+    user.start_speech(1100)
+    user.stop_speech(1200)
+    user.start_turn(1300)
+    user.stop_turn(1400)
+
+    logs = merge_row_batch([*exported, *memory_logger.pop()])
+    turns, speech = _spans_named(logs, "user_turn"), _spans_named(logs, "user_speech")
+
+    def interval(row):
+        return pytest.approx((row["metrics"]["start"], row["metrics"]["end"]), abs=1e-6, rel=0)
+
+    def expected(*offsets):
+        return [(session.clock.wall(start), session.clock.wall(end)) for start, end in offsets]
+
+    assert expected((300, 1000), (1300, 1400)) == [interval(row) for row in turns]
+    assert expected((300, 700), (800, 900), (1100, 1200)) == [interval(row) for row in speech]
+    owner, root = turns[0]["span_id"], session.span.span_id
+    assert [row["span_parents"] for row in speech] == [[owner], [owner], [root]]
+
+
+class _SpeechFeed:
+    """Real processors and frames, reported to the observer at explicit session times in ms.
+
+    Pipecat gives the user aggregator and STT their own copy of each VAD frame. Before 1.12 the
+    observer handles both, and STT's can arrive first or seconds late. Since 1.12 it handles one.
+    """
+
+    def __init__(self, observer):
+        self.observer, self.session = observer, observer._start_session()
+        self.session.clock._offset_ns = 0  # Frame times below are session offsets.
+        self.stt = _openai_stt()
+        Context = _import("pipecat.processors.aggregators.llm_context.LLMContext")
+        Pair = _import("pipecat.processors.aggregators.llm_response_universal.LLMContextAggregatorPair")
+        self.aggregator = Pair(Context()).user()
+
+    def vad(self, kind, detected, secs=0.2):
+        """The aggregator's and STT's copies. Create frames in the order VAD detects them."""
+        name, delay = {"start": ("Started", "start_secs"), "stop": ("Stopped", "stop_secs")}[kind]
+        Frame = getattr(_frames(), f"VADUser{name}SpeakingFrame")
+        return [Frame(timestamp=self.session.clock.wall(detected), **{delay: secs}) for _ in range(2)]
+
+    def handle(self, at, processor, frame):
+        observed, Direction = (
+            "pipecat.observers.base_observer",
+            _import("pipecat.processors.frame_processor.FrameDirection"),
+        )
+        direction = Direction.UPSTREAM if processor is self.stt else Direction.DOWNSTREAM
+        at = round(at * 1_000_000)
+        self.observer._process_frame(_import(f"{observed}.FrameProcessed")(processor, frame, direction, at))
+        self.observer._push_frame(_import(f"{observed}.FramePushed")(processor, processor, frame, direction, at))
+
+    def turn(self, at, state):
+        self.handle(at, self.aggregator, getattr(_frames(), f"User{state}SpeakingFrame")())
+
+    def turn_starts(self, memory_logger):
+        logs, origin = merge_row_batch(memory_logger.pop()), self.session.clock.wall(0)
+        return [round((row["metrics"]["start"] - origin) * 1000, 3) for row in _spans_named(logs, "user_turn")]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("opens_first", [False, True])
+@pytest.mark.parametrize("gap,stop_secs", [(40, 0.2), (40, 0.5), (40, 0.8), (0, 0.2)])
+async def test_user_turn_ignores_a_late_stt_copy_of_finished_speech(
+    memory_logger, tracker_observer, gap, stop_secs, opens_first
+):
+    """STT was busy, so VAD heard queued audio in a burst and STT reached its copies a turn later."""
+    feed = _SpeechFeed(tracker_observer)
+    started, stt_started = feed.vad("start", 1000)
+    stopped, stt_stopped = feed.vad("stop", 1000 + gap, stop_secs)
+    feed.handle(1000, feed.aggregator, started)
+    feed.turn(1001, "Started")
+    feed.handle(1041, feed.aggregator, stopped)
+    feed.turn(2000, "Stopped")
+    if opens_first:
+        feed.turn(4000, "Started")
+        feed.handle(4001, feed.stt, stt_started)
+    else:
+        feed.handle(3999, feed.stt, stt_started)
+        feed.turn(4000, "Started")
+    feed.handle(4002, feed.stt, stt_stopped)
+    feed.turn(5000, "Stopped")
+    assert feed.turn_starts(memory_logger) == [800, 4000]
+
+
+@pytest.mark.asyncio
+async def test_user_turn_ignores_late_stt_copies_of_several_intervals(memory_logger, tracker_observer):
+    """STT replays its copies in order, after VAD has already detected newer speech and its end."""
+    feed = _SpeechFeed(tracker_observer)
+    copies = [feed.vad(kind, at, 0.5) if kind == "stop" else feed.vad(kind, at) for kind, at in (
+        ("start", 1000), ("stop", 1010), ("start", 1020), ("stop", 1030), ("start", 1040), ("stop", 1050),
+    )]  # fmt: skip
+    feed.handle(1000, feed.aggregator, copies[0][0])
+    feed.turn(1001, "Started")
+    for at, (frame, _) in enumerate(copies[1:], 1002):
+        feed.handle(at, feed.aggregator, frame)
+    feed.turn(2000, "Stopped")
+    feed.turn(4000, "Started")
+    for at, (_, frame) in enumerate(copies, 4001):
+        feed.handle(at, feed.stt, frame)
+    feed.turn(5000, "Stopped")
+    assert feed.turn_starts(memory_logger) == [800, 4000]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("opened_by", ["vad", "transcript"])
+async def test_user_turn_starts_with_speech_stt_handled_first(memory_logger, tracker_observer, opened_by):
+    """After a backlog, STT can handle a whole utterance before the aggregator handles its start."""
+    feed = _SpeechFeed(tracker_observer)
+    started, stt_started = feed.vad("start", 1000)
+    stopped, stt_stopped = feed.vad("stop", 1006)
+    if opened_by == "transcript":
+        feed.turn(999, "Started")
+    feed.handle(1000, feed.stt, stt_started)
+    feed.handle(1006, feed.stt, stt_stopped)
+    feed.handle(1070, feed.aggregator, started)
+    if opened_by == "vad":
+        feed.turn(1071, "Started")
+    feed.handle(1072, feed.aggregator, stopped)
+    feed.turn(1700, "Stopped")
+    assert feed.turn_starts(memory_logger) == [800]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("gap", [0, 80])
+async def test_user_turn_starts_with_speech_detected_just_after_a_stop(memory_logger, tracker_observer, gap):
+    """After a stall, VAD can report an onset before the previous end, or stop and start at one clock tick."""
+    feed = _SpeechFeed(tracker_observer)
+    order = [feed.vad("start", 1000, 0.4), feed.vad("stop", 2000), feed.vad("start", 2000 + gap, 0.4)]
+    for at, copies in zip((1000, 2000, 2080), order):
+        if copies is order[-1]:
+            feed.turn(2079, "Started")  # A transcript opens the turn.
+        feed.handle(at, feed.stt, copies[1])
+        feed.handle(at, feed.aggregator, copies[0])
+    feed.turn(3600, "Stopped")
+    assert feed.turn_starts(memory_logger) == [1600 + gap]
+
+
+@pytest.mark.asyncio
+async def test_user_turn_starts_with_vad_speech_that_overlaps_server_speech(memory_logger, tracker_observer):
+    """Server speech ends when its event arrives, which can be after VAD's next onset."""
+    feed = _SpeechFeed(tracker_observer)
+    feed.session.user.start_speech(300, server=True)
+    feed.turn(500, "Started")
+    feed.session.user.stop_speech(1000)
+    feed.turn(1050, "Stopped")
+    feed.turn(1100, "Started")
+    started, stt_started = feed.vad("start", 1150)
+    feed.handle(1150, feed.stt, stt_started)
+    feed.handle(1151, feed.aggregator, started)
+    feed.turn(1400, "Stopped")
+    assert feed.turn_starts(memory_logger) == [300, 950]
+
+
+@pytest.mark.asyncio
+async def test_user_turn_opened_by_a_transcript_starts_with_its_speech(
+    memory_logger, vcr_cassette_dir, monkeypatch, request
+):
+    """A recorded interim transcript opens the turn, and only then does VAD confirm the speech."""
+    _instrument(capture_audio_attachments=False)
+    frames = _frames()
+    universal = "pipecat.processors.aggregators.llm_response_universal"
+    Context = _import("pipecat.processors.aggregators.llm_context.LLMContext")
+    # Neither strategy needs VAD, so Pipecat adds none and only the frames below report speech.
+    strategies = _import("pipecat.turns.user_turn_strategies.UserTurnStrategies")(
+        start=[_import("pipecat.turns.user_start.TranscriptionUserTurnStartStrategy")()],
+        stop=[_import("pipecat.turns.user_stop.ExternalUserTurnStopStrategy")()],
+    )
+    params = _import(f"{universal}.LLMUserAggregatorParams")(user_turn_strategies=strategies)
+    user = _import(f"{universal}.LLMContextAggregatorPair")(Context(), user_params=params).user()
+    opened = asyncio.Event()
+
+    @user.event_handler("on_user_turn_started")
+    async def on_started(*_args):
+        opened.set()
+
+    with wave.open(str(SPEECH)) as audio:
+        pcm, size = audio.readframes(audio.getnframes()), INPUT_RATE // 50 * 2
+
+    async def conversation(send):
+        began = time.time()
+        for start in range(0, len(pcm), size):
+            await send(frames.InputAudioRawFrame(pcm[start : start + size], INPUT_RATE, 1))
+            if opened.is_set():
+                break
+        await asyncio.wait_for(opened.wait(), 10)
+        await send(frames.VADUserStartedSpeakingFrame(start_secs=0.2, timestamp=began + 0.2))
+        await send(frames.VADUserStoppedSpeakingFrame())
+
+    path = Path(vcr_cassette_dir) / "test_streaming_stt_silence_after_a_transcript_opens_no_recognition.ws.json"
+    cassette = _WebsocketCassette(path, monkeypatch, request.config)
+    events = cassette.sessions[0]
+    interim = next(i for i, event in enumerate(events) if "partial_transcript" in event.get("text", ""))
+    cassette.sessions = [events[: interim + 1]]
+    async with cassette:
+        await _run_frame_sequence([_elevenlabs_realtime_stt(), user], conversation)
+    logs = memory_logger.pop()
+    turn, speech = _single_span(logs, "user_turn"), _single_span(logs, "user_speech")
+    assert speech["span_parents"] == [turn["span_id"]]
+    assert turn["metrics"]["start"] == pytest.approx(speech["metrics"]["start"], abs=1e-6, rel=0)
     _assert_all_ended(logs)
 
 

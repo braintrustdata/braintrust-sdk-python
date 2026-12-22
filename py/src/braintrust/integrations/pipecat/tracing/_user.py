@@ -24,6 +24,7 @@ if TYPE_CHECKING:
 @dataclass
 class _UserTurn:
     span: Span
+    start_ms: float
     selections: list[Selection] = field(default_factory=list)
 
 
@@ -34,6 +35,7 @@ class _UserSpeech:
     span: Span | None = None
     participants: set[str] = field(default_factory=set)
     server: bool = False
+    late_copy: bool = False  # Reopened by STT's late copy of a VAD start: not new speech.
 
 
 class _RecognitionPhase(Enum):
@@ -104,7 +106,14 @@ class UserTracker:
 
     def start_turn(self, start_ms: float | None = None) -> None:
         if self._turn is None:
-            self._turn = _UserTurn(self._spans.turn("user_turn", start_ms=start_ms))
+            start_ms = self._clock.now_ms() if start_ms is None else start_ms
+            speech = self._speech
+            if speech is not None and speech.span is None and not speech.late_copy:
+                # VAD confirms speech after it starts, and only then does the turn start.
+                # The turn owns this speech, so it starts no later than the speech does.
+                # Speech that already has a span belongs to an earlier turn or the session.
+                start_ms = min(speech.start_ms, start_ms)
+            self._turn = _UserTurn(self._spans.turn("user_turn", start_ms=start_ms), start_ms)
             if self._speech is not None:
                 self._speech_span(self._speech)
             self._resolve_recognitions()
@@ -123,12 +132,17 @@ class UserTracker:
         if turn is not None:
             turn.log(input=[message])
 
-    def start_speech(self, start_ms: float, *, server: bool = False) -> None:
+    def start_speech(self, start_ms: float, *, server: bool = False, late_copy: bool = False) -> None:
         self._vad_seen |= not server
         if self._speech is None:
             self._last_speech_participants = []
-            self._speech = _UserSpeech(start_ms, server=server)
-            if self._turn is not None:
+            self._speech = _UserSpeech(start_ms, server=server, late_copy=late_copy)
+            turn = self._turn
+            if turn is not None:
+                if start_ms < turn.start_ms and not late_copy:
+                    # A transcript can open the turn before VAD confirms the speech.
+                    turn.start_ms = start_ms
+                    turn.span.log(metrics={"start": self._clock.wall(start_ms)})
                 self._speech_span(self._speech)
 
     def stop_speech(self, end_ms: float | None = None, *, incomplete: bool = False) -> Span | None:
