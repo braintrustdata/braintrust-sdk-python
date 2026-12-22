@@ -1583,15 +1583,18 @@ async def _realtime_socket(path, record, interrupted, barge):
                         if interrupted is not None and step["server"]["type"] == "input_audio_buffer.speech_started":
                             # A burst of loopback messages can overtake the local controller.
                             await asyncio.wait_for(interrupted.wait(), 5)
-                            if barge:
-                                # Mutate only the local playback boundary. The service
-                                # now truncates the already generated first message.
-                                truncate = json.loads(await asyncio.wait_for(ws.recv(), 5))
-                                first = next(
+                            first = next(
+                                (
                                     step["server"]
                                     for step in events
                                     if step.get("server", {}).get("type") == "response.output_audio.delta"
-                                )
+                                ),
+                                None,
+                            )
+                            if barge and first is not None:
+                                # Mutate only the local playback boundary. The service
+                                # now truncates the already generated first message.
+                                truncate = json.loads(await asyncio.wait_for(ws.recv(), 5))
                                 assert truncate["type"] == "conversation.item.truncate"
                                 assert truncate["item_id"] == first["item_id"]
                                 assert truncate["content_index"] == first["content_index"]
@@ -1616,7 +1619,9 @@ async def _realtime_socket(path, record, interrupted, barge):
         path.write_text("".join(json.dumps(step) + "\n" for step in events))
 
 
-async def _realtime_conversation(mode, url, configured, interrupted, barge, *, delay=False):
+async def _realtime_conversation(
+    mode, url, configured, interrupted, barge, *, delay=False, aggregators=False, text_processors=()
+):
     from websockets.asyncio.client import connect
 
     frames = _frames()
@@ -1675,11 +1680,12 @@ async def _realtime_conversation(mode, url, configured, interrupted, barge, *, d
     assert urlsplit(service.base_url).hostname == "127.0.0.1"
     context = Context(messages=[{"role": "user", "content": "Please call lookup_order now to check my order."}])
     pair = Pair(context, user_params=UserParams(user_turn_strategies=External()))
-    processors = [transport.input(), *([pair.user()] if tools else []), service]
+    aggregators = aggregators or mode == "audio"
+    processors = [transport.input(), *([pair.user()] if aggregators else []), service]
     if mode == "text":
-        processors.append(_openai_tts())
+        processors.extend([*text_processors, _openai_tts()])
     worker = _make_worker(
-        Pipeline([*processors, transport.output(), *([pair.assistant()] if tools else [])]),
+        Pipeline([*processors, transport.output(), *([pair.assistant()] if aggregators else [])]),
         params=Params(
             audio_in_sample_rate=24000, audio_out_sample_rate=24000, enable_metrics=True, enable_usage_metrics=True
         ),
@@ -1704,7 +1710,7 @@ async def _realtime_conversation(mode, url, configured, interrupted, barge, *, d
                 release.set()
                 await asyncio.wait_for(observed.wait(), 5)
 
-    ready, audible = asyncio.Event(), asyncio.Event()
+    ready, audible, user_started = asyncio.Event(), asyncio.Event(), asyncio.Event()
     stopped = asyncio.Queue()
     accepted = bytearray()
     playback_contexts = set()
@@ -1722,6 +1728,10 @@ async def _realtime_conversation(mode, url, configured, interrupted, barge, *, d
             if context_id := getattr(frame, "context_id", None):
                 playback_contexts.add(context_id)
 
+    @pair.user().event_handler("on_user_turn_started")
+    async def on_user_started(*_args):
+        user_started.set()
+
     worker.set_reached_downstream_filter((frames.BotStoppedSpeakingFrame, frames.InterruptionFrame))
 
     @worker.event_handler("on_frame_reached_downstream")
@@ -1729,6 +1739,10 @@ async def _realtime_conversation(mode, url, configured, interrupted, barge, *, d
         if isinstance(frame, frames.BotStoppedSpeakingFrame):
             stopped.put_nowait(len(accepted))
         elif interrupted is not None:
+            if aggregators:
+                # The server hears the caller out before it replies. The replay
+                # must not finish the speech before Pipecat starts its turn.
+                await user_started.wait()
             interrupted.set()
 
     import numpy as np
@@ -1754,7 +1768,7 @@ async def _realtime_conversation(mode, url, configured, interrupted, barge, *, d
 
             reader = asyncio.create_task(receive())
             try:
-                if tools:
+                if aggregators:
                     await worker.queue_frame(frames.LLMContextFrame(context))
                     if barge:
                         await asyncio.wait_for(audible.wait(), 20)
@@ -2566,6 +2580,89 @@ async def test_realtime_missing_terminals_release_audio_and_freeze_inputs(memory
     assert all("finish_reason" not in model["output"][0] for model in models)
     assert all(model["output"][0]["message"]["content"][1]["file"]["byte_size"] > 44 for model in models)
     _assert_all_ended(logs)
+
+
+def _half_cascade_greeting(directory):
+    """Splice recorded events into the microphone example's order: a greeting, then a spoken turn."""
+
+    def steps(mode):
+        return [json.loads(line) for line in (directory / f"test_realtime_{mode}.jsonl").read_text().splitlines()]
+
+    text, audio = steps("text"), steps("audio")
+    kinds = [next(iter(step.values()))["type"] for step in text]
+    speech = kinds.index("input_audio_buffer.append")
+    reply = text[kinds.index("response.created") : kinds.index("response.done") + 1]
+    (user,) = [step["server"] for step in text if step.get("server", {}).get("type") == "conversation.item.added"][:1]
+    # The context Pipecat submits first, with this mode's settings.
+    item, _, create = [step for step in audio if "client" in step][1:4]
+    create["client"]["response"]["output_modalities"] = ["text"]
+    added = next(step for step in audio if step.get("server", {}).get("type") == "conversation.item.added")
+    greeting = json.dumps(reply)
+    for identifier in (reply[-1]["server"]["response"]["id"], reply[-1]["server"]["response"]["output"][0]["id"]):
+        greeting = greeting.replace(identifier, f"{identifier}_greeting")
+    greeting = json.loads(greeting.replace(user["item"]["id"], added["server"]["item"]["id"]))
+    user["previous_item_id"] = greeting[-1]["server"]["response"]["output"][0]["id"]
+    update = json.loads(json.dumps(next(step for step in text if "client" in step)))
+    update["client"]["session"]["tools"] = []  # Explicit once Pipecat has a context.
+    return [*text[:speech], item, update, create, added, *greeting, *text[speech:]]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("caller", ["waits", "barges_in", "barges_in_on_uninterruptible_reply"])
+async def test_realtime_half_cascade_groups_turns(memory_logger, vcr, vcr_cassette_dir, tmp_path, caller):
+    """Group a greeting and a spoken exchange with both aggregators, as the example does."""
+    barge = caller != "waits"
+    # An uninterruptible reply plays on, so its interruption outcome stays unknown.
+    outcome = {"waits": False, "barges_in": True, "barges_in_on_uninterruptible_reply": None}[caller]
+    text_processors = []
+    if outcome is None:
+        frames = _frames()
+        if not hasattr(frames.LLMTextFrame(""), "interruptible"):
+            pytest.skip("This Pipecat version has no uninterruptible replies")
+        reply_text = _import("pipecat.processors.aggregators.llm_text_processor.LLMTextProcessor")()
+        text_processors.append(reply_text)
+
+        @reply_text.event_handler("on_before_push_frame")
+        async def protect(_processor, frame):
+            if isinstance(frame, frames.AggregatedTextFrame):
+                frame.interruptible = False
+
+    path = tmp_path / "half_cascade.jsonl"
+    path.write_text("".join(json.dumps(step) + "\n" for step in _half_cascade_greeting(Path(vcr_cassette_dir))))
+    _instrument(capture_audio_attachments=False)
+    interrupted = asyncio.Event()
+    with vcr.use_cassette("test_realtime_text.yaml", match_on=["method", "uri", "body"], allow_playback_repeats=True):
+        async with _realtime_socket(path, False, interrupted, barge) as (url, configured, _):
+            await _realtime_conversation(
+                "text", url, configured, interrupted, barge, aggregators=True, text_processors=text_processors
+            )
+    logs = memory_logger.pop()
+    _assert_all_ended(logs)
+    _assert_no_errors(logs)
+    session = _single_span(logs, "session")
+    user_turn = _single_span(logs, "user_turn")
+    speech = _single_span(logs, "user_speech")
+    assert speech["span_parents"] == [user_turn["span_id"]]
+    assert not user_turn["metadata"]["turn.incomplete"]
+
+    turns, tasks = _spans_named(logs, "agent_turn"), _spans_named(logs, "llm_response")
+    assert [task["span_parents"] for task in tasks] == [[turn["span_id"]] for turn in turns]
+    assert [turn["metadata"]["turn.incomplete"] for turn in turns] == [caller == "barges_in", False]
+    models = _spans_named(logs, "pipecat.llm_response")
+    assert [model["span_parents"] for model in models] == [[task["span_id"]] for task in tasks]
+    assert [model["output"][0]["finish_reason"] for model in models] == ["stop", "stop"]
+    for task in tasks:
+        assert not {"contrib.pipecat.interrupted", "contrib.pipecat.incomplete"} & set(task["metadata"])
+        assert task["output"] == [{"role": "assistant", "content": "Hello there. Have a nice day."}]
+
+    synthesis, playback = _spans_named(logs, "tts"), _spans_named(logs, "agent_speech")
+    assert [_link_targets(tts, "generated_by") for tts in synthesis] == [[task["span_id"]] for task in tasks]
+    assert [played["metadata"].get("contrib.pipecat.interrupted") for played in playback] == [outcome, False]
+    assert all(row["span_parents"] == [session["span_id"]] for row in [*turns, user_turn, *synthesis, *playback])
+    # Order by the speech, which shares a clock with the replies. Its turn uses the
+    # system clock, which can be off by 16 ms on Windows before Python 3.13.
+    starts = [row["metrics"]["start"] for row in (turns[0], speech, turns[1])]
+    assert starts == sorted(starts)
 
 
 @pytest.mark.asyncio
