@@ -18,6 +18,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from ..env import BraintrustEnv
+from ..http_headers import BT_USER_AGENT, BT_USER_AGENT_VALUE
 from ..util import _urljoin, response_raise_for_status
 from .errors import (
     BraintrustHTTPError,
@@ -160,6 +161,9 @@ class HTTPConnection:
 
     def _reset(self, **retry_kwargs: Any) -> None:
         self.session = requests.Session()
+        # Connections with an empty base URL are used for signed storage URLs.
+        if self.base_url:
+            self.session.headers[BT_USER_AGENT] = BT_USER_AGENT_VALUE
 
         adapter = self.adapter
         if adapter is None:
@@ -237,6 +241,8 @@ class Transport:
         self._owns_session = session is None
         self._injected_adapter = adapter
         self.session = session if session is not None else requests.Session()
+        if self._owns_session:
+            self.session.headers[BT_USER_AGENT] = BT_USER_AGENT_VALUE
         if not persist_cookies and self._owns_session:
             self.session.cookies.set_policy(_RejectCookiesPolicy())
         self._sdk_retries_enabled = not custom_transport if enable_sdk_retries is None else enable_sdk_retries

@@ -5,6 +5,7 @@ from collections.abc import Iterator
 
 import pytest
 from braintrust.api._test_server import scripted_server
+from braintrust.version import VERSION
 
 
 def _check_otel_installed():
@@ -105,26 +106,45 @@ def test_otel_exporter_creation(tmp_path):
             OtelExporter(api_key="fake-key")
 
 
-def test_otel_exporter_with_explicit_params(otlp_collector):
+@pytest.mark.parametrize("user_agent", [None, "otel-caller/1"])
+def test_otel_exporter_with_explicit_params(otlp_collector, user_agent):
     if not _check_otel_installed():
         pytest.skip("OpenTelemetry SDK not fully installed, skipping test")
 
     from braintrust.otel import OtelExporter
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 
+    endpoint = f"{otlp_collector}/custom/v1/traces"
+    exporter_headers = {"custom-header": "custom-value"}
+    if user_agent is not None:
+        exporter_headers["uSeR-aGeNt"] = user_agent
     exporter = OtelExporter(
-        url=f"{otlp_collector}/custom/v1/traces",
+        url=endpoint,
         api_key="explicit-api-key",
         parent="project_name:explicit-test",
-        headers={"custom-header": "custom-value"},
+        headers=exporter_headers,
     )
 
-    assert exporter.parent == "project_name:explicit-test"
+    try:
+        assert exporter.parent == "project_name:explicit-test"
+        path, headers = _export_span_and_get_request(exporter)
+    finally:
+        exporter.shutdown()
 
-    path, headers = _export_span_and_get_request(exporter)
     assert path == "/custom/v1/traces"
     assert headers["authorization"] == "Bearer explicit-api-key"
     assert headers["x-bt-parent"] == "project_name:explicit-test"
     assert headers["custom-header"] == "custom-value"
+    assert headers["x-bt-user-agent"] == f"braintrust-sdk-python/{VERSION}"
+    if user_agent is None:
+        upstream = OTLPSpanExporter(endpoint=endpoint)
+        try:
+            _, upstream_headers = _export_span_and_get_request(upstream)
+        finally:
+            upstream.shutdown()
+        assert "x-bt-user-agent" not in upstream_headers
+        user_agent = upstream_headers["user-agent"]
+    assert headers["user-agent"] == user_agent
 
 
 def test_otel_exporter_uses_env_braintrust_api_key(tmp_path, otlp_collector):

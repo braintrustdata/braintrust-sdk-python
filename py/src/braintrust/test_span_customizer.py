@@ -19,6 +19,7 @@ from braintrust.span_customizer import _customize_span_export, _StrippedSpanExpo
 from braintrust.test_helpers import init_test_exp, with_memory_logger  # noqa: F401 # type: ignore[reportUnusedImport]
 from braintrust.trace import LocalTrace
 from braintrust.util import LazyValue
+from braintrust.version import VERSION
 
 
 @pytest.fixture(autouse=True)
@@ -1071,7 +1072,7 @@ def test_http_export_smoke_preserves_failure_barriers_and_attachments(
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             payload = self.rfile.read(int(self.headers["Content-Length"]))
-            requests.append((self.path, payload))
+            requests.append((self.path, payload, self.headers.get("x-bt-user-agent")))
             # Retry the failed record's first request using the real HTTP client.
             self.send_response(503 if len(requests) == 2 else 200)
             self.end_headers()
@@ -1132,7 +1133,7 @@ def test_http_export_smoke_preserves_failure_barriers_and_attachments(
             thread.join(timeout=5)
 
     assert len(requests) == 4
-    assert all(path == "/logs3" for path, _payload in requests)
+    assert all(path == "/logs3" and agent == f"braintrust-sdk-python/{VERSION}" for path, _, agent in requests)
     assert requests[1] == requests[2]
     before, failed, after = [json.loads(requests[index][1])["rows"] for index in (0, 2, 3)]
     # The barrier only orders updates to the failed row; other rows go first.

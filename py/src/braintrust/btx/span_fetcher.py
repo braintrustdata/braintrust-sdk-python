@@ -13,6 +13,7 @@ from typing import Any
 
 import requests
 from braintrust.env import BraintrustEnv
+from braintrust.http_headers import BT_USER_AGENT, BT_USER_AGENT_VALUE
 
 
 _BACKOFF_SECONDS = 30
@@ -169,4 +170,8 @@ def _api_url() -> str:
 
 
 def _auth_headers(api_key: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    return {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        BT_USER_AGENT: BT_USER_AGENT_VALUE,
+    }
