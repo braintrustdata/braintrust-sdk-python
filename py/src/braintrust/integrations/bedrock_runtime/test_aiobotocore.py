@@ -185,6 +185,10 @@ async def test_aiobotocore_invoke_model(streaming, backend, claude, memory_logge
         assert span["metrics"]["prompt_tokens"] == 26
         assert span["metrics"]["completion_tokens"] == 17
         assert span["metrics"]["tokens"] == 43
+    elif streaming:
+        # Nova's own usage wins over the zero counts in amazon-bedrock-invocationMetrics.
+        assert output[-1]["amazon-bedrock-invocationMetrics"]["inputTokenCount"] == 0
+        assert span["metrics"]["prompt_tokens"] == 6
 
 
 @pytest.mark.asyncio

@@ -566,6 +566,17 @@ def _invoke_header_usage_metrics(result: dict[str, Any]) -> dict[str, Any]:
     return metrics
 
 
+def _invocation_usage_metrics(invocation_metrics: Any) -> dict[str, Any]:
+    """Token counts Bedrock adds to the last chunk of an InvokeModel stream."""
+    if not isinstance(invocation_metrics, dict):
+        return {}
+    usage = {
+        "inputTokens": invocation_metrics.get("inputTokenCount"),
+        "outputTokens": invocation_metrics.get("outputTokenCount"),
+    }
+    return _converse_usage_metrics(clean_nones(usage))
+
+
 def _is_vector(value: Any) -> bool:
     return isinstance(value, list) and bool(value) and all(is_numeric(v) for v in value)
 
@@ -826,9 +837,11 @@ class _TracedInvokeModelStream(_TracedStream):
         output = self._chunks or None
         usage_metrics: dict[str, Any] = {}
         claude_usage: dict[str, Any] = {}
+        invocation_metrics: Any = None
         for chunk in self._chunks:
             if not isinstance(chunk, dict):
                 continue
+            invocation_metrics = chunk.get("amazon-bedrock-invocationMetrics", invocation_metrics)
             if self._is_claude:
                 usage = chunk.get("usage")
                 if chunk.get("type") == "message_start" and isinstance(message := chunk.get("message"), dict):
@@ -840,5 +853,8 @@ class _TracedInvokeModelStream(_TracedStream):
             if isinstance(metadata, dict):
                 usage_metrics.update(_converse_usage_metrics(metadata.get("usage")))
         usage_metrics.update(_claude_usage_metrics(claude_usage))
+        if not usage_metrics:
+            # Nova can report zeros here next to real counts in its own usage, so only fall back to it.
+            usage_metrics = _invocation_usage_metrics(invocation_metrics)
         metrics = {**_timing_metrics(self._start_time, time.time(), self._first_token_time), **usage_metrics}
         _log_and_end_span(self._span, output=output, metrics=metrics)
