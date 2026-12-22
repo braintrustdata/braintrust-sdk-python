@@ -7904,6 +7904,35 @@
             },
             "description": "Sources outside Braintrust that Patterns reads alongside this project's logs, each through a project MCP server. Up to 10 sources can be enabled."
           },
+          "pattern_custom_context": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "filter": {
+                  "type": "string",
+                  "maxLength": 10000,
+                  "description": "SQL WHERE condition on project logs that selects the traces this instruction applies to"
+                },
+                "instruction": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 10000
+                }
+              },
+              "required": [
+                "name",
+                "instruction"
+              ]
+            },
+            "maxItems": 50,
+            "description": "Custom context for Patterns, applied alongside normal discovery"
+          },
           "pattern_excluded_categories": {
             "type": [
               "array",
@@ -8137,6 +8166,33 @@
               "type": {
                 "type": "string",
                 "enum": [
+                  "model_request"
+                ]
+              },
+              "model": {
+                "type": "string",
+                "description": "Model ID from the model catalog in `{provider}/{model}` format, for example `braintrust/jev-latest`"
+              },
+              "request": {
+                "type": "object",
+                "additionalProperties": {},
+                "description": "Provider-native request body for the specified model"
+              }
+            },
+            "required": [
+              "type",
+              "model",
+              "request"
+            ],
+            "description": "Provider-native request for a model from the model catalog",
+            "title": "model_request"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
                   "decisions"
                 ]
               },
@@ -8346,6 +8402,33 @@
               "content"
             ],
             "title": "completion"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "model_request"
+                ]
+              },
+              "model": {
+                "type": "string",
+                "description": "Model ID from the model catalog in `{provider}/{model}` format, for example `braintrust/jev-latest`"
+              },
+              "request": {
+                "type": "object",
+                "additionalProperties": {},
+                "description": "Provider-native request body for the specified model"
+              }
+            },
+            "required": [
+              "type",
+              "model",
+              "request"
+            ],
+            "description": "Provider-native request for a model from the model catalog",
+            "title": "model_request"
           },
           {
             "type": "object",
@@ -8839,6 +8922,12 @@
           },
           "use_cot": {
             "type": "boolean"
+          },
+          "threshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Minimum probability for a yes/no answer to count as yes. Only valid when the prompt type is `model_request`."
           },
           "choice_scores": {
             "type": "object",
