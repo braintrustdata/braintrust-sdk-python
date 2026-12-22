@@ -19,6 +19,7 @@ import logging
 import math
 import os
 import socket
+import sys
 import tempfile
 import time
 import wave
@@ -640,6 +641,134 @@ def test_setup_and_wrap_pipeline_worker_are_idempotent(memory_logger):
     sessions = _spans_named(memory_logger.pop(), "session")
     assert len(sessions) == 2
     assert all(session["metadata"]["contrib.pipecat.terminal_frame"] == "EndFrame" for session in sessions)
+
+
+# Recording setup
+
+
+@pytest.fixture
+def install_codec(tmp_path, monkeypatch):
+    """Install a stand-in PyAV that is not loaded yet, so loading it shows in sys.modules.
+
+    This session has no PyAV, and only a stand-in can be missing or broken on demand.
+    """
+    from .patchers import _DEFAULT_OBSERVER_OPTIONS
+    from .tracing._common import can_record
+
+    monkeypatch.setitem(sys.modules, "av", None)  # Restores the original entry after the test.
+    for option in _DEFAULT_OBSERVER_OPTIONS:
+        monkeypatch.setitem(_DEFAULT_OBSERVER_OPTIONS, option, None)
+    for direction in ("USER", "AGENT"):
+        monkeypatch.delenv(f"BRAINTRUST_CAPTURE_{direction}_AUDIO_ATTACHMENTS", raising=False)
+    can_record.cache_clear()
+
+    def install(source):
+        (tmp_path / "av.py").write_text(source)
+        monkeypatch.syspath_prepend(tmp_path)
+        monkeypatch.delitem(sys.modules, "av")
+
+    yield install
+    can_record.cache_clear()
+
+
+_WORKING_CODEC = "class codec:\n    Codec = staticmethod(lambda name, mode: None)\n"
+_BROKEN_CODEC = "raise OSError('libavcodec could not be loaded')\n"
+
+
+def _wrap(**options):
+    return wrap_pipeline_worker(_import("pipecat.pipeline.worker.PipelineWorker"), **options)
+
+
+@pytest.mark.parametrize("entrypoint", [setup_pipecat, _wrap])
+def test_setup_loads_the_recording_codec_before_any_call(install_codec, memory_logger, entrypoint):
+    # A cold load holds the GIL for seconds, so a call would stall even if a thread did it.
+    install_codec(_WORKING_CODEC)
+    entrypoint(capture_user_audio_attachments=True)
+    assert "av" in sys.modules
+
+
+@pytest.mark.parametrize("entrypoint", [setup_pipecat, _wrap])
+@pytest.mark.parametrize("enabled", ["1", 2])
+def test_setup_accepts_any_truthy_capture_option(install_codec, memory_logger, caplog, entrypoint, enabled):
+    # Applications pass values such as os.getenv("RECORD_CALLS"); each enables one channel.
+    install_codec(_WORKING_CODEC)
+    with caplog.at_level(logging.WARNING, logger="braintrust"):
+        entrypoint(capture_user_audio_attachments=enabled, capture_agent_audio_attachments=True)
+    assert not [record.getMessage() for record in caplog.records if record.name == "braintrust"]
+    assert "av" in sys.modules
+
+
+def test_auto_instrument_loads_the_recording_codec_when_the_environment_enables_capture(install_codec, monkeypatch):
+    from braintrust.integrations.pipecat import PipecatIntegration
+
+    install_codec(_WORKING_CODEC)
+    monkeypatch.setenv("BRAINTRUST_CAPTURE_AGENT_AUDIO_ATTACHMENTS", "true")
+    assert PipecatIntegration.setup()
+    assert "av" in sys.modules
+
+
+@pytest.mark.parametrize("entrypoint", [setup_pipecat, _wrap])
+def test_setup_without_recording_never_loads_the_codec(install_codec, memory_logger, entrypoint):
+    install_codec(_WORKING_CODEC)
+    entrypoint()
+    assert "av" not in sys.modules
+
+
+@pytest.mark.vcr(cassette_name="test_voice_session_traces_turns_speech_recognition_generation_and_playback")
+@pytest.mark.asyncio
+@pytest.mark.parametrize("capture_after_setup", [False, True])
+@pytest.mark.parametrize("codec", [None, _BROKEN_CODEC], ids=["missing", "broken"])
+async def test_call_completes_without_recording_when_requested_opus_is_unavailable(
+    install_codec, memory_logger, monkeypatch, caplog, codec, capture_after_setup
+):
+    from braintrust.audio import AudioEncoding, AudioRecordingOptions
+
+    if codec is not None:
+        install_codec(codec)
+    opus = AudioRecordingOptions(encoding=AudioEncoding(codec="opus", container="ogg"))
+    with caplog.at_level(logging.WARNING, logger="braintrust"):
+        _instrument(capture_audio_attachments=None if capture_after_setup else True, audio_recording_options=opus)
+        if capture_after_setup:
+            assert not caplog.records
+            monkeypatch.setenv("BRAINTRUST_CAPTURE_USER_AUDIO_ATTACHMENTS", "true")
+            monkeypatch.setenv("BRAINTRUST_CAPTURE_AGENT_AUDIO_ATTACHMENTS", "true")
+        session = _VoiceSession(system="Reply with exactly: Hi.")
+        await session.run()
+
+    # The application is unaffected, and one error says how to restore recording.
+    assert session.played
+    (record,) = [record for record in caplog.records if record.name == "braintrust"]
+    assert record.levelno == logging.ERROR
+    assert "without audio recording" in record.getMessage()
+    assert "Install braintrust[audio]" in record.getMessage()
+    logs = memory_logger.pop()
+    root = _single_span(logs, "session")
+    assert "audio.segments" not in root["metadata"]
+    assert "audio" not in (root.get("input") or {})
+    assert _single_span(logs, "user_speech") and _single_span(logs, "agent_speech")
+    _assert_no_errors(logs)
+    _assert_all_ended(logs)
+
+
+@pytest.mark.vcr(cassette_name="test_voice_session_traces_turns_speech_recognition_generation_and_playback")
+@pytest.mark.asyncio
+async def test_call_is_recorded_as_pcm_by_default_when_opus_is_unavailable(
+    install_codec, memory_logger, attachment_uploads, monkeypatch, caplog
+):
+    from braintrust._audio import middleware
+
+    monkeypatch.setattr(middleware, "_warned_missing_codec", False)
+    with caplog.at_level(logging.WARNING, logger="braintrust"):
+        _instrument(capture_audio_attachments=True)
+        await _VoiceSession(system="Reply with exactly: Hi.").run()
+
+    (record,) = [record for record in caplog.records if record.name == "braintrust"]
+    assert record.levelno == logging.WARNING
+    assert "recording raw PCM" in record.getMessage()
+    segments = _single_span(memory_logger.pop(), "session")["metadata"]["audio.segments"]
+    assert segments
+    for segment in segments.values():
+        assert (segment["state"], segment["mime_type"], segment["encoding"]) == ("ready", "audio/pcm", "pcm")
 
 
 @pytest.mark.vcr

@@ -13,10 +13,10 @@ from weakref import ref
 from braintrust._audio.config import AudioRecordingOptions
 from braintrust.bt_json import bt_safe_deep_copy
 from braintrust.integrations.base import CompositeFunctionWrapperPatcher, FunctionWrapperPatcher
-from braintrust.integrations.utils import _normalize_chat_messages
+from braintrust.integrations.utils import _normalize_chat_messages, _resolve_audio_attachment_options
 
 from .tracing import BraintrustPipecatObserver
-from .tracing._common import LOG, MAX_PENDING, processor_kind
+from .tracing._common import LOG, MAX_PENDING, can_record, processor_kind
 from .tracing._live import is_live_service
 from .tracing._model import _ACTIVE_MODEL, client_covered, request_metadata
 from .tracing._realtime import Connection, is_realtime
@@ -33,6 +33,18 @@ _DEFAULT_OBSERVER_OPTIONS: dict[str, Any] = {
 def set_default_observer_options(**options: Any) -> None:
     """Set options used when global patching injects a Braintrust observer."""
     _DEFAULT_OBSERVER_OPTIONS.update(options)
+
+
+def prepare_recording() -> None:
+    """Load the recording codec during setup, if the current options record audio.
+
+    A cold PyAV import can take seconds and holds the GIL while it loads native
+    libraries, so during a call it would stall the event loop even from a thread.
+    """
+    capture = {name: value for name, value in _DEFAULT_OBSERVER_OPTIONS.items() if name != "audio_recording_options"}
+    channels = sum(map(bool, _resolve_audio_attachment_options(**capture)))
+    if channels:
+        can_record(_DEFAULT_OBSERVER_OPTIONS["audio_recording_options"], channels)
 
 
 _OBSERVER_ATTR = "_braintrust_pipecat_observer"
@@ -1091,6 +1103,7 @@ def wrap_pipeline_worker(
             if value is not None
         }
     )
+    prepare_recording()
     from pipecat.processors.aggregators.llm_context import LLMContext  # pylint: disable=import-error
     from pipecat.services.llm_service import LLMService  # pylint: disable=import-error
     from pipecat.services.stt_service import STTService  # pylint: disable=import-error

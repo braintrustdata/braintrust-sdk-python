@@ -1,5 +1,7 @@
 """Pipecat integration."""
 
+from typing import Any
+
 from braintrust.integrations.base import BaseIntegration
 
 from .patchers import (
@@ -10,6 +12,7 @@ from .patchers import (
     OpenAIRealtimePatcher,
     PipelineWorkerPatcher,
     STTServiceProcessGeneratorPatcher,
+    prepare_recording,
 )
 
 
@@ -29,3 +32,10 @@ class PipecatIntegration(BaseIntegration):
         OpenAILivePatcher,
         OpenAIRealtimePatcher,
     )
+
+    @classmethod
+    def setup(cls, *, target: Any | None = None) -> bool:
+        enabled = super().setup(target=target)
+        if enabled:
+            prepare_recording()
+        return enabled

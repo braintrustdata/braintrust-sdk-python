@@ -24,6 +24,7 @@ from ._common import (
     LOG,
     MAX_PENDING,
     SpanFactory,
+    can_record,
     processor_kind,
     settings_from_processor,
     start_span,
@@ -585,6 +586,8 @@ class BraintrustPipecatObserver(BaseObserver):
             )
             if enabled
         )
+        if sources and not can_record(self._recording_options, len(sources)):
+            sources = ()
         recorder = AudioSessionRecorder(span, sources=sources, options=self._recording_options)
         recorder.source("session-input", {"label": "Agent input audio"})
         recorder.source("agent-output", {"label": "Agent audio"})

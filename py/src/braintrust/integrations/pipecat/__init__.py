@@ -35,7 +35,10 @@ def setup_pipecat(
     Explicit arguments take precedence.
 
     Use ``braintrust.audio.AudioRecordingOptions`` with ``audio_recording_options``
-    to configure recording format, segmentation, and shutdown.
+    to configure recording format, segmentation, and shutdown. Setup loads the
+    recording codec, so call it before starting the event loop. If the requested
+    encoding is unavailable, an error is logged and calls are traced without a
+    recording.
     """
     set_default_observer_options(
         capture_audio_attachments=capture_audio_attachments,
