@@ -162,6 +162,7 @@ class _Response:
     turn: Span | None = None
     interrupted: bool = False
     stopped: bool = False
+    incomplete: bool = False
     ended: bool = False
 
     def item(self, index, item_id):
@@ -184,8 +185,9 @@ class _Response:
 
     def stop_turn(self, clock, *, incomplete=False):
         self.stopped = True
+        self.incomplete = self.incomplete or incomplete
         if self.turn is not None and self.ended:
-            self.turn.log(metadata={TURN_INCOMPLETE: incomplete or self.interrupted})
+            self.turn.log(metadata={TURN_INCOMPLETE: self.incomplete or self.interrupted})
             self.turn.end(end_time=clock.wall())
             self.turn = None
 

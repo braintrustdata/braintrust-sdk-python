@@ -342,6 +342,11 @@ class AgentTracker:
         if getattr(frame, "interruptible", True) is False:
             self._uninterruptible.append((id(processor), frame.context_id or _DEFAULT_CONTEXT))
 
+    def plays_through(self, response: Span) -> bool:
+        """Whether Pipecat keeps playing all of a response's speech after an interruption."""
+        contexts = [key for key, synthesis in self._synthesis.items() if synthesis.generator is response]
+        return bool(contexts) and all(key in self._uninterruptible for key in contexts)
+
     def tts_text(self, frame: "TTSTextFrame") -> None:
         synthesis = self._resolve_synthesis(frame)
         if synthesis is not None and not synthesis.chunks:

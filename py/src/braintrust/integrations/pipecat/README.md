@@ -27,7 +27,7 @@ The `tts` task records the text passed to synthesis after transformations. It st
 
 ## Playback and privacy
 
-`agent_speech` starts when the output transport pushes accepted audio downstream after bot speech starts. This is the observable playback boundary. It cannot confirm delivery to a device. Some transports, including Pipecat 1.3's WebSocket server, can swallow a send error. An accepted in-flight chunk can still reach the recording after an interruption. Generated words alone cannot establish how much the caller heard.
+`agent_speech` starts when the output transport pushes accepted audio downstream after bot speech starts. This is the observable playback boundary. It cannot confirm delivery to a device. Some transports, including Pipecat 1.3's WebSocket server, can swallow a send error. An accepted in-flight chunk can still reach the recording after an interruption. Generated words alone cannot establish how much the caller heard. A reply the caller cuts off marks its `agent_turn` with `turn.incomplete`, even when generation had already finished.
 
 Audio capture defaults to off. Use `capture_user_audio_attachments=True` or `capture_agent_audio_attachments=True` on `setup_pipecat` to enable either direction. Agent capture also attaches identified Realtime output audio to the model child. Session recording limits apply to the session recording. OpenAI Speech independently reads `BRAINTRUST_CAPTURE_AGENT_AUDIO_ATTACHMENTS`. Conversation text, tool arguments and results can be recorded even when audio is off.
 

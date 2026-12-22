@@ -529,7 +529,7 @@ async def _traced_assistant_frame(wrapped: Any, instance: Any, args: tuple, kwar
         _ASSISTANT_TURN.reset(token)
 
 
-def traced_assistant_stopped(processor: Any, _message: Any, *_args: Any) -> None:
+def traced_assistant_stopped(processor: Any, message: Any, *_args: Any) -> None:
     # A shared callback captures no observer/turn. Pipecat 1.3 has no public
     # removal API, so it can remain registered safely if the processor is reused.
     binding = _ASSISTANT_TURN.get()
@@ -543,8 +543,11 @@ def traced_assistant_stopped(processor: Any, _message: Any, *_args: Any) -> None
             session = observer._session
             turn = observer._response_turns.get(response_id)
             if session is not None and turn is not None and hasattr(turn, "stop_turn"):
+                # Pipecat reports the interrupted reply itself, even when its model
+                # response finished long before the caller cut off playback.
+                interrupted = getattr(message, "interrupted", False) and not session.agent.plays_through(turn.span)
                 with session.clock.event(timestamp):
-                    turn.stop_turn(session.clock)
+                    turn.stop_turn(session.clock, incomplete=interrupted)
             elif session is not None and turn is not None and session.agent._turn is turn:
                 with session.clock.event(timestamp):
                     session.agent.request_completion()

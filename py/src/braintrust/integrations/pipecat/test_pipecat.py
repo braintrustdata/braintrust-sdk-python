@@ -1977,7 +1977,10 @@ async def _run_realtime(mode, directory, provider, *, record=False):
             # The transport rechunks PCM and may pad or drop a final partial packet.
             assert abs(len(played) - len(generated)) < len(playback) * packet
         assert len(receipts) == 3
-        assert len(_spans_named(logs, "agent_turn")) == 2
+        agent_turns = _spans_named(logs, "agent_turn")
+        # A barge-in after generation cuts short only the reply it interrupted.
+        assert [turn["metadata"]["turn.incomplete"] for turn in agent_turns] == [barge, False]
+        assert all("contrib.pipecat.incomplete" not in task["metadata"] for task in tasks)
         assert "turn.id" not in tasks[0]["metadata"]
         assert all(task["span_parents"] == [task["metadata"]["turn.id"]] for task in tasks[1:])
         assert not any("output" in span for span in _spans_named(logs, "agent_speech"))
@@ -2698,6 +2701,75 @@ async def test_realtime_half_cascade_barge_in_keeps_uninterruptible_synthesis(me
     assert ended["input"]["text"] == "Private words."
     assert not {"contrib.pipecat.interrupted", "contrib.pipecat.incomplete"} & set(ended.get("metadata") or {})
     _assert_no_errors(during + after)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("plays_through", [False, True])
+async def test_realtime_barge_in_after_generation_marks_turn(memory_logger, vcr_cassette_dir, vcr, plays_through):
+    """A reply cut off after generation leaves its turn incomplete, unless Pipecat keeps playing it."""
+    from websockets.asyncio.server import serve
+
+    frames = _frames()
+    if plays_through and not hasattr(frames.LLMTextFrame(""), "interruptible"):
+        pytest.skip("This Pipecat version has no uninterruptible replies")
+    path = Path(vcr_cassette_dir) / "test_realtime_text.jsonl"
+    events = [step["server"] for line in path.read_text().splitlines() if "server" in (step := json.loads(line))]
+    updated = next(event for event in events if event["type"] == "session.updated")
+    start = next(i for i, event in enumerate(events) if event["type"] == "response.created")
+    end = next(i for i, event in enumerate(events) if event["type"] == "response.done")
+
+    async def replay(ws):
+        await ws.send(json.dumps(events[0]))
+        assert json.loads(await ws.recv())["type"] == "session.update"
+        for event in [updated, *events[start : end + 1]]:
+            await ws.send(json.dumps(event))
+        await ws.wait_closed()
+
+    _instrument(capture_audio_attachments=False)
+    Service = _import("pipecat.services.openai.realtime.llm.OpenAIRealtimeLLMService")
+    Pipeline = _import("pipecat.pipeline.pipeline.Pipeline")
+    Context = _import("pipecat.processors.aggregators.llm_context.LLMContext")
+    universal = "pipecat.processors.aggregators.llm_response_universal"
+    External = _import("pipecat.turns.user_turn_strategies.ExternalUserTurnStrategies")
+    user_params = _import(f"{universal}.LLMUserAggregatorParams")(user_turn_strategies=External())
+    pair = _import(f"{universal}.LLMContextAggregatorPair")(Context(), user_params=user_params)
+    reply_text = _import("pipecat.processors.aggregators.llm_text_processor.LLMTextProcessor")()
+    tts, assistant = _openai_tts(), pair.assistant()
+    stopped, checked = asyncio.Queue(), asyncio.Event()
+
+    @reply_text.event_handler("on_before_push_frame")
+    async def protect(_processor, frame):
+        if plays_through and isinstance(frame, frames.AggregatedTextFrame):
+            frame.interruptible = False
+
+    @assistant.event_handler("on_assistant_turn_stopped")
+    async def on_stopped(_aggregator, message):
+        stopped.put_nowait(message)
+
+    @tts.event_handler("on_before_push_frame")
+    async def barge_in(_tts, frame):
+        # Generation and synthesis have finished. Only the queued audio remains.
+        if isinstance(frame, frames.TTSStoppedFrame) and stopped.empty():
+            await worker.queue_frame(frames.InterruptionFrame())
+            await asyncio.wait_for(checked.wait(), 5)
+
+    async with serve(replay, "127.0.0.1", 0) as server:
+        service = Service(api_key="test", base_url=f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}")
+        worker = _make_worker(Pipeline([pair.user(), service, reply_text, tts, assistant]))
+        with vcr.use_cassette("test_realtime_text.yaml", match_on=["method", "uri", "body"]):
+            async with _running(worker):
+                message = await asyncio.wait_for(stopped.get(), 10)
+                checked.set()
+    # Pipecat reports an interruption either way.
+    assert message.interrupted
+    logs = memory_logger.pop()
+    turn, task = _single_span(logs, "agent_turn"), _single_span(logs, "llm_response")
+    assert turn["metadata"]["turn.incomplete"] is not plays_through
+    assert task["span_parents"] == [turn["span_id"]]
+    assert task["output"] == [{"role": "assistant", "content": "Hello there. Have a nice day."}]
+    assert not {"contrib.pipecat.interrupted", "contrib.pipecat.incomplete"} & set(task["metadata"])
+    _assert_no_errors(logs)
+    _assert_all_ended(logs)
 
 
 @pytest.mark.asyncio
