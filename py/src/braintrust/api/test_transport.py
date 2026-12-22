@@ -27,7 +27,8 @@ def test_user_agent_on_wire():
     received = []
 
     def record_headers(method, path, body, headers):
-        received.append((headers.get("X-BT-User-Agent"), headers.get("User-Agent")))
+        # Inspect the original spelling as sent by Requests.
+        received.append((dict(headers.items()).get("x-bt-user-agent"), headers.get("User-Agent")))
         return 200, {}, b"{}"
 
     with scripted_server(record_headers) as (url, _):

@@ -35,7 +35,7 @@ def login_server(orgs, *, status=200, response_headers=None):
         def do_POST(self):
             type(self).request_count += 1
             type(self).authorization = self.headers.get("Authorization")
-            type(self).sdk_user_agent = self.headers.get("X-BT-User-Agent")
+            type(self).sdk_user_agent = self.headers.get("x-bt-user-agent")
             self.send_response(status)
             for name, value in (response_headers or {}).items():
                 self.send_header(name, value)
