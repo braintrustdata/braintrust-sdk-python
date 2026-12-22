@@ -21,6 +21,8 @@ Use `LLMContextAggregatorPair` around the service and output transport. Configur
 
 Pipecat opens its own Realtime WebSocket, so the model child appears with either OpenAI tracing setting. The child owns model timing, usage and generated audio. The task retains the generated answer even when the caller interrupts playback. Input transcripts can arrive later as `transcript_received`. A transcript alone does not imply a separate STT call. Turn grouping and links depend on native frame and item identities. Operations without an established turn appear under the session.
 
+Each model input repeats all the text and tool history the server confirmed on the current connection before that response. A reconnect starts a new history. On a long call, the input can include older messages that OpenAI left out to fit the model's context window. Speech reaches the model as audio, so its transcript is not added to the input. Deleted items leave later inputs, and so does the text of a spoken reply that the server truncates after an interruption.
+
 The `tts` task records the text passed to synthesis after transformations. It starts when the generator runs. A service can announce a context and skip synthesis. OpenAI's separate `RealtimeTTSService` uses a different transport.
 
 ## Playback and privacy

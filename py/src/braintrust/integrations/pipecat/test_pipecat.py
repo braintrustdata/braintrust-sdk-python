@@ -1872,6 +1872,11 @@ async def _run_realtime(mode, directory, provider, *, record=False):
     assert len(_spans_named(logs, "agent_speech")) == (2 if mode == "audio" else 1)
     assert not _spans_named(logs, "stt")
     done = [step["server"]["response"] for step in events if step.get("server", {}).get("type") == "response.done"]
+    (instructions,) = {
+        step["server"]["session"]["instructions"]
+        for step in events
+        if step.get("server", {}).get("type") == "session.updated"
+    }
     models = _spans_named(logs, "pipecat.llm_response")
     tasks = _spans_named(logs, "llm_response")
     if mode == "audio":
@@ -1930,6 +1935,35 @@ async def _run_realtime(mode, directory, provider, *, record=False):
         assert _link_targets(tool, "requested_by") == [tasks[0]["span_id"]]
         assert _link_targets(tasks[1], "consumes_tool_result") == [tool["span_id"]]
         assert tasks[0]["output"][0]["tool_calls"][0]["id"] == tool["metadata"]["gen_ai.tool.call.id"]
+        # Each call keeps the text and tool history before it. The caller's
+        # speech reached the model as audio, so its late transcript is absent.
+        call = done[0]["output"][0]
+        (result,) = [
+            step["server"]["item"]["output"]
+            for step in events
+            if step.get("server", {}).get("type") == "conversation.item.added"
+            and step["server"]["item"]["type"] == "function_call_output"
+        ]
+        history = [
+            {"role": "system", "content": instructions},
+            {"role": "user", "content": "Please call lookup_order now to check my order."},
+            {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": call["call_id"],
+                        "type": "function",
+                        "function": {"name": "lookup_order", "arguments": call["arguments"]},
+                    }
+                ],
+            },
+            {"role": "tool", "tool_call_id": call["call_id"], "content": result},
+            {"role": "assistant", "content": "Friday."},
+        ]
+        assert [task["input"] for task in tasks] == [history[:2], history[:4], history]
+        # Later inputs repeat the result, but only the first call to take it in links it.
+        assert not _link_targets(tasks[2], "consumes_tool_result")
         generated = b"".join(
             base64.b64decode(evt["delta"])
             for step in events
@@ -2178,8 +2212,10 @@ async def test_realtime_delayed_tool_acknowledgements(memory_logger, vcr_cassett
                 if event["type"] == "conversation.item.create":
                     submissions.append(event["item"])
             for item in submissions:
-                ack = api.ConversationItemAdded(event_id=item["id"], type="conversation.item.added", item=item)
-                await ws.send(ack.model_dump_json(exclude_none=True))
+                # The server repeats each item when it is final, including a failed result.
+                for cls, kind in ((api.ConversationItemAdded, "added"), (api.ConversationItemDone, "done")):
+                    ack = cls(event_id=item["id"], type=f"conversation.item.{kind}", item=item)
+                    await ws.send(ack.model_dump_json(exclude_none=True))
             for event in [events[starts[1]], events[ends[1]]]:
                 await ws.send(json.dumps(event))
         await ws.wait_closed()
@@ -2233,6 +2269,218 @@ async def test_realtime_delayed_tool_acknowledgements(memory_logger, vcr_cassett
     # unassigned output and the failure stay unlinked evidence.
     assert sorted(_link_targets(task, "consumes_tool_result")) == sorted(tool["span_id"] for tool in tools)
     assert not any(secret in r.getMessage() or r.exc_info for r in caplog.records if r.name.startswith("braintrust"))
+    _assert_all_ended(logs)
+
+
+def _recorded_conversation(vcr_cassette_dir):
+    """Load the recorded tool conversation, and a way to reuse a response under a new ID."""
+    path = Path(vcr_cassette_dir) / "test_realtime_audio.jsonl"
+    events = [step["server"] for line in path.read_text().splitlines() if "server" in (step := json.loads(line))]
+    configured = [next(e for e in events if e["type"] == kind) for kind in ("session.created", "session.updated")]
+    created, done = ([e for e in events if e["type"] == f"response.{kind}"][1] for kind in ("created", "done"))
+
+    def respond(identifier, *during, **changes):
+        response = {"id": identifier, "output": []}
+        yield {**created, "response": {**created["response"], **response, **changes}}
+        yield from during
+        yield {**done, "response": {**done["response"], **response}}
+
+    return configured, [e for e in events if e["type"].startswith("conversation.item.")], respond
+
+
+def _edit(kind, **fields):
+    """Build a server event for a conversation item, as Pipecat models it."""
+    api = importlib.import_module("pipecat.services.openai.realtime.events")
+    cls = getattr(api, f"ConversationItem{kind.title()}")
+    event = cls(event_id=f"edit-{kind}", type=f"conversation.item.{kind}", **fields)
+    # Unset fields stay absent. An explicit null predecessor means first.
+    return json.loads(event.model_dump_json(exclude_unset=True))
+
+
+def _added_text(role, text, identifier, previous):
+    api = importlib.import_module("pipecat.services.openai.realtime.events")
+    content = [api.ItemContent(type="input_text", text=text)]
+    item = api.ConversationItem(id=identifier, type="message", role=role, content=content)
+    return [_edit(kind, item=item, previous_item_id=previous) for kind in ("added", "done")]
+
+
+async def _replay_conversations(configured, *scripts):
+    """Send each script on its own connection, resetting the conversation in between."""
+    from websockets.asyncio.server import serve
+
+    Service = _import("pipecat.services.openai.realtime.llm.OpenAIRealtimeLLMService")
+    Pipeline = _import("pipecat.pipeline.pipeline.Pipeline")
+    finished = asyncio.Queue()
+    remaining = iter(scripts)
+
+    async def replay(ws):
+        script = next(remaining)
+        await ws.send(json.dumps(configured[0]))
+        assert json.loads(await ws.recv())["type"] == "session.update"
+        for event in [configured[1], *script]:
+            await ws.send(json.dumps(event))
+        await ws.wait_closed()
+
+    _instrument(capture_audio_attachments=False)
+    async with serve(replay, "127.0.0.1", 0) as server:
+        service = Service(api_key="test", base_url=f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}")
+        worker = _make_worker(Pipeline([service]))
+
+        @service.event_handler("on_after_push_frame")
+        async def on_end(_service, frame):
+            if isinstance(frame, _frames().LLMFullResponseEndFrame):
+                finished.put_nowait(frame)
+
+        async with _running(worker):
+            await worker.queue_frame(_frames().LLMContextFrame(_private_words_context()))
+            for index, script in enumerate(scripts):
+                if index:
+                    await service.reset_conversation()
+                for _ in [event for event in script if event["type"] == "response.done"]:
+                    await asyncio.wait_for(finished.get(), 5)
+
+
+def _inputs_by_response(logs):
+    models = _spans_named(logs, "pipecat.llm_response")
+    inputs = {model["metadata"]["contrib.pipecat.response_id"]: model["input"] for model in models}
+    assert [task["input"] for task in _spans_named(logs, "llm_response")] == list(inputs.values())
+    return inputs
+
+
+@pytest.mark.asyncio
+async def test_realtime_history_follows_confirmed_changes(memory_logger, vcr_cassette_dir):
+    """Rebuild each input from the conversation as the server last confirmed it."""
+    configured, events, respond = _recorded_conversation(vcr_cassette_dir)
+    items = [e for e in events if e["type"] in {"conversation.item.added", "conversation.item.done"}]
+    user, call, result, answer, spoken = [e["item"] for e in items if e["type"] == "conversation.item.done"][:5]
+    spoken["content"][0]["transcript"] = "Transcribed after the model heard it."
+    # A text reply, as half-cascade generates it.
+    path = Path(vcr_cassette_dir) / "test_realtime_text.jsonl"
+    text_events = [step["server"] for line in path.read_text().splitlines() if "server" in (step := json.loads(line))]
+    written = [e for e in text_events if e.get("item", {}).get("role") == "assistant" and "previous_item_id" in e][:2]
+    script = [
+        *items[:6],
+        *respond("resp_tool"),
+        *items[6:10],
+        # Changes confirmed while a response runs reach only the next one.
+        *respond(
+            "resp_answered",
+            _edit("deleted", item_id=user["id"]),
+            *_added_text("user", "Check order 7 instead.", "item_replacement", None),
+        ),
+        # Insert a note mid-history and cut the answer short.
+        *_added_text("system", "The caller is in a hurry.", "item_note", call["id"]),
+        _edit("truncated", item_id=answer["id"], content_index=0, audio_end_ms=10),
+        # Its final content can still arrive after the truncation.
+        items[7],
+        *respond("resp_edited"),
+        # A response can name its own input instead of the whole conversation.
+        *respond("resp_referenced", input=[{"type": "item_reference", "id": call["id"]}]),
+        # A response outside the default conversation says nothing about its input.
+        *respond("resp_separate", conversation_id=None),
+        _edit("deleted", item_id=result["id"]),
+        *({**event, "previous_item_id": call["id"]} for event in written),
+        *respond("resp_deleted"),
+    ]
+    await _replay_conversations(configured, script, list(respond("resp_reconnected")))
+
+    logs = memory_logger.pop()
+    system = {"role": "system", "content": configured[1]["session"]["instructions"]}
+    asked = {"role": "user", "content": user["content"][0]["text"]}
+    function = {"name": call["name"], "arguments": call["arguments"]}
+    called = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [{"id": call["call_id"], "type": "function", "function": function}],
+    }
+    returned = {"role": "tool", "tool_call_id": call["call_id"], "content": result["output"]}
+    replacement = {"role": "user", "content": "Check order 7 instead."}
+    note = {"role": "system", "content": "The caller is in a hurry."}
+    reply = {"role": "assistant", "content": "Hello there. Have a nice day."}
+    assert _inputs_by_response(logs) == {
+        "resp_tool": [system, asked, called, returned],
+        "resp_answered": [system, asked, called, returned, {"role": "assistant", "content": "Friday."}],
+        "resp_edited": [system, replacement, called, note, returned],
+        "resp_referenced": [system, called],
+        "resp_separate": [system],
+        "resp_deleted": [system, replacement, called, reply, note],
+        "resp_reconnected": [system],
+    }
+    _assert_all_ended(logs)
+
+
+@pytest.mark.asyncio
+async def test_realtime_history_keeps_all_confirmed_text_and_tools(memory_logger, vcr_cassette_dir):
+    """A long call must not lose its start, or a tool result's call, from later inputs."""
+    configured, events, respond = _recorded_conversation(vcr_cassette_dir)
+    items = [e for e in events if e["type"] in {"conversation.item.added", "conversation.item.done"}]
+    user, call, result = [e["item"] for e in items[:6] if e["type"] == "conversation.item.done"]
+    transcribed = events[-1]
+    assert transcribed["type"] == "conversation.item.input_audio_transcription.completed"
+    script = [
+        *items[:6],
+        # Speech has no text to repeat, only a link to its transcript.
+        *items[8:10],
+        transcribed,
+        *respond("resp_spoken"),
+        # An unnamed predecessor places each note last.
+        *(event for n in range(300) for event in _added_text("user", f"Note {n}", f"item_note_{n}", "item_unknown")),
+        *respond("resp_long"),
+    ]
+    await _replay_conversations(configured, script)
+
+    logs = memory_logger.pop()
+    inputs = _inputs_by_response(logs)
+    spoken, _ = _spans_named(logs, "llm_response")
+    assert _link_targets(spoken, "uses_context") == [_single_span(logs, "transcript_received")["span_id"]]
+    assert inputs["resp_spoken"] == inputs["resp_long"][:4]
+    _, asked, called, returned, *notes = inputs["resp_long"]
+    assert asked == {"role": "user", "content": user["content"][0]["text"]}
+    assert [tool_call["id"] for tool_call in called["tool_calls"]] == [call["call_id"]]
+    assert returned == {"role": "tool", "tool_call_id": call["call_id"], "content": result["output"]}
+    assert notes == [{"role": "user", "content": f"Note {n}"} for n in range(300)]
+    _assert_all_ended(logs)
+
+
+@pytest.mark.asyncio
+async def test_realtime_history_bounds_only_items_without_text(memory_logger, vcr_cassette_dir):
+    """Keep places for the latest 256 items without text, and for a call still being generated."""
+    configured, events, respond = _recorded_conversation(vcr_cassette_dir)
+    items = [e for e in events if e["type"] in {"conversation.item.added", "conversation.item.done"}]
+    asked, (call_added, call_done), returned, speech_added = items[:2], items[2:4], items[4:6], items[8]
+    call = call_added["item"]
+    assert call["type"] == "function_call" and call["status"] == "in_progress"
+
+    def speech(number):
+        item = {**speech_added["item"], "id": f"item_speech_{number}"}
+        previous = f"item_speech_{number - 1}" if number else call["id"]
+        return {**speech_added, "item": item, "previous_item_id": previous}
+
+    script = [
+        *asked,
+        # The call has no content yet, so it is the oldest of 258 such items.
+        *respond(
+            "resp_calling",
+            {"type": "response.output_item.added", "event_id": "output", "response_id": "resp_calling"}
+            | {"output_index": 0, "item": call},
+            call_added,
+            *(speech(number) for number in range(257)),
+            call_done,
+        ),
+        *returned,
+        *_added_text("user", "Last", "item_last", "item_speech_256"),
+        # A note goes after the item it names, or last when that item's place is gone.
+        *_added_text("user", "After speech 2", "item_after_2", "item_speech_2"),
+        *_added_text("user", "After speech 1", "item_after_1", "item_speech_1"),
+        *respond("resp_long"),
+    ]
+    await _replay_conversations(configured, script)
+
+    logs = memory_logger.pop()
+    _, user, called, tool, *notes = _inputs_by_response(logs)["resp_long"]
+    assert user["role"] == "user"
+    assert called["tool_calls"][0]["id"] == tool["tool_call_id"] == call["call_id"]
+    assert [note["content"] for note in notes] == ["After speech 2", "Last", "After speech 1"]
     _assert_all_ended(logs)
 
 
@@ -2304,8 +2552,12 @@ async def test_realtime_missing_terminals_release_audio_and_freeze_inputs(memory
     logs = memory_logger.pop()
     models = _spans_named(logs, "pipecat.llm_response")
     assert len(models) == 2
-    for model, task in zip(models, _spans_named(logs, "llm_response"), strict=True):
-        assert model["input"] == task["input"] == [{"role": "system", "content": updated["session"]["instructions"]}]
+    history = [
+        {"role": "system", "content": updated["session"]["instructions"]},
+        {"role": "assistant", "content": "Friday."},
+    ]
+    for index, (model, task) in enumerate(zip(models, _spans_named(logs, "llm_response"), strict=True), start=1):
+        assert model["input"] == task["input"] == history[:index]
         assert not _link_targets(task, "consumes_tool_result")
     assert retained == 0 and uploaded == 2
     assert all("finish_reason" not in model["output"][0] for model in models)

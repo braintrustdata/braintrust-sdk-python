@@ -57,8 +57,18 @@ def _message(item, failed=False):
     if item.get("type") == "function_call_output":
         output = FAILED_RESULT if failed else item.get("output")
         return {"role": "tool", "tool_call_id": item.get("call_id"), "content": output}
+    # The server adds a call before its arguments exist, then reports it done.
+    if item.get("type") == "function_call" and item.get("status") != "in_progress":
+        call = _Item(0)
+        call.update(item)
+        return call.message()
     if item.get("role") in {"system", "user", "assistant"}:
-        text = "".join(part.get("text") or part.get("transcript") or "" for part in item.get("content") or [])
+        # The model hears input audio. Its transcript is not text the model read.
+        text = "".join(
+            part.get("text") or part.get("transcript") or ""
+            for part in item.get("content") or []
+            if part.get("type") != "input_audio"
+        )
         if text:
             return {"role": item["role"], "content": FAILED_RESULT if failed else text}
     return None
@@ -397,7 +407,13 @@ class Connection:
         self.completed = deque(maxlen=MAX_PENDING)
         self.requesters = {}
         self.results = {}
+        # Confirmed conversation: item ID -> text message, in the server's order.
+        # Every later model input repeats it. An item without text only holds its
+        # place, as None.
         self.context = {}
+        # Tool result item ID -> the tool span that produced it.
+        self.tools = {}
+        # Items no model input has taken in yet. Only these produce new links.
         self.pending = {}
         # Outbound item ID -> the submission it carried, bound at send time.
         self.outbound = {}
@@ -455,14 +471,18 @@ class Connection:
         if explicit is not None:
             for item in explicit:
                 if item.get("type") == "item_reference":
-                    self.input_item(active, _identifier(item.get("id")))
+                    item_id = _identifier(item.get("id"))
+                    if message := self.context.get(item_id):
+                        inputs.append(message)
+                    self.link_input(active, item_id)
                 elif message := _message(item):
                     inputs.append(message)
         elif created and _identifier(response.get("conversation_id")):
-            # A default-conversation response takes in items confirmed before
-            # creation. Freeze the new inputs now, never at output placement.
+            # A default-conversation response takes in every item confirmed before
+            # creation. Freeze the inputs now, never at output placement.
+            inputs.extend(message for message in self.context.values() if message)
             for item_id in self.pending:
-                self.input_item(active, item_id)
+                self.link_input(active, item_id)
             self.pending.clear()
         self.responses[key] = active
         return active
@@ -534,11 +554,18 @@ class Connection:
             self.settings = {k: session[k] for k in ("instructions", "tools", "tool_choice") if k in session}
         elif kind == "conversation.item.added":
             self.conversation(event)
-        elif kind == "conversation.item.deleted":
+        elif kind == "conversation.item.done":
+            # Generated items are added empty. Fill in their final content, but
+            # never replace a message, which can be a redacted tool failure.
+            key = _identifier(event["item"].get("id"))
+            if key in self.context and self.context[key] is None:
+                self.context[key] = _message(event["item"])
+        elif kind in {"conversation.item.deleted", "conversation.item.truncated"}:
             # A confirmed deletion leaves the conversation before any later
-            # response takes it in. Already frozen inputs stay as observed.
+            # response takes it in. Truncating an interrupted reply's audio also
+            # removes its text. Already frozen inputs stay as observed.
             key = _identifier(event.get("item_id"))
-            for mapping in (self.context, self.pending, self.outbound):
+            for mapping in (self.context, self.tools, self.pending, self.outbound):
                 mapping.pop(key, None)
         elif kind == "conversation.item.input_audio_transcription.delta" and event.get("delta"):
             key = _identifier(event.get("item_id"))
@@ -557,12 +584,9 @@ class Connection:
         elif kind.startswith("response."):
             self.generated(kind, event)
 
-    def input_item(self, response, key):
-        message, tool = self.context.get(key, (None, None))
-        if message:
-            response.inputs.append(message)
-            if tool is not None:
-                response.links.append(("consumes_tool_result", tool))
+    def link_input(self, response, key):
+        if key in self.tools:
+            response.links.append(("consumes_tool_result", self.tools[key]))
         for source in (self.speech, self.transcripts):
             if source.get(key) is not None:
                 response.links.append(("uses_context", source[key]))
@@ -575,6 +599,7 @@ class Connection:
         submission = self.outbound.pop(key, None)
         # Only retain the textual projection, never inline media or past audio.
         message = _message(item, submission is not None and submission.failed)
+        tool = None
         if item.get("role") in {"user", "system"} or item.get("type") == "function_call_output":
             call_id = item.get("call_id")
             if submission is not None:
@@ -584,10 +609,25 @@ class Connection:
             elif item.get("type") == "function_call_output":
                 # Results written from context are sent without a pushed frame.
                 tool = self.results.pop(call_id, None)
-            else:
-                tool = None
-            _remember(self.context, key, (message, tool))
             _remember(self.pending, key, True)
+        self.tools.pop(key, None)
+        if message and tool is not None:
+            _remember(self.tools, key, tool)
+        self.context.pop(key, None)
+        order = list(self.context)
+        # The server names the item before this one. Null means it is the first.
+        previous = event.get("previous_item_id", "")
+        index = 0 if previous is None else order.index(previous) + 1 if previous in order else len(order)
+        order.insert(index, key)
+        self.context[key] = message
+        # Text stays until the server drops it. Bound only the items without any,
+        # oldest first. A reply still being generated has no text yet, so keep it.
+        silent = [item_id for item_id in order if self.context[item_id] is None]
+        if len(silent) > MAX_PENDING:
+            keep = {key, *(part.id for r in self.responses.values() for part in r.items.values())}
+            for item_id in [i for i in silent if i not in keep][: len(silent) - MAX_PENDING]:
+                order.remove(item_id)
+        self.context = {item_id: self.context[item_id] for item_id in order}
         for response in self.responses.values():
             if not any(part.id == key for part in response.items.values()):
                 continue
@@ -740,6 +780,7 @@ class Connection:
         self.requesters.clear()
         self.results.clear()
         self.context.clear()
+        self.tools.clear()
         self.pending.clear()
         self.outbound.clear()
         self.speech.clear()
