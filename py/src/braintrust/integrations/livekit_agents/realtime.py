@@ -1,6 +1,7 @@
 """Qualified Realtime observations, owned by the existing LiveKit session."""
 
 import asyncio
+import logging
 import re
 import time
 from contextvars import ContextVar
@@ -570,13 +571,29 @@ def prepare(activity: "AgentActivity") -> None:
         model.session = session
 
 
-def bind(
-    owner: "Session", activity: "AgentActivity", native: "llm.RealtimeSession", model: "llm.RealtimeModel"
-) -> Realtime:
-    if native not in owner.realtime:
-        owner.realtime[native] = Realtime(owner, activity, native, model)
-    else:
+def bind(owner: "Session", activity: "AgentActivity", native: "llm.RealtimeSession", model: "llm.RealtimeModel"):
+    from . import gpt_live
+
+    if native in owner.realtime:
         owner.realtime[native].activity = activity
+        return owner.realtime[native]
+    provider = gpt_live.route(model)
+    if provider is not None:
+        if gpt_live.qualified_session(native) is None:
+            # A recognized GPT-Live route without the events we need keeps
+            # framework telemetry and skips model capture.
+            return None
+        try:
+            owner.realtime[native] = gpt_live.GPTLive(owner, activity, native, model, provider)
+        except Exception:
+            logging.getLogger("braintrust").debug("LiveKit GPT-Live observation unavailable", exc_info=True)
+            return None
+    elif gpt_live.duplex(model):
+        # Azure, custom subclasses and other duplex models: their bursts are
+        # not model responses, so keep framework telemetry without model spans.
+        return None
+    else:
+        owner.realtime[native] = Realtime(owner, activity, native, model)
     return owner.realtime[native]
 
 
@@ -619,9 +636,19 @@ async def generate(wrapped, instance, args, kwargs):
     owner = state_for(instance)
     if owner is None:
         return await wrapped(*args, **kwargs)
+    from .gpt_live import GPTLive
+
     controller = owner.realtime.get(instance._rt_session)
     values = arguments(wrapped, args, kwargs)
     event = values["generation_ev"]
+    if isinstance(controller, GPTLive):
+        # GPT-Live is metered per connection; a generation is a playout unit,
+        # not a model response.
+        try:
+            controller.generate(event, values.get("speech_handle"))
+        except Exception:
+            logging.getLogger("braintrust").debug("LiveKit GPT-Live generation binding failed", exc_info=True)
+        return await wrapped(*args, **kwargs)
     if controller is None or not event.response_id:
         return await wrapped(*args, **kwargs)
     record = controller.response(event.response_id)

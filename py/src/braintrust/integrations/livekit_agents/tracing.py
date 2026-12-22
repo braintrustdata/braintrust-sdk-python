@@ -152,6 +152,11 @@ class Session:
         self.participants = {}
         self.stt = None
         self.realtime = {}
+        # GPT-Live tool lifecycle, and agent turns kept open while their
+        # GPT-Live transcript or tool children are still running.
+        self.live_tools = None
+        self.turn_holds: dict[object, int] = {}
+        self.ending_turns: set = set()
         self.closed = False
         self.closing = False
         self._finishing = None
@@ -214,6 +219,26 @@ class Session:
 
     def agent_parent(self):
         return self.turns.get(_HANDLE.get(), self.span)
+
+    def hold_turn(self, span):
+        self.turn_holds[span] = self.turn_holds.get(span, 0) + 1
+
+    def release_turn(self, span):
+        remaining = self.turn_holds.get(span, 0) - 1
+        if remaining > 0:
+            self.turn_holds[span] = remaining
+            return
+        self.turn_holds.pop(span, None)
+        if span in self.ending_turns:
+            self.ending_turns.discard(span)
+            span.end()
+
+    def end_turn(self, span):
+        # LiveKit's turn is done; its span ends once owned children finish.
+        if self.turn_holds.get(span):
+            self.ending_turns.add(span)
+        else:
+            span.end()
 
     def source_metadata(self, source):
         metadata = {"audio.source_id": source}
@@ -329,9 +354,12 @@ class Session:
         self.eou_snapshots.clear()
         self.speech_ends.clear()
         self.native_users.clear()
-        for controller in self.realtime.values():
+        for controller in list(self.realtime.values()):
             controller.close()
         self.realtime.clear()
+        if self.live_tools is not None:
+            self.live_tools.close()
+            self.live_tools = None
         if self.tap is not None:
             self.tap.close()
             self.tap = None
@@ -343,6 +371,10 @@ class Session:
             if span is not None:
                 span.log(metadata={"turn.incomplete": True})
                 span.end(end)
+        for span in self.ending_turns:
+            span.end(end)
+        self.ending_turns.clear()
+        self.turn_holds.clear()
         self.span.end(end)
         self.turns.clear()
         self.pending_users.clear()
@@ -490,7 +522,7 @@ def speech_done(wrapped, instance, args, kwargs):
                             ),
                         }
                     )
-                span.end()
+                owner.end_turn(span)
             owner.requests.pop(instance, None)
             owner.tool_results.pop(instance, None)
             if hasattr(instance, STATE_ATTR):
@@ -1260,6 +1292,10 @@ async def execute_tool(wrapped, instance, args, kwargs):
     owner = state_for(context.session)
     if owner is None:
         return await wrapped(*args, **kwargs)
+    from . import gpt_live
+
+    if gpt_live.owns(owner, context):
+        return await gpt_live.execute_tool(owner, wrapped, args, kwargs, values)
     handle, call = context.speech_handle, context.function_call
     span = _new(
         owner.turns.get(handle, owner.span), "tool", kind="tool", metadata={"gen_ai.tool.call.id": call.call_id}
