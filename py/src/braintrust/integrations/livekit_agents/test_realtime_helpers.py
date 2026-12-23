@@ -267,12 +267,14 @@ class LiveCassette(RealtimeCassette):
     server events actually sent.
     """
 
-    def __init__(self, path: Path, *, route: str, early_close=False):
+    def __init__(self, path: Path, *, route: str, early_close=False, drop_final_report=False, partial_usage=False):
         assert route in ("plugin", "inference")
         self.route = route
         # Replay perturbation: accept session.close before the recorded point by
         # skipping to the recorded close and its final session.closed.
         self.early_close = early_close
+        self.drop_final_report = drop_final_report
+        self.partial_usage = partial_usage
         self.skipped = []
         self.dropped = []
         self.jumped = []
@@ -305,6 +307,16 @@ class LiveCassette(RealtimeCassette):
 
     async def _deliver(self, entry):
         message = self._remap(entry["message"])
+        if self.drop_final_report and message["type"] == "session.closed":
+            self.dropped.append(message["type"])
+            await self.client.close(code=1011)
+            return
+        if self.partial_usage and message["type"] == "session.usage.updated":
+            message["usage"] = {**message["usage"], "paused_seconds": 0.25}
+        elif self.partial_usage and message["type"] == "session.closed":
+            # A sparse final report retains the last valid active-plus-standby
+            # total. Also exercise an explicitly zero or omitted standby field.
+            message["usage"] = {"paused_seconds": 0} if self.route == "plugin" else {}
         await self.client.send_json(message)
         if message["type"] != "session.output_audio.delta":
             self.delivered.append(message)

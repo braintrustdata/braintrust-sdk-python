@@ -195,6 +195,7 @@ class GPTLive:
         self.epoch = 0
         self.live = None
         self.live_closed = True
+        self._usage_metrics: dict[str, int | float] = {}
         self.session_id = None
         self.backend: dict[str, Any] = {}
         self.responses: OrderedDict[tuple[int, str], Hosted] = OrderedDict()
@@ -297,21 +298,30 @@ class GPTLive:
         if self.live is None or self.live_closed:
             return
         self.live_closed = True
-        if incomplete:
-            self.live.log(metadata={"contrib.livekit.incomplete": True})
-        self.live.end(end)
+        span = self.live
+        usage, self._usage_metrics = self._usage_metrics, {}
+        try:
+            if incomplete:
+                _isolated(span.log)(metadata={"contrib.livekit.incomplete": True})
+            # Brainstore prices the first reported usage, so publish it only at close.
+            if usage:
+                _isolated(span.log)(metrics=usage)
+        finally:
+            _isolated(span.end)(end)
 
     def _usage(self, event):
         usage = event.get("usage")
-        if not isinstance(usage, dict) or self.live is None:
+        if not isinstance(usage, dict) or self.live is None or self.live_closed:
             return
-        # Cumulative totals: the latest report replaces earlier ones.
-        metrics = _metered_duration_metrics(usage.get("seconds"), standby_seconds=usage.get("paused_seconds"))
+        # A sparse report only replaces the valid fields it carries.
+        self._usage_metrics.update(
+            _metered_duration_metrics(usage.get("seconds"), standby_seconds=usage.get("paused_seconds"))
+        )
         metadata = {"contrib.livekit.usage": _numeric(usage)}
         window = _numeric(event.get("context_window"))
         if window:
             metadata["contrib.livekit.context_window"] = window
-        self.live.log(metrics=metrics, metadata=metadata)
+        self.live.log(metadata=metadata)
 
     def server(self, event):
         if self.closed or not isinstance(event, dict):

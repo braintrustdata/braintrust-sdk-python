@@ -19,7 +19,7 @@ from braintrust.integrations.openai.tracing import _parse_metrics_from_usage
 from braintrust.integrations.utils import _metered_duration_metrics
 from braintrust.logger import Span, SpanTypeAttribute
 
-from ._common import MAX_PENDING, SpanFactory, metadata_from_processor, tools_schema_to_openai_tools
+from ._common import LOG, MAX_PENDING, SpanFactory, metadata_from_processor, tools_schema_to_openai_tools
 
 
 def is_live_service(processor: Any) -> bool:
@@ -159,6 +159,7 @@ class LiveTracker:
         self.inputs: list[Any] = []
         self.outputs: list[dict[str, str]] = []
         self.first_content = False
+        self._usage_metrics: dict[str, int | float] = {}
         self.model = self.spans.start(
             "pipecat.live",
             type=SpanTypeAttribute.LLM,
@@ -207,17 +208,17 @@ class LiveTracker:
             self._response(event)
         elif kind in ("session.usage.updated", "session.closed"):
             usage = getattr(event, "usage", None)
-            if usage is not None:
+            if usage is not None and self.phase is _LivePhase.ACTIVE:
                 native_usage = usage.model_dump(exclude_unset=True)
-                metadata = {"contrib.pipecat.live.usage": native_usage}
-                # Each provider update replaces the previous cumulative total.
-                metrics = _metered_duration_metrics(usage.seconds, standby_seconds=native_usage.get("paused_seconds"))
-                self.model.log(metadata=metadata, metrics=metrics)
+                # A sparse report only replaces the valid fields it carries.
+                self._usage_metrics.update(
+                    _metered_duration_metrics(usage.seconds, standby_seconds=native_usage.get("paused_seconds"))
+                )
+                self.model.log(metadata={"contrib.pipecat.live.usage": native_usage})
             if kind == "session.closed":
-                self.model.log(metadata={"contrib.pipecat.live.close_reason": event.reason})
                 # Frame observations are queued separately. Closing the remote
                 # model must not discard transcript frames already in flight.
-                self._end_model(confirmed=True)
+                self._end_model(confirmed=True, reason=event.reason)
         elif kind == "error":
             self.model.log(error=event.error.message)
 
@@ -444,12 +445,30 @@ class LiveTracker:
             self.tools.pop(call_id, None)
         self._trim_delegations()
 
-    def _end_model(self, *, confirmed: bool = False, end_ms: float | None = None) -> None:
+    def _end_model(self, *, confirmed: bool = False, reason: str | None = None, end_ms: float | None = None) -> None:
         if self.phase is not _LivePhase.ACTIVE:
             return
         self.phase = _LivePhase.DRAINING
-        self.model.log(metadata={"contrib.pipecat.live.finalization_confirmed": confirmed})
-        self.model.end(end_time=self.clock.wall(end_ms))
+        usage, self._usage_metrics = self._usage_metrics, {}
+        metadata: dict[str, Any] = {"contrib.pipecat.live.finalization_confirmed": confirmed}
+        if confirmed:
+            metadata["contrib.pipecat.live.close_reason"] = reason
+        try:
+            try:
+                self.model.log(metadata=metadata)
+            except Exception:
+                LOG.warning("Unable to log Pipecat Live close metadata")
+            # Brainstore prices the first reported usage, so publish it only at close.
+            if usage:
+                try:
+                    self.model.log(metrics=usage)
+                except Exception:
+                    LOG.warning("Unable to log Pipecat Live connection usage")
+        finally:
+            try:
+                self.model.end(end_time=self.clock.wall(end_ms))
+            except Exception:
+                LOG.warning("Unable to end Pipecat Live connection span")
 
     def close(self, end_ms: float) -> None:
         if self.phase is _LivePhase.CLOSED:

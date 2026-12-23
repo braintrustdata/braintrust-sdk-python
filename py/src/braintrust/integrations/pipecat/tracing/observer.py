@@ -98,6 +98,7 @@ class _Session:
     user: UserTracker
     agent: AgentTracker
     live: LiveTracker | None = None
+    live_frames: LiveTracker | None = None
     live_mode: bool = False
 
 
@@ -290,26 +291,36 @@ class BraintrustPipecatObserver(BaseObserver):
         await self._finish_safely()
         await super().cleanup()
 
-    def _live_event(self, service: Any, event: Any) -> None:
+    def _live_event(self, service: Any, event: Any) -> LiveTracker | None:
         if self._phase is _SessionPhase.CLOSED:
-            return
+            return None
         try:
             session = self._start_session()
-            if session.live is None:
-                # The model span represents an observed remote session, not
-                # whichever notification happens to arrive first.
-                if event.type != "session.started":
-                    return
+            tracker = session.live
+            if event.type == "session.started":
+                if tracker is not None and (not event.session.id or tracker.session_id == event.session.id):
+                    return None
                 session.live_mode = True
-                session.live = LiveTracker(session, service)
-            session.live.event(event)
+                tracker = session.live = LiveTracker(session, service)
+                # Native delivery switches now. Frames still waiting on the
+                # observer queue belong to the preceding connection.
+                self._enqueue_controller(partial(self._switch_live_frames, session, tracker, tracker.clock.now_ms()))
+            if tracker is not None:
+                tracker.event(event)
+            return tracker
         except Exception:
             LOG.warning("Unable to trace Pipecat Live event")
+            return None
 
-    def _live_event_processed(self, event: Any) -> None:
+    def _switch_live_frames(self, session: _Session, tracker: LiveTracker, end_ms: float) -> None:
+        previous, session.live_frames = session.live_frames, tracker
+        if previous is not None:
+            previous.close(end_ms)
+
+    def _live_event_processed(self, tracker: LiveTracker, event: Any) -> None:
         try:
-            if self._session is not None and self._session.live is not None:
-                self._session.live.event_processed(event)
+            if self._session is not None and self._session.live is tracker:
+                tracker.event_processed(event)
         except Exception:
             LOG.warning("Unable to finish Pipecat Live response processing")
 
@@ -622,9 +633,12 @@ class BraintrustPipecatObserver(BaseObserver):
         ended = session.clock.wall(end_ms)
         controllers, self._controllers = self._controllers, {}
         self._controller_queue = None
+        live_trackers = (
+            (session.live_frames, session.live) if session.live_frames is not session.live else (session.live,)
+        )
         closers: tuple[Callable[[], None], ...] = (
             *(partial(controller.close, ended) for controller in controllers.values()),
-            lambda: session.live.close(end_ms) if session.live is not None else None,
+            *(partial(tracker.close, end_ms) for tracker in live_trackers if tracker is not None),
             *(tracker.close for tracker in self._trackers.values()),
             lambda: session.user.close(end_ms),
             lambda: self._finish_pending_responses(session, end_ms),
@@ -694,8 +708,8 @@ class BraintrustPipecatObserver(BaseObserver):
         }:
             # Live's public frames delimit transcript groups, not backend
             # inference or generated TTS. Speech stays transport-owned.
-            if session.live is not None and self._admission.admit(frame):
-                session.live.frame(frame)
+            if session.live_frames is not None and self._admission.admit(frame):
+                session.live_frames.frame(frame)
             return
         if session.live_mode and kind in {
             "UserStartedSpeakingFrame",
@@ -873,10 +887,10 @@ class BraintrustPipecatObserver(BaseObserver):
             return
         error = getattr(frame, "error", None)
         s.agent.finish_tool(frame, s.linker, self._safe_error(error) if error is not None else None)
-        if s.live is not None and getattr(getattr(frame, "properties", None), "is_final", True):
+        if s.live_frames is not None and getattr(getattr(frame, "properties", None), "is_final", True):
             # Frame observation is queued separately from Live's result
             # submission. Both must finish before the parent task closes.
-            s.live.tool_finished(frame.tool_call_id)
+            s.live_frames.tool_finished(frame.tool_call_id)
 
     def _on_tool_cancelled(
         self, s: _Session, frame: "frames.FunctionCallCancelFrame", _p: "FrameProcessor | None", _played: bool
@@ -885,8 +899,8 @@ class BraintrustPipecatObserver(BaseObserver):
             owner.tool(frame, "FunctionCallCancelFrame")
             return
         s.agent.cancel_tool(frame.tool_call_id)
-        if s.live is not None:
-            s.live.tool_finished(frame.tool_call_id)
+        if s.live_frames is not None:
+            s.live_frames.tool_finished(frame.tool_call_id)
 
     def _on_tts_started(
         self, s: _Session, frame: "frames.TTSStartedFrame", processor: "FrameProcessor | None", _played: bool

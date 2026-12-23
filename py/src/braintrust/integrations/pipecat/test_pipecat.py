@@ -23,6 +23,7 @@ import tempfile
 import time
 import wave
 from contextlib import asynccontextmanager
+from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -1194,8 +1195,276 @@ async def _record_live_capture(path):
     path.write_text("".join(json.dumps(r) + "\n" for r in records))
 
 
+def _live_plugin_usage_events():
+    # The Pipecat recording was too short for periodic usage. These reports
+    # were captured from the same OpenAI /live/sessions endpoint.
+    capture = Path(__file__).resolve().parents[1] / "livekit_agents/cassettes/latest/gpt-live-plugin.json"
+    return [
+        row["message"]
+        for row in json.loads(capture.read_text())
+        if row["message"]["type"] in ("session.started", "session.usage.updated", "session.closed")
+    ]
+
+
 @pytest.mark.asyncio
-@pytest.mark.parametrize("boundary", ["late_transcript", "cancel", "cancel_callback"])
+@pytest.mark.parametrize(
+    "boundary", ["reset", "reset_without_usage", "partial_close", "reset_billing_failure", "close_billing_failure"]
+)
+async def test_live_connection_usage(memory_logger, vcr_cassette_dir, boundary, monkeypatch):
+    live = pytest.importorskip("pipecat.services.openai.live.llm")
+    from websockets.asyncio.server import serve
+
+    Pipeline = _import("pipecat.pipeline.pipeline.Pipeline")
+    LLMContext = _import("pipecat.processors.aggregators.llm_context.LLMContext")
+    WorkerRunner = _import("pipecat.workers.runner.WorkerRunner")
+    capture = Path(vcr_cassette_dir) / "test_live_observations.jsonl"
+    events = [json.loads(line)["event"] for line in capture.read_text().splitlines()]
+    started = next(event for event in events if event["type"] == "session.started")
+    closed = next(event for event in events if event["type"] == "session.closed")
+    plugin_started, *updates, plugin_closed = _live_plugin_usage_events()
+    second_session_id = plugin_started["session"]["id"]
+    original_session_id = started["session"]["id"]
+    assert second_session_id != original_session_id
+    resetting = boundary.startswith("reset")
+    attempts = []
+    if boundary.endswith("billing_failure"):
+        log = logger.SpanImpl.log
+
+        def fail_first_usage_write(span, **fields):
+            metrics = fields.get("metrics") or {}
+            if span.name == "pipecat.live" and "usage_seconds" in metrics and not attempts:
+                attempts.append((span.span_id, metrics))
+                raise RuntimeError("Pipecat Live usage write failed")
+            return log(span, **fields)
+
+        monkeypatch.setattr(logger.SpanImpl, "log", fail_first_usage_write)
+    if boundary == "close_billing_failure":
+        closed["usage"] = plugin_closed["usage"]
+    elif boundary == "partial_close":
+        # Perturb only usage fields in the replay to cover sparse reports and
+        # zero/fractional values absent from the WebSocket recordings.
+        updates[-1]["usage"] = {"seconds": 30.5, "paused_seconds": 0.25}
+        closed["usage"] = {"paused_seconds": 0}
+    elif boundary in ("reset_without_usage", "reset_billing_failure"):
+        closed.pop("usage")
+    started_sessions = asyncio.Queue()
+    connections = 0
+    trackers = []
+
+    async def replay(websocket):
+        nonlocal connections
+        connections += 1
+        connection = connections
+        assert json.loads(await websocket.recv())["type"] == "session.start"
+        if connection == 1:
+            await websocket.send(json.dumps(started))
+            for update in updates:
+                await websocket.send(json.dumps(update))
+            # A repeated start with the same ID also confirms the service
+            # processed both usage reports before the caller resets it.
+            await websocket.send(json.dumps(started))
+            if resetting:
+                await websocket.wait_closed()
+                return
+        else:
+            assert connection == 2
+            await websocket.send(json.dumps({**started, "session": {**started["session"], "id": second_session_id}}))
+        assert json.loads(await websocket.recv())["type"] == "session.close"
+        await websocket.send(json.dumps(closed))
+
+    _instrument()
+    async with serve(replay, "127.0.0.1", 0) as server:
+        service = live.OpenAILiveLLMService(
+            api_key="unused-in-replay",
+            base_url=f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}",
+            settings=live.OpenAILiveLLMService.Settings(model=started["session"]["model"]),
+        )
+
+        @service.event_handler("on_session_started")
+        async def on_session_started(_service, resource):
+            started_sessions.put_nowait(resource.id)
+
+        worker = _make_worker(Pipeline([service]))
+        runner = WorkerRunner(handle_sigint=False)
+        await runner.add_workers(worker)
+        running = asyncio.create_task(runner.run())
+        try:
+            await worker.queue_frame(_frames().LLMContextFrame(LLMContext(messages=[])))
+            for _ in range(2):
+                assert await asyncio.wait_for(started_sessions.get(), 10) == original_session_id
+            observer = worker._braintrust_pipecat_observer
+            trackers.append(observer._session.live)
+            if resetting:
+                # Invoke the public reset from the caller, outside the worker's context.
+                await service.reset_conversation()
+                assert await asyncio.wait_for(started_sessions.get(), 10) == second_session_id
+                trackers.append(observer._session.live)
+            await worker.queue_frame(_frames().EndFrame())
+            await asyncio.wait_for(asyncio.shield(running), 15)
+        finally:
+            if not running.done():
+                await worker.cancel()
+                await asyncio.wait_for(running, 10)
+
+    writes = [deepcopy(record.get()) for record in memory_logger.logs]
+    logs = memory_logger.pop()
+    models = _spans_named(logs, "pipecat.live")
+    expected = (
+        [(original_session_id, {"usage_seconds": 30.5, "usage_standby_seconds": 0})]
+        if boundary == "partial_close"
+        else [
+            (original_session_id, {"usage_seconds": 30}),
+            (second_session_id, {"usage_seconds": 12} if boundary == "reset" else {}),
+        ]
+    )
+    if boundary == "close_billing_failure":
+        expected = [(original_session_id, {})]
+    elif boundary == "reset_billing_failure":
+        expected[0] = (original_session_id, {})
+    assert len(models) == connections == len(expected)
+    if boundary.endswith("billing_failure"):
+        expected_seconds = 30 if resetting else plugin_closed["usage"]["seconds"]
+        assert attempts == [(models[0]["span_id"], {"usage_seconds": expected_seconds})]
+    else:
+        assert not attempts
+    assert all(not tracker._usage_metrics and tracker.phase.name == "CLOSED" for tracker in trackers)
+    session = _single_span(logs, "session")
+    for model, (identifier, billed) in zip(models, expected):
+        assert model["span_parents"] == [session["span_id"]]
+        assert model["metadata"]["contrib.pipecat.live.session_id"] == identifier
+        rows = [row for row in writes if row["span_id"] == model["span_id"]]
+        ids = [
+            row["metadata"]["contrib.pipecat.live.session_id"]
+            for row in rows
+            if "contrib.pipecat.live.session_id" in row.get("metadata", {})
+        ]
+        assert ids == [identifier]
+        (end,) = [i for i, row in enumerate(rows) if "end" in row.get("metrics", {})]
+        usage_writes = [
+            (i, {key: value for key, value in row.get("metrics", {}).items() if key.startswith("usage_")})
+            for i, row in enumerate(rows)
+        ]
+        assert [(i, metrics) for i, metrics in usage_writes if metrics] == ([(end - 1, billed)] if billed else [])
+    assert [model["metadata"]["contrib.pipecat.live.finalization_confirmed"] for model in models] == (
+        [False, True] if resetting else [True]
+    )
+    if boundary in ("reset_without_usage", "reset_billing_failure"):
+        assert "contrib.pipecat.live.usage" not in models[-1]["metadata"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("delay", ["response_start", "first_text", "shutdown"])
+async def test_live_reset_drains_queued_transcript(memory_logger, vcr_cassette_dir, monkeypatch, delay):
+    live = pytest.importorskip("pipecat.services.openai.live.llm")
+    from braintrust.integrations.pipecat.tracing.observer import BraintrustPipecatObserver
+    from websockets.asyncio.server import serve
+
+    Pipeline = _import("pipecat.pipeline.pipeline.Pipeline")
+    LLMContext = _import("pipecat.processors.aggregators.llm_context.LLMContext")
+    WorkerRunner = _import("pipecat.workers.runner.WorkerRunner")
+    frames = _frames()
+    capture = Path(vcr_cassette_dir) / "test_live_observations.jsonl"
+    events = [json.loads(line)["event"] for line in capture.read_text().splitlines()]
+    started = next(event for event in events if event["type"] == "session.started")
+    closed = next(event for event in events if event["type"] == "session.closed")
+    second, *updates, _ = _live_plugin_usage_events()
+    second_started = {**started, "session": {**started["session"], "id": second["session"]["id"]}}
+    fragments = [event for event in events if event["type"] == "session.output_transcript.delta"][:4]
+    assert len(fragments) == 4
+
+    paused, resume, fragments_pushed, connected = (asyncio.Event() for _ in range(4))
+    original = BraintrustPipecatObserver.on_push_frame
+    delayed_frame = frames.LLMFullResponseStartFrame if delay == "response_start" else frames.LLMTextFrame
+
+    async def delayed_push(observer, data):
+        if isinstance(data.frame, delayed_frame) and isinstance(data.source, live.OpenAILiveLLMService):
+            if not paused.is_set():
+                if delay == "shutdown":
+                    # The native observer will cancel this callback during cleanup.
+                    # Consume the in-flight item before holding the queue open.
+                    await original(observer, data)
+                paused.set()
+                await resume.wait()
+                if delay == "shutdown":
+                    return
+        await original(observer, data)
+
+    monkeypatch.setattr(BraintrustPipecatObserver, "on_push_frame", delayed_push)
+    connections = 0
+
+    async def replay(websocket):
+        nonlocal connections
+        connections += 1
+        assert json.loads(await websocket.recv())["type"] == "session.start"
+        if connections == 1:
+            for event in [started, *updates, *fragments]:
+                await websocket.send(json.dumps(event))
+            await websocket.wait_closed()
+        else:
+            assert connections == 2
+            await websocket.send(json.dumps(second_started))
+            assert json.loads(await websocket.recv())["type"] == "session.close"
+            await websocket.send(json.dumps(closed))
+
+    _instrument()
+    async with serve(replay, "127.0.0.1", 0) as server:
+        service = live.OpenAILiveLLMService(
+            api_key="unused-in-replay",
+            base_url=f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}",
+            settings=live.OpenAILiveLLMService.Settings(model=started["session"]["model"]),
+        )
+
+        @service.event_handler("on_after_push_frame")
+        async def on_frame(_service, frame):
+            if isinstance(frame, frames.LLMTextFrame) and frame.text == fragments[-1]["delta"]:
+                fragments_pushed.set()
+
+        @service.event_handler("on_session_started")
+        async def on_session_started(_service, resource):
+            if resource.id == second_started["session"]["id"]:
+                connected.set()
+
+        worker = _make_worker(Pipeline([service]))
+        runner = WorkerRunner(handle_sigint=False)
+        await runner.add_workers(worker)
+        observer = worker._braintrust_pipecat_observer
+        running = asyncio.create_task(runner.run())
+        try:
+            await worker.queue_frame(frames.LLMContextFrame(LLMContext(messages=[])))
+            await asyncio.wait_for(paused.wait(), 10)
+            await asyncio.wait_for(fragments_pushed.wait(), 10)
+            first = observer._session.live
+            await asyncio.wait_for(service.reset_conversation(), 10)
+            await asyncio.wait_for(connected.wait(), 10)
+            second = observer._session.live
+            if delay != "shutdown":
+                resume.set()
+                await asyncio.wait_for(observer._controller_queue.join(), 10)
+            await worker.queue_frame(frames.EndFrame())
+            await asyncio.wait_for(asyncio.shield(running), 15)
+        finally:
+            resume.set()
+            if not running.done():
+                await worker.cancel()
+                await asyncio.wait_for(running, 10)
+
+    assert first.phase.name == second.phase.name == "CLOSED"
+    assert not first.turns and not second.turns
+    assert not first.outputs and not second.outputs
+    assert observer._session is None and observer._controller_queue is None
+    logs = memory_logger.pop()
+    first_model, second_model = _spans_named(logs, "pipecat.live")
+    assert first_model["metadata"]["contrib.pipecat.live.session_id"] == started["session"]["id"]
+    assert second_model["metadata"]["contrib.pipecat.live.session_id"] == second_started["session"]["id"]
+    assert [model["metrics"]["usage_seconds"] for model in (first_model, second_model)] == [30, 12]
+    transcript = [{"role": "assistant", "content": "".join(event["delta"] for event in fragments)}]
+    assert (first_model.get("output"), second_model.get("output")) == (transcript, None)
+    assert _single_span(logs, "transcript_received")["output"] == transcript
+    assert all("end" in row["metrics"] for row in logs)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("boundary", ["late_transcript", "drop", "cancel", "cancel_callback"])
 async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, request):
     live = pytest.importorskip("pipecat.services.openai.live.llm")
     from websockets.asyncio.server import serve
@@ -1221,6 +1490,14 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, requ
         memory_logger.pop()
     _require_fixture(capture)
     recording = [json.loads(line) for line in capture.read_text().splitlines()]
+    replay_to_close = boundary in ("late_transcript", "drop")
+    if replay_to_close:
+        _, *usage_events = _live_plugin_usage_events()
+        first_report = next(i for i, row in enumerate(recording) if row["event"]["type"] == "session.started") + 1
+        recording[first_report:first_report] = [{"direction": "server", "event": event} for event in usage_events[:-1]]
+        closed = next(row["event"] for row in recording if row["event"]["type"] == "session.closed")
+        closed["usage"] = usage_events[-1]["usage"]
+
     config = recording[0]["event"]["session"]
     backend = config["delegation"]["responses"]
     server_events = [r["event"] for r in recording if r["direction"] == "server"]
@@ -1255,6 +1532,9 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, requ
                         await websocket.send(json.dumps(late))
                         sent.append(late)
                 else:
+                    if boundary == "drop" and event["type"] == "session.closed":
+                        await websocket.close(code=1011)
+                        return
                     if event == late:
                         ready.set()
                         continue
@@ -1293,11 +1573,11 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, requ
                             sent.append(first_output)
                             await websocket.wait_closed()
                             return
-                    if boundary != "late_transcript" and event["type"] == "session.output_transcript.delta":
+                    if not replay_to_close and event["type"] == "session.output_transcript.delta":
                         await websocket.wait_closed()
                         return
         except ConnectionClosed:
-            if boundary == "late_transcript":
+            if replay_to_close:
                 raise
         except Exception as exc:
             replay_errors.append(exc)
@@ -1339,7 +1619,7 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, requ
         # provider client, frame processor, or observer stands in for the SDK.
         @service.event_handler("on_after_push_frame")
         async def on_frame(_service, frame):
-            if isinstance(frame, _frames().LLMTextFrame) and boundary != "late_transcript":
+            if isinstance(frame, _frames().LLMTextFrame) and not replay_to_close:
                 ready.set()
                 if boundary == "cancel_callback":
                     try:
@@ -1361,11 +1641,12 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, requ
                 raise replay_errors[0]
             tracker = worker._braintrust_pipecat_observer._session.live
             assert tracker is not None
-            if boundary == "late_transcript":
+            if replay_to_close:
                 await worker.queue_frame(_frames().EndFrame())
             else:
                 await worker.cancel()
-            await asyncio.wait_for(running, 10)
+            # The native service waits up to 10 seconds for session.closed.
+            await asyncio.wait_for(running, 15 if boundary == "drop" else 10)
         finally:
             if not running.done():
                 await worker.cancel()
@@ -1376,6 +1657,23 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, requ
     assert not {name: len(value) for name, value in vars(tracker).items() if isinstance(value, (dict, list)) and value}
     if boundary == "cancel_callback":
         assert callback_cancelled.is_set()
+
+    writes = [record.get() for record in memory_logger.logs]
+    (start,) = _spans_named(writes, "pipecat.live")
+    model_writes = [row for row in writes if row["span_id"] == start["span_id"]]
+    usage_reports = [event["usage"] for event in sent if event["type"] in ("session.usage.updated", "session.closed")]
+    usage_key = "contrib.pipecat.live.usage"
+    assert [
+        row["metadata"][usage_key] for row in model_writes if usage_key in row.get("metadata", {})
+    ] == usage_reports
+    billed_writes = [i for i, row in enumerate(model_writes) if "usage_seconds" in row.get("metrics", {})]
+    if replay_to_close:
+        assert len(usage_reports) >= 2
+        (billed,) = billed_writes
+        assert billed == next(i for i, row in enumerate(model_writes) if "end" in row.get("metrics", {})) - 1
+        assert model_writes[billed]["metrics"]["usage_seconds"] == usage_reports[-1]["seconds"]
+    else:
+        assert not billed_writes and not usage_reports
 
     logs = memory_logger.pop()
     session = _single_span(logs, "session")
@@ -1406,7 +1704,8 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, requ
         assert "turn.reply_to" not in turn["metadata"]
     # Cancellation, or a group opened by late text after native stop, must not
     # be presented as a normally completed framework turn.
-    assert any(row["metadata"].get("turn.incomplete") for row in turns)
+    if boundary != "drop":
+        assert any(row["metadata"].get("turn.incomplete") for row in turns)
     assert all("turn.id" not in row.get("metadata", {}) for row in logs if row not in turns + received)
     responses = _spans_named(logs, "llm_response")
     assert all(row["span_attributes"]["type"] == "task" and "tokens" not in row["metrics"] for row in responses)
@@ -1414,7 +1713,7 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, requ
     assert "tokens" not in model["metrics"]
     assert all(not _link_targets(row, "consumes_tool_result") for row in responses)
     llms = _spans_named(logs, "pipecat.live.backend_response")
-    if boundary == "late_transcript":
+    if replay_to_close:
         assert len(responses) == 2
         assert (
             responses[1]["metadata"]["contrib.pipecat.live.previous_response_id"]
@@ -1450,15 +1749,15 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, requ
             if e["type"] == "response.event" and e["event"]["type"] == "response.output_item.done"
         ]
         assert [r["output"] for r in llms] == [[item] for item in completed_items]
-        closed = next(e for e in server_events if e["type"] == "session.closed")
-        reported_standby = closed["usage"].get("paused_seconds")
+        final_usage = usage_reports[-1]
+        reported_standby = final_usage.get("paused_seconds")
         if reported_standby is None:
             assert "usage_standby_seconds" not in model["metrics"]
         else:
             assert model["metrics"]["usage_standby_seconds"] == reported_standby
         assert "contrib.pipecat.live.usage_seconds" not in model["metadata"]
-        assert model["metadata"]["contrib.pipecat.live.usage"] == closed["usage"]
-        assert model["metrics"]["usage_seconds"] == closed["usage"]["seconds"]
+        assert model["metadata"]["contrib.pipecat.live.usage"] == final_usage
+        assert model["metrics"]["usage_seconds"] == final_usage["seconds"]
         assert "usage_seconds" not in model["metadata"]
     else:
         assert "usage_seconds" not in model["metrics"]
