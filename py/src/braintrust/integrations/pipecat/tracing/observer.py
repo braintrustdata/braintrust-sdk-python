@@ -100,6 +100,7 @@ class _Session:
     live: LiveTracker | None = None
     live_frames: LiveTracker | None = None
     live_mode: bool = False
+    vad_stopped: tuple[float, int] = (0.0, 0)  # Latest VAD stop, by detection time then frame ID.
 
 
 class _FrameAdmission:
@@ -791,11 +792,20 @@ class BraintrustPipecatObserver(BaseObserver):
         if not self._controllers:
             s.user.stop_turn()
 
-    def _on_vad_started(self, s: _Session, frame: "Frame", _p: "FrameProcessor | None", _played: bool) -> None:
-        s.user.start_speech(s.clock.from_wall_ms(frame.timestamp - getattr(frame, "start_secs", 0)))
+    def _on_vad_started(self, s: _Session, frame: "Frame", processor: "FrameProcessor | None", _played: bool) -> None:
+        start_ms = s.clock.from_wall_ms(frame.timestamp - getattr(frame, "start_secs", 0))
+        # Before Pipecat 1.12, STT handles its own copy of each VAD frame, seconds late when it is
+        # busy. If VAD has since detected a stop, the user aggregator already handled this start.
+        # The aggregator's copy always counts: handling it can open the turn. Compare detections,
+        # not onset and end, which subtract different delays. Frame IDs order one clock tick.
+        stt_copy = processor_kind(type(processor)) == "stt"
+        late_copy = stt_copy and (frame.timestamp, frame.id) < s.vad_stopped
+        s.user.start_speech(start_ms, late_copy=late_copy)
 
     def _on_vad_stopped(self, s: _Session, frame: "Frame", _p: "FrameProcessor | None", _played: bool) -> None:
-        s.user.stop_speech(s.clock.from_wall_ms(frame.timestamp - getattr(frame, "stop_secs", 0)))
+        end_ms = s.clock.from_wall_ms(frame.timestamp - getattr(frame, "stop_secs", 0))
+        s.vad_stopped = max(s.vad_stopped, (frame.timestamp, frame.id))
+        s.user.stop_speech(end_ms)
 
     def _on_user_audio(
         self, s: _Session, frame: "frames.InputAudioRawFrame", _p: "FrameProcessor | None", _played: bool

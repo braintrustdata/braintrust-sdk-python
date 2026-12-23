@@ -34,6 +34,7 @@ import pytest_asyncio
 from braintrust import SpanCustomizer, logger, set_span_customizers
 from braintrust.integrations.pipecat import set_model_client, setup_pipecat, wrap_pipeline_worker
 from braintrust.integrations.test_utils import verify_autoinstrument_script
+from braintrust.merge_row_batch import merge_row_batch
 from braintrust.test_helpers import init_test_logger
 
 
@@ -816,6 +817,8 @@ async def test_consecutive_voice_turns_reply_to_and_link_only_their_own_speech(
         zip(user_turns, agent_turns, speeches, recognitions, models)
     ):
         assert agent_turn["metadata"]["turn.incomplete"] is False
+        # VAD confirms speech after it starts; the turn starts with the speech.
+        assert user_turn["metrics"]["start"] == pytest.approx(speech["metrics"]["start"], abs=1e-6, rel=0)
         if delayed and index == 0:
             # Provider execution preceded the queued speech/turn observations.
             # Keep the native context-item link below without guessing which
@@ -1882,15 +1885,18 @@ async def _realtime_socket(path, record, interrupted, barge):
                         if interrupted is not None and step["server"]["type"] == "input_audio_buffer.speech_started":
                             # A burst of loopback messages can overtake the local controller.
                             await asyncio.wait_for(interrupted.wait(), 5)
-                            if barge:
-                                # Mutate only the local playback boundary. The service
-                                # now truncates the already generated first message.
-                                truncate = json.loads(await asyncio.wait_for(ws.recv(), 5))
-                                first = next(
+                            first = next(
+                                (
                                     step["server"]
                                     for step in events
                                     if step.get("server", {}).get("type") == "response.output_audio.delta"
-                                )
+                                ),
+                                None,
+                            )
+                            if barge and first is not None:
+                                # Mutate only the local playback boundary. The service
+                                # now truncates the already generated first message.
+                                truncate = json.loads(await asyncio.wait_for(ws.recv(), 5))
                                 assert truncate["type"] == "conversation.item.truncate"
                                 assert truncate["item_id"] == first["item_id"]
                                 assert truncate["content_index"] == first["content_index"]
@@ -1915,7 +1921,9 @@ async def _realtime_socket(path, record, interrupted, barge):
         path.write_text("".join(json.dumps(step) + "\n" for step in events))
 
 
-async def _realtime_conversation(mode, url, configured, interrupted, barge, *, delay=False):
+async def _realtime_conversation(
+    mode, url, configured, interrupted, barge, *, delay=False, aggregators=False, text_processors=()
+):
     from websockets.asyncio.client import connect
 
     frames = _frames()
@@ -1974,11 +1982,12 @@ async def _realtime_conversation(mode, url, configured, interrupted, barge, *, d
     assert urlsplit(service.base_url).hostname == "127.0.0.1"
     context = Context(messages=[{"role": "user", "content": "Please call lookup_order now to check my order."}])
     pair = Pair(context, user_params=UserParams(user_turn_strategies=External()))
-    processors = [transport.input(), *([pair.user()] if tools else []), service]
+    aggregators = aggregators or mode == "audio"
+    processors = [transport.input(), *([pair.user()] if aggregators else []), service]
     if mode == "text":
-        processors.append(_openai_tts())
+        processors.extend([*text_processors, _openai_tts()])
     worker = _make_worker(
-        Pipeline([*processors, transport.output(), *([pair.assistant()] if tools else [])]),
+        Pipeline([*processors, transport.output(), *([pair.assistant()] if aggregators else [])]),
         params=Params(
             audio_in_sample_rate=24000, audio_out_sample_rate=24000, enable_metrics=True, enable_usage_metrics=True
         ),
@@ -2003,7 +2012,7 @@ async def _realtime_conversation(mode, url, configured, interrupted, barge, *, d
                 release.set()
                 await asyncio.wait_for(observed.wait(), 5)
 
-    ready, audible = asyncio.Event(), asyncio.Event()
+    ready, audible, user_started = asyncio.Event(), asyncio.Event(), asyncio.Event()
     stopped = asyncio.Queue()
     accepted = bytearray()
     playback_contexts = set()
@@ -2021,6 +2030,10 @@ async def _realtime_conversation(mode, url, configured, interrupted, barge, *, d
             if context_id := getattr(frame, "context_id", None):
                 playback_contexts.add(context_id)
 
+    @pair.user().event_handler("on_user_turn_started")
+    async def on_user_started(*_args):
+        user_started.set()
+
     worker.set_reached_downstream_filter((frames.BotStoppedSpeakingFrame, frames.InterruptionFrame))
 
     @worker.event_handler("on_frame_reached_downstream")
@@ -2028,6 +2041,10 @@ async def _realtime_conversation(mode, url, configured, interrupted, barge, *, d
         if isinstance(frame, frames.BotStoppedSpeakingFrame):
             stopped.put_nowait(len(accepted))
         elif interrupted is not None:
+            if aggregators:
+                # The server hears the caller out before it replies. The replay
+                # must not finish the speech before Pipecat starts its turn.
+                await user_started.wait()
             interrupted.set()
 
     import numpy as np
@@ -2053,7 +2070,7 @@ async def _realtime_conversation(mode, url, configured, interrupted, barge, *, d
 
             reader = asyncio.create_task(receive())
             try:
-                if tools:
+                if aggregators:
                     await worker.queue_frame(frames.LLMContextFrame(context))
                     if barge:
                         await asyncio.wait_for(audible.wait(), 20)
@@ -2171,6 +2188,11 @@ async def _run_realtime(mode, directory, provider, *, record=False):
     assert len(_spans_named(logs, "agent_speech")) == (2 if mode == "audio" else 1)
     assert not _spans_named(logs, "stt")
     done = [step["server"]["response"] for step in events if step.get("server", {}).get("type") == "response.done"]
+    (instructions,) = {
+        step["server"]["session"]["instructions"]
+        for step in events
+        if step.get("server", {}).get("type") == "session.updated"
+    }
     models = _spans_named(logs, "pipecat.llm_response")
     tasks = _spans_named(logs, "llm_response")
     if mode == "audio":
@@ -2229,6 +2251,35 @@ async def _run_realtime(mode, directory, provider, *, record=False):
         assert _link_targets(tool, "requested_by") == [tasks[0]["span_id"]]
         assert _link_targets(tasks[1], "consumes_tool_result") == [tool["span_id"]]
         assert tasks[0]["output"][0]["tool_calls"][0]["id"] == tool["metadata"]["gen_ai.tool.call.id"]
+        # Each call keeps the text and tool history before it. The caller's
+        # speech reached the model as audio, so its late transcript is absent.
+        call = done[0]["output"][0]
+        (result,) = [
+            step["server"]["item"]["output"]
+            for step in events
+            if step.get("server", {}).get("type") == "conversation.item.added"
+            and step["server"]["item"]["type"] == "function_call_output"
+        ]
+        history = [
+            {"role": "system", "content": instructions},
+            {"role": "user", "content": "Please call lookup_order now to check my order."},
+            {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": call["call_id"],
+                        "type": "function",
+                        "function": {"name": "lookup_order", "arguments": call["arguments"]},
+                    }
+                ],
+            },
+            {"role": "tool", "tool_call_id": call["call_id"], "content": result},
+            {"role": "assistant", "content": "Friday."},
+        ]
+        assert [task["input"] for task in tasks] == [history[:2], history[:4], history]
+        # Later inputs repeat the result, but only the first call to take it in links it.
+        assert not _link_targets(tasks[2], "consumes_tool_result")
         generated = b"".join(
             base64.b64decode(evt["delta"])
             for step in events
@@ -2242,7 +2293,10 @@ async def _run_realtime(mode, directory, provider, *, record=False):
             # The transport rechunks PCM and may pad or drop a final partial packet.
             assert abs(len(played) - len(generated)) < len(playback) * packet
         assert len(receipts) == 3
-        assert len(_spans_named(logs, "agent_turn")) == 2
+        agent_turns = _spans_named(logs, "agent_turn")
+        # A barge-in after generation cuts short only the reply it interrupted.
+        assert [turn["metadata"]["turn.incomplete"] for turn in agent_turns] == [barge, False]
+        assert all("contrib.pipecat.incomplete" not in task["metadata"] for task in tasks)
         assert "turn.id" not in tasks[0]["metadata"]
         assert all(task["span_parents"] == [task["metadata"]["turn.id"]] for task in tasks[1:])
         assert not any("output" in span for span in _spans_named(logs, "agent_speech"))
@@ -2477,8 +2531,10 @@ async def test_realtime_delayed_tool_acknowledgements(memory_logger, vcr_cassett
                 if event["type"] == "conversation.item.create":
                     submissions.append(event["item"])
             for item in submissions:
-                ack = api.ConversationItemAdded(event_id=item["id"], type="conversation.item.added", item=item)
-                await ws.send(ack.model_dump_json(exclude_none=True))
+                # The server repeats each item when it is final, including a failed result.
+                for cls, kind in ((api.ConversationItemAdded, "added"), (api.ConversationItemDone, "done")):
+                    ack = cls(event_id=item["id"], type=f"conversation.item.{kind}", item=item)
+                    await ws.send(ack.model_dump_json(exclude_none=True))
             for event in [events[starts[1]], events[ends[1]]]:
                 await ws.send(json.dumps(event))
         await ws.wait_closed()
@@ -2532,6 +2588,218 @@ async def test_realtime_delayed_tool_acknowledgements(memory_logger, vcr_cassett
     # unassigned output and the failure stay unlinked evidence.
     assert sorted(_link_targets(task, "consumes_tool_result")) == sorted(tool["span_id"] for tool in tools)
     assert not any(secret in r.getMessage() or r.exc_info for r in caplog.records if r.name.startswith("braintrust"))
+    _assert_all_ended(logs)
+
+
+def _recorded_conversation(vcr_cassette_dir):
+    """Load the recorded tool conversation, and a way to reuse a response under a new ID."""
+    path = Path(vcr_cassette_dir) / "test_realtime_audio.jsonl"
+    events = [step["server"] for line in path.read_text().splitlines() if "server" in (step := json.loads(line))]
+    configured = [next(e for e in events if e["type"] == kind) for kind in ("session.created", "session.updated")]
+    created, done = ([e for e in events if e["type"] == f"response.{kind}"][1] for kind in ("created", "done"))
+
+    def respond(identifier, *during, **changes):
+        response = {"id": identifier, "output": []}
+        yield {**created, "response": {**created["response"], **response, **changes}}
+        yield from during
+        yield {**done, "response": {**done["response"], **response}}
+
+    return configured, [e for e in events if e["type"].startswith("conversation.item.")], respond
+
+
+def _edit(kind, **fields):
+    """Build a server event for a conversation item, as Pipecat models it."""
+    api = importlib.import_module("pipecat.services.openai.realtime.events")
+    cls = getattr(api, f"ConversationItem{kind.title()}")
+    event = cls(event_id=f"edit-{kind}", type=f"conversation.item.{kind}", **fields)
+    # Unset fields stay absent. An explicit null predecessor means first.
+    return json.loads(event.model_dump_json(exclude_unset=True))
+
+
+def _added_text(role, text, identifier, previous):
+    api = importlib.import_module("pipecat.services.openai.realtime.events")
+    content = [api.ItemContent(type="input_text", text=text)]
+    item = api.ConversationItem(id=identifier, type="message", role=role, content=content)
+    return [_edit(kind, item=item, previous_item_id=previous) for kind in ("added", "done")]
+
+
+async def _replay_conversations(configured, *scripts):
+    """Send each script on its own connection, resetting the conversation in between."""
+    from websockets.asyncio.server import serve
+
+    Service = _import("pipecat.services.openai.realtime.llm.OpenAIRealtimeLLMService")
+    Pipeline = _import("pipecat.pipeline.pipeline.Pipeline")
+    finished = asyncio.Queue()
+    remaining = iter(scripts)
+
+    async def replay(ws):
+        script = next(remaining)
+        await ws.send(json.dumps(configured[0]))
+        assert json.loads(await ws.recv())["type"] == "session.update"
+        for event in [configured[1], *script]:
+            await ws.send(json.dumps(event))
+        await ws.wait_closed()
+
+    _instrument(capture_audio_attachments=False)
+    async with serve(replay, "127.0.0.1", 0) as server:
+        service = Service(api_key="test", base_url=f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}")
+        worker = _make_worker(Pipeline([service]))
+
+        @service.event_handler("on_after_push_frame")
+        async def on_end(_service, frame):
+            if isinstance(frame, _frames().LLMFullResponseEndFrame):
+                finished.put_nowait(frame)
+
+        async with _running(worker):
+            await worker.queue_frame(_frames().LLMContextFrame(_private_words_context()))
+            for index, script in enumerate(scripts):
+                if index:
+                    await service.reset_conversation()
+                for _ in [event for event in script if event["type"] == "response.done"]:
+                    await asyncio.wait_for(finished.get(), 5)
+
+
+def _inputs_by_response(logs):
+    models = _spans_named(logs, "pipecat.llm_response")
+    inputs = {model["metadata"]["contrib.pipecat.response_id"]: model["input"] for model in models}
+    assert [task["input"] for task in _spans_named(logs, "llm_response")] == list(inputs.values())
+    return inputs
+
+
+@pytest.mark.asyncio
+async def test_realtime_history_follows_confirmed_changes(memory_logger, vcr_cassette_dir):
+    """Rebuild each input from the conversation as the server last confirmed it."""
+    configured, events, respond = _recorded_conversation(vcr_cassette_dir)
+    items = [e for e in events if e["type"] in {"conversation.item.added", "conversation.item.done"}]
+    user, call, result, answer, spoken = [e["item"] for e in items if e["type"] == "conversation.item.done"][:5]
+    spoken["content"][0]["transcript"] = "Transcribed after the model heard it."
+    # A text reply, as half-cascade generates it.
+    path = Path(vcr_cassette_dir) / "test_realtime_text.jsonl"
+    text_events = [step["server"] for line in path.read_text().splitlines() if "server" in (step := json.loads(line))]
+    written = [e for e in text_events if e.get("item", {}).get("role") == "assistant" and "previous_item_id" in e][:2]
+    script = [
+        *items[:6],
+        *respond("resp_tool"),
+        *items[6:10],
+        # Changes confirmed while a response runs reach only the next one.
+        *respond(
+            "resp_answered",
+            _edit("deleted", item_id=user["id"]),
+            *_added_text("user", "Check order 7 instead.", "item_replacement", None),
+        ),
+        # Insert a note mid-history and cut the answer short.
+        *_added_text("system", "The caller is in a hurry.", "item_note", call["id"]),
+        _edit("truncated", item_id=answer["id"], content_index=0, audio_end_ms=10),
+        # Its final content can still arrive after the truncation.
+        items[7],
+        *respond("resp_edited"),
+        # A response can name its own input instead of the whole conversation.
+        *respond("resp_referenced", input=[{"type": "item_reference", "id": call["id"]}]),
+        # A response outside the default conversation says nothing about its input.
+        *respond("resp_separate", conversation_id=None),
+        _edit("deleted", item_id=result["id"]),
+        *({**event, "previous_item_id": call["id"]} for event in written),
+        *respond("resp_deleted"),
+    ]
+    await _replay_conversations(configured, script, list(respond("resp_reconnected")))
+
+    logs = memory_logger.pop()
+    system = {"role": "system", "content": configured[1]["session"]["instructions"]}
+    asked = {"role": "user", "content": user["content"][0]["text"]}
+    function = {"name": call["name"], "arguments": call["arguments"]}
+    called = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [{"id": call["call_id"], "type": "function", "function": function}],
+    }
+    returned = {"role": "tool", "tool_call_id": call["call_id"], "content": result["output"]}
+    replacement = {"role": "user", "content": "Check order 7 instead."}
+    note = {"role": "system", "content": "The caller is in a hurry."}
+    reply = {"role": "assistant", "content": "Hello there. Have a nice day."}
+    assert _inputs_by_response(logs) == {
+        "resp_tool": [system, asked, called, returned],
+        "resp_answered": [system, asked, called, returned, {"role": "assistant", "content": "Friday."}],
+        "resp_edited": [system, replacement, called, note, returned],
+        "resp_referenced": [system, called],
+        "resp_separate": [system],
+        "resp_deleted": [system, replacement, called, reply, note],
+        "resp_reconnected": [system],
+    }
+    _assert_all_ended(logs)
+
+
+@pytest.mark.asyncio
+async def test_realtime_history_keeps_all_confirmed_text_and_tools(memory_logger, vcr_cassette_dir):
+    """A long call must not lose its start, or a tool result's call, from later inputs."""
+    configured, events, respond = _recorded_conversation(vcr_cassette_dir)
+    items = [e for e in events if e["type"] in {"conversation.item.added", "conversation.item.done"}]
+    user, call, result = [e["item"] for e in items[:6] if e["type"] == "conversation.item.done"]
+    transcribed = events[-1]
+    assert transcribed["type"] == "conversation.item.input_audio_transcription.completed"
+    script = [
+        *items[:6],
+        # Speech has no text to repeat, only a link to its transcript.
+        *items[8:10],
+        transcribed,
+        *respond("resp_spoken"),
+        # An unnamed predecessor places each note last.
+        *(event for n in range(300) for event in _added_text("user", f"Note {n}", f"item_note_{n}", "item_unknown")),
+        *respond("resp_long"),
+    ]
+    await _replay_conversations(configured, script)
+
+    logs = memory_logger.pop()
+    inputs = _inputs_by_response(logs)
+    spoken, _ = _spans_named(logs, "llm_response")
+    assert _link_targets(spoken, "uses_context") == [_single_span(logs, "transcript_received")["span_id"]]
+    assert inputs["resp_spoken"] == inputs["resp_long"][:4]
+    _, asked, called, returned, *notes = inputs["resp_long"]
+    assert asked == {"role": "user", "content": user["content"][0]["text"]}
+    assert [tool_call["id"] for tool_call in called["tool_calls"]] == [call["call_id"]]
+    assert returned == {"role": "tool", "tool_call_id": call["call_id"], "content": result["output"]}
+    assert notes == [{"role": "user", "content": f"Note {n}"} for n in range(300)]
+    _assert_all_ended(logs)
+
+
+@pytest.mark.asyncio
+async def test_realtime_history_bounds_only_items_without_text(memory_logger, vcr_cassette_dir):
+    """Keep places for the latest 256 items without text, and for a call still being generated."""
+    configured, events, respond = _recorded_conversation(vcr_cassette_dir)
+    items = [e for e in events if e["type"] in {"conversation.item.added", "conversation.item.done"}]
+    asked, (call_added, call_done), returned, speech_added = items[:2], items[2:4], items[4:6], items[8]
+    call = call_added["item"]
+    assert call["type"] == "function_call" and call["status"] == "in_progress"
+
+    def speech(number):
+        item = {**speech_added["item"], "id": f"item_speech_{number}"}
+        previous = f"item_speech_{number - 1}" if number else call["id"]
+        return {**speech_added, "item": item, "previous_item_id": previous}
+
+    script = [
+        *asked,
+        # The call has no content yet, so it is the oldest of 258 such items.
+        *respond(
+            "resp_calling",
+            {"type": "response.output_item.added", "event_id": "output", "response_id": "resp_calling"}
+            | {"output_index": 0, "item": call},
+            call_added,
+            *(speech(number) for number in range(257)),
+            call_done,
+        ),
+        *returned,
+        *_added_text("user", "Last", "item_last", "item_speech_256"),
+        # A note goes after the item it names, or last when that item's place is gone.
+        *_added_text("user", "After speech 2", "item_after_2", "item_speech_2"),
+        *_added_text("user", "After speech 1", "item_after_1", "item_speech_1"),
+        *respond("resp_long"),
+    ]
+    await _replay_conversations(configured, script)
+
+    logs = memory_logger.pop()
+    _, user, called, tool, *notes = _inputs_by_response(logs)["resp_long"]
+    assert user["role"] == "user"
+    assert called["tool_calls"][0]["id"] == tool["tool_call_id"] == call["call_id"]
+    assert [note["content"] for note in notes] == ["After speech 2", "Last", "After speech 1"]
     _assert_all_ended(logs)
 
 
@@ -2603,13 +2871,100 @@ async def test_realtime_missing_terminals_release_audio_and_freeze_inputs(memory
     logs = memory_logger.pop()
     models = _spans_named(logs, "pipecat.llm_response")
     assert len(models) == 2
-    for model, task in zip(models, _spans_named(logs, "llm_response"), strict=True):
-        assert model["input"] == task["input"] == [{"role": "system", "content": updated["session"]["instructions"]}]
+    history = [
+        {"role": "system", "content": updated["session"]["instructions"]},
+        {"role": "assistant", "content": "Friday."},
+    ]
+    for index, (model, task) in enumerate(zip(models, _spans_named(logs, "llm_response"), strict=True), start=1):
+        assert model["input"] == task["input"] == history[:index]
         assert not _link_targets(task, "consumes_tool_result")
     assert retained == 0 and uploaded == 2
     assert all("finish_reason" not in model["output"][0] for model in models)
     assert all(model["output"][0]["message"]["content"][1]["file"]["byte_size"] > 44 for model in models)
     _assert_all_ended(logs)
+
+
+def _half_cascade_greeting(directory):
+    """Splice recorded events into the microphone example's order: a greeting, then a spoken turn."""
+
+    def steps(mode):
+        return [json.loads(line) for line in (directory / f"test_realtime_{mode}.jsonl").read_text().splitlines()]
+
+    text, audio = steps("text"), steps("audio")
+    kinds = [next(iter(step.values()))["type"] for step in text]
+    speech = kinds.index("input_audio_buffer.append")
+    reply = text[kinds.index("response.created") : kinds.index("response.done") + 1]
+    (user,) = [step["server"] for step in text if step.get("server", {}).get("type") == "conversation.item.added"][:1]
+    # The context Pipecat submits first, with this mode's settings.
+    item, _, create = [step for step in audio if "client" in step][1:4]
+    create["client"]["response"]["output_modalities"] = ["text"]
+    added = next(step for step in audio if step.get("server", {}).get("type") == "conversation.item.added")
+    greeting = json.dumps(reply)
+    for identifier in (reply[-1]["server"]["response"]["id"], reply[-1]["server"]["response"]["output"][0]["id"]):
+        greeting = greeting.replace(identifier, f"{identifier}_greeting")
+    greeting = json.loads(greeting.replace(user["item"]["id"], added["server"]["item"]["id"]))
+    user["previous_item_id"] = greeting[-1]["server"]["response"]["output"][0]["id"]
+    update = json.loads(json.dumps(next(step for step in text if "client" in step)))
+    update["client"]["session"]["tools"] = []  # Explicit once Pipecat has a context.
+    return [*text[:speech], item, update, create, added, *greeting, *text[speech:]]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("caller", ["waits", "barges_in", "barges_in_on_uninterruptible_reply"])
+async def test_realtime_half_cascade_groups_turns(memory_logger, vcr, vcr_cassette_dir, tmp_path, caller):
+    """Group a greeting and a spoken exchange with both aggregators, as the example does."""
+    barge = caller != "waits"
+    # An uninterruptible reply plays on, so its interruption outcome stays unknown.
+    outcome = {"waits": False, "barges_in": True, "barges_in_on_uninterruptible_reply": None}[caller]
+    text_processors = []
+    if outcome is None:
+        frames = _frames()
+        if not hasattr(frames.LLMTextFrame(""), "interruptible"):
+            pytest.skip("This Pipecat version has no uninterruptible replies")
+        reply_text = _import("pipecat.processors.aggregators.llm_text_processor.LLMTextProcessor")()
+        text_processors.append(reply_text)
+
+        @reply_text.event_handler("on_before_push_frame")
+        async def protect(_processor, frame):
+            if isinstance(frame, frames.AggregatedTextFrame):
+                frame.interruptible = False
+
+    path = tmp_path / "half_cascade.jsonl"
+    path.write_text("".join(json.dumps(step) + "\n" for step in _half_cascade_greeting(Path(vcr_cassette_dir))))
+    _instrument(capture_audio_attachments=False)
+    interrupted = asyncio.Event()
+    with vcr.use_cassette("test_realtime_text.yaml", match_on=["method", "uri", "body"], allow_playback_repeats=True):
+        async with _realtime_socket(path, False, interrupted, barge) as (url, configured, _):
+            await _realtime_conversation(
+                "text", url, configured, interrupted, barge, aggregators=True, text_processors=text_processors
+            )
+    logs = memory_logger.pop()
+    _assert_all_ended(logs)
+    _assert_no_errors(logs)
+    session = _single_span(logs, "session")
+    user_turn = _single_span(logs, "user_turn")
+    speech = _single_span(logs, "user_speech")
+    assert speech["span_parents"] == [user_turn["span_id"]]
+    assert not user_turn["metadata"]["turn.incomplete"]
+
+    turns, tasks = _spans_named(logs, "agent_turn"), _spans_named(logs, "llm_response")
+    assert [task["span_parents"] for task in tasks] == [[turn["span_id"]] for turn in turns]
+    assert [turn["metadata"]["turn.incomplete"] for turn in turns] == [caller == "barges_in", False]
+    models = _spans_named(logs, "pipecat.llm_response")
+    assert [model["span_parents"] for model in models] == [[task["span_id"]] for task in tasks]
+    assert [model["output"][0]["finish_reason"] for model in models] == ["stop", "stop"]
+    for task in tasks:
+        assert not {"contrib.pipecat.interrupted", "contrib.pipecat.incomplete"} & set(task["metadata"])
+        assert task["output"] == [{"role": "assistant", "content": "Hello there. Have a nice day."}]
+
+    synthesis, playback = _spans_named(logs, "tts"), _spans_named(logs, "agent_speech")
+    assert [_link_targets(tts, "generated_by") for tts in synthesis] == [[task["span_id"]] for task in tasks]
+    assert [played["metadata"].get("contrib.pipecat.interrupted") for played in playback] == [outcome, False]
+    assert all(row["span_parents"] == [session["span_id"]] for row in [*turns, user_turn, *synthesis, *playback])
+    # Order by the speech, which shares a clock with the replies. Its turn uses the
+    # system clock, which can be off by 16 ms on Windows before Python 3.13.
+    starts = [row["metrics"]["start"] for row in (turns[0], speech, turns[1])]
+    assert starts == sorted(starts)
 
 
 @pytest.mark.asyncio
@@ -2745,6 +3100,75 @@ async def test_realtime_half_cascade_barge_in_keeps_uninterruptible_synthesis(me
     assert ended["input"]["text"] == "Private words."
     assert not {"contrib.pipecat.interrupted", "contrib.pipecat.incomplete"} & set(ended.get("metadata") or {})
     _assert_no_errors(during + after)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("plays_through", [False, True])
+async def test_realtime_barge_in_after_generation_marks_turn(memory_logger, vcr_cassette_dir, vcr, plays_through):
+    """A reply cut off after generation leaves its turn incomplete, unless Pipecat keeps playing it."""
+    from websockets.asyncio.server import serve
+
+    frames = _frames()
+    if plays_through and not hasattr(frames.LLMTextFrame(""), "interruptible"):
+        pytest.skip("This Pipecat version has no uninterruptible replies")
+    path = Path(vcr_cassette_dir) / "test_realtime_text.jsonl"
+    events = [step["server"] for line in path.read_text().splitlines() if "server" in (step := json.loads(line))]
+    updated = next(event for event in events if event["type"] == "session.updated")
+    start = next(i for i, event in enumerate(events) if event["type"] == "response.created")
+    end = next(i for i, event in enumerate(events) if event["type"] == "response.done")
+
+    async def replay(ws):
+        await ws.send(json.dumps(events[0]))
+        assert json.loads(await ws.recv())["type"] == "session.update"
+        for event in [updated, *events[start : end + 1]]:
+            await ws.send(json.dumps(event))
+        await ws.wait_closed()
+
+    _instrument(capture_audio_attachments=False)
+    Service = _import("pipecat.services.openai.realtime.llm.OpenAIRealtimeLLMService")
+    Pipeline = _import("pipecat.pipeline.pipeline.Pipeline")
+    Context = _import("pipecat.processors.aggregators.llm_context.LLMContext")
+    universal = "pipecat.processors.aggregators.llm_response_universal"
+    External = _import("pipecat.turns.user_turn_strategies.ExternalUserTurnStrategies")
+    user_params = _import(f"{universal}.LLMUserAggregatorParams")(user_turn_strategies=External())
+    pair = _import(f"{universal}.LLMContextAggregatorPair")(Context(), user_params=user_params)
+    reply_text = _import("pipecat.processors.aggregators.llm_text_processor.LLMTextProcessor")()
+    tts, assistant = _openai_tts(), pair.assistant()
+    stopped, checked = asyncio.Queue(), asyncio.Event()
+
+    @reply_text.event_handler("on_before_push_frame")
+    async def protect(_processor, frame):
+        if plays_through and isinstance(frame, frames.AggregatedTextFrame):
+            frame.interruptible = False
+
+    @assistant.event_handler("on_assistant_turn_stopped")
+    async def on_stopped(_aggregator, message):
+        stopped.put_nowait(message)
+
+    @tts.event_handler("on_before_push_frame")
+    async def barge_in(_tts, frame):
+        # Generation and synthesis have finished. Only the queued audio remains.
+        if isinstance(frame, frames.TTSStoppedFrame) and stopped.empty():
+            await worker.queue_frame(frames.InterruptionFrame())
+            await asyncio.wait_for(checked.wait(), 5)
+
+    async with serve(replay, "127.0.0.1", 0) as server:
+        service = Service(api_key="test", base_url=f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}")
+        worker = _make_worker(Pipeline([pair.user(), service, reply_text, tts, assistant]))
+        with vcr.use_cassette("test_realtime_text.yaml", match_on=["method", "uri", "body"]):
+            async with _running(worker):
+                message = await asyncio.wait_for(stopped.get(), 10)
+                checked.set()
+    # Pipecat reports an interruption either way.
+    assert message.interrupted
+    logs = memory_logger.pop()
+    turn, task = _single_span(logs, "agent_turn"), _single_span(logs, "llm_response")
+    assert turn["metadata"]["turn.incomplete"] is not plays_through
+    assert task["span_parents"] == [turn["span_id"]]
+    assert task["output"] == [{"role": "assistant", "content": "Hello there. Have a nice day."}]
+    assert not {"contrib.pipecat.interrupted", "contrib.pipecat.incomplete"} & set(task["metadata"])
+    _assert_no_errors(logs)
+    _assert_all_ended(logs)
 
 
 @pytest.mark.asyncio
@@ -4036,6 +4460,255 @@ async def test_native_user_boundaries_and_delayed_receipts_through_pipeline(memo
     response = _single_span(logs, "llm_response")
     assert not _link_targets(response, "uses_context") and "turn.id" not in response["metadata"]
     assert not _spans_named(logs, "agent_turn")
+    _assert_all_ended(logs)
+
+
+@pytest.mark.asyncio
+async def test_user_turn_starts_with_only_the_speech_it_owns(memory_logger):
+    _instrument(capture_audio_attachments=False)
+    frames = _frames()
+
+    async def conversation(send):
+        await send(frames.VADUserStartedSpeakingFrame(start_secs=0.2))
+        await send(frames.UserStartedSpeakingFrame())
+        await send(frames.UserStoppedSpeakingFrame())
+        # The first turn owns this speech, even though it is still going.
+        await send(frames.UserStartedSpeakingFrame())
+        await send(frames.VADUserStoppedSpeakingFrame())
+        await send(frames.UserStoppedSpeakingFrame())
+        # No speech in this turn.
+        await send(frames.UserStartedSpeakingFrame())
+        await send(frames.UserStoppedSpeakingFrame())
+
+    await _run_frame_sequence([_import("pipecat.processors.filters.identity_filter.IdentityFilter")()], conversation)
+    logs = memory_logger.pop()
+    first, second, silent = _spans_named(logs, "user_turn")
+    speech = _single_span(logs, "user_speech")
+    assert speech["span_parents"] == [first["span_id"]]
+    assert first["metrics"]["start"] == pytest.approx(speech["metrics"]["start"], abs=1e-6, rel=0)
+    assert first["metrics"]["end"] <= second["metrics"]["start"]
+    assert second["metrics"]["end"] <= silent["metrics"]["start"]
+    _assert_all_ended(logs)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("turn_first", [False, True])
+async def test_user_turn_owns_speech_confirmed_before_or_after_it_opens(memory_logger, tracker_observer, turn_first):
+    """Explicit offsets in ms: a turn opens at 500, and VAD confirms speech that began at 300."""
+    session = tracker_observer._start_session()
+    user, exported = session.user, []
+    if turn_first:
+        user.start_turn(500)
+        exported = memory_logger.pop()  # The original start is already on its way to Braintrust.
+        user.start_speech(300)
+    else:
+        user.start_speech(300)
+        user.start_turn(500)
+    user.start_speech(100)  # Speech already in progress keeps its first start.
+    user.stop_speech(700)
+    user.start_speech(800)  # A later interval in the same turn.
+    user.stop_speech(900)
+    user.stop_turn(1000)
+    # Speech that ends before the next turn opens belongs to the session.
+    user.start_speech(1100)
+    user.stop_speech(1200)
+    user.start_turn(1300)
+    user.stop_turn(1400)
+
+    logs = merge_row_batch([*exported, *memory_logger.pop()])
+    turns, speech = _spans_named(logs, "user_turn"), _spans_named(logs, "user_speech")
+
+    def interval(row):
+        return pytest.approx((row["metrics"]["start"], row["metrics"]["end"]), abs=1e-6, rel=0)
+
+    def expected(*offsets):
+        return [(session.clock.wall(start), session.clock.wall(end)) for start, end in offsets]
+
+    assert expected((300, 1000), (1300, 1400)) == [interval(row) for row in turns]
+    assert expected((300, 700), (800, 900), (1100, 1200)) == [interval(row) for row in speech]
+    owner, root = turns[0]["span_id"], session.span.span_id
+    assert [row["span_parents"] for row in speech] == [[owner], [owner], [root]]
+
+
+class _SpeechFeed:
+    """Real processors and frames, reported to the observer at explicit session times in ms.
+
+    Pipecat gives the user aggregator and STT their own copy of each VAD frame. Before 1.12 the
+    observer handles both, and STT's can arrive first or seconds late. Since 1.12 it handles one.
+    """
+
+    def __init__(self, observer):
+        self.observer, self.session = observer, observer._start_session()
+        self.session.clock._offset_ns = 0  # Frame times below are session offsets.
+        self.stt = _openai_stt()
+        Context = _import("pipecat.processors.aggregators.llm_context.LLMContext")
+        Pair = _import("pipecat.processors.aggregators.llm_response_universal.LLMContextAggregatorPair")
+        self.aggregator = Pair(Context()).user()
+
+    def vad(self, kind, detected, secs=0.2):
+        """The aggregator's and STT's copies. Create frames in the order VAD detects them."""
+        name, delay = {"start": ("Started", "start_secs"), "stop": ("Stopped", "stop_secs")}[kind]
+        Frame = getattr(_frames(), f"VADUser{name}SpeakingFrame")
+        return [Frame(timestamp=self.session.clock.wall(detected), **{delay: secs}) for _ in range(2)]
+
+    def handle(self, at, processor, frame):
+        observed, Direction = (
+            "pipecat.observers.base_observer",
+            _import("pipecat.processors.frame_processor.FrameDirection"),
+        )
+        direction = Direction.UPSTREAM if processor is self.stt else Direction.DOWNSTREAM
+        at = round(at * 1_000_000)
+        self.observer._process_frame(_import(f"{observed}.FrameProcessed")(processor, frame, direction, at))
+        self.observer._push_frame(_import(f"{observed}.FramePushed")(processor, processor, frame, direction, at))
+
+    def turn(self, at, state):
+        self.handle(at, self.aggregator, getattr(_frames(), f"User{state}SpeakingFrame")())
+
+    def turn_starts(self, memory_logger):
+        logs, origin = merge_row_batch(memory_logger.pop()), self.session.clock.wall(0)
+        return [round((row["metrics"]["start"] - origin) * 1000, 3) for row in _spans_named(logs, "user_turn")]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("opens_first", [False, True])
+@pytest.mark.parametrize("gap,stop_secs", [(40, 0.2), (40, 0.5), (40, 0.8), (0, 0.2)])
+async def test_user_turn_ignores_a_late_stt_copy_of_finished_speech(
+    memory_logger, tracker_observer, gap, stop_secs, opens_first
+):
+    """STT was busy, so VAD heard queued audio in a burst and STT reached its copies a turn later."""
+    feed = _SpeechFeed(tracker_observer)
+    started, stt_started = feed.vad("start", 1000)
+    stopped, stt_stopped = feed.vad("stop", 1000 + gap, stop_secs)
+    feed.handle(1000, feed.aggregator, started)
+    feed.turn(1001, "Started")
+    feed.handle(1041, feed.aggregator, stopped)
+    feed.turn(2000, "Stopped")
+    if opens_first:
+        feed.turn(4000, "Started")
+        feed.handle(4001, feed.stt, stt_started)
+    else:
+        feed.handle(3999, feed.stt, stt_started)
+        feed.turn(4000, "Started")
+    feed.handle(4002, feed.stt, stt_stopped)
+    feed.turn(5000, "Stopped")
+    assert feed.turn_starts(memory_logger) == [800, 4000]
+
+
+@pytest.mark.asyncio
+async def test_user_turn_ignores_late_stt_copies_of_several_intervals(memory_logger, tracker_observer):
+    """STT replays its copies in order, after VAD has already detected newer speech and its end."""
+    feed = _SpeechFeed(tracker_observer)
+    copies = [feed.vad(kind, at, 0.5) if kind == "stop" else feed.vad(kind, at) for kind, at in (
+        ("start", 1000), ("stop", 1010), ("start", 1020), ("stop", 1030), ("start", 1040), ("stop", 1050),
+    )]  # fmt: skip
+    feed.handle(1000, feed.aggregator, copies[0][0])
+    feed.turn(1001, "Started")
+    for at, (frame, _) in enumerate(copies[1:], 1002):
+        feed.handle(at, feed.aggregator, frame)
+    feed.turn(2000, "Stopped")
+    feed.turn(4000, "Started")
+    for at, (_, frame) in enumerate(copies, 4001):
+        feed.handle(at, feed.stt, frame)
+    feed.turn(5000, "Stopped")
+    assert feed.turn_starts(memory_logger) == [800, 4000]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("opened_by", ["vad", "transcript"])
+async def test_user_turn_starts_with_speech_stt_handled_first(memory_logger, tracker_observer, opened_by):
+    """After a backlog, STT can handle a whole utterance before the aggregator handles its start."""
+    feed = _SpeechFeed(tracker_observer)
+    started, stt_started = feed.vad("start", 1000)
+    stopped, stt_stopped = feed.vad("stop", 1006)
+    if opened_by == "transcript":
+        feed.turn(999, "Started")
+    feed.handle(1000, feed.stt, stt_started)
+    feed.handle(1006, feed.stt, stt_stopped)
+    feed.handle(1070, feed.aggregator, started)
+    if opened_by == "vad":
+        feed.turn(1071, "Started")
+    feed.handle(1072, feed.aggregator, stopped)
+    feed.turn(1700, "Stopped")
+    assert feed.turn_starts(memory_logger) == [800]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("gap", [0, 80])
+async def test_user_turn_starts_with_speech_detected_just_after_a_stop(memory_logger, tracker_observer, gap):
+    """After a stall, VAD can report an onset before the previous end, or stop and start at one clock tick."""
+    feed = _SpeechFeed(tracker_observer)
+    order = [feed.vad("start", 1000, 0.4), feed.vad("stop", 2000), feed.vad("start", 2000 + gap, 0.4)]
+    for at, copies in zip((1000, 2000, 2080), order):
+        if copies is order[-1]:
+            feed.turn(2079, "Started")  # A transcript opens the turn.
+        feed.handle(at, feed.stt, copies[1])
+        feed.handle(at, feed.aggregator, copies[0])
+    feed.turn(3600, "Stopped")
+    assert feed.turn_starts(memory_logger) == [1600 + gap]
+
+
+@pytest.mark.asyncio
+async def test_user_turn_starts_with_vad_speech_that_overlaps_server_speech(memory_logger, tracker_observer):
+    """Server speech ends when its event arrives, which can be after VAD's next onset."""
+    feed = _SpeechFeed(tracker_observer)
+    feed.session.user.start_speech(300, server=True)
+    feed.turn(500, "Started")
+    feed.session.user.stop_speech(1000)
+    feed.turn(1050, "Stopped")
+    feed.turn(1100, "Started")
+    started, stt_started = feed.vad("start", 1150)
+    feed.handle(1150, feed.stt, stt_started)
+    feed.handle(1151, feed.aggregator, started)
+    feed.turn(1400, "Stopped")
+    assert feed.turn_starts(memory_logger) == [300, 950]
+
+
+@pytest.mark.asyncio
+async def test_user_turn_opened_by_a_transcript_starts_with_its_speech(
+    memory_logger, vcr_cassette_dir, monkeypatch, request
+):
+    """A recorded interim transcript opens the turn, and only then does VAD confirm the speech."""
+    _instrument(capture_audio_attachments=False)
+    frames = _frames()
+    universal = "pipecat.processors.aggregators.llm_response_universal"
+    Context = _import("pipecat.processors.aggregators.llm_context.LLMContext")
+    # Neither strategy needs VAD, so Pipecat adds none and only the frames below report speech.
+    strategies = _import("pipecat.turns.user_turn_strategies.UserTurnStrategies")(
+        start=[_import("pipecat.turns.user_start.TranscriptionUserTurnStartStrategy")()],
+        stop=[_import("pipecat.turns.user_stop.ExternalUserTurnStopStrategy")()],
+    )
+    params = _import(f"{universal}.LLMUserAggregatorParams")(user_turn_strategies=strategies)
+    user = _import(f"{universal}.LLMContextAggregatorPair")(Context(), user_params=params).user()
+    opened = asyncio.Event()
+
+    @user.event_handler("on_user_turn_started")
+    async def on_started(*_args):
+        opened.set()
+
+    with wave.open(str(SPEECH)) as audio:
+        pcm, size = audio.readframes(audio.getnframes()), INPUT_RATE // 50 * 2
+
+    async def conversation(send):
+        began = time.time()
+        for start in range(0, len(pcm), size):
+            await send(frames.InputAudioRawFrame(pcm[start : start + size], INPUT_RATE, 1))
+            if opened.is_set():
+                break
+        await asyncio.wait_for(opened.wait(), 10)
+        await send(frames.VADUserStartedSpeakingFrame(start_secs=0.2, timestamp=began + 0.2))
+        await send(frames.VADUserStoppedSpeakingFrame())
+
+    path = Path(vcr_cassette_dir) / "test_streaming_stt_silence_after_a_transcript_opens_no_recognition.ws.json"
+    cassette = _WebsocketCassette(path, monkeypatch, request.config)
+    events = cassette.sessions[0]
+    interim = next(i for i, event in enumerate(events) if "partial_transcript" in event.get("text", ""))
+    cassette.sessions = [events[: interim + 1]]
+    async with cassette:
+        await _run_frame_sequence([_elevenlabs_realtime_stt(), user], conversation)
+    logs = memory_logger.pop()
+    turn, speech = _single_span(logs, "user_turn"), _single_span(logs, "user_speech")
+    assert speech["span_parents"] == [turn["span_id"]]
+    assert turn["metrics"]["start"] == pytest.approx(speech["metrics"]["start"], abs=1e-6, rel=0)
     _assert_all_ended(logs)
 
 
