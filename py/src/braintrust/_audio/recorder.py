@@ -375,7 +375,7 @@ class AudioRecorder:
                 self._processing = None
                 continue
             try:
-                data, channels = await run_native(render, packets, self.sources, start, end)
+                data, channels = await run_native(render, packets, self.sources, start, end, starts_segment=True)
                 meta = SegmentMeta(meta.index, start, end - start, SAMPLE_RATE, channels)
                 result = await run_middleware(self.middleware, data, meta)
                 if not self._discarded:
