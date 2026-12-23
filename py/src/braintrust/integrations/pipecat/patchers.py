@@ -298,6 +298,7 @@ def _trace_processors(pipeline: Any, observer: BraintrustPipecatObserver, *, nat
     assistant_indices = [index for index, assistant in enumerate(assistants) if assistant]
     for index, processor in enumerate(processors):
         member = native_turn or any(index < assistant for assistant in assistant_indices)
+        observer._live_pipeline |= is_live_service(processor)
         if getattr(processor, "processors", ()):
             _trace_processors(processor, observer, native_turn=member)
         # The native assistant aggregator groups the full-response frames on
@@ -820,6 +821,32 @@ async def traced_live_client_event(wrapped: Any, instance: Any, args: tuple[Any,
     return result
 
 
+def _remember_live_startup(service: Any, event: Any) -> None:
+    """Keep the text of a ``session.start`` for the trace of the session it opens."""
+    if getattr(event, "type", None) != "session.start":
+        return
+    # Clear first, so a failure can never show the previous session's text.
+    service._braintrust_live_startup = None
+    try:
+        config = event.session
+        messages = [{"role": "system", "content": config.instructions}] if config.instructions else []
+        for item in config.input or ():
+            messages.append({"role": item.role, "content": "".join(part.text for part in item.content)})
+        # Pipecat holds back a trailing developer message, then sends it separately.
+        opening = getattr(service, "_opening_instruction", None)
+        if opening:
+            messages.append({"role": "developer", "content": opening})
+        service._braintrust_live_startup = messages
+    except Exception:
+        LOG.warning("Unable to trace Pipecat Live startup input")
+
+
+async def traced_live_send(wrapped: Any, instance: Any, args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
+    # The server can reply before the send returns, so keep the text first.
+    _remember_live_startup(instance, args[0] if args else kwargs.get("event"))
+    return await traced_live_client_event(wrapped, instance, args, kwargs)
+
+
 class OpenAILiveEventPatcher(FunctionWrapperPatcher):
     name = "openai_live_event"
     target_module = "pipecat.services.openai.live.llm"
@@ -831,7 +858,7 @@ class OpenAILiveClientEventPatcher(FunctionWrapperPatcher):
     name = "openai_live_client_event"
     target_module = "pipecat.services.openai.live.llm"
     target_path = "OpenAILiveLLMService.send_client_event"
-    wrapper = staticmethod(traced_live_client_event)
+    wrapper = staticmethod(traced_live_send)
 
 
 class OpenAILivePatcher(CompositeFunctionWrapperPatcher):

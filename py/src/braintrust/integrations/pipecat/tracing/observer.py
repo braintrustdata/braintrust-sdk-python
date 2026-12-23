@@ -186,6 +186,7 @@ class BraintrustPipecatObserver(BaseObserver):
         self._finish_task: asyncio.Task[RecordingResult] | None = None
         self._realtime: set[Any] = set()
         self._trackers: dict[Any, RealtimeTracker] = {}
+        self._live_pipeline = False
         self._instrumented_tts: set[Any] = set()
         self._controllers: dict[Any, Any] = {}
         self._controller_queue: asyncio.Queue | None = None
@@ -600,6 +601,10 @@ class BraintrustPipecatObserver(BaseObserver):
         )
         self._session.agent.native_turn_processors = self._native_turn_processors
         self._session.agent.realtime = bool(self._realtime)
+        # The caller can speak before StartFrame reaches the Live service. Its
+        # context holds media the model never receives, so never treat that
+        # speech as an ordinary turn.
+        self._session.live_mode = self._live_pipeline
         self._phase = _SessionPhase.RUNNING
         return self._session
 
