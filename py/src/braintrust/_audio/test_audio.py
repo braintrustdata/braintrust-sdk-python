@@ -1,5 +1,7 @@
 import asyncio
 import io
+import math
+import random
 import subprocess
 import sys
 import threading
@@ -11,6 +13,7 @@ from itertools import permutations
 from types import MappingProxyType
 
 import pytest
+from braintrust._audio import recorder as recorder_module
 from braintrust._audio.config import AudioEncoding, AudioRecordingOptions
 from braintrust._audio.middleware import encoding_stack, run_middleware
 from braintrust._audio.recorder import AudioRecorder
@@ -216,6 +219,210 @@ async def test_size_threshold_waits_for_watermark_and_congestion_preserves_sampl
     samples = array("h")
     samples.frombytes(b"".join(s.data for s in segments))
     assert samples[::2] == array("h", (value for index in range(20) for value in [index] * 480))
+    assert not omitted
+
+
+async def run_inline(function, *args):
+    """Stand in for the worker pool so that recorders under comparison never race."""
+    return function(*args)
+
+
+async def settle():
+    for _ in range(20):
+        await asyncio.sleep(0)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("duration", "threshold", "marker_ms", "saved_samples"),
+    [
+        pytest.param(60, 32 * 1024 * 1024, None, 0, id="filling-a-segment"),
+        pytest.param(10, 32 * 1024 * 1024, 5_050, 0, id="late-marker-past-segment-duration"),
+        # Playback pauses at 5 s and holds the marker there. Its last sample
+        # waits for the next frame, so nothing more is saved, however much the
+        # other source buffers.
+        pytest.param(5, 32 * 1024 * 1024, 5_000, 0, id="pause-holds-segment-boundary"),
+        pytest.param(60, 96_000, 5_000, 5 * 48000 - 5, id="pause-holds-bytes-over-threshold"),
+    ],
+)
+async def test_recording_a_frame_does_not_revisit_the_buffer(
+    monkeypatch, duration, threshold, marker_ms, saved_samples
+):
+    visited = set()
+
+    class Visited(recorder_module.Packet):
+        def __getattribute__(self, name):
+            visited.add(id(self))
+            return super().__getattribute__(name)
+
+    monkeypatch.setattr(recorder_module, "Packet", Visited)
+    monkeypatch.setattr(recorder_module, "run_native", run_inline)
+    instance, _, omitted = recorder(duration=duration, threshold=threshold)
+    frame = pcm([100] * 800)
+    for start_ms in range(0, 59_000, 100):
+        for source in ("input", "output"):
+            if source == "output" and start_ms == marker_ms:
+                continue
+            visited.clear()
+            instance.record(source, frame, sample_rate_hz=8000, channels=1, offset_ns=start_ms * 1_000_000)
+            instance.advance(min(start_ms, marker_ms or start_ms) * 1_000_000)
+            # Finding a position in 1,180 frames takes about 11 visits.
+            assert len(visited) <= 50, f"One frame visited {len(visited)} buffered frames at {start_ms} ms"
+            await settle()  # Processing a finished segment is not per-frame work.
+    assert instance.buffered_bytes > 50 * len(frame)
+    await instance.abort("test_complete")
+    assert instance.buffered_bytes == 0
+    assert [meta.start_sample for meta, _ in omitted] == [saved_samples]
+
+
+def cut_by_full_scan(instance):
+    """Decide the next cut from every buffered packet, as the definition of correct."""
+    eligible = min(instance._end, instance._watermark)
+    if not instance._finishing and instance.reason != "duration_limit":
+        following = {}
+        for packet in reversed(instance._packets):
+            if instance._watermark <= packet.end and not recorder_module._continues(
+                packet, following.get(packet.source)
+            ):
+                last_sample = packet.start + Fraction((packet.count - 1) * 48000, packet.rate)
+                eligible = min(eligible, math.floor(last_sample) + 1)
+            following[packet.source] = packet
+    target = instance._sealed + max(1, round(instance.options.segment_duration_seconds * 48000))
+    if eligible <= instance._sealed:
+        return None
+    if eligible >= target:
+        return target
+    buffered = sum(len(packet.data) for packet in instance._packets)
+    return eligible if instance._finishing or buffered >= instance.options.flush_threshold_bytes else None
+
+
+def random_call(rng):
+    """Yield recorder operations: jitter, gaps, overlap, resampling, silence and failures."""
+    ends = {"input": Fraction(0), "output": Fraction(0)}
+    formats = {source: (rng.choice([8000, 16000, 24000, 44100, 48000]), rng.choice([1, 1, 2])) for source in ends}
+    sources = rng.choice([("input", "output"), ("input", "output"), ("input",)])
+    late = rng.random() < 0.3
+    for _ in range(80):
+        action = rng.random()
+        if action < 0.55:
+            source = rng.choice(sources)
+            if rng.random() < 0.05:
+                formats[source] = (rng.choice([8000, 24000, 48000]), rng.choice([1, 2]))
+            rate, channels = formats[source]
+            count = rng.choice([1, rate // 1000, rate // 200, rate // 100, rate // 100, rate // 20])
+            start = ends[source]
+            placement = rng.random()
+            if placement < 0.15:
+                start += rng.randrange(1, 15_000_000)
+            elif placement < 0.3:
+                start = max(Fraction(0), start - rng.randrange(1, 15_000_000))
+            duration = Fraction(count * 1_000_000_000, rate)
+            frames = [(start, count)]
+            if rng.random() < 0.15:  # The second frame arrives first.
+                frames.insert(0, (start + duration, count))
+            for offset, samples in frames:
+                data = pcm([rng.randrange(-9000, 9000) for _ in range(samples * channels)])
+                yield "record", (source, data), {"sample_rate_hz": rate, "channels": channels, "offset_ns": offset}
+                ends[source] = max(ends[source], offset + duration)
+        elif action < 0.85:
+            if not late or rng.random() < 0.1:
+                through = rng.choice([min, max])(ends[source] for source in sources)
+                yield "advance", (rng.choice([through, round(through), max(0, through - 1_000_000)]),), {}
+        elif action < 0.9:
+            start = max(ends.values()) + rng.randrange(-5_000_000, 5_000_000)
+            yield "unavailable", (start, start + rng.randrange(1, 12_000_000), "unavailable"), {}
+        elif action < 0.98:
+            yield rng.choice(["hold_uploads", "release_uploads", "release_uploads"]), (), {}
+        elif action < 0.985:
+            yield "fail_uploads", (), {}
+        elif action < 0.99:
+            yield "discard", ("privacy_restricted",), {}
+    if rng.random() < 0.15:
+        yield "abort", ("shutdown_timeout",), {}
+    else:
+        yield "finish", (), {}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("seed", range(60))
+async def test_cuts_and_output_match_a_full_scan_of_the_buffer(monkeypatch, seed):
+    monkeypatch.setattr(recorder_module, "run_native", run_inline)
+
+    async def record(full_scan):
+        rng = random.Random(seed)
+        uploads = asyncio.Event()
+        uploads.set()
+        failing = False
+
+        async def upload(_):
+            await uploads.wait()
+            if failing:
+                raise RuntimeError("upload failed")
+
+        instance, segments, omitted = recorder(
+            duration=rng.choice([0.005, 0.02, 0.05]),
+            threshold=rng.choice([1, 2000, 20_000, 1024 * 1024]),
+            max_duration=rng.choice([None, None, None, 0.1]),
+            on_segment=upload,
+        )
+        if full_scan:
+            monkeypatch.setattr(instance, "_cut", lambda: cut_by_full_scan(instance))
+        history = []
+        for operation, args, kwargs in random_call(rng):
+            outcome = None
+            if operation == "hold_uploads":
+                uploads.clear()
+            elif operation == "release_uploads":
+                uploads.set()
+            elif operation == "fail_uploads":
+                failing = True
+            else:
+                if operation == "finish":
+                    uploads.set()
+                try:
+                    outcome = getattr(instance, operation)(*args, **kwargs)
+                    if asyncio.iscoroutine(outcome):
+                        outcome = await outcome
+                except ValueError as error:
+                    outcome = str(error)
+            await settle()
+            assert instance.buffered_bytes == sum(len(packet.data) for packet in instance._packets)
+            history.append((operation, outcome, instance.buffered_bytes, len(segments), len(omitted)))
+        return history, segments, omitted, instance.reason
+
+    assert await record(full_scan=False) == await record(full_scan=True)
+
+
+@pytest.mark.asyncio
+async def test_finish_processes_audio_queued_behind_a_slow_upload():
+    release = asyncio.Event()
+    uploading = asyncio.Event()
+
+    async def slow_upload(_):
+        uploading.set()
+        await release.wait()
+
+    instance, segments, omitted = recorder(duration=0.01, on_segment=slow_upload)
+    for index in range(4):
+        # The last frame is too short to fill a segment.
+        data = pcm([index + 1] * (480 if index < 3 else 240))
+        instance.record("input", data, sample_rate_hz=48000, channels=1, offset_ns=index * 10_000_000)
+    instance.advance(35_000_000)
+    await asyncio.wait_for(uploading.wait(), 5)
+    finishing = asyncio.create_task(instance.finish())
+    await settle()
+    assert len(segments) == 1
+    release.set()
+    result = await asyncio.wait_for(finishing, 5)
+    assert result.segments == 4
+    assert [(segment.meta.index, segment.meta.sample_count) for segment in segments] == [
+        (0, 480),
+        (1, 480),
+        (2, 480),
+        (3, 240),
+    ]
+    assert [array("h", segment.data)[0] for segment in segments] == [1, 2, 3, 4]
+    assert instance.buffered_bytes == 0
     assert not omitted
 
 

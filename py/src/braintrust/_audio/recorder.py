@@ -3,10 +3,11 @@ import logging
 import math
 import sys
 from array import array
-from bisect import insort_right
+from bisect import bisect_left, bisect_right, insort_right
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from fractions import Fraction
+from functools import cached_property
 
 from braintrust._audio.config import AudioRecordingOptions
 
@@ -31,7 +32,7 @@ class Packet:
     def count(self):
         return len(self.data) // (2 * self.channels)
 
-    @property
+    @cached_property
     def end(self):
         return self.start + Fraction(self.count * SAMPLE_RATE, self.rate)
 
@@ -127,6 +128,8 @@ class AudioRecorder:
         self.on_segment = on_segment
         self.on_omitted = on_omitted
         self._packets: list[Packet] = []
+        self._buffered_bytes = 0
+        self._longest = 0  # Longest packet so far, in recording samples rounded up.
         self._watermark = 0
         self._sealed = 0
         self._end = 0
@@ -141,7 +144,12 @@ class AudioRecorder:
 
     @property
     def buffered_bytes(self):
-        return sum(len(packet.data) for packet in self._packets)
+        return self._buffered_bytes
+
+    def _keep(self, packets: list[Packet]):
+        """Replace the buffered packets, and their byte count with them."""
+        self._packets = packets
+        self._buffered_bytes = sum(len(packet.data) for packet in packets)
 
     def record(
         self, source_id: str, pcm: bytes, *, sample_rate_hz: int, channels: int, offset_ns: int | Fraction
@@ -161,11 +169,12 @@ class AudioRecorder:
         # Rendering and flush eligibility both need each source's lookahead in
         # timeline order, even when packets arrive out of order.
         insort_right(self._packets, packet, key=lambda packet: packet.start)
+        self._buffered_bytes += len(packet.data)
+        self._longest = max(self._longest, math.ceil(packet.end - packet.start))
         self._end = max(self._end, math.ceil(packet.end))
         if self._limit is not None:
             self._end = min(self._end, self._limit)
-        buffered = self.buffered_bytes
-        if buffered > self.options.flush_threshold_bytes * 4 and not self._warned_backlog:
+        if self.buffered_bytes > self.options.flush_threshold_bytes * 4 and not self._warned_backlog:
             self._warned_backlog = True
             logging.getLogger("braintrust").warning(
                 "Audio recording backlog exceeds its flush target; capture continues"
@@ -218,13 +227,24 @@ class AudioRecorder:
                 reason,
             )
             self._index += 1
-        self._packets.clear()
+        self._keep([])
 
     def _cut(self):
         eligible = min(self._end, self._watermark)
+        target = self._sealed + max(1, round(self.options.segment_duration_seconds * SAMPLE_RATE))
+        flush = self._finishing or self.buffered_bytes >= self.options.flush_threshold_bytes
+        # This runs for every frame. The lookahead below only lowers the eligible
+        # position, so it matters only once there is enough audio to cut.
+        if eligible < target and not flush:
+            return None
         if not self._finishing and self.reason != "duration_limit":
             following: dict[str, Packet] = {}
-            for packet in reversed(self._packets):
+            # Only a packet that spans the watermark can lower the position, and
+            # its continuation starts where it ends. Both start within one
+            # packet length of here, so the rest of the buffer cannot matter.
+            first = bisect_left(self._packets, self._watermark - self._longest, key=lambda packet: packet.start)
+            last = bisect_right(self._packets, eligible + self._longest, key=lambda packet: packet.start)
+            for packet in reversed(self._packets[first:last]):
                 if self._watermark <= packet.end and not _continues(packet, following.get(packet.source)):
                     # A packet starting exactly at the watermark may still
                     # arrive. Keep its predecessor's interpolation tail until
@@ -234,14 +254,11 @@ class AudioRecorder:
                     last_sample = packet.start + Fraction((packet.count - 1) * SAMPLE_RATE, packet.rate)
                     eligible = min(eligible, math.floor(last_sample) + 1)
                 following[packet.source] = packet
-        target = self._sealed + max(1, round(self.options.segment_duration_seconds * SAMPLE_RATE))
         if eligible <= self._sealed:
             return None
         if eligible >= target:
             return target
-        if self._finishing or self.buffered_bytes >= self.options.flush_threshold_bytes:
-            return eligible
-        return None
+        return eligible if flush else None
 
     def _pump(self):
         if self._task is None or self._task.done():
@@ -263,7 +280,7 @@ class AudioRecorder:
             gap = next((gap for gap in self._gaps if gap[0] < end and gap[1] > start), None)
             if gap is not None:
                 self.on_omitted(meta, gap[2])
-                self._packets = [packet for packet in self._packets if packet.end > end]
+                self._keep([packet for packet in self._packets if packet.end > end])
                 self._gaps = [gap for gap in self._gaps if gap[1] > end]
                 self._processing = None
                 continue
@@ -288,12 +305,12 @@ class AudioRecorder:
                         SegmentMeta(self._index, end, self._end - end, SAMPLE_RATE, meta.channels), self.reason
                     )
                     self._index += 1
-                self._packets.clear()
+                self._keep([])
                 self._sealed = self._end
                 self._processing = None
                 self._discarded = True
                 return
-            self._packets = [packet for packet in self._packets if packet.end > end]
+            self._keep([packet for packet in self._packets if packet.end > end])
             self._processing = None
 
     async def abort(self, reason: str) -> None:
