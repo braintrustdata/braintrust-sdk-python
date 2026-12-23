@@ -766,6 +766,38 @@ def test_command_that_could_not_be_sent(memory_logger):
     assert LIVE + "context" not in only(memory_logger.pop(), "openai.live")["metadata"]
 
 
+@pytest.mark.parametrize("ending", ["acknowledged", "rejected", "failed to send"])
+def test_context_is_only_held_until_it_is_answered(memory_logger, monkeypatch, ending):
+    monkeypatch.setattr(_live, "_MAX_RECORDS", 2)
+    with serving(Tape(Refused())) as tape:
+        with sync_client(tape).live.connect() as connection:
+            trace = trace_of(connection)
+            commands = [
+                {"type": "session.commentary.append", "content": f"update {index}", "event_id": f"context_{index}"}
+                for index in range(3)
+            ]
+            pending = [trace.sending((command,), {}) for command in commands]
+            waiting = trace._session.context_by_event_id
+            # The third is over the limit, so it is only counted.
+            assert list(waiting) == ["context_0", "context_1"]
+            for index, command in enumerate(commands):
+                answer = {"client_event_id": command["event_id"]}
+                if ending == "acknowledged":
+                    trace.received(json.dumps({"type": "session.commentary.appended", "start_ms": index, **answer}))
+                elif ending == "rejected":
+                    trace.received(json.dumps({"type": "error", "error": {"message": "No.", **answer}}))
+                else:
+                    trace.send_failed(pending[index])
+            assert not waiting
+            connection.session.start(session=Refused().session)
+            connection.recv()
+    metadata = only(memory_logger.pop(), "openai.live")["metadata"]
+    kept = [record["content"] for record in metadata.get(LIVE + "context", ())]
+    # A command that never left was never context. A rejected one was sent, and the error says what happened to it.
+    assert kept == ([] if ending == "failed to send" else ["update 0", "update 1"])
+    assert metadata[LIVE + "records_omitted"] >= 1
+
+
 @pytest.mark.parametrize("is_async", [False, True], ids=["sync", "async"])
 def test_refused_session(memory_logger, is_async):
     call, _ = replay(Refused(), is_async=is_async)
@@ -889,6 +921,19 @@ def test_dropped_connection_keeps_what_arrived(memory_logger, is_async):
     assert not any("tokens" in key and key != "time_to_first_token" for key in second["metrics"])
     assert "in transit" in second["output"][0]["content"][0]["text"]
     assert all(row["metrics"]["end"] for row in rows)
+
+
+def test_dropped_connection_keeps_partial_function_arguments(memory_logger):
+    call = Call(Hosted())
+    drop = lambda message: message.get("event", {}).get("type") == "response.function_call_arguments.done"
+    with serving(Tape(Hosted(), drop_when=drop)) as tape, pytest.raises(DROPPED):
+        call.run(sync_client(tape).live.connect())
+    arrived = "".join(event["delta"] for event in recorded(tape, "response.function_call_arguments.delta"))
+    response = only(memory_logger.pop(), "openai.live.response")
+    (item,) = [item for item in response["output"] if item["type"] == "function_call"]
+    assert item["arguments"] == arrived != ""
+    assert "content" not in item
+    assert response["metadata"]["contrib.openai.incomplete"] is True
 
 
 def test_unconfirmed_usage(memory_logger):

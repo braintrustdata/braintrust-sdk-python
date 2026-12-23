@@ -82,6 +82,12 @@ _TRANSCRIPTS: dict[Any, Literal["user", "assistant"]] = {
     "session.input_transcript.delta": "user",
     "session.output_transcript.delta": "assistant",
 }
+# Text of an unfinished output item. OpenAI repeats it whole when the item is done.
+_ITEM_TEXT_EVENTS = {
+    "response.output_text.delta",
+    "response.function_call_arguments.delta",
+    "response.mcp_call_arguments.delta",
+}
 _CONTEXT_ACKNOWLEDGEMENTS = {f"session.{kind}.appended" for kind in _CONTEXT_EVENTS.values()}
 _TERMINAL_RESPONSE_STATUSES = {"completed", "failed", "incomplete", "cancelled"}
 # The application runs function calls, so their execution isn't ours to observe.
@@ -265,16 +271,20 @@ class _Session:
                 self.audio.sent(*self._decode(event["audio"]))
         elif kind == "session.start":
             self._configure(event["session"])
-        else:
-            self._remember(self.context, event["record"])
-            if event.get("event_id"):
-                self.context_by_event_id[event["event_id"]] = event["record"]
+        elif self._remember(self.context, event["record"]) and event.get("event_id"):
+            self.context_by_event_id[event["event_id"]] = event["record"]
 
-    def _remember(self, records: list[dict[str, Any]], record: dict[str, Any]) -> None:
+    def not_sent(self, event: dict[str, Any]) -> None:
+        """Forget context that ``sent()`` recorded, because sending it failed."""
+        self.context = [record for record in self.context if record is not event["record"]]
+        self.context_by_event_id.pop(event.get("event_id"), None)
+
+    def _remember(self, records: list[dict[str, Any]], record: dict[str, Any]) -> bool:
         if len(records) < _MAX_RECORDS:
             records.append(record)
-        else:
-            self.omitted += 1
+            return True
+        self.omitted += 1
+        return False
 
     # Server events
 
@@ -376,6 +386,8 @@ class _Session:
         keys = ("type", "code", "param", "client_event_id", "message")
         record = {key: _scrub(error[key]) for key in keys if error.get(key) is not None}
         self._remember(self.errors, record)
+        # A rejected command is never acknowledged.
+        self.context_by_event_id.pop(error.get("client_event_id"), None)
         self.last_error = record.get("message") or record.get("code") or "GPT-Live reported an error"
 
     # Backend responses
@@ -406,7 +418,7 @@ class _Session:
             response.span.log(metrics={"time_to_first_token": time.time() - response.started})
         if kind == "response.output_item.added":
             self._item_added(response, event)
-        elif kind == "response.output_text.delta":
+        elif kind in _ITEM_TEXT_EVENTS:
             pending = response.pending.get(event.get("output_index"))
             if pending is not None:
                 pending[1].append(event.get("delta") or "")
@@ -498,7 +510,9 @@ class _Session:
         try:
             for index, (started, text) in response.pending.items():
                 item = response.items[index]
-                if text:
+                if text and "arguments" in _RESPONSE_TOOL_ITEM_INPUT_KEYS.get(item.get("type"), ()):
+                    item["arguments"] = "".join(text)
+                elif text:
                     item["content"] = [{"type": "output_text", "text": "".join(text)}]
                 if item.get("type") in _HOSTED_TOOL_ITEMS:
                     self._log_tool(response, item, started, incomplete=True)
@@ -732,8 +746,7 @@ class _LiveTrace:
         self._queued = [entry for entry in self._queued if entry[0] is not pending]
         self._queued_bytes = sum(size for _, size in self._queued)
         if self._session is not None and "record" in pending:
-            context = self._session.context
-            self._session.context = [record for record in context if record is not pending["record"]]
+            self._session.not_sent(pending)
 
     @_isolated
     def received(self, data: bytes | str) -> None:
