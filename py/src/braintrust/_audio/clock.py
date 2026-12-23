@@ -1,6 +1,6 @@
 """Session-relative time for frameworks that stamp events with their own clock."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
 
 from .session import AudioSessionRecorder
@@ -10,8 +10,7 @@ class SessionClock:
     """Milliseconds on the session audio timeline.
 
     Frameworks stamp events with their own monotonic clock and may deliver them
-    later. Reading both clocks together fixes the offset between them; a stamp
-    compared with its delivery time would add that delay to every later event.
+    later, so ``sync`` lines the clocks up from a current reading, not a stamp.
     While an event is handled, "now" is pinned to its stamp, so every operation
     the event opens or closes shares one instant. Outside events, "now" is live.
 
@@ -25,34 +24,23 @@ class SessionClock:
         self._offset_ns: int | None = None
         self._event_ns: int | None = None
 
-    @contextmanager
-    def event(self, timestamp_ns: int, read_clock: Callable[[], int] | None) -> Iterator[None]:
-        """Pin "now" to a stamp from the framework clock that ``read_clock`` reads.
+    def sync(self, framework_now_ns: int) -> None:
+        """Line up the framework's clock with the session, given its current time.
 
-        Until that clock is available and running (it reads 0 before it starts),
-        a stamp has no place on the timeline, so the event is pinned to its
-        handling time.
+        Only the first running reading counts; a clock reads 0 before it starts.
         """
-        if self._offset_ns is None and read_clock is not None and read_clock() > 0:
-            self._offset_ns = self._measure_offset(read_clock)
-        if self._offset_ns is None:
-            event_ns = self._recorder.elapsed_ns()
-        else:
-            event_ns = max(0, timestamp_ns + self._offset_ns)
-        outer, self._event_ns = self._event_ns, event_ns
+        if self._offset_ns is None and framework_now_ns > 0:
+            self._offset_ns = self._recorder.elapsed_ns() - framework_now_ns
+
+    @contextmanager
+    def event(self, timestamp_ns: int) -> Iterator[None]:
+        # Before sync, a stamp has no place on the timeline: use handling time.
+        event_ns = self._recorder.elapsed_ns() if self._offset_ns is None else timestamp_ns + self._offset_ns
+        outer, self._event_ns = self._event_ns, max(0, event_ns)
         try:
             yield
         finally:
             self._event_ns = outer
-
-    def _measure_offset(self, read_clock: Callable[[], int]) -> int:
-        # A coarse clock can tick, or the thread can be descheduled, between two
-        # reads. Bracket each framework reading and keep the tightest bracket.
-        def sample() -> tuple[int, int]:
-            before, framework, after = self._recorder.elapsed_ns(), read_clock(), self._recorder.elapsed_ns()
-            return after - before, before - framework
-
-        return min(sample() for _ in range(5))[1]
 
     def now_ns(self) -> int:
         return self._recorder.elapsed_ns() if self._event_ns is None else self._event_ns

@@ -3669,8 +3669,7 @@ async def test_eou_queued_observations_keep_turn_ownership(memory_logger, tracke
         await worker.start()
     source, destination = Identity(), Identity()
     session = tracker_observer._start_session()
-    with session.clock.event(time.monotonic_ns(), time.monotonic_ns):
-        pass
+    session.clock.sync(time.monotonic_ns())
 
     async def push(frame):
         await worker.on_push_frame(FramePushed(source, destination, frame, Direction.DOWNSTREAM, time.monotonic_ns()))

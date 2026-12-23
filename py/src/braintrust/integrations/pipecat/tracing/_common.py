@@ -1,7 +1,6 @@
 """Span and processor helpers shared by the Pipecat trackers."""
 
 import logging
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING, Any, Literal
@@ -103,12 +102,12 @@ def processor_kind(cls: type) -> ProcessorKind | None:
     return next((kinds[base.__name__] for base in cls.__mro__ if base.__name__ in kinds), None)
 
 
-def clock_reader(processor: "FrameProcessor") -> Callable[[], int] | None:
-    """The clock that stamps a processor's frames, or None before its setup."""
+def pipeline_time(processor: "FrameProcessor") -> int:
+    """The current time on the clock that stamps frames, or 0 before setup."""
     try:
-        return processor.get_clock().get_time
+        return processor.get_clock().get_time()
     except Exception:  # Pipecat raises a bare Exception without a clock.
-        return None
+        return 0
 
 
 def settings_from_processor(processor: Any) -> Any:
