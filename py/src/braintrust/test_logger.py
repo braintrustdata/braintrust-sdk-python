@@ -844,6 +844,61 @@ def test_load_prompt_does_not_use_another_api_keys_transient_fallback_cache():
             _ = second_prompt.slug
 
 
+@pytest.mark.parametrize("pinned", [{"environment": "staging"}, {"version": "v0"}], ids=["environment", "version"])
+@pytest.mark.parametrize(
+    ("load", "endpoint", "make_response", "lookup"),
+    [
+        pytest.param(
+            braintrust.load_prompt,
+            "prompts.get_prompt",
+            _prompt_response,
+            {"project": "test-project", "slug": "saved"},
+            id="prompt-by-slug",
+        ),
+        pytest.param(
+            braintrust.load_prompt,
+            "prompts.get_prompt_id",
+            lambda slug: _prompt_response(slug)["objects"][0],
+            {"id": "saved-id"},
+            id="prompt-by-id",
+        ),
+        pytest.param(
+            braintrust.load_parameters,
+            "functions.get_function",
+            _parameters_response,
+            {"project": "test-project", "slug": "saved"},
+            id="parameters-by-slug",
+        ),
+        pytest.param(
+            braintrust.load_parameters,
+            "functions.get_function_id",
+            lambda slug: _parameters_response(slug)["objects"][0],
+            {"id": "saved-id"},
+            id="parameters-by-id",
+        ),
+    ],
+)
+def test_load_with_version_or_environment_does_not_replace_default_fallback(
+    load, endpoint, make_response, lookup, pinned
+):
+    simulate_login()
+    mock_api_client = MagicMock()
+    endpoint_mock = operator.attrgetter(endpoint)(mock_api_client)
+    endpoint_mock.side_effect = [make_response("default"), make_response("pinned"), _http_error(500)]
+
+    with (
+        patch.object(logger._state, "_prompt_cache", PromptCache(memory_cache=LRUCache(max_size=10))),
+        patch.object(logger._state, "_parameters_cache", ParametersCache(memory_cache=LRUCache(max_size=10))),
+        patch.object(logger._state, "api_client", return_value=mock_api_client),
+    ):
+        # Prompts load lazily; reading an attribute forces the request.
+        assert load(**lookup).slug == "default"
+        assert load(**lookup, **pinned).slug == "pinned"
+        assert load(**lookup).slug == "default"
+
+    assert endpoint_mock.call_count == 3
+
+
 @pytest.mark.asyncio
 async def test_load_prompt_async_eagerly_fetches_prompt(with_simulate_login):
     mock_api_client = MagicMock()
