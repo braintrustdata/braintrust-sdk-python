@@ -9,6 +9,11 @@
 Tests for the LangSmith wrapper to ensure compatibility with LangSmith's API.
 """
 
+import functools
+import uuid
+
+import pytest
+from braintrust import framework
 from braintrust.wrappers.langsmith_wrapper import (
     _convert_langsmith_data,
     _is_patched,
@@ -16,6 +21,7 @@ from braintrust.wrappers.langsmith_wrapper import (
     _make_braintrust_task,
     wrap_aevaluate,
     wrap_client,
+    wrap_evaluate,
     wrap_traceable,
 )
 
@@ -187,6 +193,61 @@ class TestWrapFunctions:
 
         wrapped = wrap_aevaluate(mock_aevaluate)
         assert _is_patched(wrapped)
+
+
+class TestModuleLevelEvaluate:
+    """Run the real langsmith.evaluate()/aevaluate() through the wrappers, with uploads disabled on both sides."""
+
+    @pytest.fixture
+    def langsmith(self, monkeypatch):
+        langsmith = pytest.importorskip("langsmith")
+        monkeypatch.setattr(framework, "Eval", functools.partial(framework.Eval, no_send_logs=True))
+        monkeypatch.setattr(framework, "EvalAsync", functools.partial(framework.EvalAsync, no_send_logs=True))
+        return langsmith
+
+    @pytest.fixture
+    def eval_kwargs(self, langsmith):
+        def correct(inputs, outputs, reference_outputs):
+            return {"key": "correct", "score": float(outputs == reference_outputs)}
+
+        example = langsmith.schemas.Example(
+            id=uuid.uuid4(), dataset_id=uuid.uuid4(), inputs={"x": 1}, outputs={"y": 2}
+        )
+        return {
+            "data": [example],
+            "evaluators": [correct],
+            "client": langsmith.Client(api_url="http://localhost:1", api_key="test", auto_batch_tracing=False),
+        }
+
+    @pytest.mark.parametrize("standalone, expected_calls", [(True, 1), (False, 2)])
+    def test_evaluate(self, langsmith, eval_kwargs, standalone, expected_calls):
+        calls = []
+
+        def target(inputs):
+            calls.append(inputs)
+            return {"y": inputs["x"] * 2}
+
+        evaluate = wrap_evaluate(langsmith.evaluate, project_name="test", standalone=standalone)
+        result = evaluate(target, upload_results=False, **eval_kwargs)
+
+        assert [(r.output, r.scores, r.error) for r in result.results] == [({"y": 2}, {"correct": 1.0}, None)]
+        # In tandem mode LangSmith runs the target too
+        assert len(calls) == expected_calls
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("standalone, expected_calls", [(True, 1), (False, 2)])
+    async def test_aevaluate(self, langsmith, eval_kwargs, standalone, expected_calls):
+        calls = []
+
+        async def target(inputs):
+            calls.append(inputs)
+            return {"y": inputs["x"] * 2}
+
+        aevaluate = wrap_aevaluate(langsmith.aevaluate, project_name="test", standalone=standalone)
+        result = await aevaluate(target, upload_results=False, **eval_kwargs)
+
+        assert [(r.output, r.scores, r.error) for r in result.results] == [({"y": 2}, {"correct": 1.0}, None)]
+        assert len(calls) == expected_calls
 
 
 class TestTandemModeIntegration:
