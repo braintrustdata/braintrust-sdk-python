@@ -6,6 +6,7 @@ from typing import Any
 from braintrust.integrations.base import CompositeFunctionWrapperPatcher, FunctionWrapperPatcher
 from wrapt import BoundFunctionWrapper, FunctionWrapper
 
+from ._live import _live_connect_wrapper
 from .tracing import (
     _agents_session_create_wrapper,
     _audio_speech_create_wrapper,
@@ -463,6 +464,31 @@ class _WrapDecisions(CompositeFunctionWrapperPatcher):
 
 
 # ---------------------------------------------------------------------------
+# GPT-Live WebSocket sessions (OpenAI >= 3.12.0)
+# ---------------------------------------------------------------------------
+
+_live_connect_sync, _live_connect_async, _wrap_live_connect = _make_method_patchers(
+    name_prefix="openai.live.connect",
+    target_module="openai.resources.live",
+    sync_class="Live",
+    async_class="AsyncLive",
+    method="connect",
+    wrapper=_live_connect_wrapper,
+    wrap_name="openai.wrap.live.connect",
+)
+
+
+class LivePatcher(CompositeFunctionWrapperPatcher):
+    name = "openai.live"
+    sub_patchers = (_live_connect_sync, _live_connect_async)
+
+
+class _WrapLive(CompositeFunctionWrapperPatcher):
+    name = "openai.wrap.live"
+    sub_patchers = (_wrap_live_connect,)
+
+
+# ---------------------------------------------------------------------------
 # Resource mapping — single source of truth for wrap_openai.
 #
 # Each entry is (client_attr_path, instance_patcher).  ``wrap_openai``
@@ -485,6 +511,7 @@ _WRAP_TARGETS: tuple[tuple[str, type[CompositeFunctionWrapperPatcher]], ...] = (
     ("images", _WrapImages),
     ("responses", _WrapResponses),
     ("decisions", _WrapDecisions),
+    ("live", _WrapLive),
     ("responses.with_raw_response", _WrapResponsesRaw),
     ("beta.chat.completions", _WrapChatCompletions),
 )

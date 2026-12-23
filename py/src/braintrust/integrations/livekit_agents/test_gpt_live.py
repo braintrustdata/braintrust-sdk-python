@@ -654,7 +654,8 @@ async def _isolated_call(spec):
         async with LiveCassette(folder / f"gpt-live-{spec['route']}.json", route=spec["route"]) as tape:
             call = Conversation(spec["route"], tape, pair, folder)
             await call.run()
-        return [update.type for _, update in call.tool_updates]
+        facts = recorded(tape)
+        return [update.type for _, update in call.tool_updates], {role: facts[role] for role in ("user", "assistant")}
     finally:
         await asyncio.gather(pair[0].disconnect(), pair[1].disconnect())
 
@@ -676,13 +677,19 @@ def _isolated_main():
             from braintrust.integrations.livekit_agents import setup_livekit_agents
 
             assert setup_livekit_agents()
-        tools = asyncio.run(_isolated_call(spec))
+        tools, said = asyncio.run(_isolated_call(spec))
         spans = merged(memory.pop())
     print(
         "RESULT "
         + json.dumps(
             {
                 "tools": tools,
+                "said": said,
+                "transcripts": [
+                    span["output"][0]
+                    for span in sorted(spans, key=lambda span: span["metrics"]["start"])
+                    if span["span_attributes"]["name"] == "transcript_received"
+                ],
                 "names": sorted(span["span_attributes"]["name"] for span in spans),
                 "llm": sorted(
                     span["span_attributes"]["name"] for span in spans if span["span_attributes"].get("type") == "llm"
@@ -731,6 +738,13 @@ def test_gpt_live_integration_ownership(livekit_server, vcr_cassette_dir, route,
         responses = observed["names"].count("llm_response")
         assert responses >= 2
         assert observed["llm"] == sorted(["livekit.live"] + ["livekit.live.backend_response"] * responses)
+        # So there is one set of turns, which holds each word once.
+        for role, text in observed["said"].items():
+            messages = [message["content"] for message in observed["transcripts"] if message["role"] == role]
+            assert compact("".join(messages)) == compact(text) != ""
+        assert observed["names"].count("user_turn") == len(
+            [message for message in observed["transcripts"] if message["role"] == "user"]
+        )
     else:
         # Without LiveKit instrumentation no GPT-Live spans exist, and none are substituted.
         assert observed["names"] == ["carrier_lookup", "order_database"]

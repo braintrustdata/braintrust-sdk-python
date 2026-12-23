@@ -26,6 +26,8 @@ def setup_openai(
     generated audio uses ``BRAINTRUST_CAPTURE_AGENT_AUDIO_ATTACHMENTS``. Both
     default to false. These names describe input/output direction at the provider
     boundary, not speaker identity. Transcripts remain visible without audio.
+    GPT-Live sessions opened with ``client.live.connect()`` use the same two
+    settings for the audio sent to and received from OpenAI.
 
     Args:
         api_key: Braintrust API key (optional, can use env var BRAINTRUST_API_KEY)

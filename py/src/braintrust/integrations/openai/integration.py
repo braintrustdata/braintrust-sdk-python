@@ -11,6 +11,7 @@ from .patchers import (
     DecisionsPatcher,
     EmbeddingsPatcher,
     ImagesPatcher,
+    LivePatcher,
     ModerationsPatcher,
     ResponsesPatcher,
 )
@@ -32,4 +33,5 @@ class OpenAIIntegration(BaseIntegration):
         ImagesPatcher,
         ResponsesPatcher,
         DecisionsPatcher,
+        LivePatcher,
     )
