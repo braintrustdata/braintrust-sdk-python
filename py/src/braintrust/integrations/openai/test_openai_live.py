@@ -224,9 +224,9 @@ def test_session_spans(memory_logger, is_async, caplog):
     assert ranges == [[4600, 5800], [8600, 11600]]
     # Nothing is recorded, but the conversation view needs these to read the turns.
     assert metadata["audio.schema.version"] == SCHEMA_VERSION
-    assert (
-        session["metrics"]["start"] <= metadata["audio.timeline"]["origin_unix_ms"] / 1000 <= session["metrics"]["end"]
-    )
+    # The origin is in whole milliseconds, so it can round down to just before the start.
+    start_ms, end_ms = session["metrics"]["start"] * 1000, session["metrics"]["end"] * 1000
+    assert start_ms - 1 < metadata["audio.timeline"]["origin_unix_ms"] <= end_ms
     # OpenAI doesn't say which turn a backend response belongs to.
     assert not any("turn.id" in row["metadata"] for row in (session, *responses))
     (delegation,) = metadata[LIVE + "delegations"]
@@ -814,10 +814,11 @@ def test_refused_session(memory_logger, is_async):
 def test_failed_connection(memory_logger):
     # Nothing listens on this port.
     client = wrap_openai(openai.OpenAI(api_key="test-key", base_url="http://127.0.0.1:1/v1"))
-    with pytest.raises(ConnectionRefusedError):
+    with pytest.raises(ConnectionRefusedError) as raised:
         client.live.connect().enter()
     session = only(memory_logger.pop(), "openai.live")
-    assert "Connection refused" in session["error"]
+    # Each operating system has its own words for this.
+    assert session["error"] == str(raised.value) != ""
     assert session["metadata"]["contrib.openai.incomplete"] is True
 
 

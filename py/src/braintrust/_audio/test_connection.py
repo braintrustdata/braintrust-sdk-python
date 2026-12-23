@@ -85,6 +85,8 @@ def test_both_directions_share_one_recording_on_the_connection_span(memory, file
     span = logger.start_span(name="connection", input=connection_input(MESSAGES, audio=True))
     audio = ConnectionAudio.start(span, user=True, agent=True)
 
+    # Both directions start with silence. Some Windows clocks only move every 16 ms.
+    time.sleep(0.05)
     # No event loop here, and each direction on its own thread.
     speakers = [
         threading.Thread(target=lambda add=add, value=value: [add(tone(value), RATE) for _ in range(10)])
