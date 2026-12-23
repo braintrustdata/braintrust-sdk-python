@@ -202,6 +202,7 @@ def test_offsets_too_fine_for_numpy_render_the_same_audio(numpy, monkeypatch):
 def test_numpy_also_pauses_for_the_event_loop(numpy, monkeypatch):
     # Frames that each arrive a little late cannot be joined, so NumPy gets them
     # one at a time and spends much of its time holding the interpreter lock.
+    monkeypatch.setattr(recorder, "_RENDER_TURN", 0.001)  # Python 3.10 on Windows uses longer turns.
     clock = Clock(monkeypatch, seconds_per_sample=0)
     monkeypatch.setattr(clock, "perf_counter", lambda: setattr(clock, "now", clock.now + 0.0004) or clock.now)
     packets = [Packet("input", bytes(320), 16000, 1, Fraction(index * 481)) for index in range(100)]
