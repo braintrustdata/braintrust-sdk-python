@@ -2,6 +2,7 @@ import asyncio
 import logging
 import math
 import sys
+import time
 from array import array
 from bisect import bisect_left, bisect_right, insort_right
 from collections.abc import Awaitable, Callable
@@ -18,6 +19,9 @@ from .worker import run_native
 
 SAMPLE_RATE = 48000
 NS = 1_000_000_000
+# Seconds to render between pauses. Before Python 3.11, Windows can round a short
+# sleep up to 15.6 ms, so it pauses less often there.
+_RENDER_TURN = 0.004 if sys.platform == "win32" and sys.version_info < (3, 11) else 0.001
 
 
 @dataclass(frozen=True)
@@ -60,6 +64,7 @@ def render(packets: tuple[Packet, ...], sources: tuple[str, ...], start: int, en
     """
     output = array("h", [0]) * ((end - start) * len(sources))
     represented = []
+    resumed = time.perf_counter()
     for channel, source in enumerate(sources):
         stream = [packet for packet in packets if packet.source == source]
         present = False
@@ -95,6 +100,12 @@ def render(packets: tuple[Packet, ...], sources: tuple[str, ...], start: int, en
                     value + (next_value - value) * remainder // denominator
                 )
                 numerator += increment
+            # This holds the interpreter lock, so let the event loop in regularly.
+            # Sleeping for zero seconds would take the lock back first, and starve
+            # the event loop for longer than not pausing.
+            if time.perf_counter() - resumed > _RENDER_TURN:
+                time.sleep(0.00005)
+                resumed = time.perf_counter()
         represented.append(AudioChannel((source,) if present else ()))
     if sys.byteorder != "little":
         output.byteswap()
