@@ -36,7 +36,7 @@ def main() -> int:
 
     # Exclude pure test/infra pins that do not affect cassette coverage.
     provider_matrix = {
-        key: versions for key, versions in matrix.items() if key not in {"pytest-matrix", "braintrust-core"}
+        key: versions for key, versions in matrix.items() if key not in {"pytest-matrix", "braintrust-core", "numpy"}
     }
 
     provider_pkgs = set()

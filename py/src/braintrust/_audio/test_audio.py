@@ -9,6 +9,7 @@ import wave
 from array import array
 from dataclasses import replace
 from fractions import Fraction
+from functools import partial
 from itertools import permutations
 from types import MappingProxyType
 
@@ -222,7 +223,7 @@ async def test_size_threshold_waits_for_watermark_and_congestion_preserves_sampl
     assert not omitted
 
 
-async def run_inline(function, *args):
+async def run_inline(function, *args, **options):
     """Stand in for the worker pool so that recorders under comparison never race."""
     return function(*args)
 
@@ -529,15 +530,19 @@ async def test_native_work_completes_after_awaiter_cancellation():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("starts_segment", [False, True])
 @pytest.mark.parametrize("separate_loop", [False, True])
-async def test_native_worker_admits_waiting_sessions_in_order_and_removes_cancelled_waiters(separate_loop):
+async def test_native_worker_admits_waiting_sessions_in_order_and_removes_cancelled_waiters(
+    separate_loop, starts_segment
+):
+    run = partial(run_native, starts_segment=starts_segment)
     started = [threading.Event() for _ in range(4)]
     release = [threading.Event() for _ in range(3)]
     loop = asyncio.get_running_loop()
     queued = asyncio.Event()
 
     async def first_waiter():
-        task = asyncio.create_task(run_native(blocking, 2))
+        task = asyncio.create_task(run(blocking, 2))
         # Notify after the task has had a turn to request admission on its loop.
         asyncio.get_running_loop().call_soon(loop.call_soon_threadsafe, queued.set)
         return await task
@@ -546,7 +551,7 @@ async def test_native_worker_admits_waiting_sessions_in_order_and_removes_cancel
         started[index].set()
         assert release[index].wait(5)
 
-    tasks = [asyncio.create_task(run_native(blocking, index)) for index in range(2)]
+    tasks = [asyncio.create_task(run(blocking, index)) for index in range(2)]
     try:
         for event in started[:2]:
             assert await asyncio.to_thread(event.wait, 5)
@@ -555,8 +560,8 @@ async def test_native_worker_admits_waiting_sessions_in_order_and_removes_cancel
         )
         tasks.append(first)
         await asyncio.wait_for(queued.wait(), 5)
-        cancelled = asyncio.create_task(run_native(lambda: pytest.fail("Cancelled job was submitted")))
-        last = asyncio.create_task(run_native(started[3].set))
+        cancelled = asyncio.create_task(run(lambda: pytest.fail("Cancelled job was submitted")))
+        last = asyncio.create_task(run(started[3].set))
         tasks.extend([cancelled, last])
 
         queue_ready = asyncio.Event()
@@ -574,6 +579,32 @@ async def test_native_worker_admits_waiting_sessions_in_order_and_removes_cancel
         for event in release:
             event.set()
         await asyncio.gather(*tasks, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_mixed_segments_are_finished_before_new_ones_are_mixed(monkeypatch):
+    order = []
+    render = recorder_module.render
+    monkeypatch.setattr(recorder_module, "render", lambda *args: order.append("mix") or render(*args))
+    release = [threading.Event() for _ in range(2)]
+    busy = [asyncio.create_task(run_native(event.wait, 5)) for event in release]
+    await settle()
+
+    instance, segments, _ = recorder(duration=60)
+    instance.record("input", pcm([100] * 480), sample_rate_hz=48000, channels=1, offset_ns=0)
+    waiting = [asyncio.create_task(instance.finish())]
+    await settle()
+    # Another call's segment was mixed earlier, and only now asks to be encoded.
+    waiting.append(asyncio.create_task(run_native(order.append, "encode")))
+    await settle()
+    assert not order
+
+    release[0].set()  # Free one worker, so that the jobs run one at a time.
+    await asyncio.gather(*waiting)
+    release[1].set()
+    await asyncio.gather(*busy)
+    assert order == ["encode", "mix"]
+    assert segments
 
 
 def test_options_reject_unsupported_configuration():

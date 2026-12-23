@@ -22,7 +22,7 @@ import tomllib
 
 
 # Keep in sync with py/scripts/determine-dependency-update-labels.py.
-INFRA_KEYS = {"pytest-matrix", "braintrust-core"}
+INFRA_KEYS = {"pytest-matrix", "braintrust-core", "numpy"}
 
 
 def main() -> int:

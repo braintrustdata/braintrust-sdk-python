@@ -14,6 +14,7 @@ These do not imply provider cassette refresh work:
 
 - `pytest-matrix`
 - `braintrust-core`
+- `numpy`
 
 ### Keys with versioned integration cassettes
 

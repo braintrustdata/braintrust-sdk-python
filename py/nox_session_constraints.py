@@ -5,6 +5,10 @@ import re
 
 CONSTRAINTS = {
     "test_audio_codecs": {"min_python": "3.12"},
+    "test_audio_numpy": {
+        # numpy 2.5 requires Python 3.12, and 1.26 has no wheels for 3.13.
+        "versions": {"latest": {"min_python": "3.12"}, "not_latest": {"max_python_exclusive": "3.13"}},
+    },
     "test_ai_sdk": {"min_python": "3.12"},
     # Python 3.15 gaps below are upstream packaging, not SDK code: dependencies
     # without cp315 wheels whose sdists cannot build yet (mostly PyO3 < 0.27
