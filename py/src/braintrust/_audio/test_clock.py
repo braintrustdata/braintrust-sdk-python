@@ -1,3 +1,5 @@
+import time
+
 import pytest
 from braintrust import logger
 from braintrust._audio.clock import SessionClock
@@ -18,22 +20,49 @@ def clock():
         yield SessionClock(AudioSessionRecorder(logger.start_span(name="session")))
 
 
-def test_events_pin_now_to_framework_timestamps_relative_to_the_first(clock):
+def test_events_pin_now_to_framework_timestamps(clock):
+    clock.sync(5_000_000_000)
     with clock.event(5_000_000_000):
         first = clock.now_ms()
     with clock.event(5_250_000_000):
         assert clock.now_ms() == pytest.approx(first + 250)
         # Every reading within one event shares its instant.
         assert clock.now_ms() == clock.now_ms()
-        assert clock.wall() - clock.wall(first) == pytest.approx(0.25, abs=1e-6)
+    assert clock.now_ms() < first + 250
 
 
 def test_nested_events_restore_the_outer_instant(clock):
+    clock.sync(1_000_000_000)
     with clock.event(1_000_000_000):
         outer = clock.now_ns()
         with clock.event(1_500_000_000):
             assert clock.now_ns() == outer + 500_000_000
         assert clock.now_ns() == outer
+
+
+def test_late_delivery_of_the_first_event_does_not_shift_the_timeline(clock, monkeypatch):
+    origin = clock._recorder.monotonic_ns
+    # The first event is stamped 100 ms into the session and handled 15 ms later.
+    monkeypatch.setattr(time, "monotonic_ns", lambda: origin + 115_000_000)
+    clock.sync(65_000_000)
+    with clock.event(50_000_000):
+        assert clock.now_ns() == 100_000_000
+    # Later readings do not move the timeline.
+    clock.sync(1)
+    with clock.event(65_000_000):
+        assert clock.now_ns() == 115_000_000
+
+
+def test_events_before_the_framework_clock_starts_use_their_handling_time(clock, monkeypatch):
+    origin = clock._recorder.monotonic_ns
+    monkeypatch.setattr(time, "monotonic_ns", lambda: origin + 1_000)
+    clock.sync(0)
+    with clock.event(0):
+        assert clock.now_ns() == 1_000
+    monkeypatch.setattr(time, "monotonic_ns", lambda: origin + 8_000)
+    clock.sync(2_000)
+    with clock.event(500):
+        assert clock.now_ns() == 6_500
 
 
 def test_wall_conversion_round_trips_and_clamps_to_session_start(clock):

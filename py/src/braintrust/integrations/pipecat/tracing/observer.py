@@ -24,6 +24,7 @@ from ._common import (
     LOG,
     MAX_PENDING,
     SpanFactory,
+    pipeline_time,
     processor_kind,
     settings_from_processor,
     start_span,
@@ -226,6 +227,7 @@ class BraintrustPipecatObserver(BaseObserver):
             terminal = type(frame).__name__ in _TERMINAL_FRAME_TYPES and processor is self._terminal_processor
             if self._admission.native and not (stt_audio or terminal):
                 return
+            session.clock.sync(pipeline_time(processor))
             with session.clock.event(data.timestamp):
                 if stt_audio:
                     session.user.consume_audio(processor)
@@ -247,6 +249,7 @@ class BraintrustPipecatObserver(BaseObserver):
                 return
             session = self._start_session()
             played = processor_kind(type(data.source)) == "output" and not upstream
+            session.clock.sync(pipeline_time(data.source))
             with session.clock.event(data.timestamp):
                 # A transport can forward a previously observed generated frame:
                 # capture playback before admission, once it has been sent.

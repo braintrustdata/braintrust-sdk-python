@@ -102,6 +102,14 @@ def processor_kind(cls: type) -> ProcessorKind | None:
     return next((kinds[base.__name__] for base in cls.__mro__ if base.__name__ in kinds), None)
 
 
+def pipeline_time(processor: "FrameProcessor") -> int:
+    """The current time on the clock that stamps frames, or 0 before setup."""
+    try:
+        return processor.get_clock().get_time()
+    except Exception:  # Pipecat raises a bare Exception without a clock.
+        return 0
+
+
 def settings_from_processor(processor: Any) -> Any:
     """Prefer the public settings view; Pipecat 1.3 has only the legacy store."""
     settings = getattr(processor, "settings", None)

@@ -9,10 +9,10 @@ from .session import AudioSessionRecorder
 class SessionClock:
     """Milliseconds on the session audio timeline.
 
-    Frameworks stamp events with their own monotonic clock. The first stamped
-    event fixes the offset between that clock and the session timeline. While
-    an event is handled, "now" is pinned to its stamp, so every operation the
-    event opens or closes shares one instant. Outside events, "now" is live.
+    Frameworks stamp events with their own monotonic clock and may deliver them
+    later, so ``sync`` lines the clocks up from a current reading, not a stamp.
+    While an event is handled, "now" is pinned to its stamp, so every operation
+    the event opens or closes shares one instant. Outside events, "now" is live.
 
     Events nest: a nested event restores the outer instant on exit. A clock
     tracks one event at a time, so it must not be shared by concurrent tasks;
@@ -24,11 +24,19 @@ class SessionClock:
         self._offset_ns: int | None = None
         self._event_ns: int | None = None
 
+    def sync(self, framework_now_ns: int) -> None:
+        """Line up the framework's clock with the session, given its current time.
+
+        Only the first running reading counts; a clock reads 0 before it starts.
+        """
+        if self._offset_ns is None and framework_now_ns > 0:
+            self._offset_ns = self._recorder.elapsed_ns() - framework_now_ns
+
     @contextmanager
     def event(self, timestamp_ns: int) -> Iterator[None]:
-        if self._offset_ns is None:
-            self._offset_ns = self._recorder.elapsed_ns() - timestamp_ns
-        outer, self._event_ns = self._event_ns, max(0, timestamp_ns + self._offset_ns)
+        # Before sync, a stamp has no place on the timeline: use handling time.
+        event_ns = self._recorder.elapsed_ns() if self._offset_ns is None else timestamp_ns + self._offset_ns
+        outer, self._event_ns = self._event_ns, max(0, event_ns)
         try:
             yield
         finally:
