@@ -319,7 +319,8 @@ async def test_stt_node_borrowed_from_another_session_keeps_privacy(memory_logge
 
 
 @pytest.mark.asyncio
-async def test_replaced_vad_keeps_privacy(memory_logger, vcr):
+@pytest.mark.parametrize("restricted", [True, False])
+async def test_replaced_vad_keeps_privacy(memory_logger, vcr, restricted):
     from livekit.agents import Agent, AgentSession
     from livekit.plugins import openai, silero
 
@@ -340,17 +341,22 @@ async def test_replaced_vad_keeps_privacy(memory_logger, vcr):
         agent = Agent(instructions="Listen to the caller.", stt=stt)
         session.on("user_state_changed", user_state)
         session.on("user_input_transcribed", lambda event: event.is_final and heard.set_result(event.transcript))
-        await session.start(agent, record={"redaction": True})
+        await session.start(agent, record={"redaction": True} if restricted else False)
         agent.update_options(vad=silero.VAD.load())
         with vcr.use_cassette("test_livekit_agents_e2e_parenting_under_custom_span.yaml"):
             await speak(session, heard)
             assert await asyncio.wait_for(asyncio.gather(*moderations), 15) == ["Hello there."]
 
-    assert "Hello there." not in json.dumps(memory_logger.pop())
+    rows = memory_logger.pop()
+    assert ("Hello there." in json.dumps(rows)) == (not restricted)
+    assert [row["input"][0]["content"] for row in named(rows, "Chat Completion")] == (
+        [] if restricted else ["Hello there."]
+    )
 
 
 @pytest.mark.asyncio
-async def test_committed_partial_transcript_keeps_privacy(memory_logger, vcr, vcr_cassette_dir):
+@pytest.mark.parametrize("restricted", [True, False])
+async def test_committed_partial_transcript_keeps_privacy(memory_logger, vcr, vcr_cassette_dir, restricted):
     import wave
     from pathlib import Path
 
@@ -383,7 +389,9 @@ async def test_committed_partial_transcript_keeps_privacy(memory_logger, vcr, vc
             AgentSession(stt=stt, turn_detection="manual") as session,
         ):
             session.on("user_input_transcribed", transcribed)
-            await session.start(Agent(instructions="Listen to the caller."), record={"redaction": True})
+            await session.start(
+                Agent(instructions="Listen to the caller."), record={"redaction": True} if restricted else False
+            )
             with wave.open(str(Path(__file__).parents[2] / "fixtures/test_speech.wav"), "rb") as speech:
                 rate, channels = speech.getframerate(), speech.getnchannels()
                 pcm = bytes(rate * channels) + speech.readframes(speech.getnframes()) + bytes(rate * channels * 4)
@@ -397,7 +405,9 @@ async def test_committed_partial_transcript_keeps_privacy(memory_logger, vcr, vc
                 (transcript,) = await asyncio.wait_for(asyncio.gather(*moderations), 15)
 
     assert transcript
-    assert not named(memory_logger.pop(), "Chat Completion")
+    assert [row["input"][0]["content"] for row in named(memory_logger.pop(), "Chat Completion")] == (
+        [] if restricted else [transcript]
+    )
 
 
 @pytest.mark.asyncio
