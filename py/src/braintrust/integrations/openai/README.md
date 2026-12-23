@@ -63,7 +63,9 @@ Audio is off by default. Each direction has its own setting, and transcripts are
 | `BRAINTRUST_CAPTURE_USER_AUDIO_ATTACHMENTS=true` | Audio your application sends to OpenAI | Left |
 | `BRAINTRUST_CAPTURE_AGENT_AUDIO_ATTACHMENTS=true` | Audio OpenAI sends back | Right |
 
-Set them before you connect, and install the encoder with `pip install "braintrust[audio]"`. Without it, the recording is uploaded as uncompressed PCM. The extra installs the encoder on Python 3.12 or later.
+Set them before you call `auto_instrument()`, `setup_openai()` or `wrap_openai()`, so that the encoder loads then and not during a call. If you set them later, the first recorded call loads it when it connects, which can pause your application.
+
+Install the encoder with `pip install "braintrust[audio]"`. Without it, the recording is uploaded as uncompressed PCM. The extra installs the encoder on Python 3.12 or later.
 
 Each `openai.live` span gets one recording with both directions, so you can hear who spoke over whom. With one setting on, the recording is mono and holds that direction only. It is uploaded in 60-second parts during the call, and works for PCM and for G.711 telephone audio.
 

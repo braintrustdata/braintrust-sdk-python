@@ -988,6 +988,12 @@ class _TracedAsyncConnectionManager(_TracedManager):
         return await self.__wrapped__.__aexit__(*args, **kwargs)
 
 
+def prepare_audio() -> None:
+    """Get ready to record calls, if the current settings ask for it."""
+    user, agent = _resolve_audio_attachment_options()
+    ConnectionAudio.prepare(user=user, agent=agent)
+
+
 def _live_connect_wrapper(wrapped, instance, args, kwargs):
     manager = wrapped(*args, **kwargs)
     try:

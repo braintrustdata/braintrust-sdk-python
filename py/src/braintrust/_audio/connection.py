@@ -10,6 +10,7 @@ process that exits normally finishes its recordings and waits for them instead.
 import asyncio
 import atexit
 import contextlib
+import functools
 import logging
 import os
 import threading
@@ -20,7 +21,8 @@ from typing import Any
 
 from braintrust.logger import NOOP_SPAN, Span
 
-from .config import AudioRecordingOptions
+from .codec import create_stack
+from .config import AudioEncoding, AudioRecordingOptions
 from .schema import SCHEMA_VERSION
 from .session import AudioSessionRecorder
 from .worker import background_loop
@@ -82,6 +84,16 @@ def connection_metadata() -> dict[str, Any]:
     return {"audio.schema.version": SCHEMA_VERSION, "audio.timeline": {"origin_unix_ms": time.time_ns() // 1_000_000}}
 
 
+@functools.cache
+def _load_encoder() -> None:
+    # Tried once per process, because an application may wrap a client for every request.
+    try:
+        create_stack(AudioEncoding())
+    except Exception:
+        # The first recording tries again, and warns that it stores raw PCM.
+        _log.debug("Could not load the audio encoder during setup", exc_info=True)
+
+
 class ConnectionAudio:
     """One connection's recording. ``start()`` it once the connection is open."""
 
@@ -95,6 +107,16 @@ class ConnectionAudio:
         self._lock = threading.Lock()
         self._finished: Future[None] | None = None
         self._failed = False
+
+    @staticmethod
+    def prepare(*, user: bool, agent: bool) -> None:
+        """Load the encoder if either direction will be recorded. Call it when setting up tracing.
+
+        The first load in a process can take seconds and holds the GIL, so during a
+        call it would stop the application, even from another thread.
+        """
+        if user or agent:
+            _load_encoder()
 
     @classmethod
     def start(cls, span: Span, *, user: bool, agent: bool) -> "ConnectionAudio | None":

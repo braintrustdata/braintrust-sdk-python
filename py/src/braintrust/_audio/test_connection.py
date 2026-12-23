@@ -71,6 +71,29 @@ def test_input_shape():
     assert connection_input(MESSAGES, audio=True) == {"messages": MESSAGES}
 
 
+@pytest.fixture
+def encoder_loads(monkeypatch):
+    """Attempts to load the encoder, which all fail."""
+    attempts = []
+
+    def fail(config):
+        attempts.append(config)
+        raise OSError("libavcodec could not be loaded")
+
+    monkeypatch.setattr(module, "create_stack", fail)
+    module._load_encoder.cache_clear()
+    yield attempts
+    module._load_encoder.cache_clear()
+
+
+@pytest.mark.parametrize("user, agent, attempts", [(False, False, 0), (True, False, 1), (False, True, 1)])
+def test_prepare_tries_to_load_the_encoder_once_if_recording(encoder_loads, caplog, user, agent, attempts):
+    # An application may wrap a client for every request, and a failed import isn't remembered by Python.
+    for _ in range(3):
+        ConnectionAudio.prepare(user=user, agent=agent)
+    assert len(encoder_loads) == attempts and not warnings(caplog)
+
+
 def test_nothing_to_record_never_builds_a_recorder(memory, monkeypatch):
     built = []
     monkeypatch.setattr(module, "AudioSessionRecorder", lambda *args, **kwargs: built.append(args))

@@ -6,7 +6,7 @@ from typing import Any
 from braintrust.integrations.base import CompositeFunctionWrapperPatcher, FunctionWrapperPatcher
 from wrapt import BoundFunctionWrapper, FunctionWrapper
 
-from ._live import _live_connect_wrapper
+from ._live import _live_connect_wrapper, prepare_audio
 from .tracing import (
     _agents_session_create_wrapper,
     _audio_speech_create_wrapper,
@@ -596,4 +596,5 @@ def wrap_openai(client: Any) -> Any:
     """
     for attr_path, patcher in _WRAP_TARGETS:
         _wrap_resource(client, attr_path, patcher)
+    prepare_audio()
     return client

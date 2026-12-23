@@ -1455,5 +1455,98 @@ def test_without_a_logger_nothing_is_recorded(monkeypatch):
     assert call.types == ["error"]
 
 
+# Stand-ins for PyAV, which this session doesn't have, and which can't otherwise be slow or broken on demand.
+SLOW_ENCODER = """
+import time
+print("encoder loading", flush=True)
+time.sleep(0.5)
+print("encoder loaded", flush=True)
+
+class codec:
+    Codec = staticmethod(lambda name, mode: None)
+"""
+BROKEN_ENCODERS = {
+    "missing": "raise ModuleNotFoundError(\"No module named 'av'\")",
+    "broken": "raise OSError('libavcodec could not be loaded')",
+}
+SETUPS = {
+    "setup_openai": "assert setup_openai(project_name='encoder', project_id='project')",
+    "auto_instrument": "assert auto_instrument()['openai']",
+    "wrap_openai": "wrap_openai(client)",
+}
+
+
+def record_call(tmp_path, encoder, setup, *, settings=None, before_connecting=""):
+    """Set up tracing in a new process, then make a call that receives a second of audio."""
+    (tmp_path / "av.py").write_text(encoder)
+    code = f"""
+        import logging, os, sys
+        import openai
+        from braintrust import auto_instrument, init_logger, wrap_openai
+        from braintrust.integrations.openai import _live, setup_openai
+        from braintrust.integrations.openai._test_live_sessions import Refused, Tape, serving
+
+        sys.path.insert(0, {str(tmp_path)!r})
+        logging.basicConfig(level=logging.WARNING, stream=sys.stdout, format="%(message)s")
+        init_logger(project="encoder", project_id="project")
+        with serving(Tape(Refused())) as tape:
+            client = openai.OpenAI(api_key="test-key", base_url=tape.base_url)
+            {SETUPS[setup]}
+            print("set up", flush=True)
+            {before_connecting}
+            with client.live.connect() as connection:
+                connection.session.start(session=Refused().session)
+                connection.recv()
+                print("connected", flush=True)
+                (trace,) = _live._closer.traces
+                if trace._session.audio:
+                    trace._session.audio.received(bytes(48000), 24000)
+                del trace
+    """
+    with braintrust_api() as api:
+        result = run_in_subprocess(code, env={**api.env, **(settings or {})})
+    assert result.returncode == 0, result.stderr
+    return result.stdout.splitlines(), api
+
+
+@pytest.mark.parametrize(
+    "setup, setting", [("setup_openai", USER_AUDIO), ("auto_instrument", AGENT_AUDIO), ("wrap_openai", USER_AUDIO)]
+)
+def test_encoder_is_loaded_during_setup(tmp_path, setup, setting):
+    """Loading it can take seconds and holds the GIL, so during a call it would stop the whole application."""
+    output, _ = record_call(tmp_path, SLOW_ENCODER, setup, settings={setting: "true"})
+    assert output[:4] == ["encoder loading", "encoder loaded", "set up", "connected"]
+
+
+@pytest.mark.parametrize("setup", SETUPS)
+def test_encoder_is_never_loaded_without_recording(tmp_path, setup):
+    output, api = record_call(tmp_path, SLOW_ENCODER, setup)
+    assert output == ["set up", "connected"] and not api.files
+
+
+def test_recording_turned_on_after_setup_loads_the_encoder_when_connecting(tmp_path):
+    turn_on = f"os.environ[{AGENT_AUDIO!r}] = 'true'"
+    output, _ = record_call(tmp_path, SLOW_ENCODER, "setup_openai", before_connecting=turn_on)
+    assert output[:4] == ["set up", "encoder loading", "encoder loaded", "connected"]
+
+
+@pytest.mark.parametrize(
+    "setup, encoder",
+    [
+        ("setup_openai", "missing"),
+        ("setup_openai", "broken"),
+        ("auto_instrument", "broken"),
+        ("wrap_openai", "broken"),
+    ],
+)
+def test_setup_and_calls_work_without_an_encoder(tmp_path, setup, encoder):
+    output, api = record_call(tmp_path, BROKEN_ENCODERS[encoder], setup, settings=AUDIO_ON)
+    # As before, the first recording says that it stores raw PCM. Setup says nothing, since a call may never come.
+    first, warning, *rest = output
+    assert (first, rest) == ("set up", ["connected"]) and "PyAV" in warning
+    assert len(api.files) == 1
+    assert list(merged(api.rows, "openai.live").input["audio"]) == ["part-0"]
+
+
 def test_setup_openai():
     verify_autoinstrument_script("test_auto_openai_live.py", timeout=60)
