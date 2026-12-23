@@ -937,6 +937,142 @@ def test_dropped_connection_keeps_partial_function_arguments(memory_logger):
     assert response["metadata"]["contrib.openai.incomplete"] is True
 
 
+@pytest.mark.parametrize("last, ran", [("in_progress", False), ("searching", True)])
+def test_web_search_gets_a_span_once_it_is_searching(memory_logger, last, ran):
+    drop = lambda message: message.get("event", {}).get("type") == f"response.web_search_call.{last}"
+    with serving(Tape(Hosted(), drop_when=drop)) as tape, pytest.raises(DROPPED):
+        Call(Hosted()).run(sync_client(tape).live.connect())
+    rows = memory_logger.pop()
+    assert only(rows, "openai.live.response")["output"][-1]["type"] == "web_search_call"
+    searches = named(rows, "web_search_call")
+    assert len(searches) == ran
+    assert all(search["metadata"]["contrib.openai.incomplete"] is True for search in searches)
+
+
+def backend_response(*events):
+    """Trace backend events that no recording has, in the order OpenAI's Responses API sends them.
+
+    A recording would need a remote MCP server, or a tool that stops halfway.
+    """
+    trace = _live._LiveTrace()
+    trace.open()
+    created = {"type": "response.created", "response": {"id": "resp_1", "status": "in_progress"}}
+    for event in (created, *events):
+        trace.received(json.dumps({"type": "response.event", "delegation_id": "delegation_1", "event": event}))
+    return trace
+
+
+def tool_events(kind, *phases):
+    """An item is added, reported in progress, written, and only then run."""
+    empty = {
+        "file_search_call": {"queries": [], "results": None},
+        "code_interpreter_call": {"code": "", "container_id": "container_1", "outputs": []},
+        "mcp_call": {**MCP, "arguments": "", "output": None, "error": None},
+    }
+    item = {"id": "item_1", "type": kind, **empty.get(kind, {})}
+    text = {"mcp_call": "mcp_call_arguments", "code_interpreter_call": "code_interpreter_call_code"}.get(kind)
+    return [
+        {"type": "response.output_item.added", "output_index": 0, "item": {**item, "status": "in_progress"}},
+        {"type": f"response.{kind}.in_progress", "output_index": 0, "item_id": "item_1"},
+        *(
+            [{"type": f"response.{text}.delta", "output_index": 0, "item_id": "item_1", "delta": '{"a'}]
+            if text
+            else []
+        ),
+        *({"type": f"response.{kind}.{phase}", "output_index": 0, "item_id": "item_1"} for phase in phases),
+    ]
+
+
+MCP = {"server_label": "orders", "name": "lookup"}
+HOSTED_TOOLS = {
+    # The first phase that shows the tool running, and how its finished item looks.
+    "web_search_call": ("searching", {"action": {"type": "search", "query": "holidays"}}),
+    "file_search_call": ("searching", {"queries": ["holidays"]}),
+    "code_interpreter_call": ("interpreting", {"code": "1 + 1", "container_id": "container_1"}),
+    "image_generation_call": ("generating", {}),
+    "mcp_call": ("completed", {**MCP, "arguments": "{}", "output": "Friday"}),
+}
+
+
+def tool_spans(memory_logger):
+    return [row for row in memory_logger.pop() if row["span_attributes"]["type"] == "tool"]
+
+
+@pytest.mark.parametrize("ending", ["dropped", "incomplete"])
+@pytest.mark.parametrize("kind", HOSTED_TOOLS)
+def test_hosted_tool_that_never_ran_has_no_span(memory_logger, kind, ending):
+    events = tool_events(kind)
+    if ending == "incomplete":
+        stopped = {**events[0]["item"], "status": "incomplete"}
+        snapshot = {"id": "resp_1", "status": "incomplete"}
+        events += [
+            {"type": "response.output_item.done", "output_index": 0, "item": stopped},
+            {"type": "response.incomplete", "response": snapshot},
+        ]
+    backend_response(*events).end()
+    rows = memory_logger.pop()
+    assert not [row for row in rows if row["span_attributes"]["type"] == "tool"]
+    (item,) = only(rows, "openai.live.response")["output"]
+    assert item["type"] == kind
+    if ending == "dropped":
+        # What OpenAI had written so far is kept with the response.
+        written = {"mcp_call": "arguments", "code_interpreter_call": "code"}.get(kind)
+        assert item.get(written) == ('{"a' if written else None) and "content" not in item
+
+
+@pytest.mark.parametrize("kind", [kind for kind in HOSTED_TOOLS if kind != "mcp_call"])
+def test_hosted_tool_dropped_while_running_has_an_incomplete_span(memory_logger, kind):
+    phase, _ = HOSTED_TOOLS[kind]
+    backend_response(*tool_events(kind, phase)).end()
+    (span,) = tool_spans(memory_logger)
+    assert span["metadata"]["tool_type"] == kind and span["metadata"]["contrib.openai.incomplete"] is True
+
+
+@pytest.mark.parametrize("ending", ["dropped", "incomplete"])
+@pytest.mark.parametrize("reported", [False, True])
+@pytest.mark.parametrize("arguments", ["", '{"order": "DMO', '{"order": "DMO1042"}'])
+def test_mcp_call_without_a_result_needs_complete_arguments(memory_logger, arguments, reported, ending):
+    """OpenAI also reports a call in progress when it was cancelled before its arguments were complete."""
+    added, in_progress, delta = tool_events("mcp_call")
+    events = [added, *([in_progress] if reported else []), {**delta, "delta": arguments}]
+    if ending == "incomplete":
+        item = {**added["item"], "arguments": arguments, "status": "incomplete"}
+        events.append({"type": "response.output_item.done", "output_index": 0, "item": item})
+    backend_response(*events).end()
+    rows = memory_logger.pop()
+    assert only(rows, "openai.live.response")["output"][0]["arguments"] == arguments
+    spans = [row for row in rows if row["span_attributes"]["type"] == "tool"]
+    assert len(spans) == (reported and arguments.endswith("}"))
+    for span in spans:
+        assert span["input"] == {"order": "DMO1042"} and span["metadata"]["contrib.openai.incomplete"] is True
+
+
+@pytest.mark.parametrize(
+    "kind, outcome",
+    [
+        *((kind, {**item, "status": "completed"}) for kind, (_, item) in HOSTED_TOOLS.items()),
+        # Older MCP items have no status.
+        ("mcp_call", {**MCP, "arguments": "{}", "output": ""}),
+        ("mcp_call", {**MCP, "arguments": "{}", "error": {"type": "http_error", "code": 500, "message": "Broken"}}),
+        ("web_search_call", {"status": "failed"}),
+    ],
+)
+def test_finished_hosted_tool_has_a_span(memory_logger, kind, outcome):
+    # No phase events, so the item itself has to show that the tool ran.
+    item = {"id": "item_1", "type": kind, **outcome}
+    backend_response({"type": "response.output_item.done", "output_index": 0, "item": item}).end()
+    (span,) = tool_spans(memory_logger)
+    assert "contrib.openai.incomplete" not in span["metadata"]
+    assert ("error" in span) == ("error" in outcome)
+
+
+def test_computer_call_has_no_tool_span(memory_logger):
+    """The application runs it, like a function call."""
+    item = {"id": "item_1", "type": "computer_call", "status": "completed", "action": {"type": "screenshot"}}
+    backend_response({"type": "response.output_item.done", "output_index": 0, "item": item}).end()
+    assert not tool_spans(memory_logger)
+
+
 def test_unconfirmed_usage(memory_logger):
     drop = lambda message: message["type"] == "session.usage.updated"
     call = Call(Hosted())

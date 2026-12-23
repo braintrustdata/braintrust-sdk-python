@@ -87,11 +87,17 @@ _ITEM_TEXT_EVENTS = {
     "response.output_text.delta",
     "response.function_call_arguments.delta",
     "response.mcp_call_arguments.delta",
+    "response.code_interpreter_call_code.delta",
 }
+# Events that show OpenAI running a tool, such as ``response.web_search_call.searching``.
+# It reports ``in_progress`` when it starts writing the call, and an MCP call has
+# nothing later until its result, so ``_log_tool()`` also checks its arguments.
+_TOOL_RUNNING_EVENT = re.compile(r"response\.(mcp_call\.\w+|\w+_call\.(?!in_progress)\w+)")
+_TOOL_RESULT_KEYS = ("output", "outputs", "result", "results", "error")
 _CONTEXT_ACKNOWLEDGEMENTS = {f"session.{kind}.appended" for kind in _CONTEXT_EVENTS.values()}
 _TERMINAL_RESPONSE_STATUSES = {"completed", "failed", "incomplete", "cancelled"}
-# The application runs function calls, so their execution isn't ours to observe.
-_HOSTED_TOOL_ITEMS = _RESPONSE_TOOL_ITEM_INPUT_KEYS.keys() - {"function_call"}
+# The application runs function and computer calls, so their execution isn't ours to observe.
+_HOSTED_TOOL_ITEMS = _RESPONSE_TOOL_ITEM_INPUT_KEYS.keys() - {"function_call", "computer_call"}
 
 # Audio and other binary data as base64, on one line or wrapped. Line breaks can
 # also be escaped, in JSON text. A provider error can quote a rejected event.
@@ -210,6 +216,8 @@ class _Response:
     items: dict[Any, dict[str, Any]] = field(default_factory=dict)
     # When each unfinished output item started, and the text received for it.
     pending: dict[Any, tuple[float, list[str]]] = field(default_factory=dict)
+    # Output items with a ``_TOOL_RUNNING_EVENT``.
+    running: set[Any] = field(default_factory=set)
     first_content: bool = False
     ended: bool = False
 
@@ -422,6 +430,8 @@ class _Session:
             pending = response.pending.get(event.get("output_index"))
             if pending is not None:
                 pending[1].append(event.get("delta") or "")
+        elif _TOOL_RUNNING_EVENT.fullmatch(kind):
+            response.running.add(event.get("output_index"))
         elif kind == "response.output_item.done":
             self._item_done(response, event)
         elif snapshot.get("status") in _TERMINAL_RESPONSE_STATUSES:
@@ -469,8 +479,7 @@ class _Session:
         index = event.get("output_index")
         started, _ = response.pending.pop(index, (time.time(), []))
         item = response.items[index] = self._materialize_item(event.get("item") or {}, index)
-        if item.get("type") in _HOSTED_TOOL_ITEMS:
-            self._log_tool(response, item, started)
+        self._log_tool(response, index, started)
 
     @staticmethod
     def _materialize_item(item: dict[str, Any], index: Any) -> dict[str, Any]:
@@ -482,9 +491,22 @@ class _Session:
         return item if resolved is None else {**item, "result": resolved.attachment}
 
     @staticmethod
-    def _log_tool(response: _Response, item: dict[str, Any], started: float, *, incomplete: bool = False) -> None:
+    def _log_tool(response: _Response, index: Any, started: float) -> None:
+        """Log a hosted tool, unless nothing shows that it ran. OpenAI can stop while still writing the call."""
+        item = response.items[index]
+        # An unused code interpreter has an empty list, and an MCP tool can return an empty string.
+        has_result = any(item.get(key) not in (None, []) for key in _TOOL_RESULT_KEYS)
+        finished = has_result or item.get("status") in ("completed", "failed")
+        if item.get("type") == "mcp_call":
+            # A cancelled call can be reported in progress with its arguments cut off.
+            written = isinstance(_response_tool_span_input(item), dict)
+            ran = has_result or (index in response.running and written)
+        else:
+            ran = finished or index in response.running
+        if item.get("type") not in _HOSTED_TOOL_ITEMS or not ran:
+            return
         metadata = _response_tool_span_metadata(item) or {}
-        if incomplete:
+        if not finished:
             metadata[_INCOMPLETE] = True
         span = response.span.start_span(
             name=_response_tool_span_name(item),
@@ -510,12 +532,12 @@ class _Session:
         try:
             for index, (started, text) in response.pending.items():
                 item = response.items[index]
-                if text and "arguments" in _RESPONSE_TOOL_ITEM_INPUT_KEYS.get(item.get("type"), ()):
-                    item["arguments"] = "".join(text)
+                keys = _RESPONSE_TOOL_ITEM_INPUT_KEYS.get(item.get("type"), ())
+                if text and keys:
+                    item["code" if "code" in keys else "arguments"] = "".join(text)
                 elif text:
                     item["content"] = [{"type": "output_text", "text": "".join(text)}]
-                if item.get("type") in _HOSTED_TOOL_ITEMS:
-                    self._log_tool(response, item, started, incomplete=True)
+                self._log_tool(response, index, started)
             metadata: dict[str, Any] = {_INCOMPLETE: True}
             if snapshot is not None:
                 metadata = {
