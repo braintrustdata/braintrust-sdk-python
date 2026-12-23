@@ -134,6 +134,7 @@ class Session:
         self.audio.source("session-input")
         self.audio.source("agent-output")
         self.tap = None
+        self.warned = False
         self.input_end: Fraction | None = None
         self.user = None
         self.user_started = None
@@ -194,6 +195,17 @@ class Session:
 
     def audio_allowed(self):
         return self.privacy.allows_content() and all(opted_in(d) for d in self.directions)
+
+    @contextlib.contextmanager
+    def contained(self):
+        """Keep a failure to observe playback away from the application's playback."""
+        try:
+            yield
+        except Exception as error:
+            if not self.warned:
+                self.warned = True
+                # The message could quote the conversation.
+                logging.getLogger("braintrust").warning("Unable to observe LiveKit playback: %s", type(error).__name__)
 
     def capture_output(self):
         return not self.closed and "AGENT" in self.directions and self.permits() and opted_in("AGENT")
