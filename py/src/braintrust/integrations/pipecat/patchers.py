@@ -537,16 +537,17 @@ def traced_assistant_stopped(processor: Any, _message: Any, *_args: Any) -> None
         return
     observer, response_id = binding
     try:
-        timestamp = processor.get_clock().get_time()
+        read_clock = processor.get_clock().get_time
+        timestamp = read_clock()
 
         def complete():
             session = observer._session
             turn = observer._response_turns.get(response_id)
             if session is not None and turn is not None and hasattr(turn, "stop_turn"):
-                with session.clock.event(timestamp):
+                with session.clock.event(timestamp, read_clock):
                     turn.stop_turn(session.clock)
             elif session is not None and turn is not None and session.agent._turn is turn:
-                with session.clock.event(timestamp):
+                with session.clock.event(timestamp, read_clock):
                     session.agent.request_completion()
 
         # Native callbacks can precede queued response observations. Preserve

@@ -264,7 +264,26 @@ def _openai_tts():
     )
 
 
-async def _run_text_pipeline(processors, steps, *, until="LLMFullResponseEndFrame"):
+def _late_first_observation():
+    """An application observer that holds the event loop on the first frame.
+
+    Pipecat stamps a frame when it is pushed and queues it for observers. This
+    one runs before Braintrust's, so that first stamp is old when it is traced,
+    as when another call's setup or a Windows clock tick lands in between.
+    """
+
+    class LateFirstObservation(_import("pipecat.observers.base_observer.BaseObserver")):
+        held = False
+
+        async def on_push_frame(self, data):
+            if not self.held:
+                self.held = True
+                time.sleep(0.25)
+
+    return LateFirstObservation()
+
+
+async def _run_text_pipeline(processors, steps, *, until="LLMFullResponseEndFrame", **worker_options):
     """Run each step in turn, waiting for ``until`` to reach the sink.
 
     A step is a context to submit, or a callable run once the previous step
@@ -276,6 +295,7 @@ async def _run_text_pipeline(processors, steps, *, until="LLMFullResponseEndFram
     worker = _make_worker(
         Pipeline(processors),
         params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
+        **worker_options,
     )
     boundary = getattr(frames, until)
     worker.set_reached_downstream_filter((boundary,))
@@ -905,7 +925,18 @@ async def test_responses_without_assistant_aggregator_remain_under_session(memor
     first = LLMContext(messages=[{"role": "user", "content": "Reply with exactly: One."}])
     second = LLMContext(messages=[{"role": "user", "content": "Reply with exactly: Two."}])
     _instrument()
-    await _run_text_pipeline([_openai_llm()], [first, second])
+    from braintrust.integrations.pipecat.tracing.observer import BraintrustPipecatObserver
+
+    observer = BraintrustPipecatObserver(capture_audio_attachments=False)
+    reached_sink = []
+
+    def after_first_response():
+        reached_sink.append(observer._session.clock.wall())
+        return [_frames().LLMContextFrame(second)]
+
+    await _run_text_pipeline(
+        [_openai_llm()], [first, after_first_response], observers=[_late_first_observation(), observer]
+    )
 
     logs = memory_logger.pop()
     assert not _spans_named(logs, "agent_turn")
@@ -916,6 +947,8 @@ async def test_responses_without_assistant_aggregator_remain_under_session(memor
         assert "turn.id" not in response["metadata"]
         assert "turn.reply_to" not in response["metadata"]
     assert [row["output"][0]["content"].strip() for row in responses] == ["One.", "Two."]
+    # The late first observation must not date later frames after they happened.
+    assert responses[0]["metrics"]["end"] <= reached_sink[0] <= responses[1]["metrics"]["start"]
     _assert_all_ended(logs)
 
 
@@ -1350,7 +1383,11 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, requ
         # Live's proposed turn frames also reach the universal user controller.
         # Those callbacks must not create a second, cascade-owned user turn.
         aggregators = LLMContextAggregatorPair(context)
-        worker = _make_worker(Pipeline([aggregators.user(), service, aggregators.assistant()]))
+        # A late first observation must not move frame-timed spans, such as the
+        # tool, past work timed from Live events, such as its response.
+        worker = _make_worker(
+            Pipeline([aggregators.user(), service, aggregators.assistant()]), observers=[_late_first_observation()]
+        )
         runner = WorkerRunner(handle_sigint=False)
         await runner.add_workers(worker)
         running = asyncio.create_task(runner.run())
@@ -3632,7 +3669,7 @@ async def test_eou_queued_observations_keep_turn_ownership(memory_logger, tracke
         await worker.start()
     source, destination = Identity(), Identity()
     session = tracker_observer._start_session()
-    with session.clock.event(time.monotonic_ns()):
+    with session.clock.event(time.monotonic_ns(), time.monotonic_ns):
         pass
 
     async def push(frame):
