@@ -657,3 +657,122 @@ def test_parse_eval_body_rejects_invalid_max_concurrency(max_concurrency):
 
     with pytest.raises(ValidationError, match="max_concurrency must be a number greater than or equal to 1"):
         parse_eval_body({"name": "eval", "max_concurrency": max_concurrency})
+
+
+@pytest.mark.parametrize("is_async", [False, True])
+@pytest.mark.parametrize("result_kind", ["dataclass", "dict"])
+def test_eval_supports_one_arg_task_and_bt_dumps_result(api_key, org_name, monkeypatch, is_async, result_kind):
+    """Devserver POST /eval supports 1-arg tasks and non-stdlib-JSON results via bt_dumps."""
+    if not has_devserver_installed():
+        pytest.skip("Devserver dependencies not installed (requires .[cli])")
+
+    from dataclasses import dataclass
+
+    from braintrust import Evaluator
+    from braintrust.devserver import server as devserver_module
+    from braintrust.devserver.server import create_app
+    from braintrust.logger import BraintrustState
+    from starlette.testclient import TestClient
+
+    @dataclass
+    class TaskOutput:
+        answer: str
+        nan_value: float
+        inf_value: float
+        mixed_keys: dict[Any, Any]
+
+    def make_result(input: str) -> Any:
+        if result_kind == "dataclass":
+            return TaskOutput(
+                answer=f"echo:{input}",
+                nan_value=float("nan"),
+                inf_value=float("inf"),
+                mixed_keys={1: "a", "b": 2},
+            )
+        return {
+            "answer": f"echo:{input}",
+            "nan_value": float("nan"),
+            "inf_value": float("inf"),
+            "mixed_keys": {1: "a", "b": 2},
+        }
+
+    if is_async:
+
+        async def one_arg_task(input: str) -> Any:
+            return make_result(input)
+    else:
+
+        def one_arg_task(input: str) -> Any:
+            return make_result(input)
+
+    evaluator = Evaluator(
+        project_name="test-one-arg-task",
+        eval_name="one-arg-task-eval",
+        data=lambda: [{"input": "ping", "expected": "pong"}],
+        task=one_arg_task,
+        scores=[],
+        experiment_name=None,
+        metadata=None,
+    )
+
+    progress_events: list[dict[str, Any]] = []
+    task_results: list[Any] = []
+
+    async def fake_cached_login(**_kwargs):
+        return BraintrustState()
+
+    class FakeHooks:
+        parameters: dict[str, Any] = {}
+
+        def report_progress(self, event: dict[str, Any]) -> None:
+            progress_events.append(event)
+
+    class FakeSummary:
+        def as_dict(self):
+            return {"experiment_name": evaluator.eval_name, "project_name": "", "scores": {}}
+
+    class FakeResult:
+        summary = FakeSummary()
+
+    async def fake_eval_async(*, task, **_kwargs):
+        task_results.append(await task("ping", FakeHooks()))
+        return FakeResult()
+
+    monkeypatch.setattr(devserver_module, "cached_login", fake_cached_login)
+    monkeypatch.setattr(devserver_module, "EvalAsync", fake_eval_async)
+
+    response = TestClient(create_app([evaluator])).post(
+        "/eval",
+        headers={
+            "x-bt-auth-token": api_key,
+            "x-bt-org-name": org_name,
+            "Content-Type": "application/json",
+        },
+        json={
+            "name": "one-arg-task-eval",
+            "stream": False,
+            "data": [{"input": "ping", "expected": "pong"}],
+        },
+    )
+
+    assert response.status_code == 200
+    assert len(task_results) == 1
+    if result_kind == "dataclass":
+        assert isinstance(task_results[0], TaskOutput)
+        assert task_results[0].answer == "echo:ping"
+        assert task_results[0].nan_value != task_results[0].nan_value  # NaN
+        assert task_results[0].inf_value == float("inf")
+        assert task_results[0].mixed_keys == {1: "a", "b": 2}
+    else:
+        assert isinstance(task_results[0], dict)
+        assert task_results[0]["answer"] == "echo:ping"
+        assert task_results[0]["nan_value"] != task_results[0]["nan_value"]  # NaN
+        assert task_results[0]["inf_value"] == float("inf")
+        assert task_results[0]["mixed_keys"] == {1: "a", "b": 2}
+    assert len(progress_events) == 1
+    assert json.loads(progress_events[0]["data"]) == {
+        "answer": "echo:ping",
+        "nan_value": "NaN",
+        "inf_value": "Infinity",
+        "mixed_keys": {"1": "a", "b": 2},
+    }
