@@ -44,6 +44,8 @@ phone_call (task)
 | `openai.live.response` | `llm` | One backend response that OpenAI ran for the session: its output, token usage and service tier |
 | `web_search_call` and other hosted tools | `tool` | One tool that OpenAI ran for that response |
 
+For a remote MCP server, the recorded tool settings include only the scheme, host and port of its URL, and leave out `authorization` and `headers`.
+
 Voice seconds are only on `openai.live`, and backend tokens are only on `openai.live.response`, so the trace total counts each once. Usage appears on `openai.live` when the session ends.
 
 The SDK groups turns by pauses, because OpenAI does not report them: a turn ends when that speaker pauses for more than 800 ms. Slow speech, such as counting aloud, can therefore become several turns. The caller's turn and the agent's turn can overlap.

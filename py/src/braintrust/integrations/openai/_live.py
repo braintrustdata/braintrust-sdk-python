@@ -13,6 +13,7 @@ unchanged, and observation errors are logged instead of raised.
 
 import atexit
 import base64
+import contextlib
 import contextvars
 import functools
 import json
@@ -25,6 +26,7 @@ import time
 import weakref
 from dataclasses import dataclass, field
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 from braintrust._audio.connection import ConnectionAudio, connection_input, connection_metadata
 from braintrust._audio.g711 import decode_alaw, decode_ulaw
@@ -150,10 +152,24 @@ def _text_only(value: Any) -> Any:
     return {"type": _scrub(value.get("type")) if isinstance(value, dict) else type(value).__name__, "omitted": True}
 
 
+def _server(url: Any) -> str:
+    """Reduce a URL to its scheme, host and port. Any other part can hold a credential."""
+    with contextlib.suppress(ValueError):
+        parts = urlsplit(str(url))
+        # Reading the port also checks it.
+        if parts.scheme and parts.hostname and parts.port != 0:
+            return f"{parts.scheme}://{parts.netloc.rpartition('@')[2]}"
+    return "<omitted>"
+
+
 def _tools_metadata(tools: Any) -> list[Any]:
     # Remote MCP tools can carry credentials.
     return [
-        {key: value for key, value in tool.items() if key not in ("authorization", "headers")}
+        {
+            key: _server(value) if key == "server_url" and value is not None else value
+            for key, value in tool.items()
+            if key not in ("authorization", "headers")
+        }
         for tool in tools or ()
         if isinstance(tool, dict)
     ]

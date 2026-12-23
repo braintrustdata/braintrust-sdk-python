@@ -1073,6 +1073,59 @@ def test_computer_call_has_no_tool_span(memory_logger):
     assert not tool_spans(memory_logger)
 
 
+def test_mcp_credentials_are_left_out_of_tool_definitions(memory_logger):
+    def session(label):
+        tool = {
+            "type": "mcp",
+            "server_label": label,
+            "server_url": "https://user:SECRET@mcp.example.com:8443/SECRET/mcp?api_key=SECRET",
+            "authorization": "SECRET",
+            "headers": {"X-Key": "SECRET"},
+        }
+        return {"delegation": {"type": "responses", "responses": {"model": "gpt-6-luna", "tools": [tool]}}}
+
+    def respond(status, identifier):
+        # OpenAI repeats the tools in every response.
+        tools = session("response")["delegation"]["responses"]["tools"]
+        response = {"id": identifier, "status": status, "tools": tools}
+        event = {"type": f"response.{status}", "response": response}
+        trace.received(json.dumps({"type": "response.event", "delegation_id": "delegation_1", "event": event}))
+
+    trace = _live._LiveTrace()
+    trace.open()
+    trace.sending(({"type": "session.start", "session": session("requested")},), {})
+    respond("in_progress", "resp_1")
+    respond("completed", "resp_1")
+    for kind in ("started", "updated"):
+        trace.received(json.dumps({"type": f"session.{kind}", "session": {"id": "live_1", **session(kind)}}))
+        respond("in_progress", f"resp_{kind}")
+        respond("completed", f"resp_{kind}")
+    trace.end()
+
+    rows = memory_logger.pop()
+    assert "SECRET" not in json.dumps(rows)
+    assert [row["metadata"]["tools"] for row in named(rows, "openai.live.response")] == [
+        [{"type": "mcp", "server_label": label, "server_url": "https://mcp.example.com:8443"}]
+        for label in ("requested", "started", "updated")
+    ]
+
+
+@pytest.mark.parametrize(
+    "url, recorded",
+    [
+        ("https://user:PASS@host/mcp?api_key=SECRET", "https://host"),
+        ("https://host:8443/key/SECRET#SECRET", "https://host:8443"),
+        ("http://user:PASS@[::1]:8000/mcp", "http://[::1]:8000"),
+        ("https://mcp.example.com", "https://mcp.example.com"),
+        ("https://user:SECRET@host:port/mcp", "<omitted>"),
+        ("https://[SECRET", "<omitted>"),
+        ("user:SECRET@host/mcp", "<omitted>"),
+    ],
+)
+def test_mcp_server_url_keeps_only_the_server(url, recorded):
+    assert _live._tools_metadata([{"type": "mcp", "server_url": url}]) == [{"type": "mcp", "server_url": recorded}]
+
+
 def test_unconfirmed_usage(memory_logger):
     drop = lambda message: message["type"] == "session.usage.updated"
     call = Call(Hosted())
