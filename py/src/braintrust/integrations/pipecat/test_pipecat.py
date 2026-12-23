@@ -650,7 +650,7 @@ def test_setup_and_wrap_pipeline_worker_are_idempotent(memory_logger):
 def install_codec(tmp_path, monkeypatch):
     """Install a stand-in PyAV that is not loaded yet, so loading it shows in sys.modules.
 
-    This session has no PyAV, and only a stand-in can be missing or broken on demand.
+    Only a stand-in can be missing, broken, or not loaded yet on demand.
     """
     from .patchers import _DEFAULT_OBSERVER_OPTIONS
     from .tracing._common import can_record
@@ -673,13 +673,6 @@ def install_codec(tmp_path, monkeypatch):
 
 _WORKING_CODEC = "class codec:\n    Codec = staticmethod(lambda name, mode: None)\n"
 _BROKEN_CODEC = "raise OSError('libavcodec could not be loaded')\n"
-# Slow only the first time: the import, then the first lookup of each codec.
-_COLD_CODEC = """
-import functools, time
-time.sleep(7)
-class codec:
-    Codec = functools.cache(lambda name, mode: time.sleep(1))
-"""
 
 
 def _wrap(**options):
@@ -721,35 +714,35 @@ def test_setup_without_recording_never_loads_the_codec(install_codec, memory_log
     assert "av" not in sys.modules
 
 
-def test_session_startup_after_setup_does_no_cold_codec_work(install_codec, memory_logger, monkeypatch):
-    now_ns, cold_work = 1_000_000_000, []
+@pytest.mark.vcr(cassette_name="test_voice_session_traces_turns_speech_recognition_generation_and_playback")
+@pytest.mark.asyncio
+async def test_setup_qualifies_the_codec_that_records_the_call(memory_logger, attachment_uploads, monkeypatch):
+    from .tracing._common import can_record
 
-    def wait(seconds):
-        nonlocal now_ns
-        now_ns += round(seconds * 1_000_000_000)
+    av = pytest.importorskip("av", reason="PyAV is installed on Python 3.12+")
+    lookups, Codec = [], av.codec.Codec
 
-    def sleep(seconds):
-        cold_work.append(seconds)
-        wait(seconds)
+    def look_up(*args):
+        lookups.append(args)
+        return Codec(*args)
 
-    # Pipecat and the recorder share this clock, and only cold codec work and the caller move it.
-    monkeypatch.setattr(time, "monotonic_ns", lambda: now_ns)
-    monkeypatch.setattr(time, "sleep", sleep)
-    install_codec(_COLD_CODEC)
-    _instrument(capture_user_audio_attachments=True)
-    during_setup = list(cold_work)
+    monkeypatch.setattr(av.codec, "Codec", look_up)
+    can_record.cache_clear()  # An earlier test may have qualified the codec.
 
-    async def speak(send):
-        wait(0.25)
-        await send(_frames().InputAudioRawFrame(b"\1\0" * 320, INPUT_RATE, 1))
+    # Looking up the encoder needs PyAV loaded, so both are done before the call starts.
+    _instrument(capture_audio_attachments=True)
+    assert lookups == [("libopus", "w")]
 
-    asyncio.run(_run_frame_sequence([], speak))
-
-    # The recording runs from the session start through the 20 ms of speech at 250 ms.
-    # The stand-in cannot encode it, so the segment is omitted but keeps its placement.
-    (segment,) = _single_span(memory_logger.pop(), "session")["metadata"]["audio.segments"].values()
-    assert (segment["start_offset_ms"], segment["duration_ms"]) == (0, 270)
-    assert cold_work == during_setup == [7, 1]
+    session = _VoiceSession(system="Reply with exactly: Hi.")
+    await session.run()
+    assert session.played
+    logs = memory_logger.pop()
+    segments = _single_span(logs, "session")["metadata"]["audio.segments"]
+    assert segments
+    for segment in segments.values():
+        assert (segment["state"], segment["mime_type"], segment["encoding"]) == ("ready", "audio/ogg", "opus")
+    _assert_no_errors(logs)
+    _assert_all_ended(logs)
 
 
 @pytest.mark.vcr(cassette_name="test_voice_session_traces_turns_speech_recognition_generation_and_playback")
