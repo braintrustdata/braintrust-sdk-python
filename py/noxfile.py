@@ -945,6 +945,19 @@ def test_audio_codecs(session):
     session.run("pytest", "src/braintrust/_audio/test_codec.py", *session.posargs)
 
 
+NUMPY_VERSIONS = _get_matrix_versions("numpy")
+
+
+@nox.session()
+@nox.parametrize("version", NUMPY_VERSIONS, ids=NUMPY_VERSIONS)
+def test_audio_numpy(session, version):
+    """Compare recorded audio with and without NumPy. ``test_core`` covers apps that don't have it."""
+    _skip_if_incompatible(session)
+    _install_test_deps(session)
+    _install_matrix_dep(session, "numpy", version)
+    _run_tests(session, "braintrust/_audio/test_render.py", version=version)
+
+
 # Not a default session: it needs a wheel from `make build`, so a bare `nox`
 # (`make test`) must not pick it up.
 @nox.session(default=False)
@@ -1051,6 +1064,8 @@ def pylint(session):
         # pylint uses the lint group's locked google-genai 2.33.
         "google-genai": (3, 11),
         "harbor": (3, 12),
+        # numpy 2.5 requires Python 3.12; below that the lint group's locked one is used.
+        "numpy": (3, 12),
         "pipecat-ai": (3, 11),
         "pydantic-ai-integration": (3, 11),
         "transformers": (3, 11),

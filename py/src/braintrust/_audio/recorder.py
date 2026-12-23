@@ -6,7 +6,7 @@ import time
 from array import array
 from bisect import bisect_left, bisect_right, insort_right
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from functools import cached_property
 
@@ -55,6 +55,90 @@ def _continues(packet: Packet, following: Packet | None):
     )
 
 
+def _phase(packet: Packet, position: int):
+    """Return the packet's sample at a recording position, and the step to the next, over one denominator."""
+    phase = (Fraction(position) - packet.start) * packet.rate / SAMPLE_RATE
+    step = Fraction(packet.rate, SAMPLE_RATE)
+    denominator = math.lcm(phase.denominator, step.denominator)
+    numerator = phase.numerator * (denominator // phase.denominator)
+    increment = step.numerator * (denominator // step.denominator)
+    return numerator, increment, denominator
+
+
+def _give_way(resumed: float):
+    """Let the event loop in once this turn is over. Returns when the current turn began."""
+    # Rendering holds the interpreter lock. Sleeping for zero seconds would take
+    # the lock back first, and starve the event loop for longer than not pausing.
+    if time.perf_counter() - resumed > _RENDER_TURN:
+        time.sleep(0.00005)
+        resumed = time.perf_counter()
+    return resumed
+
+
+def _join(stream: list[Packet]):
+    """Yield packets joined into about a second each, with the frame to interpolate towards at the end.
+
+    Only packets of the same run are joined, so phase is unchanged. NumPy pays off
+    on more samples than the 10 or 20 ms that a packet usually holds.
+    """
+    parts: list[Packet] = []
+    count = 0
+    for index, packet in enumerate(stream):
+        parts.append(packet)
+        count += packet.count
+        following = stream[index + 1] if index + 1 < len(stream) else None
+        frame = packet.channels * 2
+        if not _continues(packet, following):
+            ahead = packet.data[-frame:]
+        elif count >= packet.rate:
+            ahead = following.data[:frame]
+        else:
+            continue
+        yield replace(parts[0], data=b"".join(part.data for part in parts)), ahead
+        parts, count = [], 0
+
+
+def _mix_with_numpy(stream: list[Packet], output: array, channel: int, channels: int, start: int, end: int):
+    """Mix one source as the loop in ``render`` does, with the same integers but much faster.
+
+    Only for apps that have already loaded NumPy, as LiveKit Agents and Pipecat
+    do: loading it takes a while, and the SDK does not depend on it. Returns
+    whether the source has audio here, or None to leave the source to the loop,
+    which overwrites anything written before a failure.
+    """
+    if "numpy" not in sys.modules:
+        return None
+    try:
+        import numpy
+
+        target = numpy.frombuffer(output, dtype=numpy.int16)[channel::channels]
+        present = False
+        resumed = time.perf_counter()
+        for packet, ahead in _join(stream):
+            first = max(start, math.ceil(packet.start))
+            last = min(end, math.ceil(packet.end))
+            if first >= last:
+                continue
+            present = True
+            numerator, increment, denominator = _phase(packet, first)
+            # Offsets can be any fraction. These are the largest products below.
+            if denominator * max(packet.count + 1, 1 << 16) >= 1 << 63:
+                return None
+            samples = numpy.frombuffer(packet.data + ahead, dtype="<i2").reshape(-1, packet.channels)
+            mono = samples.sum(axis=1, dtype=numpy.int64) // packet.channels
+            position = numpy.arange(last - first, dtype=numpy.int64) * increment + numerator
+            sample = position // denominator
+            value = mono[sample]
+            target[first - start : last - start] = (
+                value + (mono[sample + 1] - value) * (position - sample * denominator) // denominator
+            )
+            resumed = _give_way(resumed)
+        return present
+    except Exception:
+        logging.getLogger("braintrust").debug("NumPy could not mix audio, so a slower method will")
+        return None
+
+
 def render(packets: tuple[Packet, ...], sources: tuple[str, ...], start: int, end: int):
     """Sparse placement and phase-continuous linear resampling, in a worker.
 
@@ -67,6 +151,10 @@ def render(packets: tuple[Packet, ...], sources: tuple[str, ...], start: int, en
     resumed = time.perf_counter()
     for channel, source in enumerate(sources):
         stream = [packet for packet in packets if packet.source == source]
+        present = _mix_with_numpy(stream, output, channel, len(sources), start, end)
+        if present is not None:
+            represented.append(AudioChannel((source,) if present else ()))
+            continue
         present = False
         for index, packet in enumerate(stream):
             first = max(start, math.ceil(packet.start))
@@ -87,11 +175,7 @@ def render(packets: tuple[Packet, ...], sources: tuple[str, ...], start: int, en
                 if _continues(packet, other):
                     frame = _samples(other.data[: other.channels * 2])
                     following = sum(frame) // other.channels
-            phase = (Fraction(first) - packet.start) * packet.rate / SAMPLE_RATE
-            step = Fraction(packet.rate, SAMPLE_RATE)
-            denominator = math.lcm(phase.denominator, step.denominator)
-            numerator = phase.numerator * (denominator // phase.denominator)
-            increment = step.numerator * (denominator // step.denominator)
+            numerator, increment, denominator = _phase(packet, first)
             for position in range(first, last):
                 sample, remainder = divmod(numerator, denominator)
                 value = mono[sample]
@@ -100,12 +184,7 @@ def render(packets: tuple[Packet, ...], sources: tuple[str, ...], start: int, en
                     value + (next_value - value) * remainder // denominator
                 )
                 numerator += increment
-            # This holds the interpreter lock, so let the event loop in regularly.
-            # Sleeping for zero seconds would take the lock back first, and starve
-            # the event loop for longer than not pausing.
-            if time.perf_counter() - resumed > _RENDER_TURN:
-                time.sleep(0.00005)
-                resumed = time.perf_counter()
+            resumed = _give_way(resumed)
         represented.append(AudioChannel((source,) if present else ()))
     if sys.byteorder != "little":
         output.byteswap()
