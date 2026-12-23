@@ -481,6 +481,12 @@ latest = "openai==3.74.1"
 "1.77.0" = "openai==1.77.0"
 "1.71.0" = "openai==1.71.0"
 
+# GPT-Live needs the optional WebSocket dependency. 3.12.0 is the first release
+# with ``client.live``.
+[tool.braintrust.matrix.openai-live]
+latest = "openai[realtime]==3.74.1"
+"3.12.0" = "openai[realtime]==3.12.0"
+
 [tool.braintrust.matrix.anthropic]
 latest = "anthropic==2.23.0"
 "1.17.0" = "anthropic==1.17.0"
@@ -740,7 +746,7 @@ litellm = ["litellm"]
 livekit_agents = ["livekit-agents"]
 llamaindex = ["llama-index-core"]
 mistral = ["mistralai"]
-openai = ["openai"]
+openai = ["openai", "openai-live"]
 openai_agents = ["openai-agents"]
 openrouter = ["openrouter"]
 pipecat = ["pipecat-ai"]

@@ -274,6 +274,7 @@ BOTO3_VERSIONS = _get_matrix_versions("boto3")
 INSTRUCTOR_VERSIONS = _get_matrix_versions("instructor")
 
 OPENAI_VERSIONS = _get_matrix_versions("openai")
+OPENAI_LIVE_VERSIONS = _get_matrix_versions("openai-live")
 OPENAI_ENDPOINT_VERSIONS = (OPENAI_VERSIONS[0], OPENAI_VERSIONS[-1])
 
 MCP_VERSIONS = _get_matrix_versions("mcp")
@@ -377,6 +378,13 @@ _register_matrix_sessions(
                 f"{INTEGRATION_DIR}/openai/test_oai_attachments.py",
                 f"{INTEGRATION_DIR}/openai/test_openai_openrouter_gateway.py",
             ],
+        },
+        {
+            "name": "test_openai_live",
+            "doc": "Direct GPT-Live WebSocket sessions, on the first and latest releases with client.live.",
+            "versions": OPENAI_LIVE_VERSIONS,
+            "dependencies": [("openai-live", "$version")],
+            "tests": [f"{INTEGRATION_DIR}/openai/test_openai_live.py"],
         },
     ]
 )

@@ -1,5 +1,7 @@
 """OpenAI integration orchestration."""
 
+from typing import Any
+
 from braintrust.integrations.base import BaseIntegration
 
 from .patchers import (
@@ -11,8 +13,10 @@ from .patchers import (
     DecisionsPatcher,
     EmbeddingsPatcher,
     ImagesPatcher,
+    LivePatcher,
     ModerationsPatcher,
     ResponsesPatcher,
+    prepare_audio,
 )
 
 
@@ -32,4 +36,12 @@ class OpenAIIntegration(BaseIntegration):
         ImagesPatcher,
         ResponsesPatcher,
         DecisionsPatcher,
+        LivePatcher,
     )
+
+    @classmethod
+    def setup(cls, *, target: Any | None = None) -> bool:
+        enabled = super().setup(target=target)
+        if enabled:
+            prepare_audio()
+        return enabled

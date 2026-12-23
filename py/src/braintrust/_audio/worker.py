@@ -1,10 +1,13 @@
-"""Bound native submission; cancellation keeps worker-owned buffers alive."""
+"""Bound native submission; cancellation keeps worker-owned buffers alive.
+
+Also the event loop for recordings that have none of their own to run on.
+"""
 
 import asyncio
 import os
 import threading
 from collections import deque
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from functools import partial
 
 
@@ -13,6 +16,66 @@ _executor: ThreadPoolExecutor | None = None
 _pid: int | None = None
 _slots: threading.Semaphore | None = None
 _waiters: deque[asyncio.Future[None]] | None = None
+_loop: asyncio.AbstractEventLoop | None = None
+_loop_pid: int | None = None
+
+
+class _DaemonThreads(ThreadPoolExecutor):
+    """Run each job on a daemon thread, so recordings can finish in an exit handler and never hold the process open.
+
+    Python stops ordinary pools before exit handlers run, and waits for their
+    threads however long a job hangs. This is a subclass only because an event
+    loop accepts nothing else as its default executor.
+    """
+
+    def submit(self, function, /, *args, **kwargs):
+        future = Future()
+
+        def run():
+            if not future.set_running_or_notify_cancel():
+                return
+            try:
+                result = function(*args, **kwargs)
+            except BaseException as error:
+                future.set_exception(error)
+            else:
+                future.set_result(result)
+
+        try:
+            threading.Thread(target=run, name="braintrust-audio", daemon=True).start()
+        except RuntimeError:
+            # Some Python versions start no threads while exiting.
+            run()
+        return future
+
+
+_daemon_threads = _DaemonThreads()
+
+
+def background_loop() -> asyncio.AbstractEventLoop:
+    """Return this process's event loop for recordings.
+
+    It runs on a daemon thread, as does the work it starts, so it outlives the
+    main thread until exit handlers are done.
+    """
+    global _loop, _loop_pid
+    with _lock:
+        if _loop is None or _loop_pid != os.getpid():
+            _loop = asyncio.new_event_loop()
+            _loop.set_default_executor(_daemon_threads)
+            _loop_pid = os.getpid()
+            threading.Thread(target=_loop.run_forever, name="braintrust-audio-loop", daemon=True).start()
+        return _loop
+
+
+def _replace_lock() -> None:
+    global _lock
+    _lock = threading.Lock()
+
+
+if hasattr(os, "register_at_fork"):
+    # Another thread may have held it when the process forked, and that thread isn't in the child.
+    os.register_at_fork(after_in_child=_replace_lock)
 
 
 def _admit(request: asyncio.Future[None], slots: threading.Semaphore, waiters: deque[asyncio.Future[None]]) -> None:
@@ -69,6 +132,8 @@ async def run_native(function, *args):
         if not request.cancelled():
             _release(slots, waiters)
         raise
+    if asyncio.get_running_loop() is _loop:
+        executor = _daemon_threads
     try:
         future = executor.submit(partial(function, *args))
     except BaseException:

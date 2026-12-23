@@ -32,7 +32,7 @@ import pytest
 import pytest_asyncio
 from braintrust import SpanCustomizer, logger, set_span_customizers
 from braintrust.integrations.pipecat import set_model_client, setup_pipecat, wrap_pipeline_worker
-from braintrust.integrations.test_utils import verify_autoinstrument_script
+from braintrust.integrations.test_utils import run_in_subprocess, verify_autoinstrument_script
 from braintrust.test_helpers import init_test_logger
 
 
@@ -1389,6 +1389,7 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, requ
     by_id = {row["span_id"]: row for row in turns}
     received = _spans_named(logs, "transcript_received")
     assert turns and len(turns) == len(received)
+    assert not _spans_named(logs, "openai.live")
     assert not _spans_named(logs, "eou_wait")
     assert all(row["metadata"].get("contrib.pipecat.live.grouping") == "pipecat_transcript_gap" for row in turns)
     for role in ("user", "assistant"):
@@ -1495,6 +1496,25 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, requ
                 parent_start = math.nextafter(parent_start, -math.inf)
             assert parent_start <= row["metrics"]["start"], row["span_attributes"]["name"]
             assert row["metrics"]["end"] <= parent["metrics"]["end"], row["span_attributes"]["name"]
+
+
+def test_live_turns_appear_once_with_openai_instrumented():
+    """Pipecat opens the connection itself, so OpenAI instrumentation must not add a second set of turns.
+
+    In a fresh process, because it patches the client for good.
+    """
+    pytest.importorskip("pipecat.services.openai.live.llm")
+    result = run_in_subprocess(
+        f"""
+        import pytest
+        from braintrust.integrations.openai import OpenAIIntegration
+
+        assert OpenAIIntegration.setup()
+        raise SystemExit(pytest.main(["-p", "no:braintrust", {__file__ + "::test_live_observations[late_transcript]"!r}]))
+        """,
+        timeout=60,
+    )
+    assert result.returncode == 0 and "1 passed" in result.stdout, result.stdout + result.stderr
 
 
 _RECORD_FLAG = "BRAINTRUST_TEST_PIPECAT_RECORD"
