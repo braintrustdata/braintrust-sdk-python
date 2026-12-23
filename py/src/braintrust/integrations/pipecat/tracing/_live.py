@@ -187,13 +187,10 @@ class LiveTracker:
                 }
             )
             self.session.span.log(metadata=metadata)
-            context = getattr(self.service, "_context", None)
-            self.inputs = list(context.get_messages()) if context is not None else []
-            if resource.instructions:
-                # Pipecat consumes a leading system message as instructions;
-                # the server reports the effective value after settings override it.
-                if self.inputs and isinstance(self.inputs[0], dict) and self.inputs[0].get("role") == "system":
-                    self.inputs.pop(0)
+            # Never read the application's context here: it can hold audio, and
+            # messages the model did not receive.
+            self.inputs = list(getattr(self.service, "_braintrust_live_startup", None) or ())
+            if resource.instructions and not any(message["role"] == "system" for message in self.inputs):
                 self.inputs.insert(0, {"role": "system", "content": resource.instructions})
             self.model.log(input=self.inputs)
         elif kind in ("session.output_audio.delta", "session.output_transcript.delta"):

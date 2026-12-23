@@ -1497,6 +1497,160 @@ async def test_live_observations(memory_logger, vcr_cassette_dir, boundary, requ
             assert row["metrics"]["end"] <= parent["metrics"]["end"], row["span_attributes"]["name"]
 
 
+@pytest.mark.vcr(cassette_name="test_voice_session_traces_turns_speech_recognition_generation_and_playback")
+@pytest.mark.asyncio
+@pytest.mark.parametrize("capture", [False, True])
+async def test_live_traces_only_startup_text_pipecat_sent(
+    memory_logger, attachment_uploads, vcr_cassette_dir, capture
+):
+    """Context media and unsent messages stay out of the trace, at startup and after a reset."""
+    live = pytest.importorskip("pipecat.services.openai.live.llm")
+    from websockets.asyncio.server import serve
+
+    llm_context = importlib.import_module("pipecat.processors.aggregators.llm_context")
+    LLMContextAggregatorPair = _import(
+        "pipecat.processors.aggregators.llm_response_universal.LLMContextAggregatorPair"
+    )
+    recording = Path(vcr_cassette_dir) / "test_live_observations.jsonl"
+    events = {(event := json.loads(line)["event"])["type"]: event for line in recording.read_text().splitlines()}
+    started, closed = events["session.started"], events["session.closed"]
+    sent = []
+
+    async def replay(websocket):
+        sent.append(json.loads(await websocket.recv())["session"])
+        # The reset opens a second session with its own ID.
+        session = {**started["session"], "id": f"{started['session']['id']}-{len(sent)}"}
+        await websocket.send(json.dumps({**started, "session": session}))
+        async for message in websocket:
+            if json.loads(message)["type"] == "session.close":
+                await websocket.send(json.dumps(closed))
+
+    _instrument(capture_audio_attachments=capture)
+    frames = _frames()
+    image = base64.b64encode(b"synthetic image").decode()
+    lookup = {"id": "call_1", "type": "function", "function": {"name": "lookup_order", "arguments": "{}"}}
+    context = llm_context.LLMContext(
+        messages=[
+            # Pipecat drops this before it looks for a leading system message.
+            llm_context.LLMSpecificMessage(llm="openai-live", message={"text": "Unsent provider message"}),
+            {"role": "system", "content": "Unsent superseded instructions"},
+            {"role": "assistant", "content": "How can I help?"},
+            {"role": "system", "content": "Be brief."},
+            {
+                "role": "user",
+                "content": [{"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image}"}}],
+            },
+            {"role": "assistant", "content": "Unsent tool request", "tool_calls": [lookup]},
+            {"role": "tool", "tool_call_id": "call_1", "content": "Unsent tool result"},
+            {"role": "function", "content": "Unsent role"},
+            {"content": "Unsent message without a role"},
+        ]
+    )
+    media = {"image": image}
+
+    async def add_audio(name, sample, text):
+        pcm = sample * INPUT_RATE
+        await context.add_audio_frames_message(audio_frames=[frames.InputAudioRawFrame(pcm, INPUT_RATE, 1)], text=text)
+        media[name] = context.get_messages()[-1]["content"][1]["input_audio"]["data"]
+        return pcm
+
+    starting, caller_spoke, restarted = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    turn_started, replied, send_returned = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    async with serve(replay, "127.0.0.1", 0) as server:
+        service = live.OpenAILiveLLMService(
+            api_key="unused-in-replay",
+            base_url=f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}",
+            settings=live.OpenAILiveLLMService.Settings(
+                model=started["session"]["model"], system_instruction="Configured instructions."
+            ),
+        )
+
+        @service.event_handler("on_before_process_frame")
+        async def on_frame(_service, frame):
+            if isinstance(frame, frames.StartFrame):
+                # The pipeline is still starting when the caller first speaks.
+                starting.set()
+                await caller_spoke.wait()
+
+        @service.event_handler("on_session_started")
+        async def on_started(_service, resource):
+            replied.set()
+            await send_returned.wait()
+            if resource.id.endswith("-2"):
+                restarted.set()
+                return
+            replied.clear()
+            send_returned.clear()
+            await add_audio("reset audio", b"\x03\x04", "Restored question")
+            # Pipecat sends a trailing developer message separately, to open the call.
+            context.add_message({"role": "developer", "content": "Greet the caller."})
+            await service.reset_conversation()
+
+        ws_send = service._ws_send
+
+        async def slow_send(message):
+            await ws_send(message)
+            if message["type"] == "session.start":
+                # The server can reply, and the application can edit its context,
+                # before a congested send returns.
+                context.add_message({"role": "user", "content": "Unsent late message"})
+                await replied.wait()
+                context.set_messages(context.get_messages()[:-1])
+                send_returned.set()
+
+        service._ws_send = slow_send
+        user = LLMContextAggregatorPair(context).user()
+
+        @user.event_handler("on_user_turn_started")
+        async def on_turn_started(*_args):
+            turn_started.set()
+
+        worker = _make_worker(_import("pipecat.pipeline.pipeline.Pipeline")([user, service]))
+        async with _running(worker):
+            await asyncio.wait_for(starting.wait(), 10)
+            pcm = await add_audio("startup audio", b"\x01\x02", "Startup question")
+            media["microphone audio"] = base64.b64encode(pcm).decode()
+            await user.queue_frame(frames.VADUserStartedSpeakingFrame())
+            await asyncio.wait_for(turn_started.wait(), 10)
+            await user.push_frame(frames.InputAudioRawFrame(pcm, INPUT_RATE, 1))
+            await user.push_frame(frames.LLMContextFrame(context))
+            # The observer must see all of this before the service starts.
+            await asyncio.wait_for(worker._braintrust_pipecat_observer._controller_queue.join(), 10)
+            caller_spoke.set()
+            await asyncio.wait_for(restarted.wait(), 10)
+
+    # Search unmerged rows: a later update must not hide what an earlier one exposed.
+    rows = [json.dumps(row.get(), default=str) for row in memory_logger.logs]
+    exposed = [name for name, data in media.items() if any(data in row for row in rows)]
+    exposed += [text for text in ("Unsent", "input_audio", "image_url") if any(text in row for row in rows)]
+    # An attachment hides its audio from a text search. The recorder uploads its
+    # own files, so any attachment left in a row came from the context.
+    memory_logger.flush()
+    exposed += [f"{item.reference['content_type']} attachment" for item in memory_logger.upload_attempts]
+    assert exposed == []
+
+    received = [
+        [
+            {"role": "system", "content": session["instructions"]},
+            *({"role": item["role"], "content": item["content"][0]["text"]} for item in session["input"]),
+        ]
+        for session in sent
+    ]
+    startup = [
+        {"role": "system", "content": "Configured instructions."},
+        {"role": "assistant", "content": "How can I help?"},
+        {"role": "developer", "content": "Be brief."},
+        {"role": "user", "content": "Startup question"},
+    ]
+    assert received == [startup, [*startup, {"role": "user", "content": "Restored question"}]]
+    logs = memory_logger.pop()
+    live_inputs = [row["input"] for row in _spans_named(logs, "pipecat.live")]
+    assert live_inputs[-1] == [*received[1], {"role": "developer", "content": "Greet the caller."}]
+    recordings = (_single_span(logs, "session").get("input") or {}).get("audio", {})
+    assert [item["type"] for item in recordings.values()] == (["braintrust_attachment"] if capture else [])
+    _assert_all_ended(logs)
+
+
 _RECORD_FLAG = "BRAINTRUST_TEST_PIPECAT_RECORD"
 
 
