@@ -438,9 +438,14 @@ async def activity_start(wrapped, instance, args, kwargs):
     if native is not None:
         realtime.bind(owner, instance, native, instance.llm)
     token = realtime._ACTIVITY.set((owner, instance))
+    # Application code can start this activity from outside the session's context.
+    owner_token = _ACTIVE.set(owner)
+    policy_token = provider_content_allowed.set(owner.privacy.allows_content)
     try:
         return await wrapped(*args, **kwargs)
     finally:
+        provider_content_allowed.reset(policy_token)
+        _ACTIVE.reset(owner_token)
         realtime._ACTIVITY.reset(token)
 
 
@@ -1099,6 +1104,21 @@ async def stt_recognize(wrapped, instance, args, kwargs):
         span.end()
         if owner.stt is span:
             owner.stt = None
+
+
+def start_recognition_tasks(wrapped, instance, args, kwargs):
+    # Application code can restart STT or VAD, or commit a turn, from outside the
+    # session's context. The tasks LiveKit creates for these copy the context set here.
+    owner = state_for(instance)
+    if owner is None:
+        return wrapped(*args, **kwargs)
+    token = _ACTIVE.set(owner)
+    policy_token = provider_content_allowed.set(owner.privacy.allows_content)
+    try:
+        return wrapped(*args, **kwargs)
+    finally:
+        provider_content_allowed.reset(policy_token)
+        _ACTIVE.reset(token)
 
 
 async def stt_pump(wrapped, instance, args, kwargs):
