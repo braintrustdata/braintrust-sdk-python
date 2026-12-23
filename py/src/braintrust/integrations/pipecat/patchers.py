@@ -312,6 +312,7 @@ def _trace_processors(pipeline: Any, observer: BraintrustPipecatObserver, *, nat
                     hook.wrap_target(processor)
             continue
         if is_live_service(processor):
+            processor._braintrust_live_observer = ref(observer)
             continue
         kind = processor_kind(type(processor))
         patcher = {"llm": LLMExecutionPatcher, "stt": STTExecutionPatcher, "tts": TTSExecutionPatcher}.get(kind)
@@ -792,19 +793,24 @@ class PipelineWorkerPatcher(CompositeFunctionWrapperPatcher):
     sub_patchers = (PipelineWorkerInitPatcher, PipelineWorkerRunPatcher)
 
 
+def _live_observer(service: Any) -> BraintrustPipecatObserver | None:
+    # reset_conversation() can start its receive task in the caller's context.
+    bound = getattr(service, "_braintrust_live_observer", None)
+    return bound() if bound is not None else _ACTIVE_OBSERVER.get()
+
+
 async def traced_live_event(wrapped: Any, instance: Any, args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
-    observer = _ACTIVE_OBSERVER.get()
+    observer = _live_observer(instance)
     event = args[0] if args else kwargs.get("evt")
-    if observer is not None:
-        observer._live_event(instance, event)
+    tracker = observer._live_event(instance, event) if observer is not None else None
     result = await wrapped(*args, **kwargs)
-    if observer is not None:
-        observer._live_event_processed(event)
+    if observer is not None and tracker is not None:
+        observer._live_event_processed(tracker, event)
     return result
 
 
 async def traced_live_client_event(wrapped: Any, instance: Any, args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
-    observer = _ACTIVE_OBSERVER.get()
+    observer = _live_observer(instance)
     result = await wrapped(*args, **kwargs)
     if observer is not None:
         observer._live_client_event(args[0] if args else kwargs.get("event"))
@@ -827,15 +833,20 @@ class OpenAILiveClientEventPatcher(FunctionWrapperPatcher):
 
 class OpenAILivePatcher(CompositeFunctionWrapperPatcher):
     name = "openai_live"
-    sub_patchers = (OpenAILiveEventPatcher, OpenAILiveClientEventPatcher)
+    sub_patchers = (WorkerObserverProxyPatcher, OpenAILiveEventPatcher, OpenAILiveClientEventPatcher)
 
     @classmethod
     def applies(cls, module: Any | None, version: str | None, *, target: Any | None = None) -> bool:
-        # Both hooks are needed to track a response through tool submission.
-        # Let the composite own patch markers and idempotency after this gate.
-        for patcher, argument in ((OpenAILiveEventPatcher, "evt"), (OpenAILiveClientEventPatcher, "event")):
+        # Live needs the observer queue even when the optional EOU hooks are
+        # gated off, so connection switches stay ordered with frame delivery.
+        hooks = (
+            (WorkerObserverProxyPatcher, "observer", False),
+            (OpenAILiveEventPatcher, "evt", True),
+            (OpenAILiveClientEventPatcher, "event", True),
+        )
+        for patcher, argument, asynchronous in hooks:
             method = patcher.resolve_target(module, version, target=target)
-            if not inspect.iscoroutinefunction(method):
+            if not callable(method) or inspect.iscoroutinefunction(method) != asynchronous:
                 return False
             try:
                 inspect.signature(method).bind(None, **{argument: None})

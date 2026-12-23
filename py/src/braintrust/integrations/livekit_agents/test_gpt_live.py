@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 from braintrust import logger
 from braintrust._audio.config import AudioEncoding, AudioRecordingOptions
-from braintrust.integrations.livekit_agents.test_realtime_helpers import LiveCassette
+from braintrust.integrations.livekit_agents.test_realtime_helpers import LiveCassette, RealtimeCassette
 
 
 ROUTES = ("plugin", "inference")
@@ -34,6 +34,21 @@ INSTRUCTIONS = (
 
 def named(rows, name):
     return [row for row in rows if row.get("span_attributes", {}).get("name") == name]
+
+
+def _live_model(route, tape, *, conn_options=None):
+    from livekit.agents import APIConnectOptions
+
+    options = conn_options or APIConnectOptions(max_retry=0)
+    if route == "plugin":
+        from livekit.plugins import openai
+
+        return openai.realtime.GPTLiveModel(api_key="test-key", base_url=tape.base_url, conn_options=options)
+    from livekit.agents import inference
+
+    return inference.DuplexModel(
+        "openai/gpt-live-1", base_url=tape.base_url, conn_options=options, **tape.inference_credentials()
+    )
 
 
 class Conversation:
@@ -49,20 +64,6 @@ class Conversation:
         self.session = self.model = self.source = self.pump = None
         self.nested = {}
         self.controllers = []
-
-    def build(self):
-        from livekit.agents import APIConnectOptions
-
-        options = APIConnectOptions(max_retry=0)
-        if self.route == "plugin":
-            from livekit.plugins import openai
-
-            return openai.realtime.GPTLiveModel(api_key="test-key", base_url=self.tape.base_url, conn_options=options)
-        from livekit.agents import inference
-
-        return inference.DuplexModel(
-            "openai/gpt-live-1", base_url=self.tape.base_url, conn_options=options, **self.tape.inference_credentials()
-        )
 
     def tool(self):
         from livekit.agents import RunContext, function_tool
@@ -137,7 +138,7 @@ class Conversation:
         from livekit import rtc
         from livekit.agents import Agent, AgentSession
 
-        self.model = self.build()
+        self.model = _live_model(self.route, self.tape)
         self.session = AgentSession(llm=self.model)
         self.session.on("agent_state_changed", self._state)
         self.session.on("tool_execution_updated", self._tool)
@@ -372,6 +373,191 @@ def check_audio(spans, audio, directions, tape, folder):
         assert checked
 
 
+def _assert_usage_writes(memory_logger, tape, *, expected_metrics=None):
+    rows = [record.get() for record in memory_logger.logs]
+    (start,) = named(rows, "livekit.live")
+    rows = [row for row in rows if row["span_id"] == start["span_id"]]
+    usage = [
+        event["usage"]
+        for event in tape.delivered
+        if event["type"] in ("session.usage.updated", "session.closed") and isinstance(event.get("usage"), dict)
+    ]
+    assert len(usage) >= 2
+    assert [
+        row["metadata"]["contrib.livekit.usage"] for row in rows if "contrib.livekit.usage" in row.get("metadata", {})
+    ] == usage
+    if expected_metrics is None:
+        expected_metrics = {"usage_seconds": usage[-1]["seconds"]}
+        if "paused_seconds" in usage[-1]:
+            expected_metrics["usage_standby_seconds"] = usage[-1]["paused_seconds"]
+    end = next(i for i, row in enumerate(rows) if "end" in row.get("metrics", {}))
+    usage_writes = [
+        (i, {key: value for key, value in row.get("metrics", {}).items() if key.startswith("usage_")})
+        for i, row in enumerate(rows)
+    ]
+    assert [(i, metrics) for i, metrics in usage_writes if metrics] == (
+        [(end - 1, expected_metrics)] if expected_metrics else []
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("route", "termination"),
+    [("plugin", "drop"), ("plugin", "partial"), ("inference", "partial"), ("plugin", "billing_error")],
+)
+async def test_gpt_live_partial_usage(rooms, memory_logger, monkeypatch, vcr_cassette_dir, route, termination):
+    from braintrust.integrations.livekit_agents import setup_livekit_agents
+
+    monkeypatch.delenv("BRAINTRUST_LIVEKIT_RECORD_REALTIME", raising=False)
+    drop = termination != "partial"
+    attempts = []
+    if termination == "billing_error":
+        log = logger.SpanImpl.log
+
+        def fail_billing_write(span, **fields):
+            if span.name == "livekit.live" and "usage_seconds" in (fields.get("metrics") or {}):
+                attempts.append(span.span_id)
+                raise RuntimeError("usage write failed")
+            return log(span, **fields)
+
+        monkeypatch.setattr(logger.SpanImpl, "log", fail_billing_write)
+
+    setup_livekit_agents()
+    folder = Path(vcr_cassette_dir)
+    async with LiveCassette(
+        folder / f"gpt-live-{route}.json", route=route, drop_final_report=drop, partial_usage=not drop
+    ) as tape:
+        call = Conversation(route, tape, rooms, folder)
+        await call.run()
+
+    assert tape.dropped == (["session.closed"] if drop else [])
+    expected = None
+    if termination == "billing_error":
+        expected = {}
+    elif not drop:
+        latest = [event["usage"]["seconds"] for event in tape.delivered if event["type"] == "session.usage.updated"]
+        assert len(latest) >= 2
+        expected = {"usage_seconds": latest[-1], "usage_standby_seconds": 0 if route == "plugin" else 0.25}
+    _assert_usage_writes(memory_logger, tape, expected_metrics=expected)
+    (live,) = named(memory_logger.pop(), "livekit.live")
+    assert live["metadata"].get("contrib.livekit.incomplete", False) is drop
+    assert "end" in live["metrics"]
+    assert attempts == ([live["span_id"]] if termination == "billing_error" else [])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("route", ROUTES)
+async def test_gpt_live_reconnect_after_incomplete_log_failure(memory_logger, monkeypatch, vcr_cassette_dir, route):
+    from aiohttp import web
+    from braintrust.integrations.livekit_agents import setup_livekit_agents
+    from livekit.agents import Agent, AgentSession, APIConnectOptions
+
+    monkeypatch.delenv("BRAINTRUST_LIVEKIT_RECORD_REALTIME", raising=False)
+    setup_livekit_agents()
+    drop = asyncio.Event()
+    second_started = asyncio.Event()
+    connections = []
+    failures = []
+    billed = None
+    log = logger.SpanImpl.log
+
+    def fail_first_incomplete_write(span, **fields):
+        if span.name == "livekit.live" and (fields.get("metadata") or {}).get("contrib.livekit.incomplete"):
+            if not failures:
+                failures.append(span.span_id)
+                raise RuntimeError("incomplete metadata write failed")
+        return log(span, **fields)
+
+    monkeypatch.setattr(logger.SpanImpl, "log", fail_first_incomplete_write)
+
+    class ReconnectCassette(RealtimeCassette):
+        async def _connect(self, request):
+            nonlocal billed
+            ws = web.WebSocketResponse()
+            await ws.prepare(request)
+            try:
+                connections.append(await ws.receive_json())
+                assert connections[-1]["type"] == "session.start"
+                events = [entry["message"] for entry in self.events if entry["direction"] == "receive"]
+                started = next(event for event in events if event["type"] == "session.started")
+                if len(connections) == 1:
+                    await ws.send_json(started)
+                    updates = [event for event in events if event["type"] == "session.usage.updated"]
+                    assert len(updates) >= 2
+                    for update in updates:
+                        usage = {**update["usage"], "paused_seconds": 0.25}
+                        await ws.send_json({**update, "usage": usage})
+                        billed = {"usage_seconds": usage["seconds"], "usage_standby_seconds": 0.25}
+                    await drop.wait()
+                    await ws.close(code=1011)
+                else:
+                    assert len(connections) == 2
+                    await ws.send_json(
+                        {
+                            **started,
+                            "event_id": started["event_id"] + "_reconnected",
+                            "session": {**started["session"], "id": started["session"]["id"] + "_reconnected"},
+                        }
+                    )
+                    async for item in ws:
+                        if item.json()["type"] == "session.close":
+                            closed = next(event for event in events if event["type"] == "session.closed")
+                            await ws.send_json({key: value for key, value in closed.items() if key != "usage"})
+                            break
+            except Exception as exc:
+                self.error = exc
+                second_started.set()
+            finally:
+                await ws.close()
+            return ws
+
+    path = Path(vcr_cassette_dir) / f"gpt-live-{route}.json"
+    async with ReconnectCassette(path, operation="live/sessions") as tape:
+        model = _live_model(route, tape, conn_options=APIConnectOptions(max_retry=1, retry_interval=0))
+        session = AgentSession(llm=model)
+        try:
+            await session.start(Agent(instructions=INSTRUCTIONS), record=False)
+
+            @session._activity._rt_session.duplex_session.on("openai_server_event_received")
+            def on_event(event):
+                if event["type"] == "session.started" and event["event_id"].endswith("_reconnected"):
+                    second_started.set()
+
+            drop.set()
+            await asyncio.wait_for(second_started.wait(), 10)
+        finally:
+            drop.set()
+            await session.aclose()
+            await model.aclose()
+
+    assert len(connections) == 2
+    rows = [record.get() for record in memory_logger.logs]
+    first, second = named(rows, "livekit.live")
+    assert failures == [first["span_id"]]
+    assert billed is not None
+    observed = []
+    for start in (first, second):
+        span_rows = [row for row in rows if row["span_id"] == start["span_id"]]
+        usage_writes = [
+            {key: value for key, value in row.get("metrics", {}).items() if key.startswith("usage_")}
+            for row in span_rows
+        ]
+        observed.append(
+            (
+                [metrics for metrics in usage_writes if metrics],
+                sum("end" in row.get("metrics", {}) for row in span_rows),
+            )
+        )
+    assert observed == [([billed], 1), ([], 1)]
+
+    first, second = named(memory_logger.pop(), "livekit.live")
+    assert second["metadata"]["contrib.livekit.connection"] == 2
+    assert second["metadata"]["contrib.livekit.session_id"] == first["metadata"]["contrib.livekit.session_id"] + (
+        "_reconnected"
+    )
+    assert "contrib.livekit.usage" not in second["metadata"]
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("route", "mode"), list(MODES), ids=[f"{route}-{mode}" for route, mode in MODES])
 async def test_gpt_live_conversation(rooms, memory_logger, monkeypatch, vcr_cassette_dir, route, mode):
@@ -406,6 +592,8 @@ async def test_gpt_live_conversation(rooms, memory_logger, monkeypatch, vcr_cass
     async with LiveCassette(folder / f"gpt-live-{route}.json", route=route) as tape:
         call = Conversation(route, tape, rooms, folder)
         await call.run(configure=configure, after_greeting=revoke)
+    if not tape.record:
+        _assert_usage_writes(memory_logger, tape)
     rows = memory_logger.pop()
     if artifact_dir := os.getenv("BRAINTRUST_LIVEKIT_GPT_LIVE_ARTIFACT_DIR"):
         from braintrust.bt_json import bt_dumps
