@@ -62,9 +62,15 @@ class AudioSessionRecorder:
         }
 
     def source(self, source_id, member=None):
-        if source_id not in self._sources:
-            self._sources[source_id] = dict(member or {})
-            self.span.log(metadata={"audio.sources": {source_id: self._sources[source_id]}})
+        """Register a source, or describe one registered before its details were known.
+
+        The first value of each field wins.
+        """
+        known = self._sources.get(source_id)
+        described = {**(member or {}), **(known or {})}
+        if described != known:
+            self._sources[source_id] = described
+            self.span.log(metadata={"audio.sources": {source_id: described}})
         return source_id
 
     def elapsed_ns(self):

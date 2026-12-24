@@ -59,6 +59,33 @@ async def test_session_source_registry_is_framework_independent(memory):
 
 
 @pytest.mark.asyncio
+async def test_recorded_sources_keep_labels_that_arrive_after_registration(memory, monkeypatch):
+    monkeypatch.setattr(logger.Attachment, "upload", lambda _: {"upload_status": "done"})
+    # Recording registers both sources before the integration describes one of them.
+    session = AudioSessionRecorder(
+        logger.start_span(name="session"),
+        sources=("session-input", "agent-output"),
+        options=AudioRecordingOptions(encoding=AudioEncoding(codec="pcm", container=None)),
+    )
+    assert session.source("session-input", {"label": "Agent input audio"}) == "session-input"
+    session.source("agent-output")
+    session.record("session-input", bytes(96), sample_rate_hz=48000, channels=1, offset_ns=0)
+    await session.finish()
+    metadata = memory.pop()[0]["metadata"]
+    assert metadata["audio.sources"] == {"session-input": {"label": "Agent input audio"}, "agent-output": {}}
+    channels = metadata["audio.segments"]["part-0"]["channels"]
+    assert channels == {"0": {"sources": ["session-input"]}, "1": {"sources": []}}
+
+
+def test_first_source_label_wins(memory):
+    session = AudioSessionRecorder(logger.start_span(name="session"), sources=())
+    session.source("session-input", {"label": "Agent input audio"})
+    session.source("session-input", {"label": "Microphone"})
+    session.source("session-input")
+    assert memory.pop()[0]["metadata"]["audio.sources"] == {"session-input": {"label": "Agent input audio"}}
+
+
+@pytest.mark.asyncio
 async def test_ready_only_after_success_and_reference_is_not_reuploaded(memory, monkeypatch):
     entered, release = threading.Event(), threading.Event()
     uploads = []

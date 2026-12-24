@@ -19,12 +19,8 @@ from pipecat.turns.user_turn_strategies import ExternalUserTurnStrategies
 from pipecat.workers.runner import WorkerRunner
 
 
-async def main(mode, trace_openai):
+async def main(mode):
     from pipecat.transports.local.audio import LocalAudioTransport, LocalAudioTransportParams
-
-    setup_pipecat(project_name="pipecat-voice")
-    if trace_openai:
-        setup_openai(project_name="pipecat-voice")
 
     key = os.environ["OPENAI_API_KEY"]
     transport = LocalAudioTransport(
@@ -79,4 +75,8 @@ if __name__ == "__main__":
     parser.add_argument("mode", choices=("realtime", "half-cascade"))
     parser.add_argument("--trace-openai", action="store_true", help="Trace calls through the OpenAI SDK")
     args = parser.parse_args()
-    asyncio.run(main(args.mode, args.trace_openai))
+    # Set up tracing first: loading the audio codec can take seconds and would stall a call.
+    setup_pipecat(project_name="pipecat-voice")
+    if args.trace_openai:
+        setup_openai(project_name="pipecat-voice")
+    asyncio.run(main(args.mode))

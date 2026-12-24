@@ -15,4 +15,6 @@ uv run --python 3.12 voice_agent.py half-cascade --trace-openai
 
 Both modes trace the Pipecat WebSocket as `llm_response` with a `pipecat.llm_response` child. Native Realtime generates audio itself. Half-cascade sends text to OpenAI Speech. Remove `--trace-openai` to see the `tts` task without its `Speech` children.
 
+Call `setup_pipecat` before `asyncio.run`, as this example does: when recording is on, setup loads the audio codec, which can take several seconds the first time and would otherwise delay the start of a call.
+
 See the [Pipecat tracing guide](../../py/src/braintrust/integrations/pipecat/README.md) for capture settings and playback semantics.

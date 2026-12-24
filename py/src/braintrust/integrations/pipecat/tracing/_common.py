@@ -6,6 +6,8 @@ from functools import cache
 from typing import TYPE_CHECKING, Any, Literal
 
 from braintrust._audio.clock import SessionClock
+from braintrust._audio.config import AudioRecordingOptions
+from braintrust._audio.middleware import encoding_stack
 from braintrust._audio.schema import TURN_ID, span_id
 from braintrust.logger import Span, SpanTypeAttribute
 from braintrust.logger import start_span as _bt_start_span
@@ -41,6 +43,26 @@ class SpeechText:
         from pipecat.utils.string import concatenate_aggregated_text  # pylint: disable=import-error
 
         return concatenate_aggregated_text(self.parts)
+
+
+@cache
+def can_record(options: AudioRecordingOptions | None, channels: int) -> bool:
+    """Whether calls can be recorded as requested, loading the codec if it is needed.
+
+    A requested encoding that is unavailable must not affect the application, so
+    its calls are traced without a recording. Caching reports it once for each
+    set of options, without loading the codec again for each call.
+
+    Options without an encoding can always be recorded, because they fall back
+    to PCM. The cache does not cover them: each call checks for the codec again.
+    """
+    try:
+        encoding_stack(options.encoding if options is not None else None, channels=channels)
+    except ValueError as error:
+        cause = f" ({error.__cause__})" if error.__cause__ is not None else ""
+        LOG.error("Pipecat calls will be traced without audio recording. %s%s", error, cause)
+        return False
+    return True
 
 
 def start_span(*args: Any, **kwargs: Any) -> Span:
