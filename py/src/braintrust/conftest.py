@@ -1,5 +1,7 @@
 import json
 import os
+import sys
+from importlib.util import find_spec
 from unittest.mock import MagicMock
 
 import pytest
@@ -91,6 +93,21 @@ def _patch_vcr_aiohttp_stubs():
 
 
 _patch_vcr_aiohttp_stubs()
+
+
+def _skip_missing_pyreqwest_adapter(monkeypatch):
+    if find_spec("pyreqwest") is None:
+        # VCR probes this optional adapter for every cassette. Cache the missing
+        # adapter so Windows takes VCR's ImportError path without an import lock.
+        monkeypatch.setitem(sys.modules, "pyreqwest.compatibility.httpx", None)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _patch_vcr_pyreqwest_import():
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        if sys.platform == "win32":
+            _skip_missing_pyreqwest_adapter(monkeypatch)
+        yield
 
 
 @pytest.fixture
