@@ -7,6 +7,7 @@ from .patchers import (
     AudioSpeechPatcher,
     AudioTranscriptionsPatcher,
     AudioTranslationsPatcher,
+    BetaResponsesPatcher,
     ChatCompletionsPatcher,
     DecisionsPatcher,
     EmbeddingsPatcher,
@@ -31,5 +32,6 @@ class OpenAIIntegration(BaseIntegration):
         AudioTranslationsPatcher,
         ImagesPatcher,
         ResponsesPatcher,
+        BetaResponsesPatcher,
         DecisionsPatcher,
     )
