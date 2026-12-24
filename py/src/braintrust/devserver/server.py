@@ -25,7 +25,7 @@ except ModuleNotFoundError as e:
         )
     )
 
-from ..bt_json import bt_dumps
+from ..bt_json import bt_dumps, bt_safe_deep_copy
 from ..env import resolve_app_url
 from ..framework import (
     EvalAsync,
@@ -46,6 +46,7 @@ from ..parameters import (
     validate_parameters,
 )
 from ..span_identifier_v4 import parse_parent
+from ..util import get_signature
 from .auth import AuthorizationMiddleware
 from .cache import cached_login
 from .cors import create_cors_middleware, url_origin
@@ -191,16 +192,22 @@ async def run_eval(request: Request) -> JSONResponse | StreamingResponse:
 
     async def task(input: Any, hooks: EvalHooks[Any]):
         task_hooks = hooks if validated_parameters is None else _ParameterOverrideHooks(hooks, validated_parameters)
+        task_args: list[Any] = [input]
+        try:
+            if len(get_signature(evaluator.task).parameters) == 2:
+                task_args.append(task_hooks)
+        except Exception:
+            pass
         if bt_iscoroutinefunction(evaluator.task):
-            result = await evaluator.task(input, task_hooks)
+            result = await evaluator.task(*task_args)
         else:
-            result = evaluator.task(input, task_hooks)
+            result = evaluator.task(*task_args)
         task_hooks.report_progress(
             {
                 "format": "code",
                 "output_type": "completion",
                 "event": "json_delta",
-                "data": json.dumps(result),
+                "data": bt_dumps(bt_safe_deep_copy(result)),
             }
         )
         return result
