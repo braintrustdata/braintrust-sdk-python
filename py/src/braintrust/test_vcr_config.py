@@ -1,7 +1,9 @@
 import json
+from importlib import _bootstrap
+from importlib.util import find_spec
 
 import pytest
-from braintrust.conftest import get_vcr_config, sanitize_generated_images
+from braintrust.conftest import _skip_missing_pyreqwest_adapter, get_vcr_config, sanitize_generated_images
 
 
 def test_sanitize_generated_images_preserves_metadata_and_scrubs_headers():
@@ -37,6 +39,26 @@ def test_vcr_config_scrubs_sensitive_provider_headers():
 @pytest.mark.vcr(cassette_name="test_vcr_config_scrubs_sensitive_provider_headers")
 def test_vcr_marker_cassette_name_overrides_default_cassette(vcr_cassette_name):
     assert vcr_cassette_name == "test_vcr_config_scrubs_sensitive_provider_headers"
+
+
+def test_vcr_skips_uninstalled_pyreqwest_adapter(monkeypatch, tmp_path):
+    import vcr
+
+    if find_spec("pyreqwest") is not None:
+        pytest.skip("Requires a test environment without pyreqwest")
+
+    acquire = _bootstrap._ModuleLock.acquire
+
+    def acquire_with_failed_pyreqwest_import(lock):
+        if lock.name == "pyreqwest.compatibility.httpx":
+            raise KeyError(5836)
+        return acquire(lock)
+
+    monkeypatch.setattr(_bootstrap._ModuleLock, "acquire", acquire_with_failed_pyreqwest_import)
+    _skip_missing_pyreqwest_adapter(monkeypatch)
+
+    with vcr.use_cassette(str(tmp_path / "unused.yaml"), record_mode="none") as cassette:
+        assert cassette.play_count == 0
 
 
 @pytest.mark.asyncio
