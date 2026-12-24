@@ -6,6 +6,7 @@ import inspect
 import io
 import json
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import anthropic
@@ -208,6 +209,72 @@ def memory_logger():
     init_test_logger(PROJECT_NAME)
     with logger._internal_with_memory_background_logger() as bgl:
         yield bgl
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(
+    Version(anthropic.__version__) < Version("2.25.0"), reason="Anthropic resumption requires SDK 2.25.0"
+)
+@pytest.mark.parametrize("is_async", [False, True], ids=["sync", "async"])
+@pytest.mark.parametrize("scenario", ["replayed", "all_replayed", "incomplete"])
+async def test_anthropic_resumption_stream(memory_logger, is_async, scenario):
+    import httpx2
+
+    # The resumption beta is newer than the cassette matrix, and recording a real
+    # interrupted/resumed response needs beta access. Use the upstream SDK test
+    # fixtures through the real HTTP/SSE client instead.
+    # https://github.com/anthropics/anthropic-sdk-python/tree/v2.25.0/tests/lib/streaming/fixtures
+    fixture = "resumption_incomplete_text.txt" if scenario == "incomplete" else "resumption_replayed_text.txt"
+    body = (Path(__file__).parent / "fixtures" / fixture).read_bytes()
+    if scenario == "all_replayed":
+        body = body.replace(b'"replayed":false', b'"replayed":true')
+
+    def respond(request):
+        return httpx2.Response(200, content=body, headers={"content-type": "text/event-stream"})
+
+    params = {
+        "model": "claude-opus-5-5",
+        "max_tokens": 1024,
+        "messages": [{"role": "user", "content": "Take three steps."}],
+        "betas": ["resumption-2026-10-08"],
+        "resumption": {"type": "enabled", **({"token": "synthetic-token"} if scenario != "incomplete" else {})},
+        "server_timeout_minutes": 5,
+    }
+    if is_async:
+        async with anthropic.AsyncAnthropic(
+            api_key="test",
+            base_url="https://anthropic.invalid",
+            open_telemetry=False,
+            http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(respond)),
+        ) as raw:
+            client = wrap_anthropic(raw)
+            async with client.beta.messages.stream(**params) as stream:
+                chunks = [chunk async for chunk in stream.text_stream]
+                final = await stream.get_final_message()
+    else:
+        with anthropic.Anthropic(
+            api_key="test",
+            base_url="https://anthropic.invalid",
+            open_telemetry=False,
+            http_client=httpx2.Client(transport=httpx2.MockTransport(respond)),
+        ) as raw:
+            client = wrap_anthropic(raw)
+            with client.beta.messages.stream(**params) as stream:
+                chunks = list(stream.text_stream)
+                final = stream.get_final_message()
+
+    span = find_span_by_name(memory_logger.pop(), "anthropic.messages.stream")
+    if scenario == "incomplete":
+        assert chunks == ["Take thr"]
+        assert final.incomplete_content[0].text == "Take thr"
+        assert span["output"]["incomplete_content"][0]["text"] == "Take thr"
+    else:
+        assert chunks == ([] if scenario == "all_replayed" else ["ee steps."])
+        assert final.content[0].text == "Take three steps."
+        assert span["output"]["content"][0]["text"] == "Take three steps."
+    assert ("time_to_first_token" in span["metrics"]) == (scenario != "all_replayed")
+    assert span["metadata"]["resumption"] == {"type": "enabled"}
+    assert span["metadata"]["server_timeout_minutes"] == 5
 
 
 @pytest.fixture

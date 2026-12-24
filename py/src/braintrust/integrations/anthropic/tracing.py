@@ -84,6 +84,8 @@ METADATA_PARAMS = (
     "context_management",
     "diagnostics",
     "thread",
+    "resumption",
+    "server_timeout_minutes",
 )
 
 
@@ -1103,14 +1105,14 @@ class TracedMessageStream(Wrapper):
 
     def __sync_text_stream(self):
         for event in self:
-            if getattr(event, "type", None) == "content_block_delta":
+            if getattr(event, "type", None) == "content_block_delta" and not getattr(event, "replayed", False):
                 delta = getattr(event, "delta", None)
                 if getattr(delta, "type", None) == "text_delta":
                     yield getattr(delta, "text", "")
 
     async def __async_text_stream(self):
         async for event in self:
-            if getattr(event, "type", None) == "content_block_delta":
+            if getattr(event, "type", None) == "content_block_delta" and not getattr(event, "replayed", False):
                 delta = getattr(event, "delta", None)
                 if getattr(delta, "type", None) == "text_delta":
                     yield getattr(delta, "text", "")
@@ -1127,7 +1129,11 @@ class TracedMessageStream(Wrapper):
             "content_block_stop",
         }:
             return
-        if self.__time_to_first_token is None and m.type in {"content_block_start", "content_block_delta"}:
+        if (
+            self.__time_to_first_token is None
+            and m.type in {"content_block_start", "content_block_delta"}
+            and not getattr(m, "replayed", False)
+        ):
             # Header/usage events do not contain model output. Empty block
             # starts are followed by deltas carrying text, thinking, or input.
             block = getattr(m, "content_block", None)
@@ -1694,6 +1700,10 @@ def _metadata_value_from_kwargs(key: str, value: Any) -> Any:
         return [tool.to_dict() if callable(getattr(tool, "to_dict", None)) else tool for tool in value]
     if key == "thread" and isinstance(value, dict):
         return {k: value[k] for k in ("type", "previous_message_id") if k in value}
+    if key == "resumption":
+        # The continuation token is opaque; retain the requested mode only.
+        resumption = _try_to_dict(value) or {}
+        return {k: resumption[k] for k in ("type",) if k in resumption}
     if key == "output_format" and isinstance(value, type):
         return f"{value.__module__}.{value.__qualname__}"
     return value
@@ -1913,6 +1923,10 @@ def _message_output(message, *, include_parsed_output: bool = False):
         }.items()
         if v is not None
     }
+
+    incomplete_content = getter("incomplete_content", None)
+    if incomplete_content:
+        output["incomplete_content"] = incomplete_content
 
     if include_parsed_output:
         parsed_output = getter("parsed_output", None)
