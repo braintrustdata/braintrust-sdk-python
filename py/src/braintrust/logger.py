@@ -2398,6 +2398,9 @@ def load_prompt(
                 )
             resp_prompt = response["objects"][0]
         prompt = PromptSchema.from_dict_deep(resp_prompt)
+        # Only default loads fall back to the cache, so a pinned load must not replace their entry.
+        if effective_environment is not None or version is not None:
+            return prompt
         try:
             if id:
                 _state._prompt_cache.set(
@@ -2582,6 +2585,9 @@ def load_parameters(
         )
 
     parameters = RemoteEvalParameters.from_function_row(response["objects"][0])
+    # Only default loads fall back to the cache, so a pinned load must not replace their entry.
+    if not should_fall_back_to_cache:
+        return parameters
     try:
         if id:
             _state._parameters_cache.set(parameters, id=id, cache_namespace=cache_namespace)
