@@ -17,8 +17,8 @@ from braintrust.integrations.versioning import version_satisfies
 from wrapt import FunctionWrapper
 
 
-def _is_braintrust_wrapped(resource) -> bool:
-    attr = inspect.getattr_static(resource, "create", None)
+def _is_braintrust_wrapped(resource, method="create") -> bool:
+    attr = inspect.getattr_static(resource, method, None)
     return isinstance(attr, FunctionWrapper)
 
 
@@ -38,13 +38,29 @@ except ImportError:
     pass
 
 
+try:
+    from openai.resources.beta.responses.responses import AsyncResponses as AsyncBetaResponses
+    from openai.resources.beta.responses.responses import Responses as BetaResponses
+
+    resources.extend((BetaResponses, AsyncBetaResponses))
+except ImportError:
+    pass
+
+from openai.resources.responses.responses import AsyncResponses, Responses
+
+
+compact_resources = [resource for resource in [Responses, AsyncResponses, *resources] if hasattr(resource, "compact")]
+
+
 # 1. Verify not patched initially
 assert all(not _is_braintrust_wrapped(resource) for resource in resources)
+assert all(not _is_braintrust_wrapped(resource, "compact") for resource in compact_resources)
 
 # 2. Instrument
 results = auto_instrument()
 assert results.get("openai") == True
 assert all(_is_braintrust_wrapped(resource) for resource in resources)
+assert all(_is_braintrust_wrapped(resource, "compact") for resource in compact_resources)
 
 # 3. Idempotent
 results2 = auto_instrument()

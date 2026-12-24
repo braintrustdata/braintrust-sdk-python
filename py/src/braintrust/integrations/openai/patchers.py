@@ -11,6 +11,10 @@ from .tracing import (
     _audio_speech_create_wrapper,
     _audio_transcription_create_wrapper,
     _audio_translation_create_wrapper,
+    _beta_responses_compact_wrapper,
+    _beta_responses_create_wrapper,
+    _beta_responses_raw_compact_wrapper,
+    _beta_responses_raw_create_wrapper,
     _chat_completion_create_wrapper,
     _chat_completion_parse_wrapper,
     _decisions_create_wrapper,
@@ -19,8 +23,10 @@ from .tracing import (
     _image_edit_wrapper,
     _image_generate_wrapper,
     _moderation_create_wrapper,
+    _responses_compact_wrapper,
     _responses_create_wrapper,
     _responses_parse_wrapper,
+    _responses_raw_compact_wrapper,
     _responses_raw_create_wrapper,
     _responses_raw_parse_wrapper,
 )
@@ -411,6 +417,67 @@ _resp_raw_parse_sync, _resp_raw_parse_async, _wrap_resp_raw_parse = _make_method
 )
 
 
+_resp_compact_sync, _resp_compact_async, _wrap_resp_compact = _make_method_patchers(
+    name_prefix="openai.responses.compact",
+    target_module="openai.resources.responses.responses",
+    sync_class="Responses",
+    async_class="AsyncResponses",
+    method="compact",
+    wrapper=_responses_compact_wrapper,
+    wrap_name="openai.wrap.responses.compact",
+)
+
+_resp_raw_compact_sync, _resp_raw_compact_async, _wrap_resp_raw_compact = _make_method_patchers(
+    name_prefix="openai.responses.raw.compact",
+    target_module="openai.resources.responses.responses",
+    sync_class="ResponsesWithRawResponse",
+    async_class="AsyncResponsesWithRawResponse",
+    method="compact",
+    wrapper=_responses_raw_compact_wrapper,
+    wrap_name="openai.wrap.responses.raw.compact",
+)
+
+_beta_resp_create_sync, _beta_resp_create_async, _wrap_beta_resp_create = _make_method_patchers(
+    name_prefix="openai.beta.responses.create",
+    target_module="openai.resources.beta.responses.responses",
+    sync_class="Responses",
+    async_class="AsyncResponses",
+    method="create",
+    wrapper=_beta_responses_create_wrapper,
+    wrap_name="openai.wrap.beta.responses.create",
+)
+
+_beta_resp_raw_create_sync, _beta_resp_raw_create_async, _wrap_beta_resp_raw_create = _make_method_patchers(
+    name_prefix="openai.beta.responses.raw.create",
+    target_module="openai.resources.beta.responses.responses",
+    sync_class="ResponsesWithRawResponse",
+    async_class="AsyncResponsesWithRawResponse",
+    method="create",
+    wrapper=_beta_responses_raw_create_wrapper,
+    wrap_name="openai.wrap.beta.responses.raw.create",
+)
+
+_beta_resp_compact_sync, _beta_resp_compact_async, _wrap_beta_resp_compact = _make_method_patchers(
+    name_prefix="openai.beta.responses.compact",
+    target_module="openai.resources.beta.responses.responses",
+    sync_class="Responses",
+    async_class="AsyncResponses",
+    method="compact",
+    wrapper=_beta_responses_compact_wrapper,
+    wrap_name="openai.wrap.beta.responses.compact",
+)
+
+_beta_resp_raw_compact_sync, _beta_resp_raw_compact_async, _wrap_beta_resp_raw_compact = _make_method_patchers(
+    name_prefix="openai.beta.responses.raw.compact",
+    target_module="openai.resources.beta.responses.responses",
+    sync_class="ResponsesWithRawResponse",
+    async_class="AsyncResponsesWithRawResponse",
+    method="compact",
+    wrapper=_beta_responses_raw_compact_wrapper,
+    wrap_name="openai.wrap.beta.responses.raw.compact",
+)
+
+
 class ResponsesPatcher(CompositeFunctionWrapperPatcher):
     """Patch ``openai.resources.responses`` for tracing."""
 
@@ -424,17 +491,47 @@ class ResponsesPatcher(CompositeFunctionWrapperPatcher):
         _resp_raw_create_async,
         _resp_raw_parse_sync,
         _resp_raw_parse_async,
+        _resp_compact_sync,
+        _resp_compact_async,
+        _resp_raw_compact_sync,
+        _resp_raw_compact_async,
     )
 
 
 class _WrapResponses(CompositeFunctionWrapperPatcher):
     name = "openai.wrap.responses"
-    sub_patchers = (_wrap_resp_create, _wrap_resp_parse)
+    sub_patchers = (_wrap_resp_create, _wrap_resp_parse, _wrap_resp_compact)
 
 
 class _WrapResponsesRaw(CompositeFunctionWrapperPatcher):
     name = "openai.wrap.responses.raw"
-    sub_patchers = (_wrap_resp_raw_create, _wrap_resp_raw_parse)
+    sub_patchers = (_wrap_resp_raw_create, _wrap_resp_raw_parse, _wrap_resp_raw_compact)
+
+
+class BetaResponsesPatcher(CompositeFunctionWrapperPatcher):
+    """Patch the separately implemented OpenAI beta Responses resources."""
+
+    name = "openai.beta.responses"
+    sub_patchers = (
+        _beta_resp_create_sync,
+        _beta_resp_create_async,
+        _beta_resp_compact_sync,
+        _beta_resp_compact_async,
+        _beta_resp_raw_create_sync,
+        _beta_resp_raw_create_async,
+        _beta_resp_raw_compact_sync,
+        _beta_resp_raw_compact_async,
+    )
+
+
+class _WrapBetaResponses(CompositeFunctionWrapperPatcher):
+    name = "openai.wrap.beta.responses"
+    sub_patchers = (_wrap_beta_resp_create, _wrap_beta_resp_compact)
+
+
+class _WrapBetaResponsesRaw(CompositeFunctionWrapperPatcher):
+    name = "openai.wrap.beta.responses.raw"
+    sub_patchers = (_wrap_beta_resp_raw_create, _wrap_beta_resp_raw_compact)
 
 
 # ---------------------------------------------------------------------------
@@ -486,6 +583,8 @@ _WRAP_TARGETS: tuple[tuple[str, type[CompositeFunctionWrapperPatcher]], ...] = (
     ("responses", _WrapResponses),
     ("decisions", _WrapDecisions),
     ("responses.with_raw_response", _WrapResponsesRaw),
+    ("beta.responses", _WrapBetaResponses),
+    ("beta.responses.with_raw_response", _WrapBetaResponsesRaw),
     ("beta.chat.completions", _WrapChatCompletions),
 )
 

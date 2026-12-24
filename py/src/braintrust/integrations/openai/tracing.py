@@ -621,6 +621,30 @@ def _responses_raw_parse_wrapper(wrapped, instance, args, kwargs):
     return ResponseWrapper(wrapped, None, "openai.responses.parse", return_raw=True).create(*args, **kwargs)
 
 
+def _make_responses_wrapper(name: str, *, return_raw: bool = False):
+    """Trace another Responses API method using the existing response/stream parser."""
+
+    def wrapper(wrapped, instance, args, kwargs):
+        if _is_async_callable(wrapped):
+
+            async def call():
+                response = await ResponseWrapper(None, wrapped, name, return_raw=return_raw).acreate(*args, **kwargs)
+                return response if return_raw else AsyncResponseWrapper(response)
+
+            return call()
+        return ResponseWrapper(wrapped, None, name, return_raw=return_raw).create(*args, **kwargs)
+
+    return wrapper
+
+
+_responses_compact_wrapper = _make_responses_wrapper("openai.responses.compact")
+_responses_raw_compact_wrapper = _make_responses_wrapper("openai.responses.compact", return_raw=True)
+_beta_responses_create_wrapper = _make_responses_wrapper("openai.beta.responses.create")
+_beta_responses_raw_create_wrapper = _make_responses_wrapper("openai.beta.responses.create", return_raw=True)
+_beta_responses_compact_wrapper = _make_responses_wrapper("openai.beta.responses.compact")
+_beta_responses_raw_compact_wrapper = _make_responses_wrapper("openai.beta.responses.compact", return_raw=True)
+
+
 def _agents_session_create_wrapper(wrapped, instance, args, kwargs):
     # Non-streaming session creation only submits detached work. The Agents API
     # delivers a complete turn through this invocation only when stream=True.

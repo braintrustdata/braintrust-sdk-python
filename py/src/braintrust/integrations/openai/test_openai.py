@@ -2831,3 +2831,111 @@ class TestZAICompatibleOpenAI:
             filename="generated_audio.wav",
         )
         assert not memory_logger.pop()
+
+
+@sync_async
+@pytest.mark.asyncio
+@pytest.mark.parametrize("raw", [False, True], ids=["parsed", "raw"])
+@pytest.mark.parametrize("operation", ["compact", "beta.compact", "beta.create", "beta.stream"])
+async def test_new_responses_surfaces(memory_logger, is_async, raw, operation):
+    """Exercise real SDK routes without live requests to beta/compaction APIs."""
+    import json
+    from pathlib import Path
+
+    import yaml
+
+    if not version_satisfies(openai.__version__, ">=3.74.1"):
+        pytest.skip("Test requires the current OpenAI beta and compaction resources")
+    import httpx2
+
+    beta = operation.startswith("beta.")
+    method = "create" if operation == "beta.stream" else operation.split(".")[-1]
+    stream = operation == "beta.stream"
+    if method == "compact":
+        # Published OpenAI compact response example (not a recorded call):
+        # https://developers.openai.com/api/reference/resources/responses/methods/compact
+        payload = {
+            "id": "resp_001",
+            "object": "response.compaction",
+            "created_at": 1764967971,
+            "output": [{"id": "cmp_001", "type": "compaction", "encrypted_content": "gAAAAABpM0Yj-...="}],
+            "usage": {
+                "input_tokens": 139,
+                "input_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0},
+                "output_tokens": 438,
+                "output_tokens_details": {"reasoning_tokens": 64},
+                "total_tokens": 577,
+            },
+        }
+        body = json.dumps(payload)
+        content_type = "application/json"
+        params = {"model": TEST_MODEL, "input": TEST_PROMPT}
+    else:
+        # Replay the actual provider response already recorded for the GA endpoint.
+        # Beta uses the same response/stream shape but a separate SDK resource and query flag.
+        file = "test_openai_response_streaming_async.yaml" if stream else "test_openai_responses_metrics[sync].yaml"
+        cassette = yaml.safe_load((Path(__file__).parent / "cassettes" / "latest" / file).read_text())
+        interaction = cassette["interactions"][0]
+        body = interaction["response"]["body"]["string"]
+        content_type = interaction["response"]["headers"]["content-type"][0]
+        params = json.loads(interaction["request"]["body"])
+        if stream:
+            payload = next(
+                json.loads(line[6:])["response"]
+                for line in body.splitlines()
+                if line.startswith('data: {"type":"response.completed"')
+            )
+        else:
+            payload = json.loads(body)
+
+    if beta:
+        params["betas"] = ["responses_multi_agent=v1"]
+        if method == "create":
+            params["multi_agent"] = {"enabled": True}
+
+    requests = []
+
+    def handle(request):
+        requests.append(request)
+        assert request.url.path == ("/v1/responses/compact" if method == "compact" else "/v1/responses")
+        assert request.url.params.get("beta") == ("true" if beta else None)
+        if beta:
+            assert request.headers["openai-beta"] == "responses_multi_agent=v1"
+            if method == "create":
+                assert json.loads(request.content)["multi_agent"] == {"enabled": True}
+        return httpx2.Response(200, headers={"content-type": content_type}, content=body.encode())
+
+    transport = httpx2.MockTransport(handle)
+    http_client = httpx2.AsyncClient(transport=transport) if is_async else httpx2.Client(transport=transport)
+    client_type = openai.AsyncOpenAI if is_async else openai.OpenAI
+    client = wrap_openai(client_type(api_key="test", http_client=http_client, max_retries=0))
+    try:
+        resource = client.beta.responses if beta else client.responses
+        if raw:
+            resource = resource.with_raw_response
+        result = await _call(is_async, getattr(resource, method), **params)
+        if raw:
+            result = result.parse()
+            if inspect.isawaitable(result):
+                result = await result
+        if stream:
+            events = await _drain(is_async, result)
+            result = next(event.response for event in events if event.type == "response.completed")
+        assert result.id == payload["id"]
+        assert len(requests) == 1
+        spans = memory_logger.pop()
+        assert len(spans) == 1
+        span = spans[0]
+        assert span["span_attributes"]["name"] == f"openai.{('beta.' if beta else '')}responses.{method}"
+        assert span["span_attributes"]["type"] == "llm"
+        assert span["metadata"]["provider"] == "openai"
+        assert span["metadata"]["model"] == params["model"]
+        assert span["context"]["span_origin"]["instrumentation"]["name"] == "openai-auto"
+        assert span["metrics"]["tokens"] == payload["usage"]["total_tokens"]
+        assert span["metrics"]["prompt_tokens"] == payload["usage"]["input_tokens"]
+        assert span["metrics"]["completion_tokens"] == payload["usage"]["output_tokens"]
+        if stream:
+            assert span["metrics"]["time_to_first_token"] >= 0
+        assert span["output"][0]["id"] == payload["output"][0]["id"]
+    finally:
+        await _call(is_async, client.close)
