@@ -9,6 +9,7 @@ so it auto-loads when braintrust is installed.
 
 from __future__ import annotations
 
+import os
 import traceback
 from typing import TYPE_CHECKING, Any
 
@@ -67,8 +68,6 @@ def pytest_configure(config: pytest.Config) -> None:
     )
 
     if config.getoption("--braintrust", default=False):
-        import os
-
         api_key = config.getoption("--braintrust-api-key") or os.environ.get("BRAINTRUST_API_KEY")
         if api_key:
             os.environ["BRAINTRUST_API_KEY"] = api_key
@@ -105,8 +104,12 @@ class BraintrustPytestPlugin:
 
     def __init__(self, config: pytest.Config) -> None:
         self._config = config
-        self._cli_project: str | None = config.getoption("--braintrust-project")
-        self._cli_experiment: str | None = config.getoption("--braintrust-experiment") or None
+        self._cli_project: str | None = config.getoption("--braintrust-project") or os.environ.get(
+            "BRAINTRUST_PROJECT"
+        )
+        self._cli_experiment: str | None = (
+            config.getoption("--braintrust-experiment") or os.environ.get("BRAINTRUST_EXPERIMENT") or None
+        )
 
         # Keyed by experiment group key (module path or project override).
         self.experiments: dict[str, Any] = {}
