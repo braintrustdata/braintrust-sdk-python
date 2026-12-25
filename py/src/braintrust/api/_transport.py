@@ -92,8 +92,8 @@ class RetryRequestExceptionsAdapter(HTTPAdapter):
             try:
                 response = super().send(*args, **kwargs)
                 # Fully-download the content to ensure we catch any errors from
-                # downloading.
-                if not response.is_redirect and response.content:
+                # downloading, unless the caller asked to stream it.
+                if not kwargs.get("stream") and not response.is_redirect and response.content:
                     pass
                 return response
             except (urllib3.exceptions.HTTPError, requests.exceptions.RequestException) as e:
