@@ -183,6 +183,76 @@ class TestPluginActivation:
         result.assert_outcomes(passed=1)
 
 
+class TestProjectAndExperimentOptions:
+    """Tests that project/experiment come from the CLI options or their env vars."""
+
+    @pytest.mark.parametrize(
+        "env,args,expected",
+        [
+            pytest.param(
+                {"BRAINTRUST_PROJECT": "env-project", "BRAINTRUST_EXPERIMENT": "env-experiment"},
+                [],
+                {"project": "env-project", "experiment": "env-experiment"},
+                id="env",
+            ),
+            pytest.param(
+                {"BRAINTRUST_PROJECT": "env-project", "BRAINTRUST_EXPERIMENT": "env-experiment"},
+                ["--braintrust-project=cli-project", "--braintrust-experiment=cli-experiment"],
+                {"project": "cli-project", "experiment": "cli-experiment"},
+                id="cli-wins-over-env",
+            ),
+            pytest.param(
+                {"BRAINTRUST_PROJECT": "", "BRAINTRUST_EXPERIMENT": ""},
+                [],
+                {"project": "test_sample", "experiment": None},
+                id="empty-env",
+            ),
+            pytest.param({}, [], {"project": "test_sample", "experiment": None}, id="unset"),
+        ],
+    )
+    def test_init_arguments(
+        self,
+        pytester: pytest.Pytester,
+        monkeypatch: pytest.MonkeyPatch,
+        env: dict[str, str],
+        args: list[str],
+        expected: dict[str, str | None],
+    ):
+        monkeypatch.delenv("BRAINTRUST_PROJECT", raising=False)
+        monkeypatch.delenv("BRAINTRUST_EXPERIMENT", raising=False)
+        for name, value in env.items():
+            monkeypatch.setenv(name, value)
+
+        pytester.makeconftest(
+            MOCK_CONFTEST
+            + textwrap.dedent(
+                """\
+
+                def _recording_init(**kwargs):
+                    with open("init_kwargs.json", "w") as f:
+                        json.dump(kwargs, f)
+                    return _EXPERIMENT
+
+                braintrust.init = _recording_init
+                """
+            )
+        )
+        pytester.makepyfile(
+            test_sample=textwrap.dedent(
+                """\
+                import pytest
+
+                @pytest.mark.braintrust
+                def test_example(braintrust_span):
+                    assert True
+                """
+            )
+        )
+        result = _run_pytester(pytester, "--braintrust", *args)
+        result.assert_outcomes(passed=1)
+        assert json.loads((pytester.path / "init_kwargs.json").read_text()) == expected
+
+
 class TestSpanCreation:
     """Tests that spans are created with correct data."""
 
