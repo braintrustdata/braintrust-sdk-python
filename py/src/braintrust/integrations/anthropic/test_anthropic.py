@@ -322,6 +322,47 @@ class _ToDictOnly:
             },
             id="nested_numeric_fields",
         ),
+        pytest.param(
+            {
+                "input_tokens": 23,
+                "output_tokens": 10,
+                "cache_read_input_tokens": 5,
+                "cache_creation": {"ephemeral_5m_input_tokens": 1, "ephemeral_1h_input_tokens": 0},
+                "iterations": [
+                    {
+                        "type": "compaction",
+                        "input_tokens": 180,
+                        "output_tokens": 35,
+                        "cache_read_input_tokens": 7,
+                        "cache_creation": {"ephemeral_5m_input_tokens": 2, "ephemeral_1h_input_tokens": 4},
+                    },
+                    {
+                        "type": "message",
+                        "input_tokens": 23,
+                        "output_tokens": 10,
+                        "cache_read_input_tokens": 5,
+                        "cache_creation": {"ephemeral_5m_input_tokens": 1, "ephemeral_1h_input_tokens": 0},
+                    },
+                    {"type": "advisor_message", "model": "advisor", "input_tokens": 900, "output_tokens": 90},
+                ],
+            },
+            {
+                "prompt_tokens": 222.0,
+                "completion_tokens": 45.0,
+                "prompt_cached_tokens": 12.0,
+                "prompt_cache_creation_5m_tokens": 3.0,
+                "prompt_cache_creation_1h_tokens": 4.0,
+                "tokens": 267.0,
+            },
+            {},
+            id="only_compaction_iterations_are_added",
+        ),
+        pytest.param(
+            {"input_tokens": 8, "output_tokens": 12, "iterations": None},
+            {"prompt_tokens": 8.0, "completion_tokens": 12.0, "tokens": 20.0},
+            {},
+            id="null_iterations",
+        ),
         pytest.param(SimpleNamespace(), {}, {}, id="empty_usage"),
     ],
 )
@@ -379,6 +420,14 @@ def test_anthropic_beta_messages_create_captures_compaction_metadata(memory_logg
     assert "error" not in span
     assert span["metadata"]["compaction"] == {"type": "summarize"}
     assert span["output"]["stop_reason"] == "compaction"
+
+    # The top-level usage fields exclude the tokens spent on the compaction itself.
+    assert response.usage.input_tokens == response.usage.output_tokens == 0
+    (compaction_usage,) = response.usage.iterations
+    assert compaction_usage.type == "compaction"
+    assert span["metrics"]["prompt_tokens"] == compaction_usage.input_tokens > 0
+    assert span["metrics"]["completion_tokens"] == compaction_usage.output_tokens > 0
+    assert span["metrics"]["tokens"] == compaction_usage.input_tokens + compaction_usage.output_tokens
 
 
 @pytest.mark.vcr(match_on=["method", "scheme", "host", "port", "path", "body"])

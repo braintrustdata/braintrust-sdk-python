@@ -67,6 +67,8 @@ def extract_anthropic_usage(
     non-numeric fields are attached as span metadata with a ``usage_`` prefix.
     Anthropic's per-TTL cache creation breakdown supersedes the legacy aggregate
     metric, and totals are emitted only when completion usage is known.
+    ``compaction`` iterations are added to the token metrics because the top-level
+    usage fields exclude them.
     """
     usage = _try_to_dict(usage)
     if usage is None:
@@ -127,6 +129,21 @@ def extract_anthropic_usage(
         metrics["prompt_tokens"] = total_prompt_tokens
         if "completion_tokens" in metrics:
             metrics["tokens"] = total_prompt_tokens + metrics["completion_tokens"]
+
+    iterations = usage.get("iterations")
+    for iteration in iterations if isinstance(iterations, list) else ():
+        iteration = _try_to_dict(iteration)
+        # The top-level fields already include ``message`` iterations, and
+        # ``advisor_message`` iterations are billed at another model's rates.
+        if iteration is None or iteration.get("type") != "compaction":
+            continue
+        iteration_metrics, _ = extract_anthropic_usage(
+            iteration,
+            include_output=include_output,
+            include_legacy_cache_creation=include_legacy_cache_creation,
+        )
+        for name, value in iteration_metrics.items():
+            metrics[name] = metrics.get(name, 0.0) + value
 
     for name, value in usage.items():
         if name in _ANTHROPIC_USAGE_METADATA_FIELDS and value is not None:
