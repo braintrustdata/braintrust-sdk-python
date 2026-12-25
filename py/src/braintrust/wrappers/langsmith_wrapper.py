@@ -37,6 +37,7 @@ Usage:
     (no LangSmith code runs). Otherwise, both services run in tandem.
 """
 
+import functools
 import inspect
 import logging
 import os
@@ -274,7 +275,12 @@ def wrap_evaluate(
     if _is_patched(evaluate):
         return evaluate
 
-    evaluate_wrapper = make_evaluate_wrapper(standalone=standalone, project_name=project_name, project_id=project_id)
+    wrapper = make_evaluate_wrapper(standalone=standalone, project_name=project_name, project_id=project_id)
+
+    @functools.wraps(evaluate)
+    def evaluate_wrapper(*args: Any, **kwargs: Any) -> Any:
+        return wrapper(evaluate, None, args, kwargs)
+
     evaluate_wrapper._braintrust_patched = True  # type: ignore[attr-defined]
     return evaluate_wrapper  # type: ignore[return-value]
 
@@ -300,7 +306,12 @@ def wrap_aevaluate(
     if _is_patched(aevaluate):
         return aevaluate
 
-    aevaluate_wrapper = make_aevaluate_wrapper(standalone=standalone, project_name=project_name, project_id=project_id)
+    wrapper = make_aevaluate_wrapper(standalone=standalone, project_name=project_name, project_id=project_id)
+
+    @functools.wraps(aevaluate)
+    async def aevaluate_wrapper(*args: Any, **kwargs: Any) -> Any:
+        return await wrapper(aevaluate, None, args, kwargs)
+
     aevaluate_wrapper._braintrust_patched = True  # type: ignore[attr-defined]
     return aevaluate_wrapper  # type: ignore[return-value]
 
@@ -514,4 +525,10 @@ def _make_braintrust_task(target: Callable[..., Any]) -> Callable[..., Any]:
                     return target(task_input)
         return target(task_input)
 
-    return task_fn
+    if not inspect.iscoroutinefunction(target):
+        return task_fn
+
+    async def async_task_fn(task_input: Any, hooks: Any) -> Any:
+        return await task_fn(task_input, hooks)
+
+    return async_task_fn
