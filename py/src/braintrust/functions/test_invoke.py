@@ -1,13 +1,21 @@
 """Tests for the invoke module, particularly init_function."""
 
+import http.server
 import inspect
 import json
+import threading
 from unittest.mock import MagicMock, patch
 
 import pytest
 from braintrust import invoke_async
 from braintrust.functions.invoke import init_function, invoke
-from braintrust.logger import TEST_API_KEY, _internal_get_global_state, _internal_reset_global_state
+from braintrust.logger import (
+    TEST_API_KEY,
+    _internal_get_global_state,
+    _internal_reset_global_state,
+    login,
+    proxy_conn,
+)
 
 
 class TestInitFunction:
@@ -171,3 +179,79 @@ async def test_invoke_async_encodes_body_as_utf8_bytes(monkeypatch):
         api_key=TEST_API_KEY,
     )
     assert result["output"] == f"result {em_dash} excellent"
+
+
+@pytest.fixture
+def paused_sse_server(monkeypatch):
+    """Serve an SSE response that pauses after its first event.
+
+    A local server is needed because a cassette replays the whole body at once,
+    which hides when each event becomes readable.
+    """
+    resume = threading.Event()
+    body_finished = threading.Event()
+
+    class PausedSSEHandler(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, format, *args):
+            pass
+
+        def _write_chunk(self, data):
+            self.wfile.write(b"%x\r\n%s\r\n" % (len(data), data))
+            self.wfile.flush()
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            self._write_chunk(b'event: text_delta\ndata: "first"\n\n')
+            resume.wait(timeout=2)
+            body_finished.set()
+            self._write_chunk(b'event: text_delta\ndata: "second"\n\n')
+            self._write_chunk(b"event: done\ndata: \n\n")
+            self._write_chunk(b"")
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), PausedSSEHandler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    monkeypatch.setenv("BRAINTRUST_PROXY_URL", f"http://127.0.0.1:{server.server_address[1]}")
+    _internal_reset_global_state()
+    login(api_key=TEST_API_KEY)
+    # A real login does this too; the test API key skips it.
+    proxy_conn().make_long_lived()
+
+    yield resume, body_finished
+
+    resume.set()
+    server.shutdown()
+    server.server_close()
+    _internal_reset_global_state()
+
+
+def test_invoke_stream_yields_chunks_before_response_finishes(paused_sse_server):
+    resume, body_finished = paused_sse_server
+
+    chunks = iter(invoke(function_id="fn", stream=True, parent="", api_key=TEST_API_KEY))
+
+    assert next(chunks).data == "first"
+    assert not body_finished.is_set()
+
+    resume.set()
+    assert [chunk.data for chunk in chunks] == ["second"]
+
+
+@pytest.mark.asyncio
+async def test_invoke_async_stream_yields_chunks_before_response_finishes(paused_sse_server):
+    resume, body_finished = paused_sse_server
+
+    stream = await invoke_async(function_id="fn", stream=True, parent="", api_key=TEST_API_KEY)
+
+    assert (await anext(stream)).data == "first"
+    assert not body_finished.is_set()
+
+    resume.set()
+    assert [chunk.data async for chunk in stream] == ["second"]
