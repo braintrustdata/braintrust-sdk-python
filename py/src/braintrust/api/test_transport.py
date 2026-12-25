@@ -1,7 +1,12 @@
 import datetime
 import io
+import multiprocessing
+import os
+import threading
+import warnings
 from contextlib import closing
 from email.utils import format_datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
 import pytest
@@ -442,3 +447,90 @@ def test_http_connection_close_does_not_close_adapter_set_after_construction():
     conn.close()
 
     assert adapter.close_count == 0
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="requires POSIX fork")
+@pytest.mark.parametrize(
+    "make_owner",
+    [
+        pytest.param(lambda: HTTPConnection(""), id="connection"),
+        pytest.param(Transport, id="transport"),
+        pytest.param(lambda: Transport(session=requests.Session()), id="caller-session"),
+    ],
+)
+def test_forked_child_opens_its_own_connection(monkeypatch, make_owner):
+    # Reach the local server directly. macOS system proxy discovery is unsafe after fork.
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    addresses = {}
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"  # Keep connections alive, like the real API.
+
+        def log_message(self, format, *args):
+            pass
+
+        def do_GET(self):
+            addresses[self.path] = self.client_address
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    owner = make_owner()
+    child = multiprocessing.get_context("fork").Process(target=lambda: owner.session.get(f"{url}/child", timeout=5))
+    try:
+        owner.session.get(f"{url}/before", timeout=5)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            child.start()
+        child.join(timeout=8)
+        assert child.exitcode == 0
+        owner.session.get(f"{url}/after", timeout=5)
+    finally:
+        if child.is_alive():
+            child.kill()
+        if child.pid is not None:
+            child.join()
+        child.close()
+        owner.session.close()
+        server.shutdown()
+        server.server_close()
+
+    assert addresses["/child"] != addresses["/before"], "child reused its parent's connection"
+    assert addresses["/after"] == addresses["/before"]
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="requires POSIX fork")
+def test_forked_child_does_not_wait_for_parent_pool_lock():
+    conn = HTTPConnection("")
+    manager = conn.session.get_adapter("https://").poolmanager
+    locked = threading.Event()
+    release = threading.Event()
+
+    def hold_pool_lock():
+        with manager.pools.lock:
+            locked.set()
+            release.wait()
+
+    holder = threading.Thread(target=hold_pool_lock, daemon=True)
+    holder.start()
+    assert locked.wait(timeout=5)
+    child = multiprocessing.get_context("fork").Process(target=lambda: manager.connection_from_url("http://127.0.0.1"))
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            child.start()
+        child.join(timeout=5)
+        assert child.exitcode == 0, "child hung on a pool lock held in its parent"
+    finally:
+        release.set()
+        holder.join()
+        if child.is_alive():
+            child.kill()
+        if child.pid is not None:
+            child.join()
+        child.close()
+        conn.close()

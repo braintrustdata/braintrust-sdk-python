@@ -6,8 +6,10 @@ import dataclasses
 import datetime
 import http.cookiejar
 import logging
+import os
 import sys
 import time
+import weakref
 from collections.abc import Callable, Mapping
 from email.utils import parsedate_to_datetime
 from typing import Any, NoReturn
@@ -126,6 +128,7 @@ class HTTPConnection:
         self._injected_adapter = adapter
 
         self._reset(total=0)
+        _SESSION_OWNERS.add(self)
 
     def ping(self) -> bool:
         try:
@@ -255,6 +258,7 @@ class Transport:
         self._sleep = sleep
         self._monotonic = monotonic
         self._wall_clock = wall_clock
+        _SESSION_OWNERS.add(self)
 
     def _set_adapter(self, adapter: HTTPAdapter) -> None:
         """Install a caller-owned adapter and delegate retries to it."""
@@ -481,6 +485,24 @@ def _unmount_adapter(session: requests.Session, adapter: HTTPAdapter | None) -> 
     for prefix, mounted in list(session.adapters.items()):
         if mounted is adapter:
             del session.adapters[prefix]
+
+
+_SESSION_OWNERS: "weakref.WeakSet[HTTPConnection | Transport]" = weakref.WeakSet()
+
+
+def _reset_connection_pools_after_fork() -> None:
+    # A forked child shares pooled sockets with its parent. Replace the pools
+    # rather than closing the adapters: closing takes the pools' lock, which a
+    # parent thread may have held at the fork.
+    for owner in list(_SESSION_OWNERS):
+        for adapter in owner.session.adapters.values():
+            if isinstance(adapter, HTTPAdapter):
+                for manager in (adapter.poolmanager, *adapter.proxy_manager.values()):
+                    manager.pools = urllib3.PoolManager(adapter._pool_connections).pools
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_reset_connection_pools_after_fork)
 
 
 def _request_body_is_replayable(data: Any, files: Any) -> bool:

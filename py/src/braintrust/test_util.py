@@ -1,4 +1,8 @@
+import multiprocessing
+import os
+import threading
 import unittest
+import warnings
 
 import pytest
 
@@ -152,6 +156,45 @@ def test_get_sync_error():
     is_resolved, value = lazy.get_sync()
     assert is_resolved is False
     assert value is None
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="requires POSIX fork")
+def test_lazy_value_computes_after_fork():
+    parent_pid = os.getpid()
+    computing = threading.Event()
+    release = threading.Event()
+
+    def compute_value():
+        if os.getpid() == parent_pid:
+            computing.set()
+            release.wait(20)
+        return os.getpid()
+
+    def get_in_child():
+        assert lazy.get() == os.getpid()
+
+    lazy = LazyValue(compute_value, use_mutex=True)
+    parent_get = threading.Thread(target=lazy.get, daemon=True)
+    child = multiprocessing.get_context("fork").Process(target=get_in_child)
+    try:
+        # Fork while another parent thread holds the mutex.
+        parent_get.start()
+        assert computing.wait(5)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            child.start()
+        child.join(timeout=8)
+        assert child.exitcode == 0, "child hung or failed to compute the value"
+        release.set()
+        parent_get.join(5)
+        assert lazy.get() == parent_pid
+    finally:
+        release.set()
+        if child.is_alive():
+            child.kill()
+        if child.pid is not None:
+            child.join()
+        child.close()
 
 
 def test_mask_api_key():

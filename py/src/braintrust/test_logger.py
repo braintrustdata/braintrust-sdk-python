@@ -7,11 +7,13 @@ import importlib
 import inspect
 import json
 import logging
+import multiprocessing
 import operator
 import os
 import sys
 import threading
 import time
+import warnings
 from collections.abc import AsyncGenerator, Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import TestCase
@@ -61,6 +63,7 @@ from braintrust.test_helpers import (
 )
 from braintrust.util import AugmentedHTTPError
 from requests import HTTPError
+from requests.adapters import HTTPAdapter
 from requests.exceptions import ConnectionError, SSLError
 
 
@@ -294,6 +297,120 @@ def make_batching_logger(monkeypatch):
     for bg in loggers:
         bg.sync_flush = False
         bg.flush()
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="requires POSIX fork")
+@pytest.mark.parametrize(
+    ("explicit_flush", "parent_flushing", "logger_sent", "adapter"),
+    [
+        pytest.param(True, False, True, None, id="flush-parent-idle"),
+        pytest.param(True, True, True, None, id="flush-parent-flushing"),
+        pytest.param(False, False, True, None, id="publisher-parent-idle"),
+        pytest.param(False, True, True, None, id="publisher-parent-flushing"),
+        pytest.param(True, False, True, HTTPAdapter(), id="caller-adapter"),
+        pytest.param(True, False, False, None, id="connection-used-before-logger"),
+    ],
+)
+def test_http_background_logger_delivers_after_fork(
+    monkeypatch, explicit_flush, parent_flushing, logger_sent, adapter
+):
+    monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "true")
+    monkeypatch.setenv("BRAINTRUST_SYNC_FLUSH", "false")
+    monkeypatch.setenv("BRAINTRUST_FLUSH_DELAY_MS", "60000")
+    # Reach the local server directly. macOS system proxy discovery is unsafe after fork.
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    context = multiprocessing.get_context("fork")
+    child_delivered = context.Event()
+    slow_received = threading.Event()
+    release_slow = threading.Event()
+    received = []
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"  # Keep connections alive, like the real API.
+
+        def log_message(self, format, *args):
+            pass
+
+        def _respond(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"{}")
+
+        def do_GET(self):
+            self._respond()
+
+        def do_POST(self):
+            rows = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["rows"]
+            ids = [row["id"] for row in rows]
+            received.extend((id, self.client_address) for id in ids)
+            if "slow" in ids:
+                slow_received.set()
+                release_slow.wait(20)
+            self._respond()
+            if "child" in ids:
+                child_delivered.set()
+
+    def log(row_id):
+        bg.log(LazyValue(lambda: {"id": row_id, "project_id": "p", "log_id": "g"}, use_mutex=False))
+
+    def log_in_child():
+        bg.flush_delay_ms = 0
+        log("child")
+        if explicit_flush:
+            bg.flush()
+        assert child_delivered.wait(5)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    conn = logger.HTTPConnection(f"http://127.0.0.1:{server.server_port}", adapter=adapter)
+    conn.make_long_lived()
+    bg = logger._HTTPBackgroundLogger(LazyValue(lambda: conn, use_mutex=False))
+    parent_flush = threading.Thread(target=bg.flush, daemon=True)
+    child = context.Process(target=log_in_child)
+    try:
+        if logger_sent:
+            # Start the parent's publisher and request workers before forking.
+            log("warm")
+            bg.flush()
+        else:
+            # Other SDK calls share the connection, which the logger has not resolved yet.
+            conn.post("logs3", json={"rows": [{"id": "warm"}]})
+        if parent_flushing:
+            log("slow")
+            parent_flush.start()
+            assert slow_received.wait(5)
+        log("pending")
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            child.start()
+        child.join(timeout=8)
+        assert child.exitcode == 0, "child hung or failed to deliver its row"
+
+        release_slow.set()
+        if parent_flushing:
+            parent_flush.join(5)
+        bg.flush()
+    finally:
+        release_slow.set()
+        if child.is_alive():
+            child.kill()
+        if child.pid is not None:
+            child.join()
+        child.close()
+        server.shutdown()
+        server.server_close()
+
+    # The parent still owns the row it had queued, so it is sent only once.
+    expected = ["warm", *(["slow"] if parent_flushing else []), "child", "pending"]
+    assert [row_id for row_id, _ in received] == expected
+    # The child must not write to the parent's pooled connection.
+    addresses = dict(received)
+    assert addresses["child"] != addresses["warm"]
+    assert addresses["pending"] == addresses["warm"]
 
 
 @pytest.mark.parametrize(
