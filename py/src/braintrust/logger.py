@@ -25,6 +25,7 @@ import time
 import traceback
 import types
 import uuid
+import weakref
 from abc import ABC, abstractmethod
 from collections import Counter, OrderedDict
 from collections.abc import Callable, Iterator, Mapping, MutableMapping, Sequence
@@ -593,12 +594,26 @@ class _LoaderLoginEntry(Generic[_LoaderResource]):
 
 
 _LOGIN_TIMEOUT_SECONDS = 30.0
-_PROJECT_LOOKUP_TIMEOUT_SECONDS = 30.0
+_PROJECT_LOOKUP_TIMEOUT_GRACE_SECONDS = 1.0
 _PROJECT_CACHE_TTL_SECONDS = 15 * 60
 _PROJECT_CACHE_MAX_SIZE = 1000
 _RequestResult = TypeVar("_RequestResult")
 _LoginKey = tuple[str, str, str | None, int]
 _ProjectCacheKey = tuple[str | None, str | None, str | None, str, str, str | None]
+_LIVE_STATES: weakref.WeakValueDictionary[int, "BraintrustState"] = weakref.WeakValueDictionary()
+
+
+def _reset_request_state_after_fork() -> None:
+    # Take a snapshot of the weak references so collection during the reset
+    # can remove dead states from the registry without affecting iteration.
+    for state_ref in _LIVE_STATES.valuerefs():
+        state = state_ref()
+        if state is not None:
+            state._reset_requests_after_fork()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_reset_request_state_after_fork)
 
 
 @dataclasses.dataclass
@@ -696,6 +711,18 @@ class BraintrustState:
 
         self.span_cache = SpanCache()
         self._otel_flush_callback: Any | None = None
+        if hasattr(os, "register_at_fork"):
+            _LIVE_STATES[id(self)] = self
+
+    def _reset_requests_after_fork(self) -> None:
+        # Parent workers and timers are gone and may have held these locks.
+        # Drop the inherited futures without trying to complete them.
+        self._client_lock = threading.RLock()
+        self._project_metadata_cache = OrderedDict()
+        self._pending_logins = {}
+        self._login_requests = set()
+        self._login_queue_tail = None
+        self._login_generation += 1
 
     def reset_login_info(self):
         with self._client_lock:
@@ -1918,15 +1945,12 @@ def init(
     # pylint: disable=function-redefined
     def compute_metadata():
         state.login(org_name=org_name, api_key=api_key, app_url=app_url)
-        if project_id is None:
-            project_info = state.api_client().projects.post_project(
-                body={"name": project or GLOBAL_PROJECT, "org_name": state.org_name}
-            )
-        else:
-            project_info = state.api_client().projects.get_project_id(project_id)
+        project_info = _compute_logger_metadata(
+            project_name=project if project_id is None else None, project_id=project_id, state=state
+        ).project
 
         args: dict[str, Any] = {
-            "project_id": project_info["id"],
+            "project_id": project_info.id,
             "ensure_new": update is not True,
         }
 
@@ -1957,7 +1981,7 @@ def init(
         elif base_experiment is not None:
             base_response = state.api_client().experiments.get_experiment(
                 experiment_name=base_experiment,
-                project_id=project_info["id"],
+                project_id=project_info.id,
                 org_name=state.org_name,
             )
             base_objects = base_response.get("objects") or []
@@ -1997,7 +2021,7 @@ def init(
         response = state.api_client().experiments.post_experiment(body=args)
 
         return ProjectExperimentMetadata(
-            project=ObjectMetadata(id=project_info["id"], name=project_info["name"], full_info=dict(project_info)),
+            project=project_info,
             experiment=ObjectMetadata(id=response["id"], name=response["name"], full_info=dict(response)),
         )
 
@@ -2069,23 +2093,21 @@ def init_dataset(
 
     def compute_metadata():
         state.login(org_name=org_name, api_key=api_key, app_url=app_url)
-        api_client = state.api_client()
         if dataset_id is not None:
-            resp_dataset = api_client.datasets.get_dataset_id(dataset_id)
-            resp_project = api_client.projects.get_project_id(resp_dataset["project_id"])
+            resp_dataset = state.api_client().datasets.get_dataset_id(dataset_id)
+            project_info = _compute_logger_metadata(project_id=resp_dataset["project_id"], state=state).project
         else:
-            if project_id is not None:
-                resp_project = api_client.projects.get_project_id(project_id)
-            else:
-                resp_project = api_client.projects.post_project(body={"name": project, "org_name": state.org_name})
+            project_info = _compute_logger_metadata(
+                project_name=project if project_id is None else None, project_id=project_id, state=state
+            ).project
             body = _populate_args(
-                {"project_id": resp_project["id"], "name": name or "logs"},
+                {"project_id": project_info.id, "name": name or "logs"},
                 description=description,
                 metadata=metadata,
             )
-            resp_dataset = api_client.datasets.post_dataset(body=body)
+            resp_dataset = state.api_client().datasets.post_dataset(body=body)
         return ProjectDatasetMetadata(
-            project=ObjectMetadata(id=resp_project["id"], name=resp_project["name"], full_info=dict(resp_project)),
+            project=project_info,
             dataset=ObjectMetadata(id=resp_dataset["id"], name=resp_dataset["name"], full_info=dict(resp_dataset)),
         )
 
@@ -2136,9 +2158,18 @@ def _compute_logger_metadata(
         cache = state._project_metadata_cache
         entry = cache.get(key)
         if entry is None or time.monotonic() >= entry.expires_at:
+            from .api._generated.projects import GET_PROJECT_ID, POST_PROJECT
+
             # Capture the client and organization together so a forced login cannot
             # redirect an already-started lookup to another credential or organization.
             api_client = state.api_client()
+            operation = POST_PROJECT if project_id is None else GET_PROJECT_ID
+            policy = api_client.transport._get_request_policy(operation.retry_mode)
+            # Let the transport use its full retry budget, including configured
+            # request timeouts, before the shared-request watchdog expires.
+            lookup_timeout = (
+                policy.max_elapsed_time if policy.max_elapsed_time is not None else policy.timeout
+            ) + _PROJECT_LOOKUP_TIMEOUT_GRACE_SECONDS
             org_name = state.org_name
             entry = _ProjectMetadataEntry()
             cache[key] = entry
@@ -2167,9 +2198,7 @@ def _compute_logger_metadata(
                         cache.pop(key)
 
             entry.future.add_done_callback(complete)
-            state._start_request(
-                entry.future, compute, timeout=_PROJECT_LOOKUP_TIMEOUT_SECONDS, label="project lookup"
-            )
+            state._start_request(entry.future, compute, timeout=lookup_timeout, label="project lookup")
         else:
             cache.move_to_end(key)
     return copy.deepcopy(entry.future.result())
@@ -6277,15 +6306,12 @@ class Project:
     def lazy_init(self):
         if self._id is None or self._name is None:
             with self.init_lock:
-                if self._id is None:
-                    response = _state.api_client().projects.post_project(
-                        body={"name": self._name or GLOBAL_PROJECT, "org_name": _state.org_name}
-                    )
-                    self._id = response["id"]
-                    self._name = response["name"]
-                elif self._name is None:
-                    response = _state.api_client().projects.get_project_id(self._id)
-                    self._name = response["name"]
+                if self._id is None or self._name is None:
+                    project = _compute_logger_metadata(
+                        project_name=self._name if self._id is None else None, project_id=self._id, state=_state
+                    ).project
+                    self._id = project.id
+                    self._name = project.name
 
         return self
 

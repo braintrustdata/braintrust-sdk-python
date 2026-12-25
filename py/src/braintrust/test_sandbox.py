@@ -5,7 +5,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from .logger import BraintrustState
+from .api._transport import Transport
+from .logger import BraintrustState, init_logger
 from .sandbox import RegisterSandboxResult, SandboxConfig, register_sandbox
 
 
@@ -42,6 +43,7 @@ def logged_in_state():
 
     token = os.environ.get("BRAINTRUST_API_KEY", "sk-dummy-for-vcr-replay")
     api_client = MagicMock()
+    api_client.transport = Transport()
     api_client.projects.post_project.return_value = {"id": PROJECT_ID, "name": PROJECT}
     state.api_client = MagicMock(return_value=api_client)
     state.api_conn().set_token(token)
@@ -51,6 +53,7 @@ def logged_in_state():
 
 @pytest.mark.vcr
 def test_register_sandbox_single_evaluator(logged_in_state):
+    assert init_logger(project=PROJECT, state=logged_in_state, set_current=False).id == PROJECT_ID
     result = register_sandbox(
         name="test-sandbox",
         project=PROJECT,

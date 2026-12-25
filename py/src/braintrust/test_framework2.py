@@ -1,12 +1,14 @@
 """Tests for framework2 module, specifically metadata and tags support."""
 
 import importlib.util
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import pytest
 
+from .api._transport import Transport
 from .framework import _set_lazy_load
 from .framework2 import ProjectIdCache, global_, projects
+from .logger import TEST_API_KEY, login_to_state
 
 
 # Check if pydantic is available
@@ -14,7 +16,10 @@ HAS_PYDANTIC = importlib.util.find_spec("pydantic") is not None
 
 
 def test_project_id_cache_uses_generated_project_registration():
-    mock_state = MagicMock()
+    mock_state = login_to_state(api_key=TEST_API_KEY)
+    mock_state.api_client = MagicMock()
+    mock_state.api_client.return_value.transport = Transport()
+    mock_state.app_conn = MagicMock()
     mock_state.org_name = "test-org"
     mock_state.api_client.return_value.projects.post_project.return_value = {
         "id": "generated-project-id",
@@ -31,24 +36,31 @@ def test_project_id_cache_uses_generated_project_registration():
 
 
 def test_project_id_cache_creates_the_project_in_its_project_group():
-    mock_state = MagicMock()
+    mock_state = login_to_state(api_key=TEST_API_KEY)
+    mock_state.api_client = MagicMock()
+    mock_state.api_client.return_value.transport = Transport()
     mock_state.org_name = "test-org"
     mock_state.api_client.return_value.projects.post_project.return_value = {
         "id": "generated-project-id",
         "name": "test-project",
     }
     project = projects.create("test-project", project_group_name="my-group")
+    project_ids = ProjectIdCache()
     with patch("braintrust.logger._state", mock_state):
-        project_id = ProjectIdCache().get(project)
+        project_ids.get_by_name("test-project")
+        project_id = project_ids.get(project)
 
     assert project_id == "generated-project-id"
-    mock_state.api_client.return_value.projects.post_project.assert_called_once_with(
-        body={"name": "test-project", "org_name": "test-org", "project_group_name": "my-group"}
-    )
+    assert mock_state.api_client.return_value.projects.post_project.call_args_list == [
+        call(body={"name": "test-project", "org_name": "test-org"}),
+        call(body={"name": "test-project", "org_name": "test-org", "project_group_name": "my-group"}),
+    ]
 
 
 def test_project_id_cache_omits_project_group_name_when_unspecified():
-    mock_state = MagicMock()
+    mock_state = login_to_state(api_key=TEST_API_KEY)
+    mock_state.api_client = MagicMock()
+    mock_state.api_client.return_value.transport = Transport()
     mock_state.org_name = "test-org"
     mock_state.api_client.return_value.projects.post_project.return_value = {
         "id": "generated-project-id",

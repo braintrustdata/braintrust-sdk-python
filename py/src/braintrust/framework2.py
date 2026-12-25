@@ -1,9 +1,9 @@
 import dataclasses
 import json
 from collections.abc import Callable, Mapping, Sequence
-from typing import TYPE_CHECKING, Any, overload
+from typing import Any, overload
 
-from braintrust.logger import _internal_get_global_state, api_conn, login
+from braintrust.logger import _compute_logger_metadata, _internal_get_global_state, api_conn, login
 
 from .framework import _is_lazy_load, bcolors  # type: ignore
 from .generated_types import (
@@ -20,24 +20,14 @@ from .types import Metadata
 from .util import eprint, slugify
 
 
-if TYPE_CHECKING:
-    from braintrust.logger import _CreateProjectRequest
-
-
 class ProjectIdCache:
     def __init__(self):
         self._cache: dict[Project, str] = {}
-        self._name_cache: dict[str, str] = {}
 
     def get_by_name(self, project_name: str, project_group_name: str | None = None) -> str:
-        if project_name not in self._name_cache:
-            state = _internal_get_global_state()
-            body: _CreateProjectRequest = {"name": project_name, "org_name": state.org_name}
-            if project_group_name is not None:
-                body["project_group_name"] = project_group_name
-            project = state.api_client().projects.post_project(body=body)
-            self._name_cache[project_name] = project["id"]
-        return self._name_cache[project_name]
+        return _compute_logger_metadata(
+            project_name=project_name, project_group_name=project_group_name, state=_internal_get_global_state()
+        ).project.id
 
     def get(self, project: "Project") -> str:
         if project not in self._cache:

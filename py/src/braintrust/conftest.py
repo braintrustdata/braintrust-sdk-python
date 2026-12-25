@@ -146,9 +146,11 @@ def setup_braintrust():
 @pytest.fixture(autouse=True)
 def reset_braintrust_state():
     """Reset all Braintrust global state after each test."""
-    yield
     from braintrust import logger
 
+    compute_logger_metadata = logger._compute_logger_metadata
+    yield
+    logger._compute_logger_metadata = compute_logger_metadata
     logger._state = logger.BraintrustState()
 
 
