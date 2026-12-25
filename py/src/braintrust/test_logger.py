@@ -44,7 +44,14 @@ from braintrust.logger import (
     render_message,
     stringify_exception,
 )
-from braintrust.prompt import PromptChatBlock, PromptData, PromptMessage
+from braintrust.prompt import (
+    FunctionCall,
+    PromptChatBlock,
+    PromptCompletionBlock,
+    PromptData,
+    PromptMessage,
+    ToolCall,
+)
 from braintrust.prompt_cache.lru_cache import LRUCache
 from braintrust.prompt_cache.parameters_cache import ParametersCache
 from braintrust.prompt_cache.prompt_cache import PromptCache
@@ -1218,6 +1225,72 @@ def test_prompt_build_strict_rejects_missing_variables(template, args, error):
 def test_prompt_build_non_strict_renders_missing_variables_as_empty():
     result = _test_prompt("Hello {{name}}, please help with {{task}}").build(name="John")
     assert result["messages"][0]["content"] == "Hello John, please help with "
+
+
+_SPECIAL_CHARACTERS = 'if (a < b && c > "d"):\n    path = "C:\\new"'
+
+
+@pytest.mark.parametrize("strict", [False, True])
+@pytest.mark.parametrize(
+    ("template", "args", "expected"),
+    [
+        pytest.param(
+            "Review: {{code}}", {"code": _SPECIAL_CHARACTERS}, f"Review: {_SPECIAL_CHARACTERS}", id="variable"
+        ),
+        pytest.param("{{{code}}} {{&code}}", {"code": "a < b"}, "a < b a < b", id="unescaped-tags"),
+        pytest.param("{{#user}}{{name}}{{/user}}", {"user": {"name": "R&D"}}, "R&D", id="object-section"),
+        pytest.param("{{#items}}[{{.}}]{{/items}}", {"items": ["<a>", '"b"']}, '[<a>]["b"]', id="list-section"),
+        pytest.param(
+            "{{#on}}yes {{x}}{{/on}}{{^on}}no {{x}}{{/on}}",
+            {"on": False, "x": "a & b"},
+            "no a & b",
+            id="inverted-section",
+        ),
+        pytest.param("{{n}} {{flag}} [{{empty}}]", {"n": 0, "flag": False, "empty": None}, "0 False []", id="falsy"),
+    ],
+)
+def test_prompt_build_does_not_html_escape_text(template, args, expected, strict):
+    options = {"model": "gpt-4o"}
+    chat = PromptChatBlock(
+        messages=[
+            PromptMessage(role="system", content=template),
+            PromptMessage(role="user", content=[{"type": "text", "text": template}]),
+        ]
+    )
+    completion = PromptCompletionBlock(content=template)
+
+    chat_result = Prompt.from_prompt_data("chat", PromptData(prompt=chat, options=options)).build(
+        strict=strict, **args
+    )
+    completion_result = Prompt.from_prompt_data("completion", PromptData(prompt=completion, options=options)).build(
+        strict=strict, **args
+    )
+
+    assert chat_result["messages"][0]["content"] == expected
+    assert chat_result["messages"][1]["content"] == [{"type": "text", "text": expected}]
+    assert completion_result["prompt"] == expected
+
+
+@pytest.mark.parametrize("value", ["plain", "a < b & c > d", 'say "hi"', _SPECIAL_CHARACTERS, "", "é"])
+def test_prompt_build_keeps_json_templates_valid(value):
+    tools = [{"type": "function", "function": {"name": "search", "description": "Search {{value}}"}}]
+    tool_call = ToolCall(
+        id="call_1", type="function", function=FunctionCall(name="search", arguments='{"query": "{{value}}"}')
+    )
+    prompt = Prompt.from_prompt_data(
+        "test-prompt",
+        PromptData(
+            prompt=PromptChatBlock(
+                messages=[PromptMessage(role="assistant", content="", tool_calls=[tool_call])], tools=json.dumps(tools)
+            ),
+            options={"model": "gpt-4o"},
+        ),
+    )
+
+    result = prompt.build(value=value)
+
+    assert result["tools"][0]["function"]["description"] == f"Search {value}"
+    assert json.loads(result["messages"][0]["tool_calls"][0]["function"]["arguments"]) == {"query": value}
 
 
 def test_render_message_with_file_content_parts():

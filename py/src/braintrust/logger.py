@@ -5963,7 +5963,9 @@ class Dataset(ObjectFetcher[DatasetEvent]):
         del exc_type, exc_value, traceback
 
 
-def render_message(render: Callable[[str], str], message: PromptMessage):
+def render_message(
+    render: Callable[[str], str], message: PromptMessage, render_json: Callable[[str], str] | None = None
+):
     base = {k: v for (k, v) in message.as_dict().items() if v is not None}
     # TODO: shouldn't load_prompt guarantee content is a PromptMessage?
     content = cast(str | list[TextPart | ImagePart] | dict[str, Any], message.content)
@@ -6016,7 +6018,7 @@ def render_message(render: Callable[[str], str], message: PromptMessage):
                 "id": render(t.id),
                 "function": {
                     "name": render(t.function.name),
-                    "arguments": render(t.function.arguments),
+                    "arguments": (render_json or render)(t.function.arguments),
                 },
             }
             for t in tool_calls
@@ -6029,34 +6031,44 @@ def render_message(render: Callable[[str], str], message: PromptMessage):
     return base
 
 
-def _create_custom_render():
-    def _get_key(key: str, scopes: list[dict[str, Any]], warn: bool) -> Any:
-        thing = chevron.renderer._get_key(key, scopes, warn)  # type: ignore
-        if isinstance(thing, str):
-            return thing
-        return json.dumps(thing)
-
-    def _html_escape(x: Any) -> Any:
-        return x
+def _create_custom_render(escape: Callable[[str], str], get_key: Callable[..., Any] | None = None):
+    render_globals = {**chevron.render.__globals__, "_html_escape": escape}
+    if get_key is not None:
+        render_globals["_get_key"] = get_key
 
     custom_render = types.FunctionType(
         chevron.render.__code__,
-        {
-            **chevron.render.__globals__,
-            **{
-                "_get_key": _get_key,
-                "_html_escape": _html_escape,
-            },
-        },
+        render_globals,
         chevron.render.__name__,
         chevron.render.__defaults__,
         chevron.render.__closure__,
     )
     custom_render.__kwdefaults__ = chevron.render.__kwdefaults__
+    # List sections and partials recurse through the global `render`.
+    render_globals["render"] = custom_render
     return custom_render
 
 
-_custom_render = _create_custom_render()
+def _no_escape(value: str) -> str:
+    return value
+
+
+def _escape_json_string(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False)[1:-1]
+
+
+def _get_key_as_json(key: str, scopes: list[dict[str, Any]], warn: bool) -> Any:
+    thing = chevron.renderer._get_key(key, scopes, warn)  # type: ignore
+    if isinstance(thing, str):
+        return thing
+    return json.dumps(thing)
+
+
+# Prompts are not HTML, so none of these apply chevron's default HTML escaping.
+_text_render = _create_custom_render(_no_escape)
+# For templates that are JSON documents, where variables are placed inside string literals.
+_json_string_render = _create_custom_render(_escape_json_string)
+_custom_render = _create_custom_render(_no_escape, _get_key_as_json)
 
 
 def render_templated_object(obj: Any, args: Any) -> Any:
@@ -6097,7 +6109,7 @@ def render_prompt_params(params: dict[str, Any], args: Any) -> dict[str, Any]:
 
 def render_mustache(template: str, data: Any, *, strict: bool = False, renderer: Callable[..., Any] | None = None):
     if renderer is None:
-        renderer = chevron.render
+        renderer = _text_render
 
     if not strict:
         return renderer(template, data=data)
@@ -6234,10 +6246,13 @@ class Prompt:
             def render(template: str):
                 return render_mustache(template, data=build_args, strict=strict)
 
-            ret["messages"] = [render_message(render, m) for m in (self.prompt.messages or [])]
+            def render_json(template: str):
+                return render_mustache(template, data=build_args, strict=strict, renderer=_json_string_render)
+
+            ret["messages"] = [render_message(render, m, render_json) for m in (self.prompt.messages or [])]
 
             if self.prompt.tools and self.prompt.tools.strip():
-                ret["tools"] = json.loads(render_mustache(self.prompt.tools, data=build_args, strict=strict))
+                ret["tools"] = json.loads(render_json(self.prompt.tools))
 
         return ret
 
