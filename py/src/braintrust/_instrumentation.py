@@ -1,6 +1,7 @@
 """Framework context used by automatic provider telemetry."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -35,6 +36,38 @@ class _ProviderPrivacyCustomizer(SpanCustomizer):
 provider_content_allowed: ContextVar[Callable[[], bool] | None] = ContextVar(
     "braintrust_provider_content_allowed", default=None
 )
+
+ANTHROPIC_OTEL_INSTRUMENTATION_SCOPE = "com.anthropic.sdk.python"
+
+_suppressed_otel_scopes: ContextVar[frozenset[str]] = ContextVar(
+    "braintrust_suppressed_otel_scopes", default=frozenset()
+)
+
+
+def get_suppressed_otel_scopes() -> frozenset[str]:
+    """Return provider OTel instrumentation scopes suppressed in the current context."""
+    return _suppressed_otel_scopes.get()
+
+
+@contextmanager
+def suppress_native_otel_scope(scope: str, *, active: bool = True) -> Iterator[None]:
+    """Suppress matching SDK-native OTel spans in Braintrust processors while active.
+
+    Decision is captured at span start so deferred stream span endings remain
+    suppressed without mutating spans seen by non-Braintrust OTel processors.
+    """
+    if not active:
+        yield
+        return
+    current = _suppressed_otel_scopes.get()
+    if scope in current:
+        yield
+        return
+    token = _suppressed_otel_scopes.set(current | {scope})
+    try:
+        yield
+    finally:
+        _suppressed_otel_scopes.reset(token)
 
 # Explicit provider allowlist. User/tool/framework spans remain visible.
 AUTOMATIC_PROVIDERS = frozenset(

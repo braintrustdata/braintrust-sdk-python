@@ -7,9 +7,10 @@ from contextlib import contextmanager
 from copy import copy
 from typing import Any
 
+from braintrust._instrumentation import ANTHROPIC_OTEL_INSTRUMENTATION_SCOPE, suppress_native_otel_scope
 from braintrust.integrations.anthropic._utils import Wrapper, _try_to_dict, extract_anthropic_usage
 from braintrust.integrations.utils import _materialize_attachment, _normalize_service_tier, _service_tier_metadata
-from braintrust.logger import log_exc_info_to_span
+from braintrust.logger import NOOP_SPAN, _NoopSpan, log_exc_info_to_span
 from braintrust.logger import start_span as _bt_start_span
 
 
@@ -21,6 +22,13 @@ def start_span(*args, **kwargs):
     internal.setdefault("instrumentation", _INSTRUMENTATION)
     kwargs["internal"] = internal
     return _bt_start_span(*args, **kwargs)
+
+
+def _suppress_native_otel(span):
+    return suppress_native_otel_scope(
+        ANTHROPIC_OTEL_INSTRUMENTATION_SCOPE,
+        active=span is not None and span is not NOOP_SPAN and not isinstance(span, _NoopSpan),
+    )
 
 
 from braintrust.span_types import SpanTypeAttribute
@@ -128,7 +136,8 @@ class AsyncMessages(Wrapper):
         span = _start_span("anthropic.messages.create", kwargs)
         request_start_time = time.time()
         try:
-            result = await self.__messages.create(*args, **kwargs)
+            with _suppress_native_otel(span):
+                result = await self.__messages.create(*args, **kwargs)
             ttft = time.time() - request_start_time
             _log_message_to_span(result, span, time_to_first_token=ttft)
             return result
@@ -142,7 +151,8 @@ class AsyncMessages(Wrapper):
         span = _start_span("anthropic.messages.stream", kwargs)
         request_start_time = time.time()
         try:
-            stream = await self.__messages.create(*args, **kwargs)
+            with _suppress_native_otel(span):
+                stream = await self.__messages.create(*args, **kwargs)
         except BaseException as e:
             span.log(error=e)
             span.end()
@@ -154,7 +164,8 @@ class AsyncMessages(Wrapper):
         span = _start_span("anthropic.messages.stream", kwargs)
         request_start_time = time.time()
         try:
-            stream = self.__messages.stream(*args, **kwargs)
+            with _suppress_native_otel(span):
+                stream = self.__messages.stream(*args, **kwargs)
         except BaseException as e:
             span.log(error=e)
             span.end()
@@ -221,7 +232,8 @@ class Messages(Wrapper):
         span = _start_span("anthropic.messages.create", kwargs)
         request_start_time = time.time()
         try:
-            msg = self.__messages.create(*args, **kwargs)
+            with _suppress_native_otel(span):
+                msg = self.__messages.create(*args, **kwargs)
             ttft = time.time() - request_start_time
             _log_message_to_span(msg, span, time_to_first_token=ttft)
             return msg
@@ -235,7 +247,8 @@ class Messages(Wrapper):
         span = _start_span("anthropic.messages.stream", kwargs)
         request_start_time = time.time()
         try:
-            s = stream_func(*args, **kwargs)
+            with _suppress_native_otel(span):
+                s = stream_func(*args, **kwargs)
         except BaseException as e:
             span.log(error=e)
             span.end()
@@ -556,7 +569,8 @@ class SessionEvents(Wrapper):
             request_kwargs=kwargs,
         )
         try:
-            stream = self.__events.stream(session_id, *args, **kwargs)
+            with _suppress_native_otel(span):
+                stream = self.__events.stream(session_id, *args, **kwargs)
             return TracedManagedAgentsEventStream(stream, span)
         except Exception as e:
             span.log(error=e)
@@ -607,7 +621,8 @@ class AsyncSessionEvents(Wrapper):
             request_kwargs=kwargs,
         )
         try:
-            stream = await self.__events.stream(session_id, *args, **kwargs)
+            with _suppress_native_otel(span):
+                stream = await self.__events.stream(session_id, *args, **kwargs)
             return AsyncTracedManagedAgentsEventStream(stream, span)
         except Exception as e:
             span.log(error=e)
@@ -905,7 +920,8 @@ class TracedMessageStreamManager(Wrapper):
 
     async def __aenter__(self):
         try:
-            ms = await self.__msg_stream_mgr.__aenter__()
+            with _suppress_native_otel(self.__span):
+                ms = await self.__msg_stream_mgr.__aenter__()
         except BaseException as e:
             self.__span.log(error=e)
             self.__span.end()
@@ -915,7 +931,8 @@ class TracedMessageStreamManager(Wrapper):
 
     def __enter__(self):
         try:
-            ms = self.__msg_stream_mgr.__enter__()
+            with _suppress_native_otel(self.__span):
+                ms = self.__msg_stream_mgr.__enter__()
         except BaseException as e:
             self.__span.log(error=e)
             self.__span.end()
@@ -1204,7 +1221,8 @@ class TracedManagedAgentsEventStream(Wrapper):
         return event
 
     def __enter__(self):
-        entered = self.__stream.__enter__()
+        with _suppress_native_otel(self.__span):
+            entered = self.__stream.__enter__()
         if entered is not self.__stream:
             self.__stream = entered
         return self
@@ -1261,7 +1279,8 @@ class AsyncTracedManagedAgentsEventStream(Wrapper):
         return event
 
     async def __aenter__(self):
-        entered = await self.__stream.__aenter__()
+        with _suppress_native_otel(self.__span):
+            entered = await self.__stream.__aenter__()
         if entered is not self.__stream:
             self.__stream = entered
         return self
@@ -1404,7 +1423,8 @@ def _trace_managed_agents_call(method, span_name, span_input, request_kwargs, *a
     span = _start_managed_agents_span(span_name, span_input, request_kwargs=request_kwargs)
     method_kwargs = dict(request_kwargs or {})
     try:
-        result = method(*args, **method_kwargs)
+        with _suppress_native_otel(span):
+            result = method(*args, **method_kwargs)
         _log_managed_agents_result_to_span(result, span, output_factory=output_factory)
         return result
     except Exception as e:
@@ -1418,7 +1438,8 @@ async def _trace_async_managed_agents_call(method, span_name, span_input, reques
     span = _start_managed_agents_span(span_name, span_input, request_kwargs=request_kwargs)
     method_kwargs = dict(request_kwargs or {})
     try:
-        result = await method(*args, **method_kwargs)
+        with _suppress_native_otel(span):
+            result = await method(*args, **method_kwargs)
         _log_managed_agents_result_to_span(result, span, output_factory=output_factory)
         return result
     except Exception as e:
@@ -1963,7 +1984,8 @@ def _trace_parsed_message_call(method, args, kwargs):
     span = _start_span("anthropic.messages.parse", kwargs)
     request_start_time = time.time()
     try:
-        msg = method(*args, **kwargs)
+        with _suppress_native_otel(span):
+            msg = method(*args, **kwargs)
         ttft = time.time() - request_start_time
         _log_message_to_span(msg, span, time_to_first_token=ttft, include_parsed_output=True)
         return msg
@@ -1978,7 +2000,8 @@ async def _trace_async_parsed_message_call(method, args, kwargs):
     span = _start_span("anthropic.messages.parse", kwargs)
     request_start_time = time.time()
     try:
-        msg = await method(*args, **kwargs)
+        with _suppress_native_otel(span):
+            msg = await method(*args, **kwargs)
         ttft = time.time() - request_start_time
         _log_message_to_span(msg, span, time_to_first_token=ttft, include_parsed_output=True)
         return msg

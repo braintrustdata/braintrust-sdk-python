@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 from urllib.parse import urljoin
 
+from braintrust._instrumentation import get_suppressed_otel_scopes
 from braintrust.env import BraintrustEnv
 from braintrust.http_headers import BT_USER_AGENT, BT_USER_AGENT_VALUE
 from braintrust.span_customizer import _get_span_customizers
@@ -76,6 +77,70 @@ def _forward_on_ending(processor, span) -> None:
     on_ending = getattr(processor, "_on_ending", None)
     if callable(on_ending):
         on_ending(span)
+
+
+def _span_scope_name(span) -> str | None:
+    scope = getattr(span, "instrumentation_scope", None)
+    name = getattr(scope, "name", None)
+    return name if isinstance(name, str) else None
+
+
+def _span_context_key(span) -> tuple[int, int] | None:
+    ctx = None
+    get_span_context = getattr(span, "get_span_context", None)
+    if callable(get_span_context):
+        ctx = get_span_context()
+    if ctx is None:
+        ctx = getattr(span, "context", None)
+    if ctx is None:
+        return None
+    trace_id = getattr(ctx, "trace_id", 0)
+    span_id = getattr(ctx, "span_id", 0)
+    if not trace_id or not span_id:
+        return None
+    return (trace_id, span_id)
+
+
+class _NativeOtelSpanSuppressor:
+    """Track SDK-native OTel spans started under an active Braintrust wrapper."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._suppressed_keys: set[tuple[int, int]] = set()
+
+    def track_on_start(self, span) -> bool:
+        suppressed_scopes = get_suppressed_otel_scopes()
+        if not suppressed_scopes:
+            return False
+        if _span_scope_name(span) not in suppressed_scopes:
+            return False
+        key = _span_context_key(span)
+        if key is None:
+            return False
+        with self._lock:
+            self._suppressed_keys.add(key)
+        return True
+
+    def is_suppressed(self, span) -> bool:
+        if not self._suppressed_keys:
+            return False
+        key = _span_context_key(span)
+        if key is None:
+            return False
+        with self._lock:
+            return key in self._suppressed_keys
+
+    def pop_suppressed(self, span) -> bool:
+        if not self._suppressed_keys:
+            return False
+        key = _span_context_key(span)
+        if key is None:
+            return False
+        with self._lock:
+            if key in self._suppressed_keys:
+                self._suppressed_keys.remove(key)
+                return True
+            return False
 
 
 class _SpanWithAttributes:
@@ -157,13 +222,18 @@ class AISpanProcessor:
         """
         self._processor = processor
         self._custom_filter = custom_filter
+        self._native_otel_suppressor = _NativeOtelSpanSuppressor()
 
     def on_start(self, span, parent_context=None):
         """Forward span start events to the inner processor."""
+        if self._native_otel_suppressor.track_on_start(span):
+            return
         self._processor.on_start(span, parent_context)
 
     def on_end(self, span):
         """Apply filtering logic and conditionally forward span end events."""
+        if self._native_otel_suppressor.pop_suppressed(span):
+            return
         if self._should_keep_filtered_span(span):
             self._processor.on_end(span)
 
@@ -171,6 +241,8 @@ class AISpanProcessor:
         """
         Forward pre-end hook for kept spans when the wrapped processor supports it.
         """
+        if self._native_otel_suppressor.is_suppressed(span):
+            return
         if self._should_keep_filtered_span(span):
             _forward_on_ending(self._processor, span)
 
@@ -390,6 +462,7 @@ class BraintrustSpanProcessor:
             SpanProcessor: Optional span processor class (BatchSpanProcessor or SimpleSpanProcessor). Defaults to BatchSpanProcessor.
         """
         self._environment = detect_environment(environment)
+        self._native_otel_suppressor = _NativeOtelSpanSuppressor()
         # Create the exporter
         # Convert api_url to the full endpoint URL that OtelExporter expects
         exporter_url = None
@@ -418,6 +491,8 @@ class BraintrustSpanProcessor:
             self._processor = processor
 
     def on_start(self, span, parent_context=None):
+        if self._native_otel_suppressor.track_on_start(span):
+            return
         try:
             parent_value = None
 
@@ -469,11 +544,15 @@ class BraintrustSpanProcessor:
 
     def on_end(self, span):
         """Forward span end events to the inner processor."""
+        if self._native_otel_suppressor.pop_suppressed(span):
+            return
         self._exporter.initialize()
         self._processor.on_end(span)
 
     def _on_ending(self, span):
         """Forward pre-end hook when the wrapped processor supports it."""
+        if self._native_otel_suppressor.is_suppressed(span):
+            return
         _forward_on_ending(self._processor, span)
 
     def shutdown(self):
