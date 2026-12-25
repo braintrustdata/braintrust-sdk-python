@@ -1332,6 +1332,19 @@ class EvalThreadPoolSingleton:
 _THREAD_POOL_SINGLETON = ResourceManager(EvalThreadPoolSingleton())
 
 
+def _reset_thread_pool_after_fork() -> None:
+    global _THREAD_POOL_SINGLETON
+    # A forked child must not submit to the inherited executor: its idle count
+    # refers to workers in the parent.
+    singleton = EvalThreadPoolSingleton()
+    singleton.set_max_workers(_THREAD_POOL_SINGLETON.resource._max_workers)
+    _THREAD_POOL_SINGLETON = ResourceManager(singleton)
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_reset_thread_pool_after_fork)
+
+
 def set_thread_pool_max_workers(max_workers):
     """
     Set the maximum number of threads to use for running evaluators. By default, this is the number of

@@ -1,10 +1,12 @@
 import inspect
 import json
+import os
 import re
 import sys
 import threading
 import unicodedata
 import urllib.parse
+import weakref
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from html.entities import name2codepoint
@@ -247,6 +249,8 @@ class LazyValue(Generic[T]):
         self.callable = callable
         self.mutex = threading.Lock() if use_mutex else None
         self._state: _LazyValueState[T] = _LazyValuePendingState()
+        if use_mutex:
+            _MUTEX_LAZY_VALUES.add(self)
 
     @property
     def has_succeeded(self) -> bool:
@@ -264,16 +268,19 @@ class LazyValue(Generic[T]):
         # https://docs.python.org/3/faq/library.html#what-kinds-of-global-value-mutation-are-thread-safe
         if self._state.has_succeeded == True:
             return self._state.value
-        if self.mutex:
-            self.mutex.acquire()
+        # Release the mutex we acquired, even if `callable` forks and the child
+        # replaces `self.mutex`.
+        mutex = self.mutex
+        if mutex:
+            mutex.acquire()
         try:
             if self._state.has_succeeded == False:
                 res = self.callable()
                 self._state = _LazyValueResolvedState(value=res)
             return self._state.value
         finally:
-            if self.mutex:
-                self.mutex.release()
+            if mutex:
+                mutex.release()
 
     def get_sync(self) -> tuple[bool, T | None]:
         """Returns a tuple of (has_succeeded, value) without triggering evaluation."""
@@ -281,6 +288,20 @@ class LazyValue(Generic[T]):
             # should be fine without the mutex check
             return (True, self._state.value)
         return (False, None)
+
+
+_MUTEX_LAZY_VALUES: "weakref.WeakSet[LazyValue[Any]]" = weakref.WeakSet()
+
+
+def _reset_lazy_value_mutexes_after_fork() -> None:
+    # A parent thread that was computing a value does not exist in the child, so
+    # it would never release the inherited mutex.
+    for lazy_value in list(_MUTEX_LAZY_VALUES):
+        lazy_value.mutex = threading.Lock()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_reset_lazy_value_mutexes_after_fork)
 
 
 _MARK_ASYNC_WRAPPER_UNDERLYING_CALLABLE_ATTRIBUTE = "_MarkAsyncWrapper_underlying_callable"

@@ -2,13 +2,17 @@ import asyncio
 import copy
 import importlib.util
 import logging
+import multiprocessing
+import os
 import re
 import sys
 import threading
+import warnings
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import MagicMock, patch
 
 import pytest
+from braintrust import framework
 from braintrust.logger import (
     BraintrustState,
     Dataset,
@@ -684,6 +688,40 @@ async def test_eval_async_cancel_event_preserves_data_iterator_error():
             no_send_logs=True,
         )
     assert isinstance(exc_info.value.__cause__, ValueError)
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="requires POSIX fork")
+def test_sync_task_runs_after_fork(monkeypatch):
+    monkeypatch.setattr(framework, "_THREAD_POOL_SINGLETON", ResourceManager(framework.EvalThreadPoolSingleton()))
+    framework.set_thread_pool_max_workers(2)
+
+    def run_once():
+        evaluator = Evaluator(
+            project_name="test-project",
+            eval_name="test-fork",
+            data=[EvalCase(input=1, expected=1)],
+            task=lambda _: os.getpid(),
+            scores=[],
+            experiment_name=None,
+            metadata=None,
+        )
+        result = asyncio.run(run_evaluator(None, evaluator, None, []))
+        assert [r.output for r in result.results] == [os.getpid()]
+        assert framework._THREAD_POOL_SINGLETON.resource._max_workers == 2
+
+    run_once()  # Start the parent's worker before forking.
+    child = multiprocessing.get_context("fork").Process(target=run_once)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            child.start()
+        child.join(timeout=8)
+        assert child.exitcode == 0, "child hung or failed to run a sync task"
+    finally:
+        if child.is_alive():
+            child.kill()
+        child.join()
+        child.close()
 
 
 @pytest.mark.asyncio

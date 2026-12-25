@@ -25,6 +25,7 @@ import time
 import traceback
 import types
 import uuid
+import weakref
 from abc import ABC, abstractmethod
 from collections import Counter, OrderedDict
 from collections.abc import Callable, Iterator, Mapping, MutableMapping, Sequence
@@ -1266,10 +1267,8 @@ class _HTTPBackgroundLogger:
         self.api_conn = api_conn
         self._export_customizers: tuple[SpanCustomizer, ...] = ()
         self.outfile = sys.stderr
-        self.flush_lock = threading.RLock()
         self._max_request_size_override: int | None = None
         self._max_request_size_result: dict[str, Any] | None = None
-        self._max_request_size_lock = threading.Lock()
 
         self.sync_flush = BraintrustEnv.SYNC_FLUSH.get(False)
         default_flush_delay_ms = _default_flush_delay_ms()
@@ -1282,24 +1281,35 @@ class _HTTPBackgroundLogger:
         self.queue_maxsize = DEFAULT_QUEUE_SIZE if queue_maxsize is None else queue_maxsize
         self.queue_drop_logging_period = BraintrustEnv.QUEUE_DROP_LOGGING_PERIOD.get(60.0)
 
-        self._queue_drop_logging_state = dict(lock=threading.Lock(), num_dropped=0, last_logged_timestamp=0)
-
         self.failed_publish_payloads_dir = BraintrustEnv.FAILED_PUBLISH_PAYLOADS_DIR.get(None)
         self.all_publish_payloads_dir = BraintrustEnv.ALL_PUBLISH_PAYLOADS_DIR.get(None)
         disable_atexit_flush = BraintrustEnv.DISABLE_ATEXIT_FLUSH.get(False)
 
-        self.start_thread_lock = threading.RLock()
-        self.thread = threading.Thread(target=self._publisher, daemon=True)
-        self.started = False
-
         self.logger = logging.getLogger("braintrust")
         self.queue: "LogQueue[_LazyLogRecord]" = LogQueue(maxsize=self.queue_maxsize)
+        self._init_thread_state()
+        _HTTP_BACKGROUND_LOGGERS.add(self)
 
         # Counter for tracking overflow uploads (useful for testing)
         self._overflow_upload_count = 0
 
         if not disable_atexit_flush:
             atexit.register(self._finalize)
+
+    def _init_thread_state(self) -> None:
+        self.flush_lock = threading.RLock()
+        self._max_request_size_lock = threading.Lock()
+        self._queue_drop_logging_state = dict(lock=threading.Lock(), num_dropped=0, last_logged_timestamp=0)
+        self.start_thread_lock = threading.RLock()
+        self.thread = threading.Thread(target=self._publisher, daemon=True)
+        self.started = False
+
+    def _reset_after_fork(self) -> None:
+        self._init_thread_state()
+        # The parent still owns the rows it queued and will send them itself.
+        queue = LogQueue(maxsize=self.queue.maxsize)
+        queue.enforce_queue_size_limit(self.queue._enforce_size_limit)
+        self.queue = queue
 
     def enforce_queue_size_limit(self, enforce: bool) -> None:
         """
@@ -1708,6 +1718,22 @@ class _HTTPBackgroundLogger:
     def set_masking_function(self, masking_function: Callable[[Any], Any] | None):
         """Set or update the masking function."""
         self._export_customizers = (_MaskingCustomizer(masking_function),) if masking_function is not None else ()
+
+
+_HTTP_BACKGROUND_LOGGERS: "weakref.WeakSet[_HTTPBackgroundLogger]" = weakref.WeakSet()
+
+
+def _reset_background_loggers_after_fork() -> None:
+    global HTTP_REQUEST_THREAD_POOL
+    # Only the forking thread survives in the child. The inherited pool still
+    # counts the parent's idle workers, and other threads may have held locks.
+    HTTP_REQUEST_THREAD_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count())
+    for bg_logger in list(_HTTP_BACKGROUND_LOGGERS):
+        bg_logger._reset_after_fork()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_reset_background_loggers_after_fork)
 
 
 def _internal_reset_global_state() -> None:
