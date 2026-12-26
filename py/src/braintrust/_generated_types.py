@@ -1053,8 +1053,33 @@ class FunctionDataFunctionData5(TypedDict):
     config: FunctionDataFunctionData5Config | FunctionDataFunctionData5Config1
 
 
+class FunctionDataFunctionData6ConfigAgentModel(TypedDict):
+    harness: Literal['codex', 'pi']
+    model: str
+    endpointName: NotRequired[str | None]
+    serviceTier: NotRequired[Literal['default', 'priority'] | None]
+    reasoningEffort: NotRequired[
+        Literal['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+    ]
+
+
+class FunctionDataFunctionData6ConfigAgent(TypedDict):
+    id: NotRequired[str | None]
+    slug: NotRequired[str | None]
+    model: NotRequired[FunctionDataFunctionData6ConfigAgentModel | None]
+
+
+class FunctionDataFunctionData6Config(TypedDict):
+    agent: FunctionDataFunctionData6ConfigAgent
+
+
+class FunctionDataFunctionData6(TypedDict):
+    type: Literal['turn']
+    config: FunctionDataFunctionData6Config
+
+
 FunctionFormat: TypeAlias = Literal[
-    'llm', 'code', 'global', 'graph', 'topic_map', 'conversation'
+    'llm', 'code', 'global', 'graph', 'topic_map', 'conversation', 'turn'
 ]
 
 
@@ -2423,6 +2448,15 @@ class ProjectSettingsPatternSource(TypedDict):
     """
 
 
+class ProjectSettingsPatternCustomContextItem(TypedDict):
+    name: str
+    filter: NotRequired[str | None]
+    """
+    SQL WHERE condition on project logs that selects the traces this instruction applies to
+    """
+    instruction: str
+
+
 ProjectSettingsPatternExcludedCategory: TypeAlias = str
 
 
@@ -2501,6 +2535,12 @@ class ProjectSettings(TypedDict):
     """
     Sources outside Braintrust that Patterns reads alongside this project's logs, each through a project MCP server. Up to 10 sources can be enabled.
     """
+    pattern_custom_context: NotRequired[
+        Sequence[ProjectSettingsPatternCustomContextItem]
+    ]
+    """
+    Custom context for Patterns, applied alongside normal discovery
+    """
     pattern_excluded_categories: NotRequired[
         Sequence[ProjectSettingsPatternExcludedCategory]
     ]
@@ -2548,7 +2588,19 @@ class PromptBlockDataPromptBlockData1(TypedDict):
     content: str
 
 
-class PromptBlockDataPromptBlockData2InputItem(TypedDict):
+class PromptBlockDataPromptBlockData2(TypedDict):
+    type: Literal['model_request']
+    model: str
+    """
+    Model ID from the model catalog in `{provider}/{model}` format, for example `braintrust/jev-latest`
+    """
+    request: Mapping[str, Any]
+    """
+    Provider-native request body for the specified model
+    """
+
+
+class PromptBlockDataPromptBlockData3InputItem(TypedDict):
     role: Literal['system', 'developer', 'user', 'assistant']
     content: str | Sequence[ChatCompletionContentPartText]
 
@@ -2597,9 +2649,9 @@ class QuestionQuestion6(QuestionQuestion2, QuestionQuestion3):
 Question: TypeAlias = QuestionQuestion4 | QuestionQuestion5 | QuestionQuestion6
 
 
-class PromptBlockDataPromptBlockData2(TypedDict):
+class PromptBlockDataPromptBlockData3(TypedDict):
     type: Literal['decisions']
-    input: str | Sequence[PromptBlockDataPromptBlockData2InputItem]
+    input: str | Sequence[PromptBlockDataPromptBlockData3InputItem]
     questions: Sequence[Question]
 
 
@@ -2608,7 +2660,19 @@ class PromptBlockDataNullishPromptBlockDataNullish1(TypedDict):
     content: str
 
 
-class PromptBlockDataNullishPromptBlockDataNullish2InputItem(TypedDict):
+class PromptBlockDataNullishPromptBlockDataNullish2(TypedDict):
+    type: Literal['model_request']
+    model: str
+    """
+    Model ID from the model catalog in `{provider}/{model}` format, for example `braintrust/jev-latest`
+    """
+    request: Mapping[str, Any]
+    """
+    Provider-native request body for the specified model
+    """
+
+
+class PromptBlockDataNullishPromptBlockDataNullish3InputItem(TypedDict):
     role: Literal['system', 'developer', 'user', 'assistant']
     content: str | Sequence[ChatCompletionContentPartText]
 
@@ -2657,9 +2721,9 @@ class Question1Question16(Question1Question12, Question1Question13):
 Question1: TypeAlias = Question1Question14 | Question1Question15 | Question1Question16
 
 
-class PromptBlockDataNullishPromptBlockDataNullish2(TypedDict):
+class PromptBlockDataNullishPromptBlockDataNullish3(TypedDict):
     type: Literal['decisions']
-    input: str | Sequence[PromptBlockDataNullishPromptBlockDataNullish2InputItem]
+    input: str | Sequence[PromptBlockDataNullishPromptBlockDataNullish3InputItem]
     questions: Sequence[Question1]
 
 
@@ -2678,6 +2742,10 @@ class PromptDataNullishOrigin(TypedDict):
 class PromptParserNullish(TypedDict):
     type: Literal['llm_classifier']
     use_cot: bool
+    threshold: NotRequired[float | None]
+    """
+    Minimum probability for a yes/no answer to count as yes. Only valid when the prompt type is `model_request`.
+    """
     choice_scores: NotRequired[Mapping[str, float] | None]
     """
     Map of choices to scores (0-1). Used by scorers.
@@ -3757,7 +3825,7 @@ class WindowedAutomationConfigLoop(TypedDict):
     """
     Write tools that may run without interactive approval
     """
-    harness: NotRequired[Literal['native', 'codex', 'claude-code', 'pi'] | None]
+    harness: NotRequired[Literal['native', 'codex', 'pi', 'claude-code'] | None]
     """
     Required for an explicit model selection. Currently only Codex is supported.
     """
@@ -4598,6 +4666,7 @@ PromptBlockData: TypeAlias = (
     PromptBlockDataPromptBlockData
     | PromptBlockDataPromptBlockData1
     | PromptBlockDataPromptBlockData2
+    | PromptBlockDataPromptBlockData3
 )
 
 
@@ -4611,6 +4680,7 @@ PromptBlockDataNullish: TypeAlias = (
     PromptBlockDataNullishPromptBlockDataNullish
     | PromptBlockDataNullishPromptBlockDataNullish1
     | PromptBlockDataNullishPromptBlockDataNullish2
+    | PromptBlockDataNullishPromptBlockDataNullish3
     | None
 )
 
@@ -5448,6 +5518,7 @@ FunctionData: TypeAlias = (
     | FunctionDataFunctionData4
     | TopicMapData
     | FunctionDataFunctionData5
+    | FunctionDataFunctionData6
 )
 
 
