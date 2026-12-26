@@ -328,6 +328,46 @@ def test_braintrust_span_processor_filters_before_adding_span_origin():
         provider.shutdown()
 
 
+@pytest.mark.parametrize(
+    "scope,is_duplicate",
+    [
+        ("com.anthropic.sdk.python", True),
+        ("com.anthropic.sdk.python.bedrock", True),
+        ("com.anthropic.sdk.python.vertex", True),
+        ("com.anthropic.sdk.pythonic", False),
+    ],
+)
+def test_braintrust_span_processor_drops_anthropic_platform_scopes_during_recorded_call(scope, is_duplicate):
+    """Platform clients (Bedrock, Vertex) name their tracer scope after the platform."""
+    if not _check_otel_installed():
+        pytest.skip("OpenTelemetry SDK not fully installed, skipping test")
+
+    from braintrust._llm_call_state import recording_llm_call
+    from braintrust.otel import BraintrustSpanProcessor
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    memory_exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(
+        BraintrustSpanProcessor(
+            api_key="test-api-key",
+            parent="project_name:test",
+            SpanProcessor=lambda _exporter: SimpleSpanProcessor(memory_exporter),
+        )
+    )
+
+    try:
+        with recording_llm_call(True):
+            with provider.get_tracer(scope).start_as_current_span("chat"):
+                pass
+
+        assert len(memory_exporter.get_finished_spans()) == (0 if is_duplicate else 1)
+    finally:
+        provider.shutdown()
+
+
 def test_merge_span_origin_context_uses_passed_instrumentation_name():
     from braintrust.span_origin import merge_span_origin_context
 

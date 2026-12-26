@@ -70,6 +70,46 @@ def _get_async_client():
     return anthropic.AsyncAnthropic()
 
 
+def _get_client_with_braintrust_otel(is_async=False, **client_kwargs):
+    """A client whose native OpenTelemetry spans, if the SDK has any, go through BraintrustSpanProcessor.
+
+    Returns the client and the exporter receiving what would be sent to Braintrust.
+    """
+    client_class = anthropic.AsyncAnthropic if is_async else anthropic.Anthropic
+    try:
+        from anthropic import _tracing  # noqa: F401
+    except ImportError:
+        return client_class(**client_kwargs), None
+
+    from braintrust.otel import BraintrustSpanProcessor
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    sent = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(
+        BraintrustSpanProcessor(
+            api_key="test-key",
+            parent=f"project_name:{PROJECT_NAME}",
+            SpanProcessor=lambda _network_exporter: SimpleSpanProcessor(sent),
+        )
+    )
+    return client_class(open_telemetry={"tracer_provider": provider}, **client_kwargs), sent
+
+
+def _native_model_call_spans(sent):
+    """The SDK's model call spans, not its tool runner or tool execution spans."""
+    if sent is None:
+        return []
+    return [
+        s
+        for s in sent.get_finished_spans()
+        if s.instrumentation_scope.name == "com.anthropic.sdk.python"
+        and s.attributes["gen_ai.operation.name"] == "chat"
+    ]
+
+
 class ParsedAnswer(BaseModel):
     answer: int
     label: str
@@ -1005,7 +1045,8 @@ def test_anthropic_messages_parse_sync(memory_logger):
     _skip_if_messages_parse_unsupported()
     assert not memory_logger.pop()
 
-    client = wrap_anthropic(_get_client())
+    native_client, sent = _get_client_with_braintrust_otel()
+    client = wrap_anthropic(native_client)
     params = {
         "model": STRUCTURED_OUTPUT_MODEL,
         "max_tokens": 128,
@@ -1029,6 +1070,7 @@ def test_anthropic_messages_parse_sync(memory_logger):
 
     spans = memory_logger.pop()
     assert len(spans) == 1
+    assert not _native_model_call_spans(sent)
     span = spans[0]
     assert span["span_attributes"]["name"] == "anthropic.messages.parse"
     assert span["span_attributes"]["type"] == "llm"
@@ -1054,7 +1096,8 @@ async def test_anthropic_messages_parse_async(memory_logger):
     _skip_if_messages_parse_unsupported()
     assert not memory_logger.pop()
 
-    client = wrap_anthropic(_get_async_client())
+    native_client, sent = _get_client_with_braintrust_otel(is_async=True)
+    client = wrap_anthropic(native_client)
     params = {
         "model": STRUCTURED_OUTPUT_MODEL,
         "max_tokens": 128,
@@ -1075,6 +1118,7 @@ async def test_anthropic_messages_parse_async(memory_logger):
 
     spans = memory_logger.pop()
     assert len(spans) == 1
+    assert not _native_model_call_spans(sent)
     span = spans[0]
     assert span["span_attributes"]["name"] == "anthropic.messages.parse"
     assert span["metadata"]["provider"] == "anthropic"
@@ -2172,7 +2216,7 @@ def _addition_tool(is_async):
     ],
 )
 async def test_anthropic_tool_runner(memory_logger, is_async, streaming, eager, vcr_cassette_name, monkeypatch):
-    raw_client = _get_async_client() if is_async else _get_client()
+    raw_client, sent = _get_client_with_braintrust_otel(is_async)
     if not hasattr(raw_client.beta.messages, "tool_runner"):
         pytest.skip("Tool runner is unavailable")
 
@@ -2225,6 +2269,7 @@ async def test_anthropic_tool_runner(memory_logger, is_async, streaming, eager, 
     assert len(spans) == 4
     llms = find_spans_by_type(spans, SpanTypeAttribute.LLM)
     assert len(llms) == 2
+    assert not _native_model_call_spans(sent)
     task = find_span_by_name(spans, "anthropic.messages.tool_runner")
     assert task["span_attributes"]["type"] == "task"
     assert task["output"]["role"] == "assistant"
@@ -2341,7 +2386,8 @@ async def test_anthropic_message_thread(memory_logger, is_async, streaming, vcr_
 async def test_anthropic_create_stream_lifecycle(memory_logger, is_async, cleanup, monkeypatch, reasoning_request):
     import gc
 
-    client = wrap_anthropic(_get_async_client() if is_async else _get_client())
+    native_client, sent = _get_client_with_braintrust_otel(is_async)
+    client = wrap_anthropic(native_client)
     params = {**reasoning_request, "stream": True}
     parent = logger.current_span()
     stream = await client.messages.create(**params) if is_async else client.messages.create(**params)
@@ -2425,6 +2471,7 @@ async def test_anthropic_create_stream_lifecycle(memory_logger, is_async, cleanu
         del stream
         gc.collect()
         assert not memory_logger.pop()
+    assert not _native_model_call_spans(sent)
 
 
 @pytest.mark.vcr(
@@ -2719,3 +2766,76 @@ async def test_anthropic_thread_updated_tools(memory_logger, is_async, vcr_casse
     assert tools[0]["input"] == {"a": 123, "b": 456}
     assert tools[0]["output"] == "579"
     assert tools[0]["span_parents"] == [task["span_id"]]
+
+
+_OTEL_KWARGS = {
+    "model": MODEL,
+    "max_tokens": 300,
+    "system": "Return just the number, then the word END.",
+    "stop_sequences": ["END"],
+    "messages": [{"role": "user", "content": "what is 1+1?"}],
+}
+
+
+def _require_native_spans():
+    pytest.importorskip("anthropic._tracing", reason="Anthropic SDK has no native OpenTelemetry spans")
+
+
+@pytest.mark.vcr(cassette_name="test_anthropic_messages_model_params_inputs")
+@pytest.mark.asyncio
+@pytest.mark.parametrize("is_async", [False, True])
+async def test_wrapped_calls_do_not_also_send_native_otel_spans(memory_logger, is_async):
+    _require_native_spans()
+    native_client, sent = _get_client_with_braintrust_otel(is_async)
+    client = wrap_anthropic(native_client)
+
+    if is_async:
+        await client.messages.create(**_OTEL_KWARGS)
+        async with client.messages.stream(**_OTEL_KWARGS) as stream:
+            await stream.get_final_message()
+    else:
+        client.messages.create(**_OTEL_KWARGS)
+        with client.messages.stream(**_OTEL_KWARGS) as stream:
+            stream.get_final_message()
+
+    assert len(memory_logger.pop()) == 2
+    assert not _native_model_call_spans(sent)
+
+
+@pytest.mark.vcr(cassette_name="test_anthropic_messages_model_params_inputs")
+def test_call_braintrust_does_not_record_keeps_native_otel_span(memory_logger):
+    _require_native_spans()
+    native_client, sent = _get_client_with_braintrust_otel()
+
+    # with_raw_response is not traced, with or without process-wide auto instrumentation
+    wrap_anthropic(native_client).messages.with_raw_response.create(**_OTEL_KWARGS)
+
+    assert not memory_logger.pop()
+    assert len(_native_model_call_spans(sent)) == 1
+
+
+@pytest.mark.vcr(cassette_name="test_anthropic_messages_model_params_inputs")
+def test_wrapped_call_without_braintrust_logger_keeps_native_otel_span():
+    _require_native_spans()
+    native_client, sent = _get_client_with_braintrust_otel()
+
+    wrap_anthropic(native_client).messages.create(**_OTEL_KWARGS)
+
+    assert len(_native_model_call_spans(sent)) == 1
+
+
+@pytest.mark.vcr(cassette_name="test_anthropic_messages_model_params_inputs")
+def test_untraced_call_made_during_a_wrapped_call_keeps_native_otel_span(memory_logger):
+    _require_native_spans()
+    other_client, other_sent = _get_client_with_braintrust_otel()
+    # with_raw_response is not traced, with or without process-wide auto instrumentation
+    http_client = anthropic.DefaultHttpxClient(
+        event_hooks={"request": [lambda _request: other_client.messages.with_raw_response.create(**_OTEL_KWARGS)]}
+    )
+    native_client, sent = _get_client_with_braintrust_otel(http_client=http_client)
+
+    wrap_anthropic(native_client).messages.create(**_OTEL_KWARGS)
+
+    assert len(memory_logger.pop()) == 1
+    assert not _native_model_call_spans(sent)
+    assert len(_native_model_call_spans(other_sent)) == 1

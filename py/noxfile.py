@@ -329,7 +329,11 @@ _register_matrix_sessions(
         {
             "name": "test_anthropic",
             "versions": ANTHROPIC_VERSIONS,
-            "dependencies": [("anthropic", "$version")],
+            "dependencies": [
+                ("anthropic", "$version"),
+                ("opentelemetry-sdk", LATEST),
+                ("opentelemetry-exporter-otlp-proto-http", LATEST),
+            ],
             "tests": f"{INTEGRATION_DIR}/anthropic/test_anthropic.py",
         },
         {

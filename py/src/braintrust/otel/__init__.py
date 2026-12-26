@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 from urllib.parse import urljoin
 
+from braintrust._llm_call_state import claim_recorded_llm_span
 from braintrust.env import BraintrustEnv
 from braintrust.http_headers import BT_USER_AGENT, BT_USER_AGENT_VALUE
 from braintrust.span_customizer import _get_span_customizers
@@ -351,6 +352,19 @@ def add_braintrust_span_processor(
     tracer_provider.add_span_processor(processor)
 
 
+def _duplicates_braintrust_span(span) -> bool:
+    """Whether a provider SDK's native span repeats a call that a Braintrust wrapper is recording.
+
+    Must be checked when the span starts: a stream's span ends after the wrapper's call returns.
+    """
+    scope = span.instrumentation_scope
+    if scope is None:
+        return False
+    # Platform clients (Bedrock, Vertex, ...) append the platform to the scope name.
+    is_anthropic = scope.name == "com.anthropic.sdk.python" or scope.name.startswith("com.anthropic.sdk.python.")
+    return is_anthropic and claim_recorded_llm_span(span.context.span_id)
+
+
 class BraintrustSpanProcessor:
     """
     A convenient all-in-one span processor for Braintrust OpenTelemetry integration.
@@ -390,6 +404,7 @@ class BraintrustSpanProcessor:
             SpanProcessor: Optional span processor class (BatchSpanProcessor or SimpleSpanProcessor). Defaults to BatchSpanProcessor.
         """
         self._environment = detect_environment(environment)
+        self._duplicate_span_ids: set[int] = set()
         # Create the exporter
         # Convert api_url to the full endpoint URL that OtelExporter expects
         exporter_url = None
@@ -418,6 +433,10 @@ class BraintrustSpanProcessor:
             self._processor = processor
 
     def on_start(self, span, parent_context=None):
+        if _duplicates_braintrust_span(span):
+            self._duplicate_span_ids.add(span.context.span_id)
+            return
+
         try:
             parent_value = None
 
@@ -469,11 +488,18 @@ class BraintrustSpanProcessor:
 
     def on_end(self, span):
         """Forward span end events to the inner processor."""
+        if span.context.span_id in self._duplicate_span_ids:
+            self._duplicate_span_ids.discard(span.context.span_id)
+            return
+
         self._exporter.initialize()
         self._processor.on_end(span)
 
     def _on_ending(self, span):
         """Forward pre-end hook when the wrapped processor supports it."""
+        if span.context.span_id in self._duplicate_span_ids:
+            return
+
         _forward_on_ending(self._processor, span)
 
     def shutdown(self):

@@ -27,7 +27,26 @@ assert results2.get("anthropic") == True
 # 4. Make API call and verify span
 model = "claude-haiku-5-5"
 with autoinstrument_test_context("test_auto_anthropic", integration="anthropic") as memory_logger:
-    client = anthropic.Anthropic()
+    # Native OpenTelemetry spans, where the SDK has them, must not repeat the Braintrust span.
+    otel_kwargs, sent = {}, None
+    try:
+        from anthropic import _tracing  # noqa: F401
+    except ImportError:
+        pass
+    else:
+        from braintrust.otel import BraintrustSpanProcessor
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+        sent = InMemorySpanExporter()
+        provider = TracerProvider()
+        provider.add_span_processor(
+            BraintrustSpanProcessor(api_key="test-key", SpanProcessor=lambda _: SimpleSpanProcessor(sent))
+        )
+        otel_kwargs = {"open_telemetry": {"tracer_provider": provider}}
+
+    client = anthropic.Anthropic(**otel_kwargs)
     response = client.messages.create(
         model=model,
         max_tokens=100,
@@ -40,5 +59,6 @@ with autoinstrument_test_context("test_auto_anthropic", integration="anthropic")
     span = spans[0]
     assert span["metadata"]["provider"] == "anthropic"
     assert "claude" in span["metadata"]["model"]
+    assert sent is None or not sent.get_finished_spans()
 
 print("SUCCESS")
