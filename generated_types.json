@@ -4078,6 +4078,87 @@
             "additionalProperties": false,
             "description": "A task function that runs a conversation between an agent and a simulated user.",
             "title": "conversation"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "turn"
+                ]
+              },
+              "config": {
+                "type": "object",
+                "properties": {
+                  "agent": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "slug": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "model": {
+                        "type": "object",
+                        "properties": {
+                          "harness": {
+                            "type": "string",
+                            "enum": [
+                              "codex",
+                              "pi"
+                            ]
+                          },
+                          "model": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "endpointName": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "serviceTier": {
+                            "type": "string",
+                            "enum": [
+                              "default",
+                              "priority"
+                            ]
+                          },
+                          "reasoningEffort": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "minimal",
+                              "low",
+                              "medium",
+                              "high",
+                              "xhigh",
+                              "max"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "harness",
+                          "model"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "agent"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "config"
+            ],
+            "description": "Run one turn of an agent in a new thread and return its answer, or null if it finishes without a message.",
+            "title": "turn"
           }
         ]
       },
@@ -4089,7 +4170,8 @@
           "global",
           "graph",
           "topic_map",
-          "conversation"
+          "conversation",
+          "turn"
         ]
       },
       "FunctionId": {
@@ -7904,6 +7986,35 @@
             },
             "description": "Sources outside Braintrust that Patterns reads alongside this project's logs, each through a project MCP server. Up to 10 sources can be enabled."
           },
+          "pattern_custom_context": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "filter": {
+                  "type": "string",
+                  "maxLength": 10000,
+                  "description": "SQL WHERE condition on project logs that selects the traces this instruction applies to"
+                },
+                "instruction": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 10000
+                }
+              },
+              "required": [
+                "name",
+                "instruction"
+              ]
+            },
+            "maxItems": 50,
+            "description": "Custom context for Patterns, applied alongside normal discovery"
+          },
           "pattern_excluded_categories": {
             "type": [
               "array",
@@ -8137,6 +8248,33 @@
               "type": {
                 "type": "string",
                 "enum": [
+                  "model_request"
+                ]
+              },
+              "model": {
+                "type": "string",
+                "description": "Model ID from the model catalog in `{provider}/{model}` format, for example `braintrust/jev-latest`"
+              },
+              "request": {
+                "type": "object",
+                "additionalProperties": {},
+                "description": "Provider-native request body for the specified model"
+              }
+            },
+            "required": [
+              "type",
+              "model",
+              "request"
+            ],
+            "description": "Provider-native request for a model from the model catalog",
+            "title": "model_request"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
                   "decisions"
                 ]
               },
@@ -8346,6 +8484,33 @@
               "content"
             ],
             "title": "completion"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "model_request"
+                ]
+              },
+              "model": {
+                "type": "string",
+                "description": "Model ID from the model catalog in `{provider}/{model}` format, for example `braintrust/jev-latest`"
+              },
+              "request": {
+                "type": "object",
+                "additionalProperties": {},
+                "description": "Provider-native request body for the specified model"
+              }
+            },
+            "required": [
+              "type",
+              "model",
+              "request"
+            ],
+            "description": "Provider-native request for a model from the model catalog",
+            "title": "model_request"
           },
           {
             "type": "object",
@@ -8839,6 +9004,12 @@
           },
           "use_cot": {
             "type": "boolean"
+          },
+          "threshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Minimum probability for a yes/no answer to count as yes. Only valid when the prompt type is `model_request`."
           },
           "choice_scores": {
             "type": "object",
@@ -11510,8 +11681,8 @@
                 "enum": [
                   "native",
                   "codex",
-                  "claude-code",
-                  "pi"
+                  "pi",
+                  "claude-code"
                 ],
                 "description": "Required for an explicit model selection. Currently only Codex is supported."
               },
