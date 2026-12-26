@@ -7,9 +7,10 @@ from contextlib import contextmanager
 from copy import copy
 from typing import Any
 
+from braintrust._llm_call_state import recording_llm_call
 from braintrust.integrations.anthropic._utils import Wrapper, _try_to_dict, extract_anthropic_usage
 from braintrust.integrations.utils import _materialize_attachment, _normalize_service_tier, _service_tier_metadata
-from braintrust.logger import log_exc_info_to_span
+from braintrust.logger import NOOP_SPAN, log_exc_info_to_span
 from braintrust.logger import start_span as _bt_start_span
 
 
@@ -128,7 +129,8 @@ class AsyncMessages(Wrapper):
         span = _start_span("anthropic.messages.create", kwargs)
         request_start_time = time.time()
         try:
-            result = await self.__messages.create(*args, **kwargs)
+            with recording_llm_call(span is not NOOP_SPAN):
+                result = await self.__messages.create(*args, **kwargs)
             ttft = time.time() - request_start_time
             _log_message_to_span(result, span, time_to_first_token=ttft)
             return result
@@ -142,7 +144,8 @@ class AsyncMessages(Wrapper):
         span = _start_span("anthropic.messages.stream", kwargs)
         request_start_time = time.time()
         try:
-            stream = await self.__messages.create(*args, **kwargs)
+            with recording_llm_call(span is not NOOP_SPAN):
+                stream = await self.__messages.create(*args, **kwargs)
         except BaseException as e:
             span.log(error=e)
             span.end()
@@ -221,7 +224,8 @@ class Messages(Wrapper):
         span = _start_span("anthropic.messages.create", kwargs)
         request_start_time = time.time()
         try:
-            msg = self.__messages.create(*args, **kwargs)
+            with recording_llm_call(span is not NOOP_SPAN):
+                msg = self.__messages.create(*args, **kwargs)
             ttft = time.time() - request_start_time
             _log_message_to_span(msg, span, time_to_first_token=ttft)
             return msg
@@ -235,7 +239,8 @@ class Messages(Wrapper):
         span = _start_span("anthropic.messages.stream", kwargs)
         request_start_time = time.time()
         try:
-            s = stream_func(*args, **kwargs)
+            with recording_llm_call(span is not NOOP_SPAN):
+                s = stream_func(*args, **kwargs)
         except BaseException as e:
             span.log(error=e)
             span.end()
@@ -905,7 +910,8 @@ class TracedMessageStreamManager(Wrapper):
 
     async def __aenter__(self):
         try:
-            ms = await self.__msg_stream_mgr.__aenter__()
+            with recording_llm_call(self.__span is not NOOP_SPAN):
+                ms = await self.__msg_stream_mgr.__aenter__()
         except BaseException as e:
             self.__span.log(error=e)
             self.__span.end()
@@ -915,7 +921,8 @@ class TracedMessageStreamManager(Wrapper):
 
     def __enter__(self):
         try:
-            ms = self.__msg_stream_mgr.__enter__()
+            with recording_llm_call(self.__span is not NOOP_SPAN):
+                ms = self.__msg_stream_mgr.__enter__()
         except BaseException as e:
             self.__span.log(error=e)
             self.__span.end()
@@ -1963,7 +1970,8 @@ def _trace_parsed_message_call(method, args, kwargs):
     span = _start_span("anthropic.messages.parse", kwargs)
     request_start_time = time.time()
     try:
-        msg = method(*args, **kwargs)
+        with recording_llm_call(span is not NOOP_SPAN):
+            msg = method(*args, **kwargs)
         ttft = time.time() - request_start_time
         _log_message_to_span(msg, span, time_to_first_token=ttft, include_parsed_output=True)
         return msg
@@ -1978,7 +1986,8 @@ async def _trace_async_parsed_message_call(method, args, kwargs):
     span = _start_span("anthropic.messages.parse", kwargs)
     request_start_time = time.time()
     try:
-        msg = await method(*args, **kwargs)
+        with recording_llm_call(span is not NOOP_SPAN):
+            msg = await method(*args, **kwargs)
         ttft = time.time() - request_start_time
         _log_message_to_span(msg, span, time_to_first_token=ttft, include_parsed_output=True)
         return msg
