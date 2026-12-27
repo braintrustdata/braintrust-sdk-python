@@ -56,12 +56,11 @@ def patch_thread(thread_cls: T) -> T:
     wrap_function_wrapper(thread_cls, "start", _wrap_thread_start)
 
     def _wrap_thread_run(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
-        try:
-            if hasattr(instance, "_braintrust_context"):
-                return instance._braintrust_context.run(wrapped, *args, **kwargs)
-        except Exception as e:
-            logger.debug(f"Failed to restore context in thread run: {e}")
-        return wrapped(*args, **kwargs)
+        ctx = getattr(instance, "_braintrust_context", None)
+        if ctx is None:
+            return wrapped(*args, **kwargs)
+        # Context.run propagates exceptions from the target itself.
+        return ctx.run(wrapped, *args, **kwargs)
 
     wrap_function_wrapper(thread_cls, "run", _wrap_thread_run)
 
@@ -86,28 +85,23 @@ def patch_thread_pool_executor(executor_cls: P) -> P:
         return executor_cls
 
     def _wrap_executor_submit(wrapped: Any, instance: Any, args: Any, kwargs: Any) -> Any:
-        try:
-            if not args:
-                return wrapped(*args, **kwargs)
+        if not args:
+            return wrapped(*args, **kwargs)
 
+        try:
             func = args[0]
             ctx = contextvars.copy_context()
 
             @functools.wraps(func)
             def context_wrapper(*func_args: Any, **func_kwargs: Any) -> Any:
-                try:
-                    return ctx.run(func, *func_args, **func_kwargs)
-                except Exception as e:
-                    # context.run() can fail if token is invalid
-                    logger.debug(f"Failed to run in captured context: {e}")
-                    return func(*func_args, **func_kwargs)
+                return ctx.run(func, *func_args, **func_kwargs)
 
-            new_args = (context_wrapper,) + args[1:]
-            return wrapped(*new_args, **kwargs)
+            args = (context_wrapper,) + args[1:]
         except Exception as e:
-            # Wrapping can fail - fall back to original
             logger.debug(f"Failed to wrap executor submit: {e}")
-            return wrapped(*args, **kwargs)
+
+        # Only wrapper setup can safely fall back. submit may already have queued the task.
+        return wrapped(*args, **kwargs)
 
     wrap_function_wrapper(executor_cls, "submit", _wrap_executor_submit)
 
