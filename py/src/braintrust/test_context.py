@@ -1315,6 +1315,60 @@ def test_context_with_exception_propagation(test_logger, with_memory_logger):
 # ============================================================================
 
 
+def _threadpool_failed_task(test_logger, with_memory_logger):
+    calls = []
+    error = RuntimeError("task failed after a side effect")
+
+    def task():
+        calls.append(current_span().id)
+        if len(calls) == 1:
+            raise error
+
+    with start_span(name="parent") as parent, concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(task)
+        assert future.exception(timeout=5) is error
+        assert calls == [parent.id]
+
+
+test_threadpool_does_not_retry_failed_task = patched(_threadpool_failed_task)
+
+
+def _thread_failed_target(test_logger, with_memory_logger):
+    error = RuntimeError("target failed")
+    errors = []
+
+    def target():
+        raise error
+
+    old_hook = threading.excepthook
+    try:
+        threading.excepthook = lambda args: errors.append(args.exc_value)
+        thread = threading.Thread(target=target)
+        thread.start()
+        thread.join()
+    finally:
+        threading.excepthook = old_hook
+
+    assert errors == [error]
+
+
+test_thread_preserves_target_exception = patched(_thread_failed_target)
+
+
+def _threadpool_failed_submit(test_logger, with_memory_logger):
+    from unittest.mock import patch
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        # submit queues the work before it tries to start a worker.
+        with patch.object(threading.Thread, "start", side_effect=RuntimeError("no worker")) as start:
+            with pytest.raises(RuntimeError, match="no worker"):
+                pool.submit(current_span)
+            start.assert_called_once()
+
+
+test_threadpool_does_not_retry_failed_submit = patched(_threadpool_failed_submit)
+
+
 def _setup_threads_returns_true_check():
     """Subprocess helper: verify setup_threads() returns True."""
     from braintrust.wrappers.threads import setup_threads
