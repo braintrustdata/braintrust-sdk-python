@@ -105,6 +105,34 @@ def test_wrap_bedrock_invoke_claude_stream(drain, memory_logger, claude_invoke_k
         assert "time_to_first_token" not in metrics
 
 
+@pytest.mark.vcr
+def test_wrap_bedrock_invoke_titan_stream(memory_logger):
+    client = wrap_bedrock(boto3.client("bedrock-runtime", region_name="us-east-1"))
+    response = client.invoke_model_with_response_stream(
+        modelId="amazon.titan-text-lite-v1",
+        body=json.dumps(
+            {
+                "inputText": "Say this is a test",
+                "textGenerationConfig": {
+                    "maxTokenCount": 10,
+                    "temperature": 0.8,
+                    "topP": 1,
+                    "stopSequences": ["|"],
+                },
+            }
+        ),
+    )
+    (chunk,) = [json.loads(event["chunk"]["bytes"]) for event in response["body"]]
+    assert "usage" not in chunk
+
+    (span,) = memory_logger.pop()
+    assert span["span_attributes"]["name"] == "bedrock.invoke_model_stream"
+    metrics = span["metrics"]
+    assert metrics["prompt_tokens"] == 5
+    assert metrics["completion_tokens"] == 10
+    assert metrics["tokens"] == 15
+
+
 def _converse_kwargs(model_id=CONVERSE_MODEL):
     return {
         "modelId": model_id,
