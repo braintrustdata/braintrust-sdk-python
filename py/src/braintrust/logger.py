@@ -3588,6 +3588,8 @@ def _validate_and_sanitize_experiment_log_partial_args(event: Mapping[str, Any])
     sanitized_event = dict(event)
     scores = sanitized_event.get("scores")
     if scores:
+        scores = dict(scores.items())
+        sanitized_event["scores"] = scores
         for name, score in scores.items():
             if not isinstance(name, str):
                 raise ValueError("score names must be strings")
