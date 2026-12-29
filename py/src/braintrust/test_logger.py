@@ -14,6 +14,7 @@ import threading
 import time
 from collections.abc import AsyncGenerator, Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import MappingProxyType
 from unittest import TestCase
 from unittest.mock import MagicMock, call, patch
 
@@ -1371,6 +1372,23 @@ def test_logging_apis_accept_model_dump_metadata(with_memory_logger, log_with_me
     logs = with_memory_logger.pop()
     assert len(logs) == 1
     assert logs[0][metadata_field] == {"foo": "bar"}
+
+
+def test_logger_log_preserves_caller_scores(with_memory_logger):
+    scores = {"correct": True, "refused": False}
+    init_test_logger(__name__).log(input="question", output="answer", scores=scores)
+
+    assert scores["correct"] is True
+    assert scores["refused"] is False
+
+
+def test_logger_log_feedback_accepts_read_only_scores(with_memory_logger):
+    scores = MappingProxyType({"correct": True, "refused": False})
+    init_test_logger(__name__).log_feedback(id="event-id", scores=scores)
+
+    (row,) = with_memory_logger.pop()
+    assert row["scores"] == {"correct": 1, "refused": 0}
+    assert all(type(value) is int for value in row["scores"].values())
 
 
 def test_logger_emit_log_without_active_span(with_memory_logger):
