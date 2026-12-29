@@ -1986,6 +1986,44 @@ async def test_run_evaluator_empty_dataset_warns(capsys):
     assert "empty" in captured.err.lower()
 
 
+@pytest.mark.parametrize("is_async", [False, True])
+@pytest.mark.parametrize("mixed", [False, True])
+@pytest.mark.asyncio
+async def test_eval_positional_only_scorers(is_async, mixed):
+    def positional_scorer(input, output, expected, /):
+        return float(output == expected)
+
+    async def async_positional_scorer(input, output, expected, /):
+        return float(output == expected)
+
+    def mixed_scorer(input, /, output, expected):
+        return float(output == expected)
+
+    async def async_mixed_scorer(input, /, output, expected):
+        return float(output == expected)
+
+    if mixed:
+        scorer = async_mixed_scorer if is_async else mixed_scorer
+    else:
+        scorer = async_positional_scorer if is_async else positional_scorer
+
+    result = await EvalAsync(
+        "positional-only-scorers",
+        data=[{"input": "Paris", "expected": "Paris"}],
+        task=lambda value: value,
+        scores=[scorer],
+        no_send_logs=True,
+        enable_cache=False,
+    )
+
+    row = result.results[0]
+    assert row.output == "Paris"
+    assert row.error is None
+    assert not row.metadata.get("scorer_errors")
+    assert row.scores == {scorer.__name__: 1.0}
+    assert result.summary.comparison.scores[scorer.__name__].score == 1.0
+
+
 class TestCallUserFnArgs:
     """Regression tests for https://github.com/braintrustdata/braintrust-sdk-python/issues/240."""
 
@@ -2033,6 +2071,36 @@ class TestCallUserFnArgs:
             "output": "answer",
             "expected": "answer",
         }
+
+    def test_preserves_positional_only_defaults_and_extra_kwargs(self):
+        default_config = object()
+
+        def scorer(input, config=default_config, /, *, output, expected, **kwargs):
+            return input, config, output, expected, kwargs
+
+        positional_args, final_kwargs = _call_user_fn_args(
+            scorer,
+            {"input": "question", "output": "answer", "expected": "answer", "metadata": {"case": 1}},
+        )
+
+        assert scorer(*positional_args, **final_kwargs) == (
+            "question",
+            default_config,
+            "answer",
+            "answer",
+            {"metadata": {"case": 1}},
+        )
+
+    def test_keeps_positional_only_legacy_name_fallback(self):
+        def scorer(input_value, /, output, expected):
+            return input_value, output, expected
+
+        positional_args, final_kwargs = _call_user_fn_args(
+            scorer,
+            {"input": "question", "output": "answer", "expected": "answer"},
+        )
+
+        assert scorer(*positional_args, **final_kwargs) == ("question", "answer", "answer")
 
 
 class TestEvaluateFilter:

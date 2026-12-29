@@ -541,15 +541,22 @@ def _call_user_fn_args(fn, kwargs):
             continue
 
         if name in kwargs:
-            final_kwargs[name] = kwargs.pop(name)
+            value = kwargs.pop(name)
         elif param.default is not inspect.Parameter.empty:
-            final_kwargs[name] = param.default
+            value = param.default
         elif kwargs:
             # Legacy positional fallback: assigns the next remaining kwarg to this
             # param even though names don't match.  Remove in next major version and
             # require param names to match Braintrust-provided kwarg names.
             next_arg = next(iter(kwargs))
-            final_kwargs[name] = kwargs.pop(next_arg)
+            value = kwargs.pop(next_arg)
+        else:
+            continue
+
+        if param.kind == inspect.Parameter.POSITIONAL_ONLY:
+            positional_args.append(value)
+        else:
+            final_kwargs[name] = value
 
     if accepts_kwargs:
         final_kwargs.update(kwargs)
