@@ -2008,7 +2008,9 @@ async def _run_evaluator_internal_impl(
             set_current=False,
         ).as_dataset()
 
-    if inspect.isfunction(data_iterator) or inspect.isroutine(data_iterator):
+    # Factories include functools.partial and callable objects. Keep treating
+    # callable datasets as data when they already implement the data protocol.
+    if callable(data_iterator) and not isinstance(data_iterator, Iterable) and not inspect.isawaitable(data_iterator):
         data_iterator = data_iterator()
 
     if inspect.isawaitable(data_iterator):
