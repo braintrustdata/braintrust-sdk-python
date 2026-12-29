@@ -6,6 +6,7 @@ import re
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -382,7 +383,9 @@ async def test_run_evaluator_trace_parent_fallback(
 
 
 @pytest.mark.parametrize("is_async", [False, True], ids=["Eval", "EvalAsync"])
-@pytest.mark.parametrize("data_kind", ["iterator", "factory", "awaitable", "async-factory"])
+@pytest.mark.parametrize(
+    "data_kind", ["iterator", "factory", "awaitable", "async-factory", "partial", "async-partial"]
+)
 def test_eval_resolves_awaitable_data(is_async, data_kind):
     cases = [EvalCase(input=1, expected=2), EvalCase(input=2, expected=4)]
 
@@ -396,6 +399,10 @@ def test_eval_resolves_awaitable_data(is_async, data_kind):
         data = lambda: iter(cases)
     elif data_kind == "awaitable":
         data = load_data()
+    elif data_kind == "partial":
+        data = partial(iter, cases)
+    elif data_kind == "async-partial":
+        data = partial(load_data)
     else:
         data = load_data
 
