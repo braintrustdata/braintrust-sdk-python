@@ -44,7 +44,7 @@ jobs:
       - name: Set up mise
         uses: jdx/mise-action@7e36c90d9ab29c415a2384db3006f3ec8a8cc654 # v4.2.4
         with:
-          cache: true
+          cache: false
           experimental: true
       - name: Resolve test release metadata
         id: validate
@@ -93,7 +93,7 @@ jobs:
       - name: Set up mise
         uses: jdx/mise-action@7e36c90d9ab29c415a2384db3006f3ec8a8cc654 # v4.2.4
         with:
-          cache: true
+          cache: false
           experimental: true
       - name: Check whether a new canary is needed
         if: env.RELEASE_TYPE == 'canary'
