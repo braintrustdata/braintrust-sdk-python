@@ -82,7 +82,7 @@ class _DataPlane(ThreadingHTTPServer):
 @pytest.fixture
 def data_plane(monkeypatch):
     monkeypatch.setenv("BRAINTRUST_DISABLE_ATEXIT_FLUSH", "1")
-    # Only explicit flushes send rows, so request counts are deterministic.
+    # Keep partial batches queued until an explicit flush.
     monkeypatch.setenv("BRAINTRUST_FLUSH_DELAY_MS", "600000")
     # A proxy would change the headers that this server receives.
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
@@ -342,7 +342,10 @@ class TestBatches:
     @pytest.mark.parametrize("batch_size,limit", [("2000", 1000), ("50", 50)])
     def test_row_limit(self, data_plane, monkeypatch, batch_size, limit):
         monkeypatch.setenv("BRAINTRUST_DEFAULT_BATCH_SIZE", batch_size)
-        _log_and_flush(init_logger(ingest_key=data_plane.ingest_key()), *range(1001))
+        instance = init_logger(ingest_key=data_plane.ingest_key())
+        # A full batch can flush between a span's input and its end time. Flush both together.
+        monkeypatch.setattr(instance.state.global_bg_logger(), "sync_flush", True)
+        _log_and_flush(instance, *range(1001))
         assert max(len(r["rows"]) for r in data_plane.requests) == limit
         assert sorted(row["input"] for row in data_plane.rows) == list(range(1001))
 
