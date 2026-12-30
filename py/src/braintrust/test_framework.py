@@ -422,6 +422,37 @@ def test_eval_resolves_awaitable_data(is_async, data_kind):
 
 
 @pytest.mark.parametrize("is_async", [False, True], ids=["Eval", "EvalAsync"])
+def test_eval_awaits_callable_task_and_scorer_results(is_async):
+    class Double:
+        async def __call__(self, input):
+            await asyncio.sleep(0)
+            return input * 2
+
+    async def compare(output, expected):
+        return float(output == expected)
+
+    def exact_match(output, expected):
+        return compare(output, expected)
+
+    evaluate = EvalAsync if is_async else Eval
+    result = evaluate(
+        "test-awaitable-results",
+        data=[EvalCase(input=3, expected=6)],
+        task=Double(),
+        scores=[exact_match],
+        no_send_logs=True,
+        enable_cache=False,
+    )
+    if is_async:
+        result = asyncio.run(result)
+
+    (row,) = result.results
+    assert row.output == 6
+    assert row.error is None
+    assert row.scores == {"exact_match": 1.0}
+
+
+@pytest.mark.parametrize("is_async", [False, True], ids=["Eval", "EvalAsync"])
 @pytest.mark.parametrize("outcome", ["task_error", "scorer_error", "success"])
 @pytest.mark.parametrize("handler_result", ["score", "none", "default"])
 def test_eval_error_score_handler(is_async, outcome, handler_result):
