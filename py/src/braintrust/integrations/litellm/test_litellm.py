@@ -49,6 +49,7 @@ TEST_GENERATE_CONTENT_MODEL = "gemini/gemini-2.5-flash-lite"
 TEST_PROMPT = "What's 12 + 12?"
 TEST_CACHE_MODEL = TEST_TEXT_MODEL
 TEST_CACHEABLE_PROMPT = "Braintrust LiteLLM prompt caching regression context. " * 400
+TEST_IMAGE_BASE64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="
 TEST_AUDIO_FILE = os.path.join(os.path.dirname(__file__), "..", "..", "fixtures", "test_audio.wav")
 TEST_TRANSCRIPTION_FILE = str(Path(TEST_AUDIO_FILE).with_name("test_speech.wav"))
 # Newer LiteLLM forwards Responses ``background_options`` to the provider. It arrives through
@@ -142,6 +143,60 @@ def _run_stream_mutating_chunks(is_async, sync_fn, async_fn, *args, **kwargs):
     return chunks, "".join(content)
 
 
+def _image_messages():
+    """The request recorded by ``test_litellm_image_input_materializes_attachment``."""
+    image_url = f"data:image/png;base64,{TEST_IMAGE_BASE64}"
+    return [
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "What color is this image?"},
+                {"type": "image_url", "image_url": {"url": image_url, "detail": "low"}},
+            ],
+        }
+    ]
+
+
+class _StalledBody(httpx.SyncByteStream, httpx.AsyncByteStream):
+    """Passes on the first ``events`` server-sent events of a response, then times out."""
+
+    def __init__(self, body: bytes, events: int) -> None:
+        self._events = re.findall(rb".*?\r?\n\r?\n", body, re.DOTALL)[:events]
+
+    def __iter__(self):
+        yield from self._events
+        raise httpx.ReadTimeout("read timed out")
+
+    async def __aiter__(self):
+        for event in self:
+            yield event
+
+
+def _client_stalling_first_stream(is_async, *, after_events):
+    """Real OpenAI client whose first response times out mid-body, which a recording can't reproduce."""
+    responses = 0
+
+    def stall_first(response, body):
+        nonlocal responses
+        responses += 1
+        stream = _StalledBody(body, after_events) if responses == 1 else httpx.ByteStream(body)
+        return httpx.Response(response.status_code, headers=response.headers, stream=stream)
+
+    class Transport(httpx.HTTPTransport):
+        def handle_request(self, request):
+            response = super().handle_request(request)
+            return stall_first(response, response.read())
+
+    class AsyncTransport(httpx.AsyncHTTPTransport):
+        async def handle_async_request(self, request):
+            response = await super().handle_async_request(request)
+            return stall_first(response, await response.aread())
+
+    if is_async:
+        return AsyncOpenAI(max_retries=0, http_client=httpx.AsyncClient(transport=AsyncTransport()))
+    return OpenAI(max_retries=0, http_client=httpx.Client(transport=Transport()))
+
+
 def _assert_speech_output_attachment(span) -> None:
     assert span["output"]["type"] == "audio"
     assert span["output"]["audio_size_bytes"] > 0
@@ -168,17 +223,7 @@ def memory_logger():
 @pytest.mark.parametrize("stream", [False, True], ids=["blocking", "streaming"])
 def test_litellm_image_input_materializes_attachment(memory_logger, is_async, stream):
     """Completion spans capture output, usage, and attachments in every call mode."""
-    image_base64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="
-    image_url = f"data:image/png;base64,{image_base64}"
-    messages = [
-        {
-            "role": "user",
-            "content": [
-                {"type": "text", "text": "What color is this image?"},
-                {"type": "image_url", "image_url": {"url": image_url, "detail": "low"}},
-            ],
-        }
-    ]
+    messages = _image_messages()
     run = _run_stream_mutating_chunks if stream else _run
     start = time.time()
     response = run(
@@ -197,7 +242,7 @@ def test_litellm_image_input_materializes_attachment(memory_logger, is_async, st
     else:
         content = response.choices[0].message.content
     assert content
-    assert messages[0]["content"][1]["image_url"] == {"url": image_url, "detail": "low"}
+    assert messages == _image_messages()
     spans = memory_logger.pop()
     assert len(spans) == 1
     span = spans[0]
@@ -217,8 +262,107 @@ def test_litellm_image_input_materializes_attachment(memory_logger, is_async, st
     assert logged_image["detail"] == "low"
     attachment = logged_image["url"]
     assert isinstance(attachment, Attachment)
-    assert attachment.data == base64.b64decode(image_base64)
+    assert attachment.data == base64.b64decode(TEST_IMAGE_BASE64)
     assert attachment.reference["content_type"] == "image/png"
+
+
+@pytest.mark.vcr(
+    cassette_name="test_litellm_image_input_materializes_attachment[streaming-async]",
+    allow_playback_repeats=True,
+    match_on=["method", "scheme", "host", "port", "path", "query", "body"],
+)
+@sync_async
+def test_litellm_router_falls_back_when_stream_breaks(memory_logger, is_async):
+    """litellm.Router only recovers a broken stream that is an instance of LiteLLM's stream class."""
+    if not hasattr(litellm.exceptions, "MidStreamFallbackError"):
+        pytest.skip("this LiteLLM Router does not fall back when a stream breaks")
+
+    router = litellm.Router(
+        model_list=[
+            {"model_name": name, "litellm_params": {"model": TEST_MODEL, **COMPLETION_REASONING_PARAMS}}
+            for name in ("primary", "backup")
+        ],
+        fallbacks=[{"primary": ["backup"]}],
+        num_retries=0,
+    )
+
+    chunks = _run_stream(
+        is_async,
+        router.completion,
+        router.acompletion,
+        model="primary",
+        messages=_image_messages(),
+        stream=True,
+        client=_client_stalling_first_stream(is_async, after_events=0),
+    )
+
+    content = "".join(chunk.choices[0].delta.content or "" for chunk in chunks if chunk.choices)
+    assert content
+    failed, fallback = sorted(memory_logger.pop(), key=lambda span: span["metrics"]["start"])
+    assert "Timeout" in failed["error"]
+    assert "output" not in failed
+    assert failed["metrics"]["end"] >= failed["metrics"]["start"]
+    assert "error" not in fallback
+    assert fallback["output"][0]["message"]["content"] == content
+    assert fallback["metrics"]["tokens"] > 0
+
+
+@pytest.mark.vcr(
+    cassette_name="test_litellm_image_input_materializes_attachment[streaming-async]",
+    match_on=["method", "scheme", "host", "port", "path", "query", "body"],
+)
+@sync_async
+@pytest.mark.parametrize("consumption", ["close", "drop", "drop_unstarted"])
+def test_litellm_completion_streaming_abandoned(memory_logger, is_async, consumption):
+    """A completion stream that is not read to its end still ends its span once, with what was read."""
+    request = dict(model=TEST_MODEL, messages=_image_messages(), stream=True, **COMPLETION_REASONING_PARAMS)
+    caller_span = logger.current_span()
+
+    def has_content(chunk):
+        return bool(chunk.choices and chunk.choices[0].delta.content)
+
+    def read_span():
+        gc.collect()
+        assert logger.current_span() is caller_span
+        (span,) = memory_logger.pop()
+        return span
+
+    if is_async:
+
+        async def consume():
+            stream = await litellm.acompletion(**request)
+            assert isinstance(stream, litellm.CustomStreamWrapper)
+            content = None
+            while consumption != "drop_unstarted" and content is None:
+                chunk = await anext(stream)
+                content = chunk.choices[0].delta.content if has_content(chunk) else None
+            if consumption == "close":
+                await stream.aclose()
+            del stream
+            # Inspect the span before asyncio.run() shuts down async generators.
+            return content, read_span()
+
+        content, span = asyncio.run(consume())
+    else:
+        stream = litellm.completion(**request)
+        assert isinstance(stream, litellm.CustomStreamWrapper)
+        content = None
+        while consumption != "drop_unstarted" and content is None:
+            chunk = next(stream)
+            content = chunk.choices[0].delta.content if has_content(chunk) else None
+        if consumption == "close":
+            stream.close()
+        del stream
+        span = read_span()
+
+    assert "error" not in span
+    assert span["metrics"]["end"] >= span["metrics"]["start"]
+    if consumption == "drop_unstarted":
+        assert "output" not in span
+    else:
+        assert span["output"][0]["message"]["content"] == content
+    gc.collect()
+    assert not memory_logger.pop()
 
 
 def _sanitize_gemini_streaming_audio(response):
@@ -1457,6 +1601,53 @@ def test_litellm_transcription_streaming(memory_logger, is_async, consumption):
     del stream
     gc.collect()
     assert not memory_logger.pop()
+
+
+@pytest.mark.vcr(
+    cassette_name="test_litellm_transcription_streaming",
+    allow_playback_repeats=True,
+    filter_post_data_parameters=[("file", "<audio>")],
+)
+def test_litellm_router_cools_down_after_stream_breaks(memory_logger):
+    """litellm.Router tracks how a stream ends by replacing its inner iterator, through the traced stream."""
+    if "stream" not in inspect.signature(litellm.transcription).parameters:
+        pytest.skip("LiteLLM does not support streaming transcription")
+
+    router = litellm.Router(
+        model_list=[
+            {"model_name": name, "litellm_params": {"model": "gpt-transcribe"}, "model_info": {"id": name}}
+            for name in ("primary", "backup")
+        ],
+        fallbacks=[{"primary": ["backup"]}],
+        num_retries=0,
+        allowed_fails=0,
+        cooldown_time=60,
+    )
+    client = _client_stalling_first_stream(True, after_events=1)
+
+    async def transcribe():
+        with open(TEST_TRANSCRIPTION_FILE, "rb") as f:
+            return await router.atranscription(
+                model="primary", file=f, response_format="json", stream=True, client=client
+            )
+
+    async def break_then_retry():
+        broken = await transcribe()
+        assert broken._hidden_params["model_id"] == "primary"
+        with pytest.raises(litellm.Timeout):
+            async for _ in broken:
+                pass
+        # The Router records the failure in the background.
+        await asyncio.sleep(0.1)
+        retried = await transcribe()
+        async for _ in retried:
+            pass
+        return retried._hidden_params["model_id"]
+
+    assert asyncio.run(break_then_retry()) == "backup"
+    broken_span, retried_span = memory_logger.pop()
+    assert "Timeout" in broken_span["error"]
+    assert "error" not in retried_span
 
 
 @sync_async
