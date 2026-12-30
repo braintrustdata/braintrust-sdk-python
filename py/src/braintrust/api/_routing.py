@@ -20,8 +20,9 @@ class RequestTarget(enum.Enum):
 def normalize_proxy_url(proxy_url: str) -> str:
     """Normalize a Universal Proxy URL to the API host used by SDK routes."""
 
-    if proxy_url.endswith(_V1_PROXY_SUFFIX):
-        return proxy_url[: -len(_V1_PROXY_SUFFIX)]
+    base_url = proxy_url.rstrip("/")
+    if base_url.endswith(_V1_PROXY_SUFFIX):
+        return base_url.removesuffix(_V1_PROXY_SUFFIX)
     return proxy_url
 
 

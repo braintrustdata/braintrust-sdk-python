@@ -68,6 +68,12 @@ def test_endpoint_router_preserves_origins_and_proxy_fallback():
     router.proxy_url = "https://universal.example.com/v1/proxy"
     assert router.resolve(RequestTarget.PROXY, "function/invoke") == "https://universal.example.com/function/invoke"
 
+    router.proxy_url = "https://self-hosted.example.com/team/v1/proxy/"
+    assert (
+        router.resolve(RequestTarget.PROXY, "function/invoke")
+        == "https://self-hosted.example.com/team/function/invoke"
+    )
+
 
 def test_braintrust_client_shares_transport_across_auth_and_openapi(monkeypatch):
     monkeypatch.delenv("BRAINTRUST_API_URL", raising=False)
