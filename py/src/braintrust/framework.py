@@ -511,7 +511,7 @@ async def await_or_run(event_loop, f, *args, **kwargs):
             submitted = thread_pool.thread_pool().submit(run_f, args, kwargs, contextvars.copy_context())
             future = asyncio.wrap_future(submitted, loop=event_loop)
             try:
-                return await asyncio.shield(future)
+                result = await asyncio.shield(future)
             except asyncio.CancelledError:
                 # Skip jobs still in the pool; running threads must finish before their eval state is disposed.
                 if submitted.cancel():
@@ -520,6 +520,9 @@ async def await_or_run(event_loop, f, *args, **kwargs):
                     await future
                 finally:
                     raise
+
+        # Callable instances and sync wrappers can return an awaitable from the worker.
+        return await result if inspect.isawaitable(result) else result
 
 
 def _call_user_fn_args(fn, kwargs):
