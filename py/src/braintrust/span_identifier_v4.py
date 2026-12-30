@@ -7,6 +7,7 @@ import json
 from enum import Enum
 
 from .span_identifier_v3 import (
+    NO_PROJECT_METADATA_ARGS,
     SpanComponentsV3,
     SpanObjectTypeV3,
 )
@@ -78,6 +79,13 @@ class SpanComponentsV4:
         assert isinstance(self.object_type, SpanObjectTypeV3)
 
         assert not (self.object_id and self.compute_object_metadata_args)
+        if (
+            self.object_type == SpanObjectTypeV3.PROJECT_LOGS
+            and not self.object_id
+            and not any((self.compute_object_metadata_args or {}).values())
+        ):
+            # The trace and span IDs are enough to place a span, so the project is optional.
+            self.compute_object_metadata_args = dict(NO_PROJECT_METADATA_ARGS)
         assert self.object_id or self.compute_object_metadata_args
         if self.object_id is not None:
             assert isinstance(self.object_id, str)

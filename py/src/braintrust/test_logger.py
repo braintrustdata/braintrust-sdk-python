@@ -3222,7 +3222,7 @@ class TestJSONAttachment(TestCase):
 
 class TestExperimentGeneratedAPI(TestCase):
     def test_init_uses_generated_registration_and_resolves_named_base(self):
-        mock_state = MagicMock(spec=BraintrustState)
+        mock_state = MagicMock(spec=BraintrustState, logged_in=True, _ingest_key=None)
         mock_state.org_id = "test-org-id"
         mock_state.org_name = "test-org"
         api_client = mock_state.api_client.return_value
@@ -3283,7 +3283,7 @@ class TestExperimentGeneratedAPI(TestCase):
         mock_state.app_conn.assert_not_called()
 
     def test_open_uses_generated_experiment_lookup(self):
-        mock_state = MagicMock(spec=BraintrustState)
+        mock_state = MagicMock(spec=BraintrustState, logged_in=True, _ingest_key=None)
         mock_state.org_name = "test-org"
         api_client = mock_state.api_client.return_value
         api_client.experiments.get_experiment.return_value = {
@@ -3508,7 +3508,7 @@ class TestDatasetGeneratedAPI(TestCase):
             ({}, "logs"),
         ]:
             with self.subTest(options=options):
-                mock_state = MagicMock()
+                mock_state = MagicMock(_ingest_key=None)
                 mock_state.org_name = "test-org"
                 api_client = mock_state.api_client.return_value
                 api_client.projects.post_project.return_value = {"id": "test-project-id", "name": "test-project"}
@@ -3542,7 +3542,7 @@ class TestDatasetGeneratedAPI(TestCase):
                 mock_state.app_conn.assert_not_called()
 
     def test_init_dataset_looks_up_explicit_dataset_id(self):
-        mock_state = MagicMock()
+        mock_state = MagicMock(_ingest_key=None)
         api_client = mock_state.api_client.return_value
         api_client.datasets.get_dataset_id.return_value = {
             "id": "test-dataset-id",
@@ -3569,7 +3569,7 @@ class TestDatasetGeneratedAPI(TestCase):
         api_client.projects.post_project.assert_not_called()
 
     def test_init_dataset_looks_up_explicit_project_id(self):
-        mock_state = MagicMock()
+        mock_state = MagicMock(_ingest_key=None)
         api_client = mock_state.api_client.return_value
         api_client.projects.get_project_id.return_value = {
             "id": "test-project-id",
@@ -3684,7 +3684,7 @@ def test_init_dataset_merges_bt_eval_internal_btql(monkeypatch, runtime_btql, in
         name="test-dataset",
         use_output=False,
         _internal_btql=internal_btql,
-        state=MagicMock(),
+        state=MagicMock(_ingest_key=None),
     )
 
     assert dataset._internal_btql == expected
@@ -3697,7 +3697,7 @@ def test_init_dataset_forwards_bt_eval_internal_btql_runtime_value_to_fetch(monk
     from braintrust.logger import init_dataset
 
     monkeypatch.setattr(builtins, "__bt_eval_internal_btql", {"sample": 5}, raising=False)
-    mock_state = MagicMock()
+    mock_state = MagicMock(_ingest_key=None)
     mock_response = MagicMock()
     mock_response.json.return_value = {"data": [], "cursor": None}
     mock_state.api_conn.return_value.post.return_value = mock_response

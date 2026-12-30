@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 from urllib.parse import urljoin
 
+from braintrust.api._ingest_key import reject_ingest_key
 from braintrust.env import BraintrustEnv
 from braintrust.http_headers import BT_USER_AGENT, BT_USER_AGENT_VALUE
 from braintrust.span_customizer import _get_span_customizers
@@ -255,6 +256,8 @@ class OtelExporter(OTLPSpanExporter):
         env_api_key = os.environ.get("BRAINTRUST_API_KEY")
         if api_key is None:
             api_key = env_api_key if env_api_key and env_api_key.strip() else None
+        if api_key:
+            reject_ingest_key(api_key, "OpenTelemetry export")
         parent = parent or os.environ.get("BRAINTRUST_PARENT")
         headers = headers or {}
 
@@ -305,6 +308,7 @@ class OtelExporter(OTLPSpanExporter):
             raise ValueError(
                 "API key is required. Provide it via api_key parameter, BRAINTRUST_API_KEY environment variable, or the nearest .env.braintrust file."
             )
+        reject_ingest_key(api_key, "OpenTelemetry export")
         self._set_api_key_header(api_key)
 
     def initialize(self) -> None:
@@ -718,6 +722,8 @@ def parent_from_headers(headers: dict[str, str], propagator=None) -> str | None:
     if not OTEL_AVAILABLE:
         raise ImportError(INSTALL_ERR_MSG)
 
+    from braintrust.logger import _internal_get_global_state
+    from braintrust.span_identifier_v3 import NO_PROJECT_METADATA_ARGS, SpanObjectTypeV3
     from braintrust.span_identifier_v4 import SpanComponentsV4
     from opentelemetry import baggage, trace
     from opentelemetry.propagate import extract
@@ -759,7 +765,11 @@ def parent_from_headers(headers: dict[str, str], propagator=None) -> str | None:
     object_id = None
     compute_args = None
 
-    if not braintrust_parent:
+    if _internal_get_global_state()._ingest_key is not None:
+        # Ingest keys always log to their own project, whatever the sender requested.
+        object_type = SpanObjectTypeV3.PROJECT_LOGS
+        compute_args = NO_PROJECT_METADATA_ARGS
+    elif not braintrust_parent:
         logging.warning(
             "braintrust.parent not found in OTEL baggage. "
             "Cannot create Braintrust parent without project information. "
@@ -767,9 +777,7 @@ def parent_from_headers(headers: dict[str, str], propagator=None) -> str | None:
         )
         return None
 
-    if braintrust_parent:
-        from braintrust.span_identifier_v3 import SpanObjectTypeV3
-
+    else:
         # Parse braintrust.parent format: "project_id:abc", "project_name:xyz", or "experiment_id:123"
         if braintrust_parent.startswith("project_id:"):
             object_type = SpanObjectTypeV3.PROJECT_LOGS

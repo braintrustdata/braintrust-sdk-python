@@ -106,6 +106,47 @@ def test_otel_exporter_creation(tmp_path):
             OtelExporter(api_key="fake-key")
 
 
+@pytest.mark.parametrize("source", ["option", "environment", "file"])
+def test_otel_exporter_rejects_ingest_keys(tmp_path, monkeypatch, source):
+    if not _check_otel_installed():
+        pytest.skip("OpenTelemetry SDK not fully installed, skipping test")
+
+    from braintrust.otel import OtelExporter
+
+    credential = "https://bt-ik-secret@api.example.com/ingest"
+    monkeypatch.delenv("BRAINTRUST_API_KEY", raising=False)
+    monkeypatch.chdir(tmp_path)
+    if source == "environment":
+        monkeypatch.setenv("BRAINTRUST_API_KEY", credential)
+    elif source == "file":
+        (tmp_path / ".env.braintrust").write_text(f"BRAINTRUST_API_KEY={credential}\n")
+
+    with pytest.raises(RuntimeError, match="Ingest keys only support logging"):
+        OtelExporter(api_key=credential if source == "option" else None).initialize()
+
+
+@pytest.mark.parametrize(
+    "baggage", [None, "braintrust.parent=project_id:other", "braintrust.parent=experiment_id:other"]
+)
+def test_parent_from_headers_ignores_the_destination_with_ingest_keys(baggage):
+    if not _check_otel_installed():
+        pytest.skip("OpenTelemetry SDK not fully installed, skipping test")
+
+    import braintrust
+    from braintrust.otel import parent_from_headers
+    from braintrust.span_identifier_v4 import SpanComponentsV4
+
+    braintrust.login(ingest_key="https://bt-ik-secret@api.example.com/ingest")
+    headers = {"traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"}
+    if baggage:
+        headers["baggage"] = baggage
+    components = SpanComponentsV4.from_str(parent_from_headers(headers))
+    assert components.root_span_id == "0af7651916cd43dd8448eb211c80319c"
+    assert components.span_id == "b7ad6b7169203331"
+    assert components.object_id is None
+    assert components.compute_object_metadata_args == {"project_name": None, "project_id": None}
+
+
 @pytest.mark.parametrize("user_agent", [None, "otel-caller/1"])
 def test_otel_exporter_with_explicit_params(otlp_collector, user_agent):
     if not _check_otel_installed():
