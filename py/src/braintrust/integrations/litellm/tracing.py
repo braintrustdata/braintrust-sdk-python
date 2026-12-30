@@ -180,7 +180,7 @@ class AsyncResponseWrapper:
 
 def _handle_completion_streaming(
     raw_response: Any, span: Span, start_time: float, *, is_async: bool = False, audio_format: str | None = None
-) -> AsyncResponseWrapper | Generator[Any, None, None]:
+) -> Any:
     """Handle streaming response for completion (sync and async)."""
     first = True
     all_results: list[_CompletionStreamChunk] = []
@@ -195,38 +195,15 @@ def _handle_completion_streaming(
         served_tier.observe(_get_field(item, "service_tier"))
         all_results.append(_snapshot_completion_stream_chunk(item, capture_audio=capture_audio))
 
-    if is_async:
+    def finish() -> None:
+        event = (
+            _postprocess_completion_streaming_results(all_results, audio_format=audio_format) if all_results else {}
+        )
+        _log_and_end_span(span, **event)
 
-        async def async_gen() -> AsyncGenerator[Any, None]:
-            try:
-                async for item in raw_response:
-                    observe(item)
-                    yield item
-
-                span.log(**_postprocess_completion_streaming_results(all_results, audio_format=audio_format))
-            except (Exception, asyncio.CancelledError) as e:
-                log_exc_info_to_span(span, type(e), e, e.__traceback__)
-                raise
-            finally:
-                span.end()
-
-        return AsyncResponseWrapper(async_gen())
-    else:
-
-        def sync_gen() -> Generator[Any, None, None]:
-            try:
-                for item in raw_response:
-                    observe(item)
-                    yield item
-
-                span.log(**_postprocess_completion_streaming_results(all_results, audio_format=audio_format))
-            except Exception as e:
-                log_exc_info_to_span(span, type(e), e, e.__traceback__)
-                raise
-            finally:
-                span.end()
-
-        return sync_gen()
+    # litellm.Router only retries, falls back and cools down on a broken stream when the
+    # stream is an instance of LiteLLM's own class, so return a proxy that still is one.
+    return _trace_event_stream(raw_response, span, observe=observe, finish=finish, is_async=is_async)
 
 
 def _handle_responses_streaming(
@@ -281,8 +258,29 @@ def _handle_responses_streaming(
         return sync_gen()
 
 
-class _ProxyTracedStream(_TracedStream):
-    """Traced stream that reports the wrapped stream's class, so ``isinstance`` checks keep working.
+class _StreamProxyMixin:
+    """Makes a traced stream stand in for the stream it wraps.
+
+    It reports the wrapped stream's class, so ``isinstance`` checks keep working. Once built, it
+    forwards attribute writes too: litellm.Router replaces a stream's inner iterator to track how
+    the stream ends, and a write kept on the proxy would never be read.
+    """
+
+    _forward_writes = False
+
+    @property
+    def __class__(self):
+        return self._wrapped.__class__
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if self._forward_writes:
+            setattr(self._wrapped, name, value)
+        else:
+            super().__setattr__(name, value)
+
+
+class _ProxyTracedStream(_StreamProxyMixin, _TracedStream):
+    """Traced stream that stands in for the wrapped stream.
 
     ``drain``, when set, reads the rest of the stream through the tracer before closing.
     """
@@ -296,10 +294,7 @@ class _ProxyTracedStream(_TracedStream):
     ) -> None:
         self._drain = drain
         super().__init__(original_stream, traced_generator, on_close=on_close)
-
-    @property
-    def __class__(self):
-        return self._wrapped.__class__
+        self._forward_writes = True
 
     def close(self) -> Any:
         if self._drain is not None:
@@ -307,7 +302,7 @@ class _ProxyTracedStream(_TracedStream):
         return super().close()
 
 
-class _AsyncProxyTracedStream(_AsyncTracedStream):
+class _AsyncProxyTracedStream(_StreamProxyMixin, _AsyncTracedStream):
     """Async twin of ``_ProxyTracedStream``."""
 
     def __init__(
@@ -319,10 +314,7 @@ class _AsyncProxyTracedStream(_AsyncTracedStream):
     ) -> None:
         self._drain = drain
         super().__init__(original_stream, traced_generator, on_close=on_close)
-
-    @property
-    def __class__(self):
-        return self._wrapped.__class__
+        self._forward_writes = True
 
     async def aclose(self) -> Any:
         if self._drain is not None:
