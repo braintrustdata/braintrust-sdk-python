@@ -4114,6 +4114,8 @@ def test_check_org_info_git_metadata(org_settings, expected):
     [
         # EU/self-hosted proxy_url ends in /v1/proxy; proxy_conn must target the API host root.
         pytest.param("https://api-eu.braintrust.dev/v1/proxy", "https://api-eu.braintrust.dev", id="v1-proxy-suffix"),
+        pytest.param("https://example.com/v1/proxy/", "https://example.com", id="v1-proxy-trailing-slash"),
+        pytest.param("https://example.com/custom/", "https://example.com/custom/", id="custom-path"),
         # A bare proxy host (US default) is used as-is.
         pytest.param("https://api.braintrust.dev", "https://api.braintrust.dev", id="bare-host"),
     ],
