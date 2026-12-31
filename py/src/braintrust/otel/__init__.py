@@ -702,7 +702,7 @@ def parent_from_headers(headers: dict[str, str], propagator=None) -> str | None:
     Returns:
         Braintrust V4 export string that can be used as parent parameter,
         or None if the span context or braintrust.parent is invalid.
-        Without braintrust.parent, the receiving logger supplies the project.
+        Without braintrust.parent, the receiving logger or experiment supplies the destination.
 
     Example:
         >>> # Service C receives headers from Service B

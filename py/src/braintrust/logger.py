@@ -3261,7 +3261,7 @@ def extract_trace_context(headers: dict) -> dict[str, str] | None:
 
 
 def _resolve_w3c_parent(
-    context: dict, state: BraintrustState | None = None, *, use_logger_project: bool = False
+    context: dict, state: BraintrustState | None = None, *, has_receiver: bool = False
 ) -> "tuple[str | None, PropagatedState | None]":
     """Resolve a W3C trace-context dict into (parent_slug, propagated_state).
 
@@ -3283,7 +3283,7 @@ def _resolve_w3c_parent(
         baggage_value = get_header(context, BAGGAGE_HEADER)
         if baggage_value:
             braintrust_parent = parse_baggage(baggage_value).get(BRAINTRUST_PARENT_KEY)
-        if not braintrust_parent and not use_logger_project and (current_experiment() or not current_logger()):
+        if not braintrust_parent and not has_receiver and (current_experiment() or not current_logger()):
             braintrust_parent = _current_braintrust_parent()
             if not braintrust_parent:
                 logging.warning(
@@ -3299,7 +3299,7 @@ def _resolve_w3c_parent(
             return None, None
         object_type, object_id, compute_args = parsed_parent
     else:
-        # Keep the trace IDs and let the receiving logger resolve its own project and credentials.
+        # Keep the trace IDs and let the receiving logger or experiment supply the destination.
         object_type, object_id, compute_args = SpanObjectTypeV3.PROJECT_LOGS, None, NO_PROJECT_METADATA_ARGS
 
     tracestate = get_header(context, TRACESTATE_HEADER) or None
@@ -3316,7 +3316,7 @@ def _resolve_w3c_parent(
 
 
 def _normalize_parent(
-    parent: "str | dict | None", state: BraintrustState | None = None, *, use_logger_project: bool = False
+    parent: "str | dict | None", state: BraintrustState | None = None, *, has_receiver: bool = False
 ) -> "tuple[str | None, PropagatedState | None]":
     """Normalize a `parent` argument into (parent_slug, propagated_state).
 
@@ -3328,7 +3328,7 @@ def _normalize_parent(
     forward on the next `inject`; it is None when there is no inbound W3C context.
     """
     if isinstance(parent, dict):
-        return _resolve_w3c_parent(parent, state, use_logger_project=use_logger_project)
+        return _resolve_w3c_parent(parent, state, has_receiver=has_receiver)
     if parent and (state or _state)._ingest_key is not None:
         # Keep the span to link to, but not the project it was logged to.
         components = dataclasses.replace(
@@ -4782,23 +4782,20 @@ def _start_span_parent_args(
     state: BraintrustState | None = None,
 ) -> dict[str, Any]:
     # `parent` may be an exported slug string or an opaque W3C trace-context dict.
-    parent_slug, parent_propagated_state = _normalize_parent(
-        parent, state, use_logger_project=parent_object_type == SpanObjectTypeV3.PROJECT_LOGS
-    )
+    parent_slug, parent_propagated_state = _normalize_parent(parent, state, has_receiver=True)
     if parent_slug:
         assert parent_span_ids is None, "Cannot specify both parent and parent_span_ids"
         parent_components = SpanComponentsV4.from_str(parent_slug)
-        assert parent_object_type == parent_components.object_type, (
-            f"Mismatch between expected span parent object type {parent_object_type} and provided type {parent_components.object_type}"
-        )
-
         if (
-            parent_object_type == SpanObjectTypeV3.PROJECT_LOGS
+            parent_components.object_type == SpanObjectTypeV3.PROJECT_LOGS
             and parent_components.compute_object_metadata_args == NO_PROJECT_METADATA_ARGS
         ):
-            # The parent names no project, so there is nothing to compare.
+            # PROJECT_LOGS with no project carries only trace identity, even for an experiment receiver.
             arg_parent_object_id = parent_object_id
         else:
+            assert parent_object_type == parent_components.object_type, (
+                f"Mismatch between expected span parent object type {parent_object_type} and provided type {parent_components.object_type}"
+            )
             parent_components_object_id_lambda = _span_components_to_object_id_lambda(parent_components, state)
 
             def compute_parent_object_id():
