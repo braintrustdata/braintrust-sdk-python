@@ -491,7 +491,7 @@ def _parse_retry_after(value: str | None, wall_time: float) -> float | None:
     if value is None:
         return None
     value = value.strip()
-    if value.isdigit():
+    if value.isdecimal():
         return float(value)
     try:
         retry_at = parsedate_to_datetime(value)

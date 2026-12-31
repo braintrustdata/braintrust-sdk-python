@@ -50,6 +50,18 @@ from requests import exceptions as requests_exceptions
 from requests.adapters import HTTPAdapter
 
 from . import context, id_gen
+from .api._ingest_key import (
+    INGEST_KEY_MAX_BATCH_ROWS,
+    INGEST_KEY_MAX_REQUEST_SIZE,
+    IngestKey,
+    IngestKeyConnection,
+    IngestKeyError,
+    IngestKeyPausedError,
+    IngestKeyProjectError,
+    parse_ingest_key,
+    prepare_ingest_key_row,
+    warn_ingest_key_once,
+)
 from .api._routing import normalize_proxy_url
 from .api._transport import HTTPConnection
 from .api._transport import RetryRequestExceptionsAdapter as RetryRequestExceptionsAdapter
@@ -112,7 +124,7 @@ from .span_customizer import (
     _get_span_customizers,
     _MaskingCustomizer,
 )
-from .span_identifier_v3 import SpanComponentsV3, SpanObjectTypeV3
+from .span_identifier_v3 import NO_PROJECT_METADATA_ARGS, SpanComponentsV3, SpanObjectTypeV3
 from .span_identifier_v4 import SpanComponentsV4
 from .span_origin import SpanOriginEnvironment, detect_environment, merge_span_origin_context
 from .span_types import SpanTypeAttribute
@@ -720,6 +732,8 @@ class BraintrustState:
         self.proxy_url: str | None = None
         self.is_universal_api: bool = False
         self.logged_in: bool = False
+        # Set when logged in with an ingest key, which can only send logs.
+        self._ingest_key: IngestKey | None = None
         self.git_metadata_settings: GitMetadataSettings | None = None
 
         self._app_conn: HTTPConnection | None = None
@@ -832,7 +846,9 @@ class BraintrustState:
         api_key: str | None = None,
         org_name: str | None = None,
         force_login: bool = False,
+        ingest_key: str | None = None,
     ) -> None:
+        api_key = _select_credential(api_key, ingest_key)
         with self._client_lock:
             generation = self._login_generation
             if not force_login and self.logged_in:
@@ -848,9 +864,8 @@ class BraintrustState:
                             f"Re-logging in with different {mismatch}. To force re-login, pass `force_login=True`"
                         )
 
-                sanitized_api_key = HTTPConnection.sanitize_token(api_key) if api_key else None
                 check_updated_param("app_url", app_url, self.app_url)
-                check_updated_param("api_key", sanitized_api_key, self.login_token, secret=True)
+                check_updated_param("api_key", api_key, self.login_token, secret=True)
                 check_updated_param("org_name", org_name, self.org_name)
                 return
 
@@ -966,11 +981,15 @@ class BraintrustState:
         if self._client is None:
             self.login()
         with self._client_lock:
+            if self._ingest_key is not None:
+                raise IngestKeyError("This operation")
             if self._client is None:
                 raise RuntimeError("Braintrust API client was not initialized during login")
             return self._client.openapi
 
     def app_conn(self):
+        if self._ingest_key is not None:
+            raise IngestKeyError("This operation")
         if not self._app_conn:
             if not self.app_url:
                 raise RuntimeError("Must initialize app_url before requesting app_conn")
@@ -1151,8 +1170,14 @@ def pick_logs3_overflow_object_ids(row: Mapping[str, Any]) -> dict[str, Any]:
     return object_ids
 
 
-def stringify_with_overflow_meta(item: dict[str, Any]) -> LogItemWithMeta:
-    str_value = bt_dumps(item)
+def stringify_with_overflow_meta(item: dict[str, Any], ensure_ascii: bool = True) -> LogItemWithMeta:
+    str_value = bt_dumps(item, ensure_ascii=ensure_ascii)
+    if not ensure_ascii:
+        try:
+            str_value.encode("utf-8")
+        except UnicodeEncodeError:
+            # UTF-8 can't encode lone surrogates, so escape them.
+            str_value = bt_dumps(item)
     return LogItemWithMeta(
         str_value=str_value,
         overflow_meta=Logs3OverflowInputRow(
@@ -1377,6 +1402,16 @@ class _HTTPBackgroundLogger:
             conn = None
             try:
                 conn = api_conn.get()
+                if isinstance(conn, IngestKeyConnection):
+                    # Ingest keys can't read `/version` or use overflow uploads.
+                    max_request_size = INGEST_KEY_MAX_REQUEST_SIZE
+                    if self._max_request_size_override is not None:
+                        max_request_size = min(max_request_size, self._max_request_size_override)
+                    return {
+                        "max_request_size": max_request_size,
+                        "can_use_overflow": False,
+                        "ingest_key_conn": conn,
+                    }
                 info = conn.get_json("version")
                 limit = info.get("logs3_payload_max_bytes")
                 if isinstance(limit, (int, float)) and int(limit) > 0:
@@ -1420,6 +1455,15 @@ class _HTTPBackgroundLogger:
                 return
 
             max_request_size_result = self._get_max_request_size()
+            uses_ingest_key = "ingest_key_conn" in max_request_size_result
+            if uses_ingest_key:
+                waves = [[prepare_ingest_key_row(item) for item in wave] for wave in waves]
+                batch_size = min(batch_size, INGEST_KEY_MAX_BATCH_ROWS)
+                if attachments:
+                    warn_ingest_key_once(
+                        "Attachments are not supported with ingest keys. Braintrust replaces them with a placeholder."
+                    )
+                    attachments = []
             batch_max_num_bytes = max(
                 0, max_request_size_result["max_request_size"] - utf8_byte_length(construct_logs3_data([])) + 1
             )
@@ -1427,8 +1471,19 @@ class _HTTPBackgroundLogger:
             # failures; send them in order, and each wave's batches in parallel.
             post_errors: list[BaseException] = []
             for wave in waves:
+                # Ingest keys can't send larger requests, so don't spend the limit on escaped text.
+                items = [stringify_with_overflow_meta(item, ensure_ascii=not uses_ingest_key) for item in wave]
+                if uses_ingest_key:
+                    # Without overflow uploads, the data plane would reject these rows.
+                    num_rows = len(items)
+                    items = [item for item in items if item.overflow_meta.byte_size + 1 <= batch_max_num_bytes]
+                    if len(items) < num_rows:
+                        print(
+                            f"Dropped {num_rows - len(items)} rows that exceed the maximum request size for ingest keys",
+                            file=self.outfile,
+                        )
                 batches = batch_items(
-                    items=[stringify_with_overflow_meta(item) for item in wave],
+                    items=items,
                     batch_max_num_items=batch_size,
                     batch_max_num_bytes=batch_max_num_bytes,
                     get_byte_size=lambda item: item.overflow_meta.byte_size + 1,
@@ -1484,6 +1539,13 @@ class _HTTPBackgroundLogger:
         for i in range(self.num_tries):
             try:
                 unwrapped_items = [item.get() for item in wrapped_items]
+                # Feedback calls drop their rows once an ingest key is in use. This
+                # covers rows from before the login, which must not merge into spans.
+                if any(AUDIT_SOURCE_FIELD in item for item in unwrapped_items) and isinstance(
+                    self.api_conn.get(), IngestKeyConnection
+                ):
+                    warn_ingest_key_once(_INGEST_KEY_FEEDBACK_WARNING)
+                    unwrapped_items = [item for item in unwrapped_items if AUDIT_SOURCE_FIELD not in item]
                 waves = merge_row_batch_waves(unwrapped_items)
 
                 # Logger-local hooks run after span hooks and merging.
@@ -1585,6 +1647,10 @@ class _HTTPBackgroundLogger:
         dataStr = construct_logs3_data(items)
         data_bytes = dataStr.encode("utf-8")
         payload_bytes = len(data_bytes)
+        ingest_key_conn = max_request_size_result.get("ingest_key_conn")
+        if ingest_key_conn is not None:
+            self._submit_ingest_key_logs_request(ingest_key_conn, dataStr, data_bytes)
+            return
         max_request_size = max_request_size_result["max_request_size"]
         can_use_overflow = max_request_size_result["can_use_overflow"]
         use_overflow = can_use_overflow and payload_bytes > max_request_size
@@ -1654,6 +1720,29 @@ class _HTTPBackgroundLogger:
                 time.sleep(sleep_time_s)
 
         print(f"log request failed after {self.num_tries} retries. Dropping batch", file=self.outfile)
+
+    def _submit_ingest_key_logs_request(self, conn: IngestKeyConnection, data_str: str, data_bytes: bytes) -> None:
+        # Ingest keys can run on many client devices, where retries would multiply
+        # the load on a struggling data plane. Failed batches are dropped instead.
+        if self.all_publish_payloads_dir:
+            _HTTPBackgroundLogger._write_payload_to_dir(payload_dir=self.all_publish_payloads_dir, payload=data_str)
+        start_time = time.time()
+        try:
+            conn.send_logs(data_bytes)
+        except Exception as e:
+            if self.failed_publish_payloads_dir:
+                _HTTPBackgroundLogger._write_payload_to_dir(
+                    payload_dir=self.failed_publish_payloads_dir, payload=data_str
+                )
+                self._log_failed_payloads_dir()
+            if isinstance(e, IngestKeyPausedError):
+                # The request that started the pause already reported it.
+                self.logger.debug("%s. Dropping batch", e)
+                return
+            errmsg = f"log request failed. Elapsed time: {time.time() - start_time} seconds. Payload size: {len(data_bytes)}. Dropping batch. Error: {e}"
+            if self.sync_flush:
+                raise Exception(errmsg) from e
+            print(errmsg, file=self.outfile)
 
     def _dump_dropped_events(self, wrapped_items):
         publish_payloads_dir = [x for x in [self.all_publish_payloads_dir, self.failed_publish_payloads_dir] if x]
@@ -1880,6 +1969,9 @@ def init(
     if project is None and project_id is None:
         raise ValueError("Must specify at least one of project or project_id")
 
+    if _login_uses_ingest_key(state, api_key):
+        raise IngestKeyError("Accessing experiments")
+
     if open and update:
         raise ValueError("Cannot open and update an experiment at the same time")
 
@@ -2067,6 +2159,9 @@ def init_dataset(
             _internal_btql = {**cli_internal_btql, **_internal_btql}
     effective_environment = None if version is not None else environment
 
+    if _login_uses_ingest_key(state, api_key):
+        raise IngestKeyError("Accessing datasets")
+
     def compute_metadata():
         state.login(org_name=org_name, api_key=api_key, app_url=app_url)
         api_client = state.api_client()
@@ -2115,6 +2210,8 @@ def _compute_logger_metadata(
 ):
     state = state or _state
     state.login()
+    if state._ingest_key is not None:
+        raise IngestKeyProjectError()
     org_id = state.org_id
     if project_id is not None and project_name is not None:
         return OrgProjectMetadata(
@@ -2187,6 +2284,7 @@ def init_logger(
     state: BraintrustState | None = None,
     environment: SpanOriginEnvironment | None = None,
     _create_in_project_group: str | None = None,
+    ingest_key: str | None = None,
 ) -> "Logger":
     """
     Create a new logger in a specified project. If the project does not exist, it will be created.
@@ -2201,6 +2299,7 @@ def init_logger(
     :param force_login: Login again, even if you have already logged in (by default, the logger will not login if you are already logged in)
     :param set_current: If true (the default), set the global current-experiment to the newly-created one.
     :param _create_in_project_group: Experimental: the name of an existing project group to create the project in. Existing projects must already belong to the group, otherwise registration fails with a 409. Ignored when project_id is provided.
+    :param ingest_key: (Optional) An ingest key, which is the full URL from the project's ingest key settings, such as `https://bt-ik-...@api.braintrust.dev/ingest`. Ingest keys can only send logs to their own project. `api_key` takes precedence and also accepts ingest keys. If neither is specified, will try `BRAINTRUST_API_KEY` and then the `BRAINTRUST_INGEST_KEY` environment variable.
     :returns: The newly created Logger.
     """
 
@@ -2217,8 +2316,23 @@ def init_logger(
         "project_id": project_id,
     }
 
+    # Spans can be exported, injected, or continued from a received trace before
+    # the first flush, so ingest keys must take effect now. Logging in with one
+    # makes no requests. Leaving an ingest key also can't wait: until the login
+    # finishes, spans would still log to the key's project.
+    logged_in = state._ingest_key is not None or _login_uses_ingest_key(state, api_key, ingest_key, force_login)
+    if logged_in:
+        state.login(
+            org_name=org_name, api_key=api_key, app_url=app_url, force_login=force_login, ingest_key=ingest_key
+        )
+        if state._ingest_key is not None and (project is not None or project_id is not None):
+            warn_ingest_key_once(
+                "Ignoring the configured project, because ingest keys always log to their own project."
+            )
+
     def compute_metadata():
-        state.login(org_name=org_name, api_key=api_key, app_url=app_url, force_login=force_login)
+        if not logged_in:
+            state.login(org_name=org_name, api_key=api_key, app_url=app_url, force_login=force_login)
         return _compute_logger_metadata(**compute_metadata_args, state=state)
 
     # For loggers, enable queue size limit enforcement (bounded queue)
@@ -2247,6 +2361,8 @@ def _resolve_loader_login_options(
 ) -> "_LoaderLoginOptions":
     resolved_app_url = app_url or (_state.app_url if _state.logged_in else None) or _get_app_url()
     resolved_api_key = _require_api_key(api_key or (_state.login_token if _state.logged_in else None))
+    if parse_ingest_key(resolved_api_key) is not None:
+        raise IngestKeyError("Loading prompts and parameters")
 
     uses_active_credential = _state.logged_in and resolved_api_key == _state.login_token
     resolved_org_name = org_name
@@ -2605,6 +2721,7 @@ def login(
     api_key: str | None = None,
     org_name: str | None = None,
     force_login: bool = False,
+    ingest_key: str | None = None,
 ) -> None:
     """
     Log into Braintrust. This will prompt you for your API token, which you can find at
@@ -2615,13 +2732,14 @@ def login(
     key is specified, will prompt the user to login.
     :param org_name: (Optional) The name of a specific organization to connect to. This is useful if you belong to multiple.
     :param force_login: Login again, even if you have already logged in (by default, this function will exit quickly if you have already logged in)
+    :param ingest_key: (Optional) An ingest key, which is the full URL from the project's ingest key settings, such as `https://bt-ik-...@api.braintrust.dev/ingest`. Ingest keys can only send logs to their own project. `api_key` takes precedence and also accepts ingest keys. If neither is specified, will try `BRAINTRUST_API_KEY` and then the `BRAINTRUST_INGEST_KEY` environment variable.
     """
     # FIXME[matt] Remove thrown exceptions from this method. Perhaps a better pattern is (is_success, message) = login()
     # to guarantee we don't throw into userland.
 
     global _state
 
-    _state.login(app_url=app_url, api_key=api_key, org_name=org_name, force_login=force_login)
+    _state.login(app_url=app_url, api_key=api_key, org_name=org_name, force_login=force_login, ingest_key=ingest_key)
 
 
 def register_otel_flush(callback: Any) -> None:
@@ -2643,14 +2761,56 @@ def register_otel_flush(callback: Any) -> None:
     _state.span_cache.disable()
 
 
+def _sanitize_credential(credential: str) -> str:
+    return (
+        credential.strip() if parse_ingest_key(credential) is not None else HTTPConnection.sanitize_token(credential)
+    )
+
+
+def _require_ingest_key(credential: str, source: str) -> str:
+    if parse_ingest_key(credential) is None:
+        raise ValueError(f"{source} must be a full ingest key URL (https://bt-ik-<token>@<host>/ingest).")
+    return credential.strip()
+
+
+def _select_credential(api_key: str | None, ingest_key: str | None) -> str | None:
+    """Return the credential from the caller's options, if any. An invalid one never falls through."""
+    if api_key:
+        return _sanitize_credential(api_key)
+    if ingest_key is not None:
+        return _require_ingest_key(ingest_key, "ingest_key")
+    return None
+
+
+def _get_env_credential() -> str | None:
+    api_key = BraintrustEnv.API_KEY.get(None, use_dotenv=True)
+    if api_key is not None:
+        return _sanitize_credential(api_key)
+    ingest_key = BraintrustEnv.INGEST_KEY.get(None)
+    return _require_ingest_key(ingest_key, "BRAINTRUST_INGEST_KEY") if ingest_key is not None else None
+
+
+def _login_uses_ingest_key(
+    state: BraintrustState, api_key: str | None, ingest_key: str | None = None, force_login: bool = False
+) -> bool:
+    """Whether `state.login()` with these options uses an ingest key."""
+    credential = _select_credential(api_key, ingest_key)
+    if credential is None:
+        if state.logged_in and not force_login:
+            return state._ingest_key is not None
+        credential = _get_env_credential()
+    return credential is not None and parse_ingest_key(credential) is not None
+
+
 def _require_api_key(api_key: str | None) -> str:
-    resolved = api_key or BraintrustEnv.API_KEY.get(None, use_dotenv=True)
+    resolved = _sanitize_credential(api_key) if api_key else _get_env_credential()
     if resolved is None:
         raise ValueError(
             "Could not login to Braintrust. You may need to set BRAINTRUST_API_KEY in your environment "
-            "or nearest .env.braintrust file."
+            "or nearest .env.braintrust file, or pass api_key. To only send logs, you can instead set "
+            "BRAINTRUST_INGEST_KEY in your environment or pass ingest_key."
         )
-    return HTTPConnection.sanitize_token(resolved)
+    return resolved
 
 
 def _login_with_api_key(*, app_url: str, api_key: str, org_name: str | None) -> tuple[BraintrustClient, LoginResult]:
@@ -2711,12 +2871,23 @@ def login_to_state(
     app_url: str | None = None,
     api_key: str | None = None,
     org_name: str | None = None,
+    ingest_key: str | None = None,
 ) -> BraintrustState:
+    api_key = _require_api_key(_select_credential(api_key, ingest_key))
+    parsed_ingest_key = parse_ingest_key(api_key)
+    if parsed_ingest_key is not None:
+        # Ingest keys can't log in. The URL identifies the data plane, which
+        # determines the organization and project.
+        state = BraintrustState()
+        state._ingest_key = parsed_ingest_key
+        state._api_conn = IngestKeyConnection(parsed_ingest_key, adapter=_http_adapter)
+        state.login_token = api_key
+        state.logged_in = True
+        return state
+
     app_url = _get_app_url(app_url)
 
     app_public_url = os.environ.get("BRAINTRUST_APP_PUBLIC_URL", app_url)
-
-    api_key = api_key or BraintrustEnv.API_KEY.get(None, use_dotenv=True)
 
     org_name = _get_org_name(org_name)
 
@@ -2725,12 +2896,6 @@ def login_to_state(
     state.app_url = app_url
     state.app_public_url = app_public_url
     state.org_name = org_name
-
-    if api_key is None:
-        raise ValueError(
-            "Could not login to Braintrust. You may need to set BRAINTRUST_API_KEY in your environment "
-            "or nearest .env.braintrust file."
-        )
 
     client, login_result = _login_with_api_key(app_url=app_url, api_key=api_key, org_name=org_name)
     organization = login_result.organization
@@ -2888,7 +3053,7 @@ def _get_span_parent_object_and_propagated_state(
         return span, None
 
     parent = parent if parent is not None else state.current_parent.get()
-    parent_slug, propagated_state = _normalize_parent(parent)
+    parent_slug, propagated_state = _normalize_parent(parent, state)
     if parent_slug:
         return SpanComponentsV4.from_str(parent_slug), propagated_state
 
@@ -3028,6 +3193,10 @@ def _inject_into_carrier(
     baggage_value = merge_baggage(existing, braintrust_parent)
     if baggage_value is not None:
         _set_header(carrier, BAGGAGE_HEADER, baggage_value)
+    elif existing is not None:
+        # Only a stale braintrust.parent was left, so don't forward it.
+        for key in [key for key in carrier if isinstance(key, str) and key.lower() == BAGGAGE_HEADER]:
+            del carrier[key]
 
 
 def inject_trace_context(carrier: dict | None = None, span: "Span | None" = None) -> dict:
@@ -3091,7 +3260,9 @@ def extract_trace_context(headers: dict) -> dict[str, str] | None:
     return context
 
 
-def _resolve_w3c_parent(context: dict) -> "tuple[str | None, PropagatedState | None]":
+def _resolve_w3c_parent(
+    context: dict, state: BraintrustState | None = None, *, has_receiver: bool = False
+) -> "tuple[str | None, PropagatedState | None]":
     """Resolve a W3C trace-context dict into (parent_slug, propagated_state).
 
     Reads `traceparent` for trace identity and `braintrust.parent` from
@@ -3107,25 +3278,29 @@ def _resolve_w3c_parent(context: dict) -> "tuple[str | None, PropagatedState | N
         return None, None
     trace_id, span_id, trace_flags = parsed
 
-    # Determine the Braintrust container: baggage -> current logger/experiment.
     braintrust_parent = None
-    baggage_value = get_header(context, BAGGAGE_HEADER)
-    if baggage_value:
-        braintrust_parent = parse_baggage(baggage_value).get(BRAINTRUST_PARENT_KEY)
-    if not braintrust_parent:
-        braintrust_parent = _current_braintrust_parent()
-    if not braintrust_parent:
-        logging.warning(
-            "Received traceparent without a braintrust.parent and no active logger/experiment; "
-            "cannot route the trace. Starting a fresh local span instead."
-        )
-        return None, None
+    if (state or _state)._ingest_key is None:
+        baggage_value = get_header(context, BAGGAGE_HEADER)
+        if baggage_value:
+            braintrust_parent = parse_baggage(baggage_value).get(BRAINTRUST_PARENT_KEY)
+        if not braintrust_parent and not has_receiver and (current_experiment() or not current_logger()):
+            braintrust_parent = _current_braintrust_parent()
+            if not braintrust_parent:
+                logging.warning(
+                    "Received traceparent without a braintrust.parent and no active logger/experiment; "
+                    "cannot route the trace. Starting a fresh local span instead."
+                )
+                return None, None
 
-    parsed_parent = _braintrust_parent_to_components(braintrust_parent)
-    if parsed_parent is None:
-        logging.warning(f"Invalid braintrust.parent: {braintrust_parent!r}")
-        return None, None
-    object_type, object_id, compute_args = parsed_parent
+    if braintrust_parent:
+        parsed_parent = _braintrust_parent_to_components(braintrust_parent)
+        if parsed_parent is None:
+            logging.warning(f"Invalid braintrust.parent: {braintrust_parent!r}")
+            return None, None
+        object_type, object_id, compute_args = parsed_parent
+    else:
+        # Keep the trace IDs and let the receiving logger or experiment supply the destination.
+        object_type, object_id, compute_args = SpanObjectTypeV3.PROJECT_LOGS, None, NO_PROJECT_METADATA_ARGS
 
     tracestate = get_header(context, TRACESTATE_HEADER) or None
 
@@ -3140,7 +3315,9 @@ def _resolve_w3c_parent(context: dict) -> "tuple[str | None, PropagatedState | N
     return slug, PropagatedState(tracestate=tracestate, trace_flags=trace_flags)
 
 
-def _normalize_parent(parent: "str | dict | None") -> "tuple[str | None, PropagatedState | None]":
+def _normalize_parent(
+    parent: "str | dict | None", state: BraintrustState | None = None, *, has_receiver: bool = False
+) -> "tuple[str | None, PropagatedState | None]":
     """Normalize a `parent` argument into (parent_slug, propagated_state).
 
     - dict  -> interpreted as a W3C trace-context (from `extract_trace_context`)
@@ -3151,7 +3328,16 @@ def _normalize_parent(parent: "str | dict | None") -> "tuple[str | None, Propaga
     forward on the next `inject`; it is None when there is no inbound W3C context.
     """
     if isinstance(parent, dict):
-        return _resolve_w3c_parent(parent)
+        return _resolve_w3c_parent(parent, state, has_receiver=has_receiver)
+    if parent and (state or _state)._ingest_key is not None:
+        # Keep the span to link to, but not the project it was logged to.
+        components = dataclasses.replace(
+            SpanComponentsV4.from_str(parent),
+            object_type=SpanObjectTypeV3.PROJECT_LOGS,
+            object_id=None,
+            compute_object_metadata_args=NO_PROJECT_METADATA_ARGS,
+        )
+        return components.to_str(), None
     return parent, None
 
 
@@ -3372,10 +3558,11 @@ def start_span(
             # No row id (object-only slug): there is no span to link to, so start
             # a fresh root, keeping the object routing from the slug.
             parent_span_ids = None
+        parent_object_id, parent_compute_object_metadata_args, state = _resolve_exported_object(parent_obj, state)
         return _start_span_impl(
             parent_object_type=parent_obj.object_type,
-            parent_object_id=LazyValue(_span_components_to_object_id_lambda(parent_obj), use_mutex=False),
-            parent_compute_object_metadata_args=parent_obj.compute_object_metadata_args,
+            parent_object_id=parent_object_id,
+            parent_compute_object_metadata_args=parent_compute_object_metadata_args,
             parent_span_ids=parent_span_ids,
             name=name,
             type=type,
@@ -4197,6 +4384,18 @@ class ReadonlyAttachment:
         return f"data:{self.reference['content_type']};base64,{b64_content}"
 
 
+_INGEST_KEY_FEEDBACK_WARNING = "Feedback is not supported with ingest keys. Dropping it."
+
+
+def _object_id_fields(object_type: SpanObjectTypeV3, object_id: LazyValue[str]) -> dict[str, str]:
+    try:
+        resolved_object_id = object_id.get()
+    except IngestKeyProjectError:
+        # The data plane adds the ingest key's project.
+        return {"log_id": "g"}
+    return _get_exporter()(object_type=object_type, object_id=resolved_object_id).object_id_fields()
+
+
 def _log_feedback_impl(
     parent_object_type: SpanObjectTypeV3,
     parent_object_id: LazyValue[str],
@@ -4207,7 +4406,13 @@ def _log_feedback_impl(
     comment: str | None = None,
     metadata: Metadata | None = None,
     source: Literal["external", "app", "api", None] = None,
+    state: BraintrustState | None = None,
 ):
+    state = state or _state
+    if state._ingest_key is not None:
+        warn_ingest_key_once(_INGEST_KEY_FEEDBACK_WARNING)
+        return
+
     if source is None:
         source = "external"
     elif source not in VALID_SOURCES:
@@ -4233,11 +4438,7 @@ def _log_feedback_impl(
     update_event = bt_safe_deep_copy(update_event)
 
     def parent_ids():
-        exporter = _get_exporter()
-        return exporter(
-            object_type=parent_object_type,
-            object_id=parent_object_id.get(),
-        ).object_id_fields()
+        return _object_id_fields(parent_object_type, parent_object_id)
 
     if len(update_event) > 0:
 
@@ -4253,7 +4454,7 @@ def _log_feedback_impl(
                 },
             )
 
-        _state.global_bg_logger().log(LazyValue(compute_update_record, use_mutex=False))
+        state.global_bg_logger().log(LazyValue(compute_update_record, use_mutex=False))
 
     if comment is not None:
         # pylint: disable=function-redefined
@@ -4273,7 +4474,7 @@ def _log_feedback_impl(
                 **{AUDIT_SOURCE_FIELD: source, AUDIT_METADATA_FIELD: metadata},
             )
 
-        _state.global_bg_logger().log(LazyValue(compute_comment_record, use_mutex=False))
+        state.global_bg_logger().log(LazyValue(compute_comment_record, use_mutex=False))
 
 
 def _update_span_impl(
@@ -4282,6 +4483,7 @@ def _update_span_impl(
     id: str,
     root_span_id: str | None,
     span_id: str | None,
+    state: BraintrustState | None = None,
     **event: Any,
 ):
     if (root_span_id is None) != (span_id is None):
@@ -4299,25 +4501,18 @@ def _update_span_impl(
     update_event = bt_safe_deep_copy(update_event)
     customizers = _get_span_customizers()
 
-    def parent_ids():
-        exporter = _get_exporter()
-        return exporter(
-            object_type=parent_object_type,
-            object_id=parent_object_id.get(),
-        ).object_id_fields()
-
     def compute_record() -> dict[str, Any]:
         record = dict(
             id=id,
             **update_event,
-            **parent_ids(),
+            **_object_id_fields(parent_object_type, parent_object_id),
             **{
                 IS_MERGE_FIELD: True,
             },
         )
         return _customize_span_export(record, customizers) if customizers else record
 
-    _state.global_bg_logger().log(LazyValue(compute_record, use_mutex=False))
+    (state or _state).global_bg_logger().log(LazyValue(compute_record, use_mutex=False))
 
 
 def update_span(exported: str, **event: Any) -> None:
@@ -4342,12 +4537,14 @@ def update_span(exported: str, **event: Any) -> None:
     event_without_span_ids.pop("span_id", None)
     event_without_span_ids.pop("root_span_id", None)
 
+    parent_object_id, _, state = _resolve_exported_object(components)
     return _update_span_impl(
         parent_object_type=components.object_type,
-        parent_object_id=LazyValue(_span_components_to_object_id_lambda(components), use_mutex=False),
+        parent_object_id=parent_object_id,
         id=components.row_id,
         root_span_id=components.root_span_id,
         span_id=components.span_id,
+        state=state,
         **event_without_span_ids,
     )
 
@@ -4357,10 +4554,11 @@ def _internal_resume_span(exported: str, state: BraintrustState | None = None) -
     components = SpanComponentsV4.from_str(exported)
     if not components.row_id or not components.span_id or not components.root_span_id:
         raise ValueError("Only exported root spans can be resumed")
+    parent_object_id, parent_compute_object_metadata_args, state = _resolve_exported_object(components, state)
     return _start_span_impl(
         parent_object_type=components.object_type,
-        parent_object_id=LazyValue(_span_components_to_object_id_lambda(components), use_mutex=False),
-        parent_compute_object_metadata_args=components.compute_object_metadata_args,
+        parent_object_id=parent_object_id,
+        parent_compute_object_metadata_args=parent_compute_object_metadata_args,
         parent_span_ids=None,
         event={"id": components.row_id},
         propagated_event=components.propagated_event,
@@ -4441,7 +4639,9 @@ def _resolve_span_ids(
     return SpanIds(span_id=span_id, root_span_id=resolved_root_span_id, span_parents=None)
 
 
-def _span_components_to_object_id_lambda(components: SpanComponentsV4) -> Callable[[], str]:
+def _span_components_to_object_id_lambda(
+    components: SpanComponentsV4, state: BraintrustState | None = None
+) -> Callable[[], str]:
     if components.object_id:
         captured_object_id = components.object_id
         return lambda: captured_object_id
@@ -4450,9 +4650,46 @@ def _span_components_to_object_id_lambda(components: SpanComponentsV4) -> Callab
         raise Exception("Impossible: compute_object_metadata_args not supported for experiments")
     elif components.object_type == SpanObjectTypeV3.PROJECT_LOGS:
         captured_compute_object_metadata_args = components.compute_object_metadata_args
-        return lambda: _compute_logger_metadata(**captured_compute_object_metadata_args).project.id
+        return lambda: _compute_logger_metadata(**captured_compute_object_metadata_args, state=state).project.id
     else:
         raise Exception(f"Unknown object type: {components.object_type}")
+
+
+def _export_object_metadata(
+    state: BraintrustState, object_id: LazyValue[str], compute_args: dict[str, Any] | None
+) -> tuple[str | None, dict[str, Any] | None]:
+    if state._ingest_key is not None:
+        return None, NO_PROJECT_METADATA_ARGS
+    if compute_args and not object_id.has_succeeded:
+        # A saved API-key export must keep its default project even if the current logger changes.
+        if compute_args == NO_PROJECT_METADATA_ARGS:
+            return None, {"project_name": GLOBAL_PROJECT, "project_id": None}
+        return None, compute_args
+    return object_id.get(), None
+
+
+def _resolve_exported_object(
+    components: SpanComponentsV4, state: BraintrustState | None = None
+) -> tuple[LazyValue[str], dict[str, Any] | None, BraintrustState]:
+    """Return the object ID, the metadata args and the state to log to an exported object.
+
+    Project logs that name no project belong to the project of the current logger.
+    The logger resolves it, so that the login uses the logger's own credentials.
+    """
+    state = state or _state
+    if (
+        components.object_type == SpanObjectTypeV3.PROJECT_LOGS
+        and components.compute_object_metadata_args == NO_PROJECT_METADATA_ARGS
+        and state._ingest_key is None
+    ):
+        logger = current_logger()
+        if logger and (state is _state or state is logger.state):
+            return logger._lazy_id, logger._compute_metadata_args, logger.state
+    return (
+        LazyValue(_span_components_to_object_id_lambda(components, state), use_mutex=False),
+        components.compute_object_metadata_args,
+        state,
+    )
 
 
 def span_components_to_object_id(components: SpanComponentsV4) -> str:
@@ -4461,7 +4698,10 @@ def span_components_to_object_id(components: SpanComponentsV4) -> str:
     function may trigger a login to braintrust if the object ID is encoded
     lazily.
     """
-    return _span_components_to_object_id_lambda(components)()
+    return _resolve_exported_object(components)[0].get()
+
+
+_INGEST_KEY_LINK_ERROR = "links-not-supported-with-ingest-keys"
 
 
 def permalink(slug: str, org_name: str | None = None, app_url: str | None = None) -> str:
@@ -4482,23 +4722,25 @@ def permalink(slug: str, org_name: str | None = None, app_url: str | None = None
         return NOOP_SPAN_PERMALINK
 
     try:
-        if not org_name:
-            login()
-            if not _state.org_name:
-                raise Exception("Must either provide org_name explicitly or be logged in to a specific org")
-            org_name = _state.org_name
-
-        if not app_url:
-            login()
-            if not _state.app_url:
-                raise Exception("Must either provide app_url explicitly or be logged in")
-            app_url = _state.app_url
-
         components = SpanComponentsV4.from_str(slug)
 
         object_type = str(components.object_type)
-        object_id = span_components_to_object_id(components)
+        lazy_object_id, _, state = _resolve_exported_object(components)
+        # Resolve this first, because it can log in with the credentials of the current logger.
+        object_id = lazy_object_id.get()
         id = components.row_id
+
+        if not org_name:
+            state.login()
+            if not state.org_name:
+                raise Exception("Must either provide org_name explicitly or be logged in to a specific org")
+            org_name = state.org_name
+
+        if not app_url:
+            state.login()
+            if not state.app_url:
+                raise Exception("Must either provide app_url explicitly or be logged in")
+            app_url = state.app_url
 
         if not id:
             raise ValueError("Span slug does not refer to an individual row")
@@ -4506,7 +4748,9 @@ def permalink(slug: str, org_name: str | None = None, app_url: str | None = None
         url_params = urlencode({"object_type": object_type, "object_id": object_id, "id": id})
         return f"{app_url}/app/{org_name}/object?{url_params}"
     except Exception as e:
-        if "BRAINTRUST_API_KEY" in str(e):
+        if isinstance(e, IngestKeyProjectError) or _state._ingest_key is not None:
+            return _get_error_link(_INGEST_KEY_LINK_ERROR)
+        elif "BRAINTRUST_API_KEY" in str(e):
             return _get_error_link("login-or-provide-org-name")
         else:
             return _get_error_link()
@@ -4535,26 +4779,33 @@ def _start_span_parent_args(
     parent_span_ids: ParentSpanIds | None,
     propagated_event: dict[str, Any] | None,
     propagated_state: "PropagatedState | None" = None,
+    state: BraintrustState | None = None,
 ) -> dict[str, Any]:
     # `parent` may be an exported slug string or an opaque W3C trace-context dict.
-    parent_slug, parent_propagated_state = _normalize_parent(parent)
+    parent_slug, parent_propagated_state = _normalize_parent(parent, state, has_receiver=True)
     if parent_slug:
         assert parent_span_ids is None, "Cannot specify both parent and parent_span_ids"
         parent_components = SpanComponentsV4.from_str(parent_slug)
-        assert parent_object_type == parent_components.object_type, (
-            f"Mismatch between expected span parent object type {parent_object_type} and provided type {parent_components.object_type}"
-        )
-
-        parent_components_object_id_lambda = _span_components_to_object_id_lambda(parent_components)
-
-        def compute_parent_object_id():
-            parent_components_object_id = parent_components_object_id_lambda()
-            assert parent_object_id.get() == parent_components_object_id, (
-                f"Mismatch between expected span parent object id {parent_object_id.get()} and provided id {parent_components_object_id}"
+        if (
+            parent_components.object_type == SpanObjectTypeV3.PROJECT_LOGS
+            and parent_components.compute_object_metadata_args == NO_PROJECT_METADATA_ARGS
+        ):
+            # PROJECT_LOGS with no project carries only trace identity, even for an experiment receiver.
+            arg_parent_object_id = parent_object_id
+        else:
+            assert parent_object_type == parent_components.object_type, (
+                f"Mismatch between expected span parent object type {parent_object_type} and provided type {parent_components.object_type}"
             )
-            return parent_object_id.get()
+            parent_components_object_id_lambda = _span_components_to_object_id_lambda(parent_components, state)
 
-        arg_parent_object_id = LazyValue(compute_parent_object_id, use_mutex=False)
+            def compute_parent_object_id():
+                parent_components_object_id = parent_components_object_id_lambda()
+                assert parent_object_id.get() == parent_components_object_id, (
+                    f"Mismatch between expected span parent object id {parent_object_id.get()} and provided id {parent_components_object_id}"
+                )
+                return parent_object_id.get()
+
+            arg_parent_object_id = LazyValue(compute_parent_object_id, use_mutex=False)
         if parent_components.row_id and _parent_span_ids_usable(
             parent_components.span_id, parent_components.root_span_id
         ):
@@ -4798,6 +5049,7 @@ class Experiment(_ExperimentFetcher, Exportable):
             comment=comment,
             metadata=metadata,
             source=source,
+            state=self.state,
         )
 
     def start_span(
@@ -4845,6 +5097,7 @@ class Experiment(_ExperimentFetcher, Exportable):
             id=id,
             root_span_id=root_span_id,
             span_id=span_id,
+            state=self.state,
             **event,
         )
 
@@ -4963,6 +5216,7 @@ class Experiment(_ExperimentFetcher, Exportable):
             parent_compute_object_metadata_args=None,
             parent_span_ids=None,
             propagated_event=propagated_event,
+            state=self.state,
         )
         return _start_span_impl(
             **parent_args,
@@ -5330,14 +5584,10 @@ class SpanImpl(Span):
             write_span_cache(serializable_partial_record)
 
         def compute_record() -> dict[str, Any]:
-            exporter = _get_exporter()
             record = dict(
                 **serializable_partial_record,
                 **{k: v.get() for k, v in lazy_partial_record.items()},
-                **exporter(
-                    object_type=self.parent_object_type,
-                    object_id=self.parent_object_id.get(),
-                ).object_id_fields(),
+                **_object_id_fields(self.parent_object_type, self.parent_object_id),
             )
             # Resolve and customize inside the cached LazyValue: every incremental
             # span record is transformed once, before the background
@@ -5362,6 +5612,7 @@ class SpanImpl(Span):
             parent_object_type=self.parent_object_type,
             parent_object_id=self.parent_object_id,
             id=self.id,
+            state=self.state,
             **event,
         )
 
@@ -5397,6 +5648,7 @@ class SpanImpl(Span):
                 parent_span_ids=parent_span_ids,
                 propagated_event=coalesce(propagated_event, self.propagated_event),
                 propagated_state=self.propagated_state,
+                state=self.state,
             ),
             name=name,
             type=type,
@@ -5420,12 +5672,12 @@ class SpanImpl(Span):
         return end_time
 
     def export(self) -> str:
-        if self.parent_compute_object_metadata_args and not self.parent_object_id.has_succeeded:
-            object_id = None
-            compute_object_metadata_args = self.parent_compute_object_metadata_args
-        else:
-            object_id = self.parent_object_id.get()
-            compute_object_metadata_args = None
+        object_type = self.parent_object_type
+        if self.state._ingest_key is not None:
+            object_type = SpanObjectTypeV3.PROJECT_LOGS
+        object_id, compute_object_metadata_args = _export_object_metadata(
+            self.state, self.parent_object_id, self.parent_compute_object_metadata_args
+        )
 
         # Choose SpanComponents version based on the active ID format (hex -> V4,
         # legacy UUID -> V3). Coupled via _get_exporter() so the two never desync.
@@ -5435,7 +5687,7 @@ class SpanImpl(Span):
         self.state.span_cache.disable()
 
         return span_components_class(
-            object_type=self.parent_object_type,
+            object_type=object_type,
             object_id=object_id,
             compute_object_metadata_args=compute_object_metadata_args,
             row_id=self.id,
@@ -5472,6 +5724,8 @@ class SpanImpl(Span):
         return carrier
 
     def link(self) -> str:
+        if self.state._ingest_key is not None:
+            return _get_error_link(_INGEST_KEY_LINK_ERROR)
         parent_type, info = self._get_parent_info()
         if parent_type == SpanObjectTypeV3.PROJECT_LOGS:
             cur_logger = self.state._cv_logger.get() or self.state._local_logger
@@ -5505,7 +5759,12 @@ class SpanImpl(Span):
         return NOOP_SPAN_PERMALINK
 
     def permalink(self) -> str:
+        if self.state._ingest_key is not None:
+            return _get_error_link(_INGEST_KEY_LINK_ERROR)
         try:
+            if self.parent_compute_object_metadata_args == NO_PROJECT_METADATA_ARGS:
+                # Otherwise the link would use the project of the current logger.
+                self.parent_object_id.get()
             return permalink(self.export())
         except Exception as e:
             if "BRAINTRUST_API_KEY" in str(e):
@@ -5588,6 +5847,9 @@ class SpanImpl(Span):
             return None, {}
 
     def _get_otel_parent(self):
+        # Receivers log ingest key traces to their own project.
+        if self.state._ingest_key is not None:
+            return None
         parent_type, info = self._get_parent_info()
         if parent_type == SpanObjectTypeV3.PROJECT_LOGS:
             _id = info.get("id")
@@ -6552,6 +6814,7 @@ class Logger(Exportable):
             comment=comment,
             metadata=metadata,
             source=source,
+            state=self.state,
         )
 
     def start_span(
@@ -6603,6 +6866,7 @@ class Logger(Exportable):
             id=id,
             root_span_id=root_span_id,
             span_id=span_id,
+            state=self.state,
             **event,
         )
 
@@ -6628,6 +6892,7 @@ class Logger(Exportable):
             parent_compute_object_metadata_args=self._compute_metadata_args,
             parent_span_ids=None,
             propagated_event=propagated_event,
+            state=self.state,
         )
         return _start_span_impl(
             **parent_args,
@@ -6651,12 +6916,9 @@ class Logger(Exportable):
         # `has_succeeded` is the same as the one we are passing into the span
         # logging functions. So that if the spans actually do get logged, then
         # this `_lazy_id` object specifically will also be marked as computed.
-        if self._compute_metadata_args and not self._lazy_id.has_succeeded:
-            object_id = None
-            compute_object_metadata_args = self._compute_metadata_args
-        else:
-            object_id = self._lazy_id.get()
-            compute_object_metadata_args = None
+        object_id, compute_object_metadata_args = _export_object_metadata(
+            self.state, self._lazy_id, self._compute_metadata_args
+        )
 
         exporter = _get_exporter()
         return exporter(

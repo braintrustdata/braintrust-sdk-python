@@ -3,6 +3,8 @@ Comprehensive tests for SpanComponents versions V3 and V4.
 Tests serialization, deserialization, OTEL compatibility, and backward compatibility.
 """
 
+import base64
+import json
 import os
 from uuid import uuid4
 
@@ -289,13 +291,45 @@ class TestErrorHandling:
         comp = SpanComponentsV4._from_json_obj(obj)
         assert comp.object_id == "p"
 
-    def test_missing_required_fields(self):
-        """Test that missing required fields raise errors."""
+    @pytest.mark.parametrize("components_class", [SpanComponentsV3, SpanComponentsV4])
+    @pytest.mark.parametrize("object_type", [SpanObjectTypeV3.EXPERIMENT, SpanObjectTypeV3.PLAYGROUND_LOGS])
+    @pytest.mark.parametrize("fields", [{}, {"compute_object_metadata_args": {}}])
+    def test_only_project_logs_can_omit_the_object(self, components_class, object_type, fields):
         with pytest.raises(AssertionError):
-            SpanComponentsV4(
-                object_type=SpanObjectTypeV3.PROJECT_LOGS,
-                # Missing object_id or compute_object_metadata_args
-            )
+            components_class(object_type=object_type, **fields)
+
+        version = 3 if components_class is SpanComponentsV3 else 4
+        slug = base64.b64encode(bytes([version, object_type.value, 0]) + json.dumps(fields).encode()).decode()
+        with pytest.raises(Exception, match="not properly encoded"):
+            components_class.from_str(slug)
+
+    @pytest.mark.parametrize(
+        "components_class,version", [(SpanComponentsV3, 3), (SpanComponentsV4, 4), (SpanComponentsV4, 3)]
+    )
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"compute_object_metadata_args": {"project_name": None, "project_id": None}},
+            {"compute_object_metadata_args": {}},
+            {"compute_object_metadata_args": None},
+            {},
+        ],
+    )
+    @pytest.mark.parametrize("ids", [{}, {"row_id": "row", "span_id": "span", "root_span_id": "root"}])
+    def test_project_logs_without_a_project(self, components_class, version, fields, ids):
+        slug = base64.b64encode(
+            bytes([version, SpanObjectTypeV3.PROJECT_LOGS.value, 0]) + json.dumps({**fields, **ids}).encode()
+        ).decode()
+        components = components_class.from_str(slug)
+        assert components == components_class(
+            object_type=SpanObjectTypeV3.PROJECT_LOGS,
+            compute_object_metadata_args={"project_name": None, "project_id": None},
+            **ids,
+        )
+        # Exports always use the standard form.
+        assert b'"compute_object_metadata_args":{"project_name":null,"project_id":null}' in base64.b64decode(
+            components.to_str()
+        )
 
     def test_partial_span_ids(self):
         """Test that partial span ID fields raise errors."""

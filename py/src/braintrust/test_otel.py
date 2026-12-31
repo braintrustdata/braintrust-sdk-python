@@ -106,6 +106,77 @@ def test_otel_exporter_creation(tmp_path):
             OtelExporter(api_key="fake-key")
 
 
+@pytest.mark.parametrize("source", ["option", "environment", "file"])
+def test_otel_exporter_rejects_ingest_keys(tmp_path, monkeypatch, source):
+    if not _check_otel_installed():
+        pytest.skip("OpenTelemetry SDK not fully installed, skipping test")
+
+    from braintrust.otel import OtelExporter
+
+    credential = "https://bt-ik-secret@api.example.com/ingest"
+    monkeypatch.delenv("BRAINTRUST_API_KEY", raising=False)
+    monkeypatch.chdir(tmp_path)
+    if source == "environment":
+        monkeypatch.setenv("BRAINTRUST_API_KEY", credential)
+    elif source == "file":
+        (tmp_path / ".env.braintrust").write_text(f"BRAINTRUST_API_KEY={credential}\n")
+
+    with pytest.raises(RuntimeError, match="Ingest keys only support logging"):
+        OtelExporter(api_key=credential if source == "option" else None).initialize()
+
+
+@pytest.mark.parametrize(
+    "ingest_key,baggage",
+    [
+        (False, None),
+        (True, None),
+        (True, "braintrust.parent=project_id:other"),
+        (True, "braintrust.parent=experiment_id:other"),
+    ],
+)
+def test_parent_from_headers_keeps_trace_without_a_destination(ingest_key, baggage):
+    if not _check_otel_installed():
+        pytest.skip("OpenTelemetry SDK not fully installed, skipping test")
+
+    import braintrust
+    from braintrust.otel import parent_from_headers
+    from braintrust.span_identifier_v4 import SpanComponentsV4
+
+    if ingest_key:
+        braintrust.login(ingest_key="https://bt-ik-secret@api.example.com/ingest")
+    headers = {"traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"}
+    if baggage:
+        headers["baggage"] = baggage
+    components = SpanComponentsV4.from_str(parent_from_headers(headers))
+    assert components.root_span_id == "0af7651916cd43dd8448eb211c80319c"
+    assert components.span_id == "b7ad6b7169203331"
+    assert components.object_id is None
+    assert components.compute_object_metadata_args == {"project_name": None, "project_id": None}
+
+
+@pytest.mark.parametrize("receiver", ["experiment", "span"])
+def test_experiment_accepts_parent_from_headers_without_destination(receiver):
+    if not _check_otel_installed():
+        pytest.skip("OpenTelemetry SDK not fully installed, skipping test")
+
+    from braintrust.logger import _internal_with_memory_background_logger
+    from braintrust.otel import parent_from_headers
+    from braintrust.test_helpers import init_test_exp
+
+    parent = parent_from_headers({"traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"})
+    with _internal_with_memory_background_logger() as memory:
+        experiment = init_test_exp("receiver")
+        with experiment.start_span(name="local") as local:
+            owner = experiment if receiver == "experiment" else local
+            child = owner.start_span(name="child", parent=parent)
+            child.end()
+        rows = {row["id"]: row for row in memory.pop()}
+
+    assert rows[child.id]["experiment_id"] == experiment.id
+    assert rows[child.id]["root_span_id"] == "0af7651916cd43dd8448eb211c80319c"
+    assert rows[child.id]["span_parents"] == ["b7ad6b7169203331"]
+
+
 @pytest.mark.parametrize("user_agent", [None, "otel-caller/1"])
 def test_otel_exporter_with_explicit_params(otlp_collector, user_agent):
     if not _check_otel_installed():

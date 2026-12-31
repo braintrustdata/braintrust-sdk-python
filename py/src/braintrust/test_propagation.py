@@ -25,7 +25,7 @@ from braintrust.propagation import (
     parse_traceparent,
 )
 from braintrust.span_identifier_v4 import SpanObjectTypeV3
-from braintrust.test_helpers import init_test_logger
+from braintrust.test_helpers import init_test_exp, init_test_logger
 
 
 TRACEPARENT_RE = re.compile(r"^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$")
@@ -538,6 +538,25 @@ class TestExtract:
         with logger.start_span(name="h", parent=ctx) as span:
             assert span.root_span_id == VALID_TRACE_ID
             assert span.span_parents == [VALID_SPAN_ID]
+
+    def test_traceparent_no_baggage_uses_explicit_experiment(self):
+        with _internal_with_memory_background_logger() as memory:
+            receiver = init_test_exp("receiver")
+            init_test_exp("other")
+            ctx = extract_trace_context({"traceparent": VALID_TRACEPARENT})
+            receiver.start_span(name="child", parent=ctx).end()
+            [row] = memory.pop()
+        assert row["experiment_id"] == receiver.id
+        assert row["root_span_id"] == VALID_TRACE_ID
+        assert row["span_parents"] == [VALID_SPAN_ID]
+
+    def test_explicit_experiment_rejects_parent_that_names_a_project(self):
+        receiver = init_test_exp("receiver")
+        ctx = extract_trace_context(
+            {"traceparent": VALID_TRACEPARENT, "baggage": "braintrust.parent=project_id:other"}
+        )
+        with pytest.raises(AssertionError, match="Mismatch between expected span parent object type"):
+            receiver.start_span(name="child", parent=ctx)
 
     def test_no_headers_returns_none(self):
         assert extract_trace_context({}) is None

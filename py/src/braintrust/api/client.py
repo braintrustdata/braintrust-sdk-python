@@ -7,6 +7,7 @@ import requests
 from requests.adapters import HTTPAdapter
 
 from ..env import BraintrustEnv, resolve_app_url
+from ._ingest_key import reject_ingest_key
 from ._routing import EndpointRouter
 from ._service import ResourceAPI
 from ._transport import HTTPConnection, Transport
@@ -49,6 +50,7 @@ def _resolve_api_key(api_key: str | None) -> str:
             "Could not initialize the Braintrust API client. Set BRAINTRUST_API_KEY in your environment "
             "or nearest .env.braintrust file, or pass api_key explicitly."
         )
+    reject_ingest_key(resolved_api_key, "The Braintrust API client")
     return HTTPConnection.sanitize_token(resolved_api_key)
 
 
