@@ -3261,7 +3261,7 @@ def extract_trace_context(headers: dict) -> dict[str, str] | None:
 
 
 def _resolve_w3c_parent(
-    context: dict, state: BraintrustState | None = None
+    context: dict, state: BraintrustState | None = None, *, use_logger_project: bool = False
 ) -> "tuple[str | None, PropagatedState | None]":
     """Resolve a W3C trace-context dict into (parent_slug, propagated_state).
 
@@ -3278,29 +3278,29 @@ def _resolve_w3c_parent(
         return None, None
     trace_id, span_id, trace_flags = parsed
 
-    if (state or _state)._ingest_key is not None:
-        # Ingest keys always log to their own project, whatever the sender requested.
-        object_type, object_id, compute_args = SpanObjectTypeV3.PROJECT_LOGS, None, NO_PROJECT_METADATA_ARGS
-    else:
-        # Determine the Braintrust container: baggage -> current logger/experiment.
-        braintrust_parent = None
+    braintrust_parent = None
+    if (state or _state)._ingest_key is None:
         baggage_value = get_header(context, BAGGAGE_HEADER)
         if baggage_value:
             braintrust_parent = parse_baggage(baggage_value).get(BRAINTRUST_PARENT_KEY)
-        if not braintrust_parent:
+        if not braintrust_parent and not use_logger_project and (current_experiment() or not current_logger()):
             braintrust_parent = _current_braintrust_parent()
-        if not braintrust_parent:
-            logging.warning(
-                "Received traceparent without a braintrust.parent and no active logger/experiment; "
-                "cannot route the trace. Starting a fresh local span instead."
-            )
-            return None, None
+            if not braintrust_parent:
+                logging.warning(
+                    "Received traceparent without a braintrust.parent and no active logger/experiment; "
+                    "cannot route the trace. Starting a fresh local span instead."
+                )
+                return None, None
 
+    if braintrust_parent:
         parsed_parent = _braintrust_parent_to_components(braintrust_parent)
         if parsed_parent is None:
             logging.warning(f"Invalid braintrust.parent: {braintrust_parent!r}")
             return None, None
         object_type, object_id, compute_args = parsed_parent
+    else:
+        # Keep the trace IDs and let the receiving logger resolve its own project and credentials.
+        object_type, object_id, compute_args = SpanObjectTypeV3.PROJECT_LOGS, None, NO_PROJECT_METADATA_ARGS
 
     tracestate = get_header(context, TRACESTATE_HEADER) or None
 
@@ -3316,7 +3316,7 @@ def _resolve_w3c_parent(
 
 
 def _normalize_parent(
-    parent: "str | dict | None", state: BraintrustState | None = None
+    parent: "str | dict | None", state: BraintrustState | None = None, *, use_logger_project: bool = False
 ) -> "tuple[str | None, PropagatedState | None]":
     """Normalize a `parent` argument into (parent_slug, propagated_state).
 
@@ -3328,7 +3328,7 @@ def _normalize_parent(
     forward on the next `inject`; it is None when there is no inbound W3C context.
     """
     if isinstance(parent, dict):
-        return _resolve_w3c_parent(parent, state)
+        return _resolve_w3c_parent(parent, state, use_logger_project=use_logger_project)
     if parent and (state or _state)._ingest_key is not None:
         # Keep the span to link to, but not the project it was logged to.
         components = dataclasses.replace(
@@ -4655,6 +4655,19 @@ def _span_components_to_object_id_lambda(
         raise Exception(f"Unknown object type: {components.object_type}")
 
 
+def _export_object_metadata(
+    state: BraintrustState, object_id: LazyValue[str], compute_args: dict[str, Any] | None
+) -> tuple[str | None, dict[str, Any] | None]:
+    if state._ingest_key is not None:
+        return None, NO_PROJECT_METADATA_ARGS
+    if compute_args and not object_id.has_succeeded:
+        # A saved API-key export must keep its default project even if the current logger changes.
+        if compute_args == NO_PROJECT_METADATA_ARGS:
+            return None, {"project_name": GLOBAL_PROJECT, "project_id": None}
+        return None, compute_args
+    return object_id.get(), None
+
+
 def _resolve_exported_object(
     components: SpanComponentsV4, state: BraintrustState | None = None
 ) -> tuple[LazyValue[str], dict[str, Any] | None, BraintrustState]:
@@ -4735,7 +4748,7 @@ def permalink(slug: str, org_name: str | None = None, app_url: str | None = None
         url_params = urlencode({"object_type": object_type, "object_id": object_id, "id": id})
         return f"{app_url}/app/{org_name}/object?{url_params}"
     except Exception as e:
-        if _state._ingest_key is not None:
+        if isinstance(e, IngestKeyProjectError) or _state._ingest_key is not None:
             return _get_error_link(_INGEST_KEY_LINK_ERROR)
         elif "BRAINTRUST_API_KEY" in str(e):
             return _get_error_link("login-or-provide-org-name")
@@ -4769,7 +4782,9 @@ def _start_span_parent_args(
     state: BraintrustState | None = None,
 ) -> dict[str, Any]:
     # `parent` may be an exported slug string or an opaque W3C trace-context dict.
-    parent_slug, parent_propagated_state = _normalize_parent(parent, state)
+    parent_slug, parent_propagated_state = _normalize_parent(
+        parent, state, use_logger_project=parent_object_type == SpanObjectTypeV3.PROJECT_LOGS
+    )
     if parent_slug:
         assert parent_span_ids is None, "Cannot specify both parent and parent_span_ids"
         parent_components = SpanComponentsV4.from_str(parent_slug)
@@ -5663,14 +5678,9 @@ class SpanImpl(Span):
         object_type = self.parent_object_type
         if self.state._ingest_key is not None:
             object_type = SpanObjectTypeV3.PROJECT_LOGS
-            object_id = None
-            compute_object_metadata_args = NO_PROJECT_METADATA_ARGS
-        elif self.parent_compute_object_metadata_args and not self.parent_object_id.has_succeeded:
-            object_id = None
-            compute_object_metadata_args = self.parent_compute_object_metadata_args
-        else:
-            object_id = self.parent_object_id.get()
-            compute_object_metadata_args = None
+        object_id, compute_object_metadata_args = _export_object_metadata(
+            self.state, self.parent_object_id, self.parent_compute_object_metadata_args
+        )
 
         # Choose SpanComponents version based on the active ID format (hex -> V4,
         # legacy UUID -> V3). Coupled via _get_exporter() so the two never desync.
@@ -6909,15 +6919,9 @@ class Logger(Exportable):
         # `has_succeeded` is the same as the one we are passing into the span
         # logging functions. So that if the spans actually do get logged, then
         # this `_lazy_id` object specifically will also be marked as computed.
-        if self.state._ingest_key is not None:
-            object_id = None
-            compute_object_metadata_args = NO_PROJECT_METADATA_ARGS
-        elif self._compute_metadata_args and not self._lazy_id.has_succeeded:
-            object_id = None
-            compute_object_metadata_args = self._compute_metadata_args
-        else:
-            object_id = self._lazy_id.get()
-            compute_object_metadata_args = None
+        object_id, compute_object_metadata_args = _export_object_metadata(
+            self.state, self._lazy_id, self._compute_metadata_args
+        )
 
         exporter = _get_exporter()
         return exporter(

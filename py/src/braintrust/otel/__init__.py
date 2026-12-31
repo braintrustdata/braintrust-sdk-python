@@ -701,10 +701,8 @@ def parent_from_headers(headers: dict[str, str], propagator=None) -> str | None:
 
     Returns:
         Braintrust V4 export string that can be used as parent parameter,
-        or None if no valid span context is found or braintrust.parent is missing.
-
-        When None is returned due to missing braintrust.parent, a warning is logged.
-        The OTEL span should set braintrust.parent in baggage to specify the target project.
+        or None if the span context or braintrust.parent is invalid.
+        Without braintrust.parent, the receiving logger supplies the project.
 
     Example:
         >>> # Service C receives headers from Service B
@@ -765,18 +763,10 @@ def parent_from_headers(headers: dict[str, str], propagator=None) -> str | None:
     object_id = None
     compute_args = None
 
-    if _internal_get_global_state()._ingest_key is not None:
-        # Ingest keys always log to their own project, whatever the sender requested.
+    if not braintrust_parent or _internal_get_global_state()._ingest_key is not None:
+        # Keep the trace IDs even when the sender cannot supply a project.
         object_type = SpanObjectTypeV3.PROJECT_LOGS
         compute_args = NO_PROJECT_METADATA_ARGS
-    elif not braintrust_parent:
-        logging.warning(
-            "braintrust.parent not found in OTEL baggage. "
-            "Cannot create Braintrust parent without project information. "
-            "Ensure the OTEL span sets braintrust.parent in baggage before exporting headers."
-        )
-        return None
-
     else:
         # Parse braintrust.parent format: "project_id:abc", "project_name:xyz", or "experiment_id:123"
         if braintrust_parent.startswith("project_id:"):

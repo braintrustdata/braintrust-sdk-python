@@ -126,9 +126,15 @@ def test_otel_exporter_rejects_ingest_keys(tmp_path, monkeypatch, source):
 
 
 @pytest.mark.parametrize(
-    "baggage", [None, "braintrust.parent=project_id:other", "braintrust.parent=experiment_id:other"]
+    "ingest_key,baggage",
+    [
+        (False, None),
+        (True, None),
+        (True, "braintrust.parent=project_id:other"),
+        (True, "braintrust.parent=experiment_id:other"),
+    ],
 )
-def test_parent_from_headers_ignores_the_destination_with_ingest_keys(baggage):
+def test_parent_from_headers_keeps_trace_without_a_destination(ingest_key, baggage):
     if not _check_otel_installed():
         pytest.skip("OpenTelemetry SDK not fully installed, skipping test")
 
@@ -136,7 +142,8 @@ def test_parent_from_headers_ignores_the_destination_with_ingest_keys(baggage):
     from braintrust.otel import parent_from_headers
     from braintrust.span_identifier_v4 import SpanComponentsV4
 
-    braintrust.login(ingest_key="https://bt-ik-secret@api.example.com/ingest")
+    if ingest_key:
+        braintrust.login(ingest_key="https://bt-ik-secret@api.example.com/ingest")
     headers = {"traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"}
     if baggage:
         headers["baggage"] = baggage

@@ -254,9 +254,11 @@ class TestRequests:
                 operation()
         assert data_plane.requests == []
 
-    def test_links_report_that_they_are_unsupported(self, data_plane, monkeypatch):
+    @pytest.mark.parametrize("custom_state", [False, True])
+    def test_links_report_that_they_are_unsupported(self, data_plane, monkeypatch, custom_state):
         monkeypatch.setenv("BRAINTRUST_ORG_NAME", "org")
-        span = init_logger(ingest_key=data_plane.ingest_key(), project="p").start_span()
+        state = BraintrustState() if custom_state else None
+        span = init_logger(ingest_key=data_plane.ingest_key(), project="p", state=state).start_span()
         for link in (span.link(), span.permalink(), braintrust.permalink(span.export())):
             assert "links-not-supported-with-ingest-keys" in link
 
@@ -481,6 +483,22 @@ class TestFailures:
 
 
 class TestTracePropagation:
+    @pytest.mark.parametrize("receiver", ["default", "standalone", "other-current", "global"])
+    def test_api_key_receiver_keeps_trace_without_destination(self, data_plane, monkeypatch, receiver):
+        options = _use_api_key(data_plane, monkeypatch, "option")
+        if receiver == "other-current":
+            init_logger(project="other", **options)
+        project = "configured" if receiver in ("standalone", "other-current") else None
+        instance = init_logger(project=project, set_current=project is None, **options)
+        start_span = braintrust.start_span if receiver == "global" else instance.start_span
+        context = braintrust.extract_trace_context({"traceparent": TRACEPARENT, "tracestate": "vendor=1"})
+        with start_span(name="child", parent=context) as child:
+            assert child.inject()["tracestate"] == "vendor=1"
+        instance.flush()
+        [row] = data_plane.rows
+        assert row["project_id"] == f"id-of-{project or 'Global'}"
+        assert (row["root_span_id"], row["span_parents"]) == (TRACE_ID, [SPAN_ID])
+
     @pytest.mark.parametrize(
         "destination", ["project_id:other", "project_name:other", "experiment_id:other", "bad", None]
     )
@@ -593,7 +611,10 @@ class TestParentWithoutProject:
         }[start_from]
         child = start_span(name="child", parent=_slug_without_project(fields))
         exported = SpanComponentsV4.from_str(child.export())
-        assert exported.compute_object_metadata_args == {"project_name": configured_project, "project_id": None}
+        assert exported.compute_object_metadata_args == {
+            "project_name": configured_project or "Global",
+            "project_id": None,
+        }
         assert (exported.row_id, exported.root_span_id) == (child.id, TRACE_ID)
         baggage = child.inject().get("baggage")
         assert baggage == (configured_project and f"braintrust.parent=project_name%3A{configured_project}")
@@ -625,7 +646,7 @@ class TestParentWithoutProject:
         else:
             resumed = logger._internal_resume_span(exported)
             assert SpanComponentsV4.from_str(resumed.export()).compute_object_metadata_args == {
-                "project_name": configured_project,
+                "project_name": configured_project or "Global",
                 "project_id": None,
             }
             resumed.log(output="updated")
@@ -687,6 +708,22 @@ def test_parent_that_names_another_project_is_rejected(data_plane, monkeypatch):
         instance.flush()
     assert "id-of-configured and provided id id-of-other" in str(exc_info.value.__cause__)
     assert data_plane.rows == []
+
+
+def test_saved_exports_keep_the_default_project_after_switching_loggers(data_plane, monkeypatch):
+    _use_api_key(data_plane, monkeypatch)
+    instance = init_logger()
+    span = instance.start_span(name="original")
+    saved_logger, saved_span = instance.export(), span.export()
+    span.end()
+    instance.flush()
+
+    other = init_logger(project="other")
+    braintrust.update_span(saved_span, output="updated")
+    braintrust.start_span(name="another", parent=saved_logger).end()
+    other.flush()
+    assert [row["project_id"] for row in data_plane.rows] == ["id-of-Global"] * 3
+    assert [row["id"] for row in data_plane.rows if row.get("output") == "updated"] == [span.id]
 
 
 def test_permalink_of_an_unflushed_span_keeps_the_project_of_its_logger(data_plane, monkeypatch):
