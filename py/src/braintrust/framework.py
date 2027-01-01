@@ -1213,14 +1213,19 @@ def parse_filters(filters: list[str]) -> list[Filter]:
     return result
 
 
+_MISSING_FILTER_VALUE = object()
+
+
 def evaluate_filter(object, filter: Filter):
     key = object
     for p in filter.path:
-        if isinstance(key, Mapping):
-            key = key.get(p)
-        else:
-            key = getattr(key, p, None)
         if key is None:
+            return False
+        if isinstance(key, Mapping):
+            key = key.get(p, _MISSING_FILTER_VALUE)
+        else:
+            key = getattr(key, p, _MISSING_FILTER_VALUE)
+        if key is _MISSING_FILTER_VALUE:
             return False
     return filter.pattern.match(serialize_json_with_plain_string(key)) is not None
 

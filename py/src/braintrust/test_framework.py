@@ -2074,6 +2074,28 @@ class TestEvaluateFilter:
         f = Filter(path=["metadata", "name"], pattern=re.compile("foo"))
         assert evaluate_filter(datum, f) is False
 
+    @pytest.mark.parametrize("as_eval_case", [False, True], ids=["dict", "evalcase"])
+    @pytest.mark.parametrize(
+        ("metadata", "matches"),
+        [
+            ({"review": {"decision": None}}, True),
+            ({"review": {}}, False),
+            ({"review": None}, False),
+            ({"review": {"decision": False}}, False),
+        ],
+        ids=["null-value", "missing-value", "null-parent", "false-value"],
+    )
+    def test_evaluate_filter_distinguishes_null_from_missing(self, as_eval_case, metadata, matches):
+        datum = EvalCase(input="case", metadata=metadata) if as_eval_case else {"input": "case", "metadata": metadata}
+        (filter_,) = parse_filters(["metadata.review.decision=^null$"])
+        assert evaluate_filter(datum, filter_) is matches
+
+    def test_evaluate_filter_matches_null_eval_case_attribute(self):
+        (filter_,) = parse_filters(["expected=^null$"])
+        assert evaluate_filter(EvalCase(input="case", expected=None), filter_)
+        assert evaluate_filter({"input": "case", "expected": None}, filter_)
+        assert not evaluate_filter({"input": "case"}, filter_)
+
     def test_evaluate_filter_nested_metadata(self):
         datum = EvalCase(input="hello", metadata={"priority": "P0", "owner": "alice"})
         f = Filter(path=["metadata", "priority"], pattern=re.compile("^P0$"))
