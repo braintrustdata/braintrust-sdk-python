@@ -231,7 +231,8 @@ def merge_baggage(existing, braintrust_parent):
     its byte cost and one member slot are reserved first, then relayed members
     are appended in order until either budget is exhausted, always on
     whole-member boundaries (never a partial list-member). Relayed members that
-    do not fit are dropped.
+    do not fit are dropped. A braintrust.parent member that cannot fit even
+    on its own is omitted, leaving the full budget for other vendors.
 
     Returns the merged header value, or None if there is nothing to emit (so
     callers omit the header rather than emit an empty one).
@@ -240,9 +241,11 @@ def merge_baggage(existing, braintrust_parent):
     if braintrust_parent:
         encoded_key = _percent_encode(BRAINTRUST_PARENT_KEY)
         encoded_val = _percent_encode(str(braintrust_parent))
-        bt_member = f"{encoded_key}={encoded_val}"
+        candidate = f"{encoded_key}={encoded_val}"
+        if len(candidate.encode("utf-8")) <= _MAX_BAGGAGE_LENGTH:
+            bt_member = candidate
 
-    # Reserve both budgets for our own member first so it always survives;
+    # Reserve both budgets for our own member first when it fits;
     # relayed members fill whatever space remains.
     byte_budget = _MAX_BAGGAGE_LENGTH
     member_budget = _MAX_BAGGAGE_MEMBERS
