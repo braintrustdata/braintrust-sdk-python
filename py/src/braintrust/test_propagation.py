@@ -337,6 +337,19 @@ class TestMergeBaggage:
                 continue
             assert member.endswith("v" * 100)
 
+    @pytest.mark.parametrize("existing", [None, "vendor=ok", "braintrust.parent=project_id:old,vendor=ok"])
+    def test_oversized_parent_does_not_exceed_byte_limit(self, existing):
+        merged = merge_baggage(existing, "project_name:" + "é" * 1400)
+        expected = "vendor=ok" if existing else None
+        assert merged == expected
+
+    def test_parent_exactly_at_byte_limit(self):
+        prefix = "braintrust.parent=project_name%3A"
+        parent = "project_name:" + "x" * (8192 - len(prefix))
+        merged = merge_baggage("vendor=ok", parent)
+        assert len(merged.encode("utf-8")) == 8192
+        assert parse_baggage(merged) == {BRAINTRUST_PARENT_KEY: parent}
+
     def test_caps_member_count_and_reserves_slot_for_braintrust_parent(self):
         # W3C §3.3.2 Condition 1: at most 64 list-members. With many small
         # inbound members (well under the byte limit), the merged result must
@@ -417,6 +430,24 @@ class TestInject:
         assert parsed["user"] == "alice"
         assert parsed["team"] == "eng"
         assert parsed[BRAINTRUST_PARENT_KEY] == "project_name:propagation-test"
+
+    @pytest.mark.parametrize(
+        "existing, expected",
+        [
+            ({}, None),
+            ({"Baggage": "vendor=ok"}, "vendor=ok"),
+            ({"Baggage": "braintrust.parent=project_id:old"}, None),
+            ({"baggage": "braintrust.parent=project_id:old"}, None),
+            ({"baggage": "vendor=" + "x" * 8192}, None),
+        ],
+    )
+    def test_inject_oversized_project_name(self, memory_and_logger, existing, expected):
+        logger = init_test_logger("é" * 1400)
+        with logger.start_span(name="svc_a") as span:
+            carrier = span.inject(existing)
+        assert TRACEPARENT_RE.match(carrier[TRACEPARENT_HEADER])
+        assert carrier.get(BAGGAGE_HEADER) == expected
+        assert "Baggage" not in carrier
 
     def test_title_cased_baggage_emits_single_lowercase_header(self, memory_and_logger):
         # Per W3C (§3.3.1) the header name SHOULD be sent lowercase. A carrier

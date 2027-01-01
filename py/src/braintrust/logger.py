@@ -3028,6 +3028,10 @@ def _inject_into_carrier(
     baggage_value = merge_baggage(existing, braintrust_parent)
     if baggage_value is not None:
         _set_header(carrier, BAGGAGE_HEADER, baggage_value)
+    else:
+        for key in list(carrier):
+            if isinstance(key, str) and key.lower() == BAGGAGE_HEADER:
+                del carrier[key]
 
 
 def inject_trace_context(carrier: dict | None = None, span: "Span | None" = None) -> dict:
