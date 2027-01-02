@@ -2776,7 +2776,7 @@
                   "null"
                 ],
                 "additionalProperties": {},
-                "description": "BTQL filter payload used to evaluate a subset of a linked dataset."
+                "description": "Filter payload used to evaluate a subset of a linked dataset."
               },
               "remote_eval_parameters": {
                 "type": [
@@ -4078,6 +4078,88 @@
             "additionalProperties": false,
             "description": "A task function that runs a conversation between an agent and a simulated user.",
             "title": "conversation"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "turn"
+                ]
+              },
+              "config": {
+                "type": "object",
+                "properties": {
+                  "agent": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "slug": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "model": {
+                        "type": "object",
+                        "properties": {
+                          "harness": {
+                            "type": "string",
+                            "enum": [
+                              "codex",
+                              "pi",
+                              "claude-code"
+                            ]
+                          },
+                          "model": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "endpointName": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "serviceTier": {
+                            "type": "string",
+                            "enum": [
+                              "default",
+                              "priority"
+                            ]
+                          },
+                          "reasoningEffort": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "minimal",
+                              "low",
+                              "medium",
+                              "high",
+                              "xhigh",
+                              "max"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "harness",
+                          "model"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "agent"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "config"
+            ],
+            "description": "Run one turn of an agent in a new thread and return its answer, or null if it finishes without a message.",
+            "title": "turn"
           }
         ]
       },
@@ -4089,7 +4171,8 @@
           "global",
           "graph",
           "topic_map",
-          "conversation"
+          "conversation",
+          "turn"
         ]
       },
       "FunctionId": {
@@ -4701,7 +4784,7 @@
               },
               "expr": {
                 "type": "string",
-                "description": "A BTQL expression to be evaluated"
+                "description": "A SQL expression to evaluate"
               }
             },
             "required": [
@@ -4751,7 +4834,7 @@
                   "string",
                   "null"
                 ],
-                "description": "A BTQL expression to be evaluated"
+                "description": "A SQL expression to evaluate"
               }
             },
             "required": [
@@ -5742,7 +5825,7 @@
               "string",
               "null"
             ],
-            "description": "Filter logs using BTQL"
+            "description": "SQL filter expression for logs"
           },
           "apply_to_root_span": {
             "type": [
@@ -6153,7 +6236,7 @@
                   },
                   "btql_filter": {
                     "type": "string",
-                    "description": "BTQL filter to identify rows for the automation rule"
+                    "description": "Boolean SQL expression that selects the rows that trigger the rule"
                   },
                   "interval_seconds": {
                     "type": "number",
@@ -6380,7 +6463,7 @@
                           },
                           "btql_query": {
                             "type": "string",
-                            "description": "The BTQL query to export"
+                            "description": "The SQL query that selects the rows to export"
                           }
                         },
                         "required": [
@@ -7904,6 +7987,35 @@
             },
             "description": "Sources outside Braintrust that Patterns reads alongside this project's logs, each through a project MCP server. Up to 10 sources can be enabled."
           },
+          "pattern_custom_context": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "filter": {
+                  "type": "string",
+                  "maxLength": 10000,
+                  "description": "SQL WHERE condition on project logs that selects the traces this instruction applies to"
+                },
+                "instruction": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 10000
+                }
+              },
+              "required": [
+                "name",
+                "instruction"
+              ]
+            },
+            "maxItems": 50,
+            "description": "Custom context for Patterns, applied alongside normal discovery"
+          },
           "pattern_excluded_categories": {
             "type": [
               "array",
@@ -8137,6 +8249,33 @@
               "type": {
                 "type": "string",
                 "enum": [
+                  "model_request"
+                ]
+              },
+              "model": {
+                "type": "string",
+                "description": "Model ID from the model catalog in `{provider}/{model}` format, for example `braintrust/jev-latest`"
+              },
+              "request": {
+                "type": "object",
+                "additionalProperties": {},
+                "description": "Provider-native request body for the specified model"
+              }
+            },
+            "required": [
+              "type",
+              "model",
+              "request"
+            ],
+            "description": "Provider-native request for a model from the model catalog",
+            "title": "model_request"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
                   "decisions"
                 ]
               },
@@ -8346,6 +8485,33 @@
               "content"
             ],
             "title": "completion"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "model_request"
+                ]
+              },
+              "model": {
+                "type": "string",
+                "description": "Model ID from the model catalog in `{provider}/{model}` format, for example `braintrust/jev-latest`"
+              },
+              "request": {
+                "type": "object",
+                "additionalProperties": {},
+                "description": "Provider-native request body for the specified model"
+              }
+            },
+            "required": [
+              "type",
+              "model",
+              "request"
+            ],
+            "description": "Provider-native request for a model from the model catalog",
+            "title": "model_request"
           },
           {
             "type": "object",
@@ -8840,6 +9006,12 @@
           "use_cot": {
             "type": "boolean"
           },
+          "threshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Minimum probability for a yes/no answer to count as yes. Only valid when the prompt type is `model_request`."
+          },
           "choice_scores": {
             "type": "object",
             "additionalProperties": {
@@ -9307,7 +9479,7 @@
                       "null"
                     ],
                     "additionalProperties": {},
-                    "description": "Internal BTQL query overrides in parsed JSON form that select which dataset rows to evaluate. `filter` is a BTQL expression object, `sort` is an array of BTQL sort expressions, and `limit` is an integer."
+                    "description": "Internal query overrides in parsed JSON form that select which dataset rows to evaluate. `filter` is an expression object, `sort` is an array of sort expressions, and `limit` is an integer."
                   }
                 },
                 "required": [
@@ -9345,7 +9517,7 @@
                       "null"
                     ],
                     "additionalProperties": {},
-                    "description": "Internal BTQL query overrides in parsed JSON form that select which dataset rows to evaluate. `filter` is a BTQL expression object, `sort` is an array of BTQL sort expressions, and `limit` is an integer."
+                    "description": "Internal query overrides in parsed JSON form that select which dataset rows to evaluate. `filter` is an expression object, `sort` is an array of sort expressions, and `limit` is an integer."
                   }
                 },
                 "required": [
@@ -10140,7 +10312,7 @@
               "string",
               "null"
             ],
-            "description": "Optional BTQL filter applied before topic automation."
+            "description": "Optional SQL filter applied before topic automation."
           },
           "rerun_seconds": {
             "type": [
@@ -10399,11 +10571,11 @@
           },
           "btql_filter": {
             "type": "string",
-            "description": "Per-topic-map BTQL filter that was applied when this version was generated. Absent on versions generated before this was recorded."
+            "description": "Per-topic-map SQL filter that was applied when this version was generated. Absent on versions generated before this was recorded."
           },
           "automation_btql_filter": {
             "type": "string",
-            "description": "Automation-level BTQL filter that was applied when this version was generated. Absent on versions generated before this was recorded."
+            "description": "Automation-level SQL filter that was applied when this version was generated. Absent on versions generated before this was recorded."
           }
         },
         "required": [
@@ -10430,7 +10602,7 @@
               "string",
               "null"
             ],
-            "description": "Per-topic-map BTQL filter. For trace scope, a topic map runs when max(filter) over the trace is truthy. For span scope, it runs when the current span matches."
+            "description": "Per-topic-map SQL filter. For trace scope, a topic map runs when max(filter) over the trace is truthy. For span scope, it runs when the current span matches."
           }
         },
         "required": [
@@ -11273,7 +11445,7 @@
                       "btql_query": {
                         "type": "string",
                         "minLength": 1,
-                        "description": "A project-scoped BTQL or SQL query without runtime-owned evaluation time bounds"
+                        "description": "A SQL query scoped to the project. Omit time bounds because the runtime supplies the evaluation window."
                       },
                       "output": {
                         "type": "object",
@@ -11510,8 +11682,9 @@
                 "enum": [
                   "native",
                   "codex",
+                  "pi",
                   "claude-code",
-                  "pi"
+                  "custom-command"
                 ],
                 "description": "Required for an explicit model selection. Currently only Codex is supported."
               },
@@ -11581,7 +11754,7 @@
                   "daily_target_usd": {
                     "type": "number",
                     "minimum": 0,
-                    "description": "Dollars a day to aim for when answering pattern questions on new traces. Sets the sampling rate; not a hard cap"
+                    "description": "Daily project budget in customer credits for background classification, including backfills. Zero disables classification."
                   }
                 },
                 "required": [
