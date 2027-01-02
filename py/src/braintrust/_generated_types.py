@@ -753,7 +753,7 @@ class EnvVar(TypedDict):
 class ExperimentInternalMetadata(TypedDict):
     dataset_filter: NotRequired[Mapping[str, Any] | None]
     """
-    BTQL filter payload used to evaluate a subset of a linked dataset.
+    Filter payload used to evaluate a subset of a linked dataset.
     """
     remote_eval_parameters: NotRequired[Mapping[str, Any] | None]
     """
@@ -1053,8 +1053,33 @@ class FunctionDataFunctionData5(TypedDict):
     config: FunctionDataFunctionData5Config | FunctionDataFunctionData5Config1
 
 
+class FunctionDataFunctionData6ConfigAgentModel(TypedDict):
+    harness: Literal['codex', 'pi', 'claude-code']
+    model: str
+    endpointName: NotRequired[str | None]
+    serviceTier: NotRequired[Literal['default', 'priority'] | None]
+    reasoningEffort: NotRequired[
+        Literal['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+    ]
+
+
+class FunctionDataFunctionData6ConfigAgent(TypedDict):
+    id: NotRequired[str | None]
+    slug: NotRequired[str | None]
+    model: NotRequired[FunctionDataFunctionData6ConfigAgentModel | None]
+
+
+class FunctionDataFunctionData6Config(TypedDict):
+    agent: FunctionDataFunctionData6ConfigAgent
+
+
+class FunctionDataFunctionData6(TypedDict):
+    type: Literal['turn']
+    config: FunctionDataFunctionData6Config
+
+
 FunctionFormat: TypeAlias = Literal[
-    'llm', 'code', 'global', 'graph', 'topic_map', 'conversation'
+    'llm', 'code', 'global', 'graph', 'topic_map', 'conversation', 'turn'
 ]
 
 
@@ -1331,7 +1356,7 @@ class GraphNodeGraphNode4(TypedDict):
     type: Literal['btql']
     expr: str
     """
-    A BTQL expression to be evaluated
+    A SQL expression to evaluate
     """
 
 
@@ -1358,7 +1383,7 @@ class GraphNodeGraphNode5(TypedDict):
     type: Literal['gate']
     condition: NotRequired[str | None]
     """
-    A BTQL expression to be evaluated
+    A SQL expression to evaluate
     """
 
 
@@ -1955,7 +1980,7 @@ class ProjectAutomationConfig(TypedDict):
     status: NotRequired[AutomationStatus | None]
     btql_filter: str
     """
-    BTQL filter to identify rows for the automation rule
+    Boolean SQL expression that selects the rows that trigger the rule
     """
     interval_seconds: float
     """
@@ -1983,7 +2008,7 @@ class ProjectAutomationConfig1ExportDefinition2(TypedDict):
     type: Literal['btql_query']
     btql_query: str
     """
-    The BTQL query to export
+    The SQL query that selects the rows to export
     """
 
 
@@ -2423,6 +2448,15 @@ class ProjectSettingsPatternSource(TypedDict):
     """
 
 
+class ProjectSettingsPatternCustomContextItem(TypedDict):
+    name: str
+    filter: NotRequired[str | None]
+    """
+    SQL WHERE condition on project logs that selects the traces this instruction applies to
+    """
+    instruction: str
+
+
 ProjectSettingsPatternExcludedCategory: TypeAlias = str
 
 
@@ -2501,6 +2535,12 @@ class ProjectSettings(TypedDict):
     """
     Sources outside Braintrust that Patterns reads alongside this project's logs, each through a project MCP server. Up to 10 sources can be enabled.
     """
+    pattern_custom_context: NotRequired[
+        Sequence[ProjectSettingsPatternCustomContextItem]
+    ]
+    """
+    Custom context for Patterns, applied alongside normal discovery
+    """
     pattern_excluded_categories: NotRequired[
         Sequence[ProjectSettingsPatternExcludedCategory]
     ]
@@ -2548,7 +2588,19 @@ class PromptBlockDataPromptBlockData1(TypedDict):
     content: str
 
 
-class PromptBlockDataPromptBlockData2InputItem(TypedDict):
+class PromptBlockDataPromptBlockData2(TypedDict):
+    type: Literal['model_request']
+    model: str
+    """
+    Model ID from the model catalog in `{provider}/{model}` format, for example `braintrust/jev-latest`
+    """
+    request: Mapping[str, Any]
+    """
+    Provider-native request body for the specified model
+    """
+
+
+class PromptBlockDataPromptBlockData3InputItem(TypedDict):
     role: Literal['system', 'developer', 'user', 'assistant']
     content: str | Sequence[ChatCompletionContentPartText]
 
@@ -2597,9 +2649,9 @@ class QuestionQuestion6(QuestionQuestion2, QuestionQuestion3):
 Question: TypeAlias = QuestionQuestion4 | QuestionQuestion5 | QuestionQuestion6
 
 
-class PromptBlockDataPromptBlockData2(TypedDict):
+class PromptBlockDataPromptBlockData3(TypedDict):
     type: Literal['decisions']
-    input: str | Sequence[PromptBlockDataPromptBlockData2InputItem]
+    input: str | Sequence[PromptBlockDataPromptBlockData3InputItem]
     questions: Sequence[Question]
 
 
@@ -2608,7 +2660,19 @@ class PromptBlockDataNullishPromptBlockDataNullish1(TypedDict):
     content: str
 
 
-class PromptBlockDataNullishPromptBlockDataNullish2InputItem(TypedDict):
+class PromptBlockDataNullishPromptBlockDataNullish2(TypedDict):
+    type: Literal['model_request']
+    model: str
+    """
+    Model ID from the model catalog in `{provider}/{model}` format, for example `braintrust/jev-latest`
+    """
+    request: Mapping[str, Any]
+    """
+    Provider-native request body for the specified model
+    """
+
+
+class PromptBlockDataNullishPromptBlockDataNullish3InputItem(TypedDict):
     role: Literal['system', 'developer', 'user', 'assistant']
     content: str | Sequence[ChatCompletionContentPartText]
 
@@ -2657,9 +2721,9 @@ class Question1Question16(Question1Question12, Question1Question13):
 Question1: TypeAlias = Question1Question14 | Question1Question15 | Question1Question16
 
 
-class PromptBlockDataNullishPromptBlockDataNullish2(TypedDict):
+class PromptBlockDataNullishPromptBlockDataNullish3(TypedDict):
     type: Literal['decisions']
-    input: str | Sequence[PromptBlockDataNullishPromptBlockDataNullish2InputItem]
+    input: str | Sequence[PromptBlockDataNullishPromptBlockDataNullish3InputItem]
     questions: Sequence[Question1]
 
 
@@ -2678,6 +2742,10 @@ class PromptDataNullishOrigin(TypedDict):
 class PromptParserNullish(TypedDict):
     type: Literal['llm_classifier']
     use_cot: bool
+    threshold: NotRequired[float | None]
+    """
+    Minimum probability for a yes/no answer to count as yes. Only valid when the prompt type is `model_request`.
+    """
     choice_scores: NotRequired[Mapping[str, float] | None]
     """
     Map of choices to scores (0-1). Used by scorers.
@@ -2896,7 +2964,7 @@ class RunEvalData(TypedDict):
     """
     _internal_btql: NotRequired[Mapping[str, Any] | None]
     """
-    Internal BTQL query overrides in parsed JSON form that select which dataset rows to evaluate. `filter` is a BTQL expression object, `sort` is an array of BTQL sort expressions, and `limit` is an integer.
+    Internal query overrides in parsed JSON form that select which dataset rows to evaluate. `filter` is an expression object, `sort` is an array of sort expressions, and `limit` is an integer.
     """
 
 
@@ -2913,7 +2981,7 @@ class RunEvalData1(TypedDict):
     """
     _internal_btql: NotRequired[Mapping[str, Any] | None]
     """
-    Internal BTQL query overrides in parsed JSON form that select which dataset rows to evaluate. `filter` is a BTQL expression object, `sort` is an array of BTQL sort expressions, and `limit` is an integer.
+    Internal query overrides in parsed JSON form that select which dataset rows to evaluate. `filter` is an expression object, `sort` is an array of sort expressions, and `limit` is an integer.
     """
 
 
@@ -3444,7 +3512,7 @@ class TopicMapFunctionAutomation(TypedDict):
     function: Function1
     btql_filter: NotRequired[str | None]
     """
-    Per-topic-map BTQL filter. For trace scope, a topic map runs when max(filter) over the trace is truthy. For span scope, it runs when the current span matches.
+    Per-topic-map SQL filter. For trace scope, a topic map runs when max(filter) over the trace is truthy. For span scope, it runs when the current span matches.
     """
 
 
@@ -3651,7 +3719,7 @@ class WindowedAutomationConfigThresholdCalculation(TypedDict):
     type: Literal['btql']
     btql_query: str
     """
-    A project-scoped BTQL or SQL query without runtime-owned evaluation time bounds
+    A SQL query scoped to the project. Omit time bounds because the runtime supplies the evaluation window.
     """
     output: WindowedAutomationConfigThresholdCalculationOutput
 
@@ -3757,7 +3825,9 @@ class WindowedAutomationConfigLoop(TypedDict):
     """
     Write tools that may run without interactive approval
     """
-    harness: NotRequired[Literal['native', 'codex', 'claude-code', 'pi'] | None]
+    harness: NotRequired[
+        Literal['native', 'codex', 'pi', 'claude-code', 'custom-command']
+    ]
     """
     Required for an explicit model selection. Currently only Codex is supported.
     """
@@ -3778,7 +3848,7 @@ class WindowedAutomationConfigLoop(TypedDict):
 class WindowedAutomationConfigPatternsClassification(TypedDict):
     daily_target_usd: float
     """
-    Dollars a day to aim for when answering pattern questions on new traces. Sets the sampling rate; not a hard cap
+    Daily project budget in customer credits for background classification, including backfills. Zero disables classification.
     """
 
 
@@ -4426,7 +4496,7 @@ class OnlineScoreConfig(TypedDict):
     """
     btql_filter: NotRequired[str | None]
     """
-    Filter logs using BTQL
+    SQL filter expression for logs
     """
     apply_to_root_span: NotRequired[bool | None]
     """
@@ -4598,6 +4668,7 @@ PromptBlockData: TypeAlias = (
     PromptBlockDataPromptBlockData
     | PromptBlockDataPromptBlockData1
     | PromptBlockDataPromptBlockData2
+    | PromptBlockDataPromptBlockData3
 )
 
 
@@ -4611,6 +4682,7 @@ PromptBlockDataNullish: TypeAlias = (
     PromptBlockDataNullishPromptBlockDataNullish
     | PromptBlockDataNullishPromptBlockDataNullish1
     | PromptBlockDataNullishPromptBlockDataNullish2
+    | PromptBlockDataNullishPromptBlockDataNullish3
     | None
 )
 
@@ -4683,7 +4755,7 @@ class TopicAutomationConfig(TypedDict):
     data_scope: NotRequired[TopicAutomationDataScope | None]
     btql_filter: NotRequired[str | None]
     """
-    Optional BTQL filter applied before topic automation.
+    Optional SQL filter applied before topic automation.
     """
     rerun_seconds: NotRequired[float | None]
     """
@@ -4739,11 +4811,11 @@ class TopicMapData(TypedDict):
     """
     btql_filter: NotRequired[str | None]
     """
-    Per-topic-map BTQL filter that was applied when this version was generated. Absent on versions generated before this was recorded.
+    Per-topic-map SQL filter that was applied when this version was generated. Absent on versions generated before this was recorded.
     """
     automation_btql_filter: NotRequired[str | None]
     """
-    Automation-level BTQL filter that was applied when this version was generated. Absent on versions generated before this was recorded.
+    Automation-level SQL filter that was applied when this version was generated. Absent on versions generated before this was recorded.
     """
 
 
@@ -5448,6 +5520,7 @@ FunctionData: TypeAlias = (
     | FunctionDataFunctionData4
     | TopicMapData
     | FunctionDataFunctionData5
+    | FunctionDataFunctionData6
 )
 
 
